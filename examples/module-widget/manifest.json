@@ -1,0 +1,30 @@
+{
+  "id": "example.reading",
+  "name": "Reading log",
+  "version": "0.1.0",
+  "apiVersion": 3,
+  "description": "An example of a plugin written as ES modules (docs/sdk-kit.md §5): a table of books read, kept by the host, a card of this year's pages by month drawn with GlyxCharts, and the shared g- styles",
+  "icon": "note",
+  "category": "productivity",
+  "permissions": { "storage": true },
+  "contributes": {
+    "commands": [
+      { "id": "add", "label": { "en": "Log a book", "vi": "Ghi sách đã đọc" }, "prefix": ["book", "sach"], "input": { "placeholder": { "en": "Title, pages", "vi": "Tên sách, số trang" } } }
+    ]
+  },
+  "size": { "default": "6x8", "shapes": ["6x4", "6x8", "12x8"], "adaptive": true },
+  "state": {
+    "books": {
+      "scope": "plugin",
+      "kind": "user",
+      "shape": "table",
+      "label": { "en": "Books read", "vi": "Sách đã đọc" },
+      "count": { "en": "{n} books", "vi": "{n} cuốn" },
+      "fields": {
+        "title": { "type": "string", "required": true, "maxLength": 200, "label": { "en": "Title", "vi": "Tên sách" } },
+        "pages": { "type": "number", "required": true, "min": 1, "label": { "en": "Pages", "vi": "Số trang" } },
+        "done": { "type": "date", "index": true, "label": { "en": "Finished on", "vi": "Ngày đọc xong" } }
+      }
+    }
+  }
+}

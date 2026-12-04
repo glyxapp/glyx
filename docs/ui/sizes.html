@@ -1,0 +1,371 @@
+<!doctype html>
+<html lang="vi" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Glyx sizes</title>
+<style>
+/* Mockup of the size tiers (docs/widget-sizes.md): widgets 3, 6, 12 or 24 cells wide and
+   2, 4, 8 or 16 rows tall, placed on one 24 x 16 band. Every layout is written as exact
+   cells, and the check under each one counts empty and doubly covered cells. */
+:root{
+  --font:"Segoe UI Variable Text","Segoe UI",system-ui,-apple-system,sans-serif;
+  --r:10px; --row:29px; --gap:14px; --pad:14px;
+  --wall:linear-gradient(180deg,#8fa6d6 0%,#5b6f9a 40%,#2c3550 100%);
+  --bg:rgba(16,19,27,.35); --card:#141821;
+  --surface-2:#1e2330; --border:#283041;
+  --text:#dde2ee; --dim:#8a93a8; --faint:#596178;
+  --accent:#7aa2f7; --ok:#7fd18b; --warn:#e7c06a; --err:#f2777a;
+}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{background:var(--wall);background-attachment:fixed;color:var(--text);font:13.5px/1.45 var(--font);padding:60px 16px 40px}
+button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
+
+.switcher{position:fixed;top:12px;left:50%;transform:translateX(-50%);z-index:100;display:flex;flex-wrap:wrap;justify-content:center;gap:2px;padding:4px;border-radius:18px;background:rgba(0,0,0,.6);backdrop-filter:blur(12px);color:#cfd5e4;font-size:13px;max-width:calc(100% - 24px)}
+.switcher button{padding:5px 12px;border-radius:999px;white-space:nowrap}
+.switcher button.on{background:#fff;color:#111}
+.switcher .sepr{width:1px;background:rgba(255,255,255,.15);margin:4px 2px}
+
+.stage{margin:0 auto;transform-origin:top left}
+.window{width:var(--w,1282px);border-radius:12px;overflow:hidden;background:var(--bg);border:1px solid rgba(255,255,255,.08);box-shadow:0 24px 70px rgba(0,0,0,.45)}
+.titlebar{height:44px;display:flex;align-items:center;gap:6px;padding:0 14px;border-bottom:1px solid rgba(255,255,255,.06);font-size:13px}
+.titlebar b{font-weight:650;margin-right:10px}
+.titlebar .tab{padding:5px 12px;border-radius:7px;color:var(--dim)}
+.titlebar .tab.on{background:rgba(255,255,255,.08);color:var(--text)}
+.titlebar .meta{margin-left:auto;color:var(--dim);font-size:12px}
+.caption{max-width:1282px;margin:14px auto 0;color:#e8ecf6;font-size:13px;text-shadow:0 1px 2px rgba(0,0,0,.4)}
+.caption b{font-weight:600}
+.caption .ok{color:#a9f0b4} .caption .bad{color:#ffb3b5}
+
+.dash{position:relative;display:grid;grid-template-columns:repeat(24,minmax(0,1fr));grid-template-rows:repeat(16,var(--row));gap:var(--gap);padding:var(--pad)}
+.cells{position:absolute;inset:var(--pad);display:none;grid-template-columns:repeat(24,minmax(0,1fr));grid-template-rows:repeat(16,var(--row));gap:var(--gap);pointer-events:none;z-index:5}
+.show-grid .cells{display:grid}
+.cells i{border:1px dashed rgba(122,162,247,.4);border-radius:4px}
+
+.w{background:var(--card);border:1px solid var(--border);border-radius:var(--r);overflow:hidden;display:flex;flex-direction:column;min-width:0;position:relative}
+.w-head{display:flex;align-items:center;gap:8px;height:30px;flex:none;padding:6px 14px 0;font-size:11.5px;font-weight:600;letter-spacing:.07em;text-transform:uppercase;color:var(--dim);white-space:nowrap;overflow:hidden}
+.w-head .dot{width:7px;height:7px;border-radius:50%;background:var(--ok);flex:none}
+.b{flex:1;min-height:0;padding:6px 14px 12px;display:flex;flex-direction:column;gap:8px;overflow:hidden}
+.w.line .b{padding:0 12px;justify-content:center}
+.tag{position:absolute;right:6px;bottom:5px;font-size:10.5px;padding:2px 6px;border-radius:5px;background:var(--surface-2);color:var(--faint);z-index:3}
+.hide-tags .tag{display:none}
+.tier-mini{--tc:#c4a7e7} .tier-tiny{--tc:#9ccfd8} .tier-small{--tc:#7fd18b} .tier-medium{--tc:#7aa2f7} .tier-large{--tc:#e7c06a} .tier-huge{--tc:#f6a26b} .tier-gigantic{--tc:#f2777a}
+.tag b{color:var(--tc);font-weight:600}
+.show-tier .w{box-shadow:inset 0 0 0 2px var(--tc)}
+
+/* sketch pieces */
+.muted{color:var(--dim)} .faint{color:var(--faint)} .small{font-size:12px}
+.num{font-variant-numeric:tabular-nums}
+.row{display:flex;align-items:center;gap:10px;min-width:0}
+.sp{flex:1}
+.big{font-weight:300;letter-spacing:-.02em;line-height:1}
+.bar{height:6px;border-radius:99px;background:var(--surface-2);overflow:hidden;flex:1}
+.bar i{display:block;height:100%;border-radius:inherit;background:var(--accent)}
+.bar.w i{background:var(--warn)}
+.sk{height:9px;border-radius:5px;background:var(--surface-2)}
+.list{display:flex;flex-direction:column;flex:1;min-height:0}
+.list>div{flex:1;display:flex;align-items:center;gap:10px;border-top:1px solid var(--border);min-height:0}
+.list>div:first-child{border-top:0}
+.thumb{border-radius:6px;background:linear-gradient(135deg,#3a4766,#26304a);flex:none}
+.cols{display:grid;gap:12px;flex:1;min-height:0}
+.ring{border-radius:50%;border:6px solid var(--surface-2);border-top-color:var(--accent);border-right-color:var(--accent);display:grid;place-items:center;flex:none}
+.calg{display:grid;grid-template-columns:repeat(7,1fr);gap:2px;flex:1;text-align:center;font-size:12px;align-content:space-between}
+.calg span.on{background:var(--accent);color:#0c1020;border-radius:6px;font-weight:600}
+.card{border-radius:8px;background:var(--surface-2);display:flex;flex-direction:column;overflow:hidden;min-height:0}
+.card .img{flex:1;background:linear-gradient(135deg,#44557a,#27314a);min-height:0}
+.card .tx{padding:8px 10px;display:flex;flex-direction:column;gap:6px}
+.spark{height:22px;flex:1;min-width:30px;background:linear-gradient(180deg,rgba(127,209,139,.25),transparent);border-top:2px solid var(--ok);border-radius:2px;clip-path:polygon(0 60%,15% 40%,30% 55%,45% 20%,60% 45%,75% 30%,100% 10%,100% 100%,0 100%)}
+.up{color:var(--ok)} .dn{color:var(--err)}
+.ico{width:26px;height:26px;border-radius:7px;background:var(--surface-2);display:grid;place-items:center;font-size:12px;flex:none}
+.hbars{display:flex;align-items:flex-end;gap:2px;flex:1;min-height:20px}
+.hbars i{flex:1;background:var(--accent);opacity:.7;border-radius:2px 2px 0 0}
+
+.matrix{max-width:1282px;margin:0 auto 26px;background:rgba(16,19,27,.55);border-radius:12px;padding:16px;border:1px solid rgba(255,255,255,.08)}
+.matrix h2{margin:0 0 10px;font-size:15px;font-weight:600}
+.mx{display:grid;grid-template-columns:70px repeat(4,auto);gap:10px 16px;align-items:end;justify-content:start}
+.mx .lb{color:var(--dim);font-size:12px}
+.shape{border-radius:5px;display:grid;place-items:center;font-size:11px;color:#0c1020;font-weight:600;background:var(--tc)}
+.shape.no{background:transparent;border:1px dashed rgba(255,255,255,.15);color:var(--faint);font-weight:400}
+</style>
+</head>
+<body>
+<div class="switcher" id="sw"></div>
+
+<section class="matrix" id="matrix">
+  <h2>Bậc cỡ: rộng 3 · 6 · 12 · 24, cao 2 · 4 · 8 · 16 (vẽ theo tỉ lệ, chia 4)</h2>
+  <div class="mx" id="mx"></div>
+</section>
+
+<div class="stage" id="stage">
+  <div class="window">
+    <div class="titlebar"><b>Glyx</b><span class="tab on" id="tabname">Home</span><span class="meta" id="meta"></span></div>
+    <div class="dash" id="dash"></div>
+  </div>
+</div>
+<p class="caption" id="cap"></p>
+
+<script>
+const TIERS = ["mini", "tiny", "small", "medium", "large", "huge", "gigantic"];
+const wClass = (w) => (w <= 5 ? 3 : w <= 9 ? 6 : w <= 17 ? 12 : 24);
+const hClass = (h) => (h <= 3 ? 2 : h <= 7 ? 4 : h <= 15 ? 8 : 16);
+const tierOf = (w, h) => TIERS[Math.log2(wClass(w) / 3) + Math.log2(hClass(h) / 2)];
+const rowsPx = (h) => h * 29 + (h - 1) * 14;
+
+// ---- sketches: each returns body HTML for a widget of w cells x h rows ----
+const lines = (n, f) => Array.from({ length: Math.max(1, n) }, (_, i) => f(i)).join("");
+const bodyPx = (h) => rowsPx(h) - (h >= 4 ? 30 : 0) - 18;
+const fit = (h, rowH) => Math.max(1, Math.floor(bodyPx(h) / rowH));
+const sk = (pct) => `<div class="sk" style="width:${pct}%"></div>`;
+
+const S = {
+  clock(w, h) {
+    if (h <= 3) return w <= 5 ? `<div class="big num" style="font-size:26px">10:42</div>`
+      : `<div class="row"><span class="big num" style="font-size:28px">10:42</span><span class="muted">T6 30/10 · W44</span>${w >= 12 ? `<span class="sp"></span><span class="faint small">Tokyo 12:42 · London 04:42 · NY 23:42</span>` : ""}</div>`;
+    if (w <= 5) return `<div class="ring" style="width:84px;height:84px;margin:auto"><span class="num">10:42</span></div>`;
+    const zones = (n) => `<div class="list">${lines(n, (i) => `<div><span>${["Tokyo", "London", "New York", "Sydney", "Paris"][i % 5]}</span><span class="sp"></span><b class="num" style="font-weight:500">${["12:42", "04:42", "23:42", "14:42", "05:42"][i % 5]}</b></div>`)}</div>`;
+    const head = `<div><div class="big num" style="font-size:${h >= 8 ? 56 : 48}px">10:42</div><div class="muted" style="margin-top:6px">Thứ Sáu, 30/10 <span class="faint small">· W44</span></div></div>`;
+    if (w >= 12) return `<div class="cols" style="grid-template-columns:auto 1fr;align-items:center">${head}${zones(h >= 8 ? 6 : 3)}</div>`;
+    if (h >= 8) return `${head}<div class="bar"><i style="width:44%"></i></div>${zones(4)}`;
+    return `${head}<div class="bar" style="flex:none"><i style="width:44%"></i></div>`;
+  },
+  weather(w, h) {
+    if (h <= 3) {
+      if (w <= 5) return `<div class="row"><span style="font-size:22px">☁</span><span class="big num" style="font-size:26px">28°</span></div>`;
+      const more = w >= 12 ? `<span class="faint small">H 30° · L 25° · mưa 65%</span>${w >= 24 ? lines(10, (i) => `<span class="small num muted">${12 + i}h ${27 + (i % 3)}°</span>`) : ""}` : "";
+      return `<div class="row"><span style="font-size:22px">☁</span><span class="big num" style="font-size:28px">28°</span><span>Hà Nội</span>${more}</div>`;
+    }
+    if (w <= 5) return `<div style="margin:auto;text-align:center"><div style="font-size:28px">☁</div><div class="big num" style="font-size:36px">28°</div><div class="faint small">30° / 25°</div></div>`;
+    const now = `<div class="row"><span style="font-size:34px">☁</span><span class="big num" style="font-size:42px">28°</span><div><b>Hà Nội</b> <span class="muted">Overcast</span><div class="faint small">H 30° · L 25° · Feels 33°</div></div></div>`;
+    const hours = (n) => `<div class="row" style="justify-content:space-between">${lines(n, (i) => `<div class="card num small" style="padding:6px 8px;text-align:center;flex:1">${i ? 10 + 2 * i + "h" : "Now"}<br><b>${28 + (i % 3)}°</b></div>`)}</div>`;
+    const days = (n) => `<div class="row" style="justify-content:space-between">${lines(n, (i) => `<div class="small num" style="text-align:center;flex:1"><span class="muted">${["T7", "CN", "T2", "T3", "T4", "T5", "T6"][i]}</span><br>☁<br>${31 - (i % 3)}°</div>`)}</div>`;
+    const stats = `<div class="cols" style="grid-template-columns:repeat(3,1fr);flex:none">${lines(6, (i) => `<div class="card small" style="padding:6px 8px"><span class="faint">${["Rain", "Humidity", "Wind", "UV", "Sunrise", "Sunset"][i]}</span><br><b>${["65%", "79%", "5 km/h", "7", "05:58", "17:22"][i]}</b></div>`)}</div>`;
+    if (h <= 7) return w >= 24 ? `<div class="cols" style="grid-template-columns:auto 1fr 1fr;align-items:center">${now}${hours(6)}${days(7)}</div>`
+      : w >= 12 ? `<div class="cols" style="grid-template-columns:auto 1fr;align-items:center">${now}${days(7)}</div>` : `${now}${hours(4)}`;
+    if (w >= 12) return `<div class="cols" style="grid-template-columns:1fr 1fr">${`<div style="display:flex;flex-direction:column;gap:10px">${now}${stats}</div>`}<div style="display:flex;flex-direction:column;gap:10px;justify-content:space-between">${hours(6)}${days(7)}</div></div>`;
+    return `${now}${stats}<div class="sp"></div>${hours(5)}`;
+  },
+  system(w, h) {
+    const m = (n, v, cls = "") => `<div><div class="row small"><span>${n}</span><span class="sp"></span><b class="num">${v}%</b></div><div class="bar ${cls}" style="margin-top:4px"><i style="width:${v}%"></i></div></div>`;
+    if (h <= 3) return w <= 5 ? `<div class="small num">CPU <b>13%</b></div><div class="bar" style="flex:none"><i style="width:13%"></i></div>`
+      : `<div class="row small num">CPU <b>13%</b><div class="bar"><i style="width:13%"></i></div>RAM <b>67%</b><div class="bar"><i style="width:67%"></i></div></div>`;
+    if (w <= 5) return `<div class="ring" style="width:80px;height:80px;margin:auto"><b class="num">13%</b></div><div class="faint small" style="text-align:center">CPU</div>`;
+    const all = [["CPU", 13], ["Memory", 67], ["Disk C", 85, "w"], ["Disk D", 40], ["Disk E", 8], ["Disk S", 84, "w"]];
+    if (w >= 12) return `<div class="cols" style="grid-template-columns:1fr 1fr 1fr;align-content:${h >= 8 ? "space-between" : "center"}">${all.slice(0, h >= 8 ? 6 : 3).map((a) => m(...a)).join("")}</div>`;
+    const n = h >= 8 ? 5 : 3;
+    return `<div class="list" style="gap:4px">${all.slice(0, n).map((a) => `<div style="display:block;border:0">${m(...a)}</div>`).join("")}</div>${h >= 8 ? `<div class="faint small">up 21h 3m · 6 cores</div>` : ""}`;
+  },
+  usage(w, h, name) {
+    const q = (n, v, r) => `<div><div class="row small"><span>${n}</span><span class="faint">${r}</span><span class="sp"></span><b class="num">${v}%</b></div><div class="bar ${v > 80 ? "w" : ""}" style="margin-top:4px"><i style="width:${v}%"></i></div></div>`;
+    if (h <= 3) return w <= 5 ? `<div class="small"><span class="muted">${name}</span> 5h <b class="num">42%</b></div><div class="bar" style="flex:none"><i style="width:42%"></i></div>`
+      : `<div class="row small"><span class="muted">${name}</span>5h<div class="bar"><i style="width:42%"></i></div>7d<div class="bar"><i style="width:18%"></i></div><b class="num">42%</b></div>`;
+    if (w <= 5) return `<div class="row" style="margin:auto;gap:8px"><div class="ring" style="width:56px;height:56px"><span class="num small">42%</span></div><div class="ring" style="width:56px;height:56px;border-top-color:var(--surface-2)"><span class="num small">18%</span></div></div><div class="faint small" style="text-align:center">5h · 7d</div>`;
+    const bars = `<div class="faint small">Max 20x</div>${q("5h", 42, "· 14:20")}${q("7d", 18, "· Mon")}`;
+    const today = `<div class="list">${lines(fit(h, 26) - 4, (i) => `<div class="small"><span class="muted">${["Tokens today", "Cost (est.)", "Opus", "Sonnet", "Sessions"][i % 5]}</span><span class="sp"></span><b class="num">${["1.2M", "$4.10", "820k", "380k", "7"][i % 5]}</b></div>`)}</div>`;
+    if (w >= 12 && h >= 4) return `<div class="cols" style="grid-template-columns:1fr 1fr"><div style="display:flex;flex-direction:column;justify-content:space-around">${bars}</div>${today}</div>`;
+    return h >= 8 ? `${bars}${today}` : `<div style="display:flex;flex-direction:column;justify-content:space-between;flex:1">${bars}</div>`;
+  },
+  timer(w, h) {
+    if (h <= 3) return `<div class="row"><span class="big num" style="font-size:26px">24:13</span>${w >= 6 ? `<span class="faint small">Focus · 2/4</span>` : ""}<span class="sp"></span><span class="ico">▶</span></div>`;
+    if (w <= 5) return `<div class="ring" style="width:84px;height:84px;margin:auto"><span class="num">24:13</span></div>`;
+    const size = h >= 8 ? 150 : 100;
+    const chips = (n) => `<div class="row" style="flex-wrap:wrap;gap:6px">${lines(n, (i) => `<span class="card small" style="padding:2px 10px;border-radius:99px">${[1, 3, 5, 10, 15, 30][i]}m</span>`)}</div>`;
+    const side = `<div style="display:flex;flex-direction:column;gap:8px"><b>Focus</b><span class="faint small">vòng 2/4 · 3/8 hôm nay</span>${h >= 8 || w >= 12 ? chips(6) : ""}<div class="row"><span class="card" style="padding:4px 14px;background:var(--accent);color:#0c1020;font-weight:600">Start</span><span class="faint">↺</span></div></div>`;
+    const ring = `<div class="ring" style="width:${size}px;height:${size}px"><span class="big num" style="font-size:${size / 4}px">24:13</span></div>`;
+    return h >= 8 && w < 12 ? `<div style="display:grid;place-items:center;flex:1">${ring}</div>${side}` : `<div class="row" style="flex:1;gap:16px">${ring}${side}</div>`;
+  },
+  month(w, h) {
+    const grid = `<div class="calg num">${["M", "T", "W", "T", "F", "S", "S"].map((d) => `<span class="faint">${d}</span>`).join("")}${lines(42, (i) => { const d = i - 2; return `<span class="${d === 30 ? "on" : ""}" style="${d < 1 || d > 31 ? "color:var(--faint)" : ""}">${d < 1 ? 28 + d : d > 31 ? d - 31 : d}</span>`; })}</div>`;
+    const nav = `<div class="row"><b>October</b><span class="muted">2026</span><span class="sp"></span><span class="faint">‹ ›</span></div>`;
+    const up = (n) => `<div class="list" style="flex:none">${lines(n, (i) => `<div class="small" style="height:28px"><span>${["Tết Dương lịch", "Ông Công ông Táo", "Tết Nguyên Đán", "Rằm tháng Giêng", "Giỗ Tổ", "30/4"][i % 6]}</span><span class="sp"></span><b style="color:var(--accent)">in ${[63, 92, 99, 113, 160, 182][i % 6]} days</b></div>`)}</div>`;
+    if (w >= 12) return `<div class="cols" style="grid-template-columns:1fr 1fr"><div style="display:flex;flex-direction:column;gap:8px">${nav}${grid}</div><div style="display:flex;flex-direction:column;gap:10px">${S.day(6, 4)}${up(3)}</div></div>`;
+    return h >= 16 ? `${nav}${grid}${S.day(6, 4)}${up(5)}` : `${nav}${grid}`;
+  },
+  day(w, h) {
+    if (h <= 3) return w <= 5 ? `<div class="row"><b class="big" style="font-size:26px;color:var(--accent)">30</b><span class="small muted">T6<br>21/9 ÂL</span></div>`
+      : `<div class="row small"><b>T6 30/10</b><span class="muted">21/9 ÂL</span><span class="faint">Tết còn 99 ngày</span></div>`;
+    if (w <= 5) return `<div style="margin:auto;text-align:center"><div class="big" style="font-size:44px;color:var(--accent);font-weight:600">30</div><div class="small">Friday</div><div class="faint small">21 · Tháng 9 ÂL</div></div>`;
+    const sheet = `<div class="row" style="align-items:stretch"><div class="card" style="padding:10px 16px;text-align:center;justify-content:center"><div class="big" style="font-size:${h >= 8 ? 56 : 40}px;color:var(--accent);font-weight:600">30</div><div class="small">Friday</div></div><div style="display:flex;flex-direction:column;gap:3px"><span class="faint small">ÂM LỊCH</span><b class="big" style="font-size:${h >= 8 ? 32 : 24}px;color:var(--warn);font-weight:600">21</b><span class="small muted">Tháng 9 · Bính Ngọ</span></div></div>`;
+    if (h < 8) return sheet;
+    return `${sheet}<div class="list">${lines(3, (i) => `<div class="small"><span class="muted">${["Ngày", "Tháng", "Tiết"][i]}</span><span class="sp"></span><b>${["Đinh Sửu", "Mậu Tuất", "Sương giáng"][i]}</b></div>`)}</div><div class="faint small">Giờ hoàng đạo: Dần Mão Tỵ Thân Tuất Hợi</div><div class="row small"><span>Tết Nguyên Đán</span><span class="sp"></span><b style="color:var(--accent)">in 99 days</b></div>`;
+  },
+  typing(w, h) {
+    if (h <= 3) return `<div class="small num"><b>12,340</b> <span class="muted">${w >= 6 ? "phím · 52 wpm · ▲ 8%" : "phím"}</span></div>`;
+    const bars = (n) => `<div class="hbars">${lines(n, (i) => `<i style="height:${15 + ((i * 37) % 80)}%"></i>`)}</div>`;
+    if (w <= 5) return `<div class="big num" style="font-size:26px">12.3k</div><div class="faint small">phím hôm nay</div>${bars(7)}`;
+    return `<div class="row"><b class="big num" style="font-size:30px">12,340</b><span class="muted">keys today</span><span class="small up">▲ 8%</span></div>${bars(24)}`;
+  },
+  monitor(w, h) {
+    const names = ["GitHub", "Open-Meteo", "Cloudflare", "NAS", "Router", "Grafana", "API", "Docs", "Mail"];
+    if (h <= 3) return `<div class="row small"><b class="up">● 3/3 up</b>${w >= 6 ? `<span class="faint">120 ms avg</span>` : ""}</div>`;
+    const n = Math.min(names.length, fit(h, 36) - 1);
+    return `<div class="list">${lines(n, (i) => `<div class="small"><span style="color:var(--ok)">●</span><span>${names[i]}</span><span class="sp"></span><span class="hbars" style="max-width:${w >= 12 ? 220 : 70}px;height:14px;min-height:14px">${lines(w >= 12 ? 30 : 12, () => `<i style="height:100%;background:var(--ok);opacity:.55"></i>`)}</span><b class="num">${80 + i * 23} ms</b></div>`)}</div><div class="faint small">${n} / ${n} up · checked 10:41</div>`;
+  },
+  markets(w, h) {
+    const sy = [["VN-Index", "1,731", "-1.39%", 0], ["FPT", "53,200", "+0.95%", 1], ["HPG", "21,300", "+0.47%", 1], ["VCB", "61,800", "+0.21%", 1], ["BTC", "71,240", "-0.80%", 0], ["Gold", "2,415", "+0.30%", 1], ["USD/VND", "25,410", "+0.02%", 1]];
+    if (h <= 3) {
+      const n = w <= 5 ? 1 : w <= 9 ? 1 : w <= 17 ? 3 : 7;
+      return `<div class="row small num" style="gap:18px">${sy.slice(0, n).map(([a, p, c, u]) => `<span><b>${a}</b> ${p} <span class="${u ? "up" : "dn"}">${c}</span></span>`).join("")}</div>`;
+    }
+    if (w <= 5) return `<div><b>FPT</b><div class="big num" style="font-size:22px;margin-top:4px">53,200</div><span class="small up">+0.95%</span></div><div class="spark"></div>`;
+    if (w >= 12 && h >= 4) {
+      const cols = w >= 24 ? 6 : 3, rows = h >= 8 ? 2 : 1;
+      return `<div class="cols" style="grid-template-columns:repeat(${cols},1fr);grid-template-rows:repeat(${rows},1fr)">${sy.concat(sy).slice(0, cols * rows).map(([a, p, c, u]) => `<div class="card" style="padding:10px;gap:4px"><b>${a}</b><span class="num">${p} <span class="small ${u ? "up" : "dn"}">${c}</span></span><div class="spark" style="flex:1;${u ? "" : "border-top-color:var(--err)"}"></div></div>`).join("")}</div>`;
+    }
+    const n = Math.min(sy.length, fit(h, 50) - (h >= 8 ? 1 : 0));
+    return `<div class="list">${sy.slice(0, n).map(([a, p, c, u]) => `<div><div style="width:70px"><b>${a}</b><div class="faint small">VN stock</div></div><div class="spark"></div><div style="text-align:right" class="num"><b>${p}</b><div class="small ${u ? "up" : "dn"}">${c}</div></div></div>`).join("")}</div>${h >= 8 ? `<div class="faint small">Today · as of 10:10</div>` : ""}`;
+  },
+  rssList(w, h) {
+    const two = w >= 12 && h < 8 ? 2 : 1, rowH = h >= 8 ? 66 : 40;
+    const n = fit(h, rowH) * two;
+    const item = (i) => `<div>${h >= 8 ? `<div class="thumb" style="width:${w >= 12 ? 96 : 64}px;height:${w >= 12 ? 54 : 44}px"></div>` : ""}<div style="flex:1;display:flex;flex-direction:column;gap:5px">${sk(70 + (i * 13) % 25)}${h >= 8 ? sk(40) : ""}</div></div>`;
+    return two > 1 ? `<div class="cols" style="grid-template-columns:1fr 1fr"><div class="list">${lines(n / 2, item)}</div><div class="list">${lines(n / 2, item)}</div></div>` : `<div class="list">${lines(n, item)}</div>`;
+  },
+  rssGrid(w, h) {
+    if (h <= 3) return `<div class="row small"><span class="faint">vnexpress · 35m</span><b>Ukraine tuyên bố phá hủy hai máy bay Su-34</b></div>`;
+    const card = (big) => `<div class="card"><div class="img"></div><div class="tx">${sk(85)}${big ? sk(60) : ""}<span class="faint small">vnexpress.net · 35m</span></div></div>`;
+    if (w >= 24 && h >= 16) return `<div class="cols" style="grid-template-columns:2fr 1fr 1fr 1.2fr;grid-template-rows:1fr 1fr 1fr"><div style="grid-row:span 2;display:grid">${card(1)}</div>${lines(7, () => card(0))}<div style="grid-column:4;grid-row:1/4" class="list">${lines(14, (i) => `<div>${sk(60 + (i * 17) % 35)}</div>`)}</div></div>`;
+    if (w >= 24) return `<div class="cols" style="grid-template-columns:repeat(4,1fr)">${lines(4, () => card(0))}</div>`;
+    if (h >= 16) return `<div class="cols" style="grid-template-columns:1fr 1fr;grid-template-rows:1.4fr 1fr 1fr"><div style="grid-column:span 2;display:grid">${card(1)}</div>${lines(4, () => card(0))}</div>`;
+    return `<div class="cols" style="grid-template-columns:1fr 1fr;grid-template-rows:1fr 1fr">${lines(4, () => card(0))}</div>`;
+  },
+  hn(w, h) {
+    const n = fit(h, w >= 12 ? 34 : 46) - 1;
+    return `<div class="row small" style="gap:12px"><b style="color:var(--accent)">Top</b><span class="muted">New</span><span class="muted">Best</span><span class="muted">Ask</span><span class="muted">Show</span></div><div class="list">${lines(n, (i) => w >= 12 ? `<div><span class="faint small num" style="width:18px">${i + 1}</span>${sk(55 + (i * 11) % 30)}<span class="sp"></span><span class="faint small num">${300 - i * 9} · ${120 - i * 4}💬</span></div>` : `<div style="flex-direction:column;align-items:stretch;justify-content:center;gap:5px">${sk(80 + (i * 7) % 18)}<span class="faint small">${300 - i * 9} points · ${120 - i * 4} comments</span></div>`)}</div>`;
+  },
+  todo(w, h) {
+    const n = fit(h, 34) - 2, two = w >= 12;
+    const it = (i, done) => `<div class="small"><span class="ico" style="width:16px;height:16px;border-radius:4px;${done ? "background:var(--accent)" : ""}"></span>${sk(40 + (i * 23) % 50)}</div>`;
+    const add = `<div class="card small faint" style="padding:6px 10px;flex:none">+ Add a task</div>`;
+    const foot = `<div class="row small faint"><span>3 left</span><span class="sp"></span><span>Clear finished</span></div>`;
+    return two ? `${add}<div class="cols" style="grid-template-columns:1fr 1fr"><div class="list">${lines(n, (i) => it(i, 0))}</div><div class="list">${lines(n, (i) => it(i + 3, 1))}</div></div>${foot}` : `${add}<div class="list">${lines(n, (i) => it(i, i > n - 3))}</div>${h >= 8 ? foot : ""}`;
+  },
+  releases(w, h) {
+    const n = fit(h, 46) - 1;
+    return `<div class="list">${lines(n, (i) => `<div><div style="flex:1;display:flex;flex-direction:column;gap:4px"><span class="small"><b>${["tauri-apps/tauri", "anthropics/claude-code", "nodejs/node", "microsoft/vscode"][i % 4]}</b> <span style="color:var(--accent)">v2.${9 - i}.0</span></span>${w >= 12 ? sk(60) : ""}</div><span class="faint small">${i + 1}d</span></div>`)}</div>`;
+  },
+  bookmarks(w, h) {
+    const n = h <= 3 ? Math.floor(w * 1.6) : 0;
+    if (h <= 3) return `<div class="row" style="gap:8px">${lines(Math.min(n, 18), (i) => `<span class="ico">${"GCMYRNDTSA"[i % 10]}</span>`)}</div>`;
+    const groups = w >= 12 ? 3 : 1;
+    return `<div class="cols" style="grid-template-columns:repeat(${groups},1fr)">${lines(groups, (g) => `<div style="display:flex;flex-direction:column;gap:8px"><span class="faint small">${["DEV", "FUN", "WORK"][g]}</span>${lines(fit(h, 36) - 1, (i) => `<div class="row small"><span class="ico">${"GCMYRNDT"[(i + g) % 8]}</span>${sk(50 + (i * 13) % 30)}</div>`)}</div>`)}</div>`;
+  },
+};
+
+// ---- layouts: [name, kind, x, y, w, h], cells of the 24 x 16 band ----
+const W = (n, k, x, y, w, h) => ({ n, k, x, y, w, h });
+const LAYOUTS = [
+  {
+    id: "home", name: "Home (6 · 12 · 6)",
+    note: "Ảnh chụp hiện tại viết lại theo bậc. Ba cột 4+4+8, 8+8, 4+4+8: không widget nào bị kéo dài.",
+    items: [
+      W("Clock", "clock", 0, 0, 6, 4), W("Timer", "timer", 6 - 6, 4, 6, 4), W("Lịch âm", "day", 0, 8, 6, 8),
+      W("Tech news", "rssGrid", 6, 0, 12, 8), W("System", "system", 6, 8, 6, 8), W("Weather", "weather", 12, 8, 6, 8),
+      W("Markets", "markets", 18, 0, 6, 4), W("Claude usage", "usage", 18, 4, 6, 4), W("Calendar", "month", 18, 8, 6, 8),
+    ],
+  },
+  {
+    id: "mini", name: "Có mini (3 ô)",
+    note: "Bốn widget 3×2 lấp đúng chỗ của một small 6×4; hai 3×4 cạnh nhau lấp một small. Cột trái 2+2+4+8, giữa 4+4+8, phải 8+4+4.",
+    items: [
+      W("Clock", "clock", 0, 0, 3, 2), W("Weather", "weather", 3, 0, 3, 2), W("CPU", "system", 0, 2, 3, 2), W("Claude", "usage", 3, 2, 3, 2),
+      W("Timer", "timer", 0, 4, 6, 4), W("To-do", "todo", 0, 8, 6, 8),
+      W("Weather", "weather", 6, 0, 12, 4), W("Markets", "markets", 6, 4, 12, 4), W("News", "rssList", 6, 8, 12, 8),
+      W("Calendar", "month", 18, 0, 6, 8), W("Services", "monitor", 18, 8, 6, 4), W("Typing", "typing", 18, 12, 3, 4), W("Lịch", "day", 21, 12, 3, 4),
+    ],
+  },
+  {
+    id: "thirds", name: "Ba cột đều (8 · 8 · 8)",
+    note: "Cột 8 ô: widget hẹp là nửa cột (4 ô). Nội dung chọn theo lớp rộng, nên 8 ô trông như 6 ô rộng hơn, không phải bố cục khác.",
+    items: [
+      W("Clock", "clock", 0, 0, 8, 4), W("Weather", "weather", 0, 4, 8, 8),
+      W("CPU", "system", 0, 12, 4, 2), W("Claude", "usage", 4, 12, 4, 2), W("Services", "monitor", 0, 14, 4, 2), W("Typing", "typing", 4, 14, 4, 2),
+      W("News", "rssList", 8, 0, 8, 16),
+      W("Calendar", "month", 16, 0, 8, 8), W("To-do", "todo", 16, 8, 8, 8),
+    ],
+  },
+  {
+    id: "banner", name: "Băng trên cùng",
+    note: "Ticker 24×2 lấy hai hàng của mọi cột; mỗi cột còn 14 = 2+4+8, vẫn là các bậc có sẵn.",
+    items: [
+      W("Markets", "markets", 0, 0, 24, 2),
+      W("Clock", "clock", 0, 2, 6, 2), W("Timer", "timer", 0, 4, 6, 4), W("To-do", "todo", 0, 8, 6, 8),
+      W("Bookmarks", "bookmarks", 6, 2, 12, 2), W("Weather", "weather", 6, 4, 12, 4), W("Tech news", "rssGrid", 6, 8, 12, 8),
+      W("CPU", "system", 18, 2, 3, 2), W("Claude", "usage", 21, 2, 3, 2), W("ChatGPT usage", "usage", 18, 4, 6, 4), W("Calendar", "month", 18, 8, 6, 8),
+    ],
+  },
+  {
+    id: "desk", name: "Desk (12 · 12)",
+    note: "Hai nửa: bên trái large + hai medium đứng, bên phải một huge đứng.",
+    items: [
+      W("Markets", "markets", 0, 0, 12, 8), W("Releases", "releases", 0, 8, 6, 8), W("To-do", "todo", 6, 8, 6, 8),
+      W("Hacker News", "hn", 12, 0, 12, 16),
+    ],
+  },
+  {
+    id: "news", name: "Tin tức (gigantic)",
+    note: "Gigantic chỉ cho trang có đúng một widget. Nội dung chia cột (tin chính, thẻ, cột tiêu đề), không kéo dài dòng chữ.",
+    items: [W("Tin mới", "rssGrid", 0, 0, 24, 16)],
+  },
+];
+
+// ---- tier matrix ----
+function drawMatrix() {
+  const mx = document.getElementById("mx");
+  const ws = [3, 6, 12, 24], hs = [2, 4, 8, 16];
+  let html = `<span></span>${ws.map((w) => `<span class="lb">rộng ${w}</span>`).join("")}`;
+  for (const h of hs) {
+    html += `<span class="lb">cao ${h}</span>`;
+    for (const w of ws) {
+      const t = tierOf(w, h), wide3 = w === 3 && h > 4;
+      const px = Math.round((w * 38.83 + (w - 1) * 14) / 4), py = Math.round(rowsPx(h) / 4);
+      html += wide3 ? `<span class="shape no" style="width:${px}px;height:${py}px">–</span>` : `<span class="shape tier-${t}" style="width:${px}px;height:${py}px">${t}</span>`;
+    }
+  }
+  mx.innerHTML = html;
+}
+
+// ---- dashboard ----
+let cur = LAYOUTS[0], width = 1282;
+function draw() {
+  const dash = document.getElementById("dash");
+  const cover = Array.from({ length: 16 }, () => Array(24).fill(0));
+  dash.innerHTML = `<div class="cells">${"<i></i>".repeat(24 * 16)}</div>` + cur.items.map((it) => {
+    for (let y = it.y; y < it.y + it.h; y++) for (let x = it.x; x < it.x + it.w; x++) if (y < 16 && x < 24) cover[y][x]++;
+    const t = tierOf(it.w, it.h), line = it.h <= 3;
+    const body = S[it.k](it.w, it.h, it.n);
+    return `<div class="w tier-${t} ${line ? "line" : ""}" style="grid-column:${it.x + 1}/span ${it.w};grid-row:${it.y + 1}/span ${it.h}">${line ? "" : `<div class="w-head"><span class="dot"></span>${it.n}</div>`}<div class="b">${body}</div><span class="tag">${it.w}×${it.h} · <b>${t}</b></span></div>`;
+  }).join("");
+  const empty = cover.flat().filter((c) => c === 0).length, twice = cover.flat().filter((c) => c > 1).length;
+  document.getElementById("tabname").textContent = cur.name;
+  document.getElementById("meta").textContent = `cửa sổ ${width} px · ô ${((width - 28 - 23 * 14) / 24).toFixed(0)} px`;
+  document.getElementById("cap").innerHTML = `<b>${cur.name}.</b> ${cur.note} <span class="${empty || twice ? "bad" : "ok"}">${empty || twice ? `Trống ${empty} ô, chồng ${twice} ô.` : "Lấp đủ 384/384 ô, không chồng."}</span>`;
+  fitStage();
+}
+function fitStage() {
+  const stage = document.getElementById("stage");
+  stage.querySelector(".window").style.setProperty("--w", width + "px");
+  const k = Math.min(1, (document.documentElement.clientWidth - 32) / width);
+  stage.style.width = width + "px";
+  stage.style.zoom = k;
+}
+
+const sw = document.getElementById("sw");
+sw.innerHTML = LAYOUTS.map((l, i) => `<button data-l="${i}" class="${i ? "" : "on"}">${l.name}</button>`).join("")
+  + `<span class="sepr"></span>` + [1282, 1920].map((w) => `<button data-w="${w}" class="${w === 1282 ? "on" : ""}">${w}</button>`).join("")
+  + `<span class="sepr"></span><button data-t="show-grid">Lưới</button><button data-t="show-tier">Màu bậc</button><button data-t="hide-tags">Ẩn nhãn</button>`;
+sw.addEventListener("click", (e) => {
+  const b = e.target.closest("button");
+  if (!b) return;
+  if (b.dataset.l) { cur = LAYOUTS[+b.dataset.l]; sw.querySelectorAll("[data-l]").forEach((x) => x.classList.toggle("on", x === b)); draw(); }
+  if (b.dataset.w) { width = +b.dataset.w; sw.querySelectorAll("[data-w]").forEach((x) => x.classList.toggle("on", x === b)); draw(); }
+  if (b.dataset.t) { document.body.classList.toggle(b.dataset.t); b.classList.toggle("on"); }
+});
+addEventListener("resize", fitStage);
+const start = LAYOUTS.findIndex((l) => l.id === location.hash.slice(1));
+if (start > 0) sw.querySelector(`[data-l="${start}"]`).click();
+drawMatrix();
+draw();
+</script>
+</body>
+</html>

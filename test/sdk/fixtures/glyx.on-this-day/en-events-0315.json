@@ -1,0 +1,322 @@
+{
+ "events": [
+  {
+   "text": "Four members of a Palestinian family are shot dead in Tammun by the Israeli military.",
+   "pages": [
+    {
+     "type": "standard",
+     "title": "Killing_of_members_of_the_Bani_Odeh_family",
+     "titles": {
+      "normalized": "Killing of members of the Bani Odeh family"
+     },
+     "description": "2026 shooting in the West Bank",
+     "content_urls": {
+      "desktop": {
+       "page": "https://en.wikipedia.org/wiki/Killing_of_members_of_the_Bani_Odeh_family"
+      }
+     }
+    },
+    {
+     "type": "standard",
+     "title": "Tammun",
+     "titles": {
+      "normalized": "Tammun"
+     },
+     "thumbnail": {
+      "source": "https://thumb.wikimedia.org/wikipedia/commons/thumb/2/26/Tammun8132.JPG/330px-Tammun8132.JPG?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail",
+      "width": 330,
+      "height": 220
+     },
+     "description": "Municipality type B in Tubas, State of Palestine",
+     "content_urls": {
+      "desktop": {
+       "page": "https://en.wikipedia.org/wiki/Tammun"
+      }
+     }
+    },
+    {
+     "type": "standard",
+     "title": "Israel_Defense_Forces",
+     "titles": {
+      "normalized": "Israel Defense Forces"
+     },
+     "thumbnail": {
+      "source": "https://thumb.wikimedia.org/wikipedia/commons/thumb/c/c0/Badge_of_the_Israeli_Defense_Forces_2022_version.svg/330px-Badge_of_the_Israeli_Defense_Forces_2022_version.svg.png?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail",
+      "width": 330,
+      "height": 305
+     },
+     "description": "Combined military forces of Israel",
+     "content_urls": {
+      "desktop": {
+       "page": "https://en.wikipedia.org/wiki/Israel_Defense_Forces"
+      }
+     }
+    }
+   ],
+   "year": 2026
+  },
+  {
+   "text": "The assassination of Julius Caesar, the dictator of the Roman Republic, by a group of senators takes place on the Ides of March.",
+   "pages": [
+    {
+     "type": "standard",
+     "title": "Assassination_of_Julius_Caesar",
+     "titles": {
+      "normalized": "Assassination of Julius Caesar"
+     },
+     "thumbnail": {
+      "source": "https://thumb.wikimedia.org/wikipedia/commons/thumb/1/14/Vincenzo_Camuccini_-_La_morte_di_Cesare_%28cropped_3-2%29.jpg/330px-Vincenzo_Camuccini_-_La_morte_di_Cesare_%28cropped_3-2%29.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail",
+      "width": 330,
+      "height": 220
+     },
+     "description": "44 BC murder in Rome",
+     "content_urls": {
+      "desktop": {
+       "page": "https://en.wikipedia.org/wiki/Assassination_of_Julius_Caesar"
+      }
+     }
+    },
+    {
+     "type": "standard",
+     "title": "Julius_Caesar",
+     "titles": {
+      "normalized": "Julius Caesar"
+     },
+     "thumbnail": {
+      "source": "https://thumb.wikimedia.org/wikipedia/commons/thumb/6/62/Retrato_de_Julio_C%C3%A9sar_%2826724093101%29_%28cropped%29.jpg/330px-Retrato_de_Julio_C%C3%A9sar_%2826724093101%29_%28cropped%29.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail",
+      "width": 330,
+      "height": 448
+     },
+     "description": "Roman general and dictator (100–44 BC)",
+     "content_urls": {
+      "desktop": {
+       "page": "https://en.wikipedia.org/wiki/Julius_Caesar"
+      }
+     }
+    },
+    {
+     "type": "standard",
+     "title": "Roman_dictator",
+     "titles": {
+      "normalized": "Roman dictator"
+     },
+     "thumbnail": {
+      "source": "https://thumb.wikimedia.org/wikipedia/commons/thumb/e/e6/Gaius_Julius_Caesar%2C_denarius%2C_44_BC%2C_RRC_480-10.jpg/330px-Gaius_Julius_Caesar%2C_denarius%2C_44_BC%2C_RRC_480-10.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail",
+      "width": 330,
+      "height": 171
+     },
+     "description": "Extraordinary magistrate of the Roman Republic",
+     "content_urls": {
+      "desktop": {
+       "page": "https://en.wikipedia.org/wiki/Roman_dictator"
+      }
+     }
+    },
+    {
+     "type": "standard",
+     "title": "Roman_Republic",
+     "titles": {
+      "normalized": "Roman Republic"
+     },
+     "thumbnail": {
+      "source": "https://thumb.wikimedia.org/wikipedia/commons/thumb/8/8b/Roman_republic%2C_territory_44_BC.svg/330px-Roman_republic%2C_territory_44_BC.svg.png?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail",
+      "width": 330,
+      "height": 189
+     },
+     "description": "Period of Roman history (c. 509 – 27 BC)",
+     "content_urls": {
+      "desktop": {
+       "page": "https://en.wikipedia.org/wiki/Roman_Republic"
+      }
+     }
+    },
+    {
+     "type": "standard",
+     "title": "Ides_of_March",
+     "titles": {
+      "normalized": "Ides of March"
+     },
+     "thumbnail": {
+      "source": "https://thumb.wikimedia.org/wikipedia/commons/thumb/e/eb/Vincenzo_Camuccini_-_La_morte_di_Cesare.jpg/330px-Vincenzo_Camuccini_-_La_morte_di_Cesare.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail",
+      "width": 330,
+      "height": 187
+     },
+     "description": "Midpoint day in the Roman month of March",
+     "content_urls": {
+      "desktop": {
+       "page": "https://en.wikipedia.org/wiki/Ides_of_March"
+      }
+     }
+    }
+   ],
+   "year": -44
+  },
+  {
+   "text": "The Roman Republic under its new consuls Publius Sulpicius Galba and Gaius Aurelius Cotta declares war on Philip V of Macedon, starting the Second Macedonian War.",
+   "pages": [
+    {
+     "type": "standard",
+     "title": "Roman_Republic",
+     "titles": {
+      "normalized": "Roman Republic"
+     },
+     "thumbnail": {
+      "source": "https://thumb.wikimedia.org/wikipedia/commons/thumb/8/8b/Roman_republic%2C_territory_44_BC.svg/330px-Roman_republic%2C_territory_44_BC.svg.png?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail",
+      "width": 330,
+      "height": 189
+     },
+     "description": "Period of Roman history (c. 509 – 27 BC)",
+     "content_urls": {
+      "desktop": {
+       "page": "https://en.wikipedia.org/wiki/Roman_Republic"
+      }
+     }
+    },
+    {
+     "type": "standard",
+     "title": "Publius_Sulpicius_Galba_Maximus",
+     "titles": {
+      "normalized": "Publius Sulpicius Galba Maximus"
+     },
+     "description": "3rd to early 2nd century BC Roman general and statesman",
+     "content_urls": {
+      "desktop": {
+       "page": "https://en.wikipedia.org/wiki/Publius_Sulpicius_Galba_Maximus"
+      }
+     }
+    },
+    {
+     "type": "standard",
+     "title": "Gaius_Aurelius_Cotta_(consul_200_BC)",
+     "titles": {
+      "normalized": "Gaius Aurelius Cotta (consul 200 BC)"
+     },
+     "description": "Roman consul 200 BCE",
+     "content_urls": {
+      "desktop": {
+       "page": "https://en.wikipedia.org/wiki/Gaius_Aurelius_Cotta_(consul_200_BC)"
+      }
+     }
+    },
+    {
+     "type": "standard",
+     "title": "Philip_V_of_Macedon",
+     "titles": {
+      "normalized": "Philip V of Macedon"
+     },
+     "thumbnail": {
+      "source": "https://thumb.wikimedia.org/wikipedia/commons/thumb/3/3e/Bust_of_Philip_V_of_Macedon_in_Palazzo_Massimo_%28Rome%29.jpg/330px-Bust_of_Philip_V_of_Macedon_in_Palazzo_Massimo_%28Rome%29.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail",
+      "width": 330,
+      "height": 538
+     },
+     "description": "King of Macedonia from 221 to 179 BC",
+     "content_urls": {
+      "desktop": {
+       "page": "https://en.wikipedia.org/wiki/Philip_V_of_Macedon"
+      }
+     }
+    },
+    {
+     "type": "standard",
+     "title": "Second_Macedonian_War",
+     "titles": {
+      "normalized": "Second Macedonian War"
+     },
+     "thumbnail": {
+      "source": "https://thumb.wikimedia.org/wikipedia/commons/thumb/c/cc/Second_Roman%E2%80%93Macedonian_War-en.svg/330px-Second_Roman%E2%80%93Macedonian_War-en.svg.png?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail",
+      "width": 330,
+      "height": 264
+     },
+     "description": "War between Rome and Macedonia, 200–197 BC",
+     "content_urls": {
+      "desktop": {
+       "page": "https://en.wikipedia.org/wiki/Second_Macedonian_War"
+      }
+     }
+    }
+   ],
+   "year": -200
+  },
+  {
+   "text": "Roman consul Aulus Manlius Vulso celebrates an ovation for concluding the war against Veii and securing a forty years' truce.",
+   "pages": [
+    {
+     "type": "standard",
+     "title": "Roman_consul",
+     "titles": {
+      "normalized": "Roman consul"
+     },
+     "thumbnail": {
+      "source": "https://thumb.wikimedia.org/wikipedia/commons/thumb/9/98/Roman_SPQR_banner.svg/330px-Roman_SPQR_banner.svg.png?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail",
+      "width": 330,
+      "height": 261
+     },
+     "description": "Political office in ancient Rome",
+     "content_urls": {
+      "desktop": {
+       "page": "https://en.wikipedia.org/wiki/Roman_consul"
+      }
+     }
+    },
+    {
+     "type": "standard",
+     "title": "Aulus_Manlius_Vulso_(decemvir)",
+     "titles": {
+      "normalized": "Aulus Manlius Vulso (decemvir)"
+     },
+     "description": "5th-century BC Roman politician",
+     "content_urls": {
+      "desktop": {
+       "page": "https://en.wikipedia.org/wiki/Aulus_Manlius_Vulso_(decemvir)"
+      }
+     }
+    },
+    {
+     "type": "standard",
+     "title": "Ovation",
+     "titles": {
+      "normalized": "Ovation"
+     },
+     "description": "Type of Roman celebration of military victory",
+     "content_urls": {
+      "desktop": {
+       "page": "https://en.wikipedia.org/wiki/Ovation"
+      }
+     }
+    },
+    {
+     "type": "standard",
+     "title": "Roman–Etruscan_Wars",
+     "titles": {
+      "normalized": "Roman–Etruscan Wars"
+     },
+     "description": "Conflicts between the Romans and Etruscans – 8th to 3rd centuries BCE",
+     "content_urls": {
+      "desktop": {
+       "page": "https://en.wikipedia.org/wiki/Roman%E2%80%93Etruscan_Wars"
+      }
+     }
+    },
+    {
+     "type": "standard",
+     "title": "Veii",
+     "titles": {
+      "normalized": "Veii"
+     },
+     "thumbnail": {
+      "source": "https://thumb.wikimedia.org/wikipedia/commons/thumb/c/ce/Tempio_di_veio.JPG/330px-Tempio_di_veio.JPG?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail",
+      "width": 330,
+      "height": 248
+     },
+     "description": "Ancient Etruscan city in Isola Farnese, Italy",
+     "content_urls": {
+      "desktop": {
+       "page": "https://en.wikipedia.org/wiki/Veii"
+      }
+     }
+    }
+   ],
+   "year": -474
+  }
+ ]
+}

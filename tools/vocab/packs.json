@@ -1,0 +1,81 @@
+{
+  "en": {
+    "name": { "en": "English", "vi": "Tiếng Anh" },
+    "lang": "en",
+    "script": "Latn",
+    "reading": "ipa",
+    "readingLang": "en-fonipa",
+    "voice": { "by": "accent", "map": { "en-US": "en-US", "en-GB": "en-GB" }, "accept": ["en-US", "en-GB", "en-AU", "en-IE", "en-CA", "en-IN"] },
+    "voiceName": { "en": "English", "vi": "tiếng Anh" },
+    "dict": "https://dictionary.cambridge.org/dictionary/english-vietnamese/{w}",
+    "system": "cefr",
+    "levels": [
+      { "id": "a1", "label": "A1", "total": 1164 },
+      { "id": "a2", "label": "A2", "total": 1411 },
+      { "id": "b1", "label": "B1", "total": 2446 },
+      { "id": "b2", "label": "B2", "total": 2778 },
+      { "id": "c1", "label": "C1", "total": 1111 },
+      { "id": "c2", "label": "C2", "total": 1025 }
+    ],
+    "credit": [
+      { "text": "CEFR-J Wordlist 1.5, Tono Laboratory, Tokyo University of Foreign Studies", "url": "http://www.cefr-j.org/download.html" },
+      { "text": "Octanove Vocabulary Profile C1/C2 (CC BY-SA 4.0)", "url": "https://github.com/openlanguageprofiles/olp-en-cefrj" },
+      { "text": "ipa-dict (MIT)", "url": "https://github.com/open-dict-data/ipa-dict" },
+      { "text": "Vietnamese meanings: Wiktionary (vi.wiktionary.org, CC BY-SA 4.0), extracted by wiktextract (kaikki.org)", "url": "https://kaikki.org/" }
+    ]
+  },
+  "zh": {
+    "name": { "en": "Chinese", "vi": "Tiếng Trung" },
+    "lang": "zh-Hans",
+    "langAlt": "zh-Hant",
+    "script": "Hani",
+    "reading": "pinyin",
+    "readingLang": "zh-Latn-pinyin",
+    "voice": { "by": "script", "map": { "simplified": "zh-CN", "traditional": "zh-TW" }, "accept": ["zh-CN", "zh-TW", "zh-SG"], "never": ["zh-HK", "yue"] },
+    "voiceName": { "en": "Chinese", "vi": "tiếng Trung" },
+    "dict": "https://www.mdbg.net/chinese/dictionary?wdqb={w}",
+    "system": "hsk",
+    "levels": [
+      { "id": "1", "label": "HSK 1", "total": 500 },
+      { "id": "2", "label": "HSK 2", "total": 772 },
+      { "id": "3", "label": "HSK 3", "total": 973 },
+      { "id": "4", "label": "HSK 4", "total": 1000 },
+      { "id": "5", "label": "HSK 5", "total": 1071 },
+      { "id": "6", "label": "HSK 6", "total": 1140 },
+      { "id": "7-9", "label": "HSK 7–9", "total": 5636 }
+    ],
+    "credit": [
+      { "text": "Word levels: HSK 3.0 (2021) syllabus, from complete-hsk-vocabulary (MIT)", "url": "https://github.com/drkameleon/complete-hsk-vocabulary" },
+      { "text": "English meanings: CC-CEDICT, MDBG (CC BY-SA 4.0)", "url": "https://www.mdbg.net/chinese/dictionary?page=cc-cedict" },
+      { "text": "Vietnamese meanings: CVDICT, Phong Phan (CC BY-SA 4.0)", "url": "https://github.com/ph0ngp/CVDICT" },
+      { "text": "Hán Việt: hanviet-pinyin-wordlist, Phong Phan (MIT)", "url": "https://github.com/ph0ngp/hanviet-pinyin-wordlist" },
+      { "text": "Unicode Han Database (Unihan), Unicode, Inc. (Unicode License V3)", "url": "https://www.unicode.org/charts/unihan.html" }
+    ]
+  },
+  "ja": {
+    "name": { "en": "Japanese", "vi": "Tiếng Nhật" },
+    "lang": "ja",
+    "script": "Jpan",
+    "reading": "kana",
+    "readingLang": "ja",
+    "romanLang": "ja-Latn",
+    "voice": "ja-JP",
+    "voiceName": { "en": "Japanese", "vi": "tiếng Nhật" },
+    "dict": "https://jisho.org/search/{w}",
+    "system": "jlpt",
+    "levels": [
+      { "id": "n5", "label": "N5" },
+      { "id": "n4", "label": "N4" },
+      { "id": "n3", "label": "N3" },
+      { "id": "n2", "label": "N2" },
+      { "id": "n1", "label": "N1" }
+    ],
+    "credit": [
+      { "text": "Word levels: the unofficial JLPT lists of tanos.co.uk, Jonathan Waller (CC BY)", "url": "https://www.tanos.co.uk/jlpt/" },
+      { "text": "Words, readings and English meanings: open-anki-jlpt-decks (MIT)", "url": "https://github.com/jamsinclair/open-anki-jlpt-decks" },
+      { "text": "Vietnamese meanings: Wiktionary (vi.wiktionary.org, CC BY-SA 4.0), extracted by wiktextract (kaikki.org)", "url": "https://kaikki.org/" },
+      { "text": "Hán Việt: hanviet-pinyin-wordlist, Phong Phan (MIT)", "url": "https://github.com/ph0ngp/hanviet-pinyin-wordlist" },
+      { "text": "Unicode Han Database (Unihan), Unicode, Inc. (Unicode License V3)", "url": "https://www.unicode.org/charts/unihan.html" }
+    ]
+  }
+}

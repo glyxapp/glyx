@@ -1,0 +1,231 @@
+//! A call from a plugin's page (`plugin_call`): the methods by name in one list, who called, and
+//! the function that answers each method (data.rs, feeds.rs, acts.rs). A method is added to
+//! `methods!` first; `dispatch` then does not compile until something answers it.
+
+use serde_json::Value;
+use tauri::AppHandle;
+
+use super::{acts, data, db, feeds, lock, netinfo, otp};
+use crate::error::CallResult;
+use crate::plugins::Plugin;
+use crate::state::{AppState, Instance};
+
+/// The methods `plugin_call` answers, each with the name a page calls it by. The one list of
+/// them: test/sdk/contract.test.mjs reads it against the calls the SDK makes.
+macro_rules! methods {
+    ($($name:ident = $text:literal,)*) => {
+        #[derive(Debug, Clone, Copy, PartialEq, Eq)]
+        pub enum Method {
+            $($name,)*
+        }
+
+        impl Method {
+            pub fn parse(name: &str) -> Option<Self> {
+                match name {
+                    $($text => Some(Method::$name),)*
+                    _ => None,
+                }
+            }
+
+            pub const fn name(self) -> &'static str {
+                match self {
+                    $(Method::$name => $text,)*
+                }
+            }
+        }
+    };
+}
+
+methods! {
+    Config = "config",
+    ConfigSecrets = "config.secrets",
+    ConfigPatch = "config.patch",
+    Fetch = "fetch",
+    StorageGet = "storage.get",
+    StorageSet = "storage.set",
+    StorageDelete = "storage.delete",
+    StateLoad = "state.load",
+    StateGet = "state.get",
+    StateSet = "state.set",
+    StatePatch = "state.patch",
+    StateOps = "state.ops",
+    StateCas = "state.cas",
+    StateDelete = "state.delete",
+    StateWrite = "state.write",
+    StateDates = "state.dates",
+    StateKeys = "state.keys",
+    StateCollection = "state.collection",
+    StateLegacy = "state.legacy",
+    StateMerge = "state.merge",
+    DbPut = "db.put",
+    DbRemove = "db.remove",
+    DbGet = "db.get",
+    DbQuery = "db.query",
+    SourcePeek = "source.peek",
+    SourceClaim = "source.claim",
+    SourcePut = "source.put",
+    SourceFail = "source.fail",
+    SourceLeave = "source.leave",
+    CacheGet = "cache.get",
+    CacheSet = "cache.set",
+    System = "system",
+    Media = "media",
+    MediaCommand = "media.command",
+    Keys = "keys",
+    AiUsage = "aiUsage",
+    AiUsageSignIn = "aiUsage.signIn",
+    AiUsageRenew = "aiUsage.renew",
+    AiUsageSetup = "aiUsage.setup",
+    ClaudeAuthStatus = "claudeAuth.status",
+    ClaudeAuthSet = "claudeAuth.set",
+    ClaudeAuthSaveKey = "claudeAuth.saveKey",
+    ClaudeAuthForgetKey = "claudeAuth.forgetKey",
+    AlarmSet = "alarm.set",
+    AlarmCancel = "alarm.cancel",
+    LabelSet = "label.set",
+    LabelClear = "label.clear",
+    VideoLoad = "video.load",
+    PacksList = "packs.list",
+    PacksRead = "packs.read",
+    OpenUrl = "openUrl",
+    CommandsRun = "commands.run",
+    CardAdd = "card.add",
+    ClipboardWrite = "clipboard.write",
+    OtpCodes = "otp.codes",
+    OtpAdd = "otp.add",
+    OtpRename = "otp.rename",
+    OtpRemove = "otp.remove",
+    OtpReorder = "otp.reorder",
+    OtpScan = "otp.scan",
+    LockStatus = "lock.status",
+    LockUnlock = "lock.unlock",
+    LockReveal = "lock.reveal",
+    LockGuard = "lock.guard",
+    LockLock = "lock.lock",
+    LockSetup = "lock.setup",
+    NetinfoStatus = "netinfo.status",
+    NetinfoHistory = "netinfo.history",
+    NetinfoSetup = "netinfo.setup",
+    NetinfoPorts = "netinfo.ports",
+    NetinfoKill = "netinfo.kill",
+    NetinfoDevices = "netinfo.devices",
+    NetinfoSpeedtest = "netinfo.speedtest",
+    Device = "device",
+    SyncStatus = "sync.status",
+    Notify = "notify",
+    Log = "log",
+}
+
+/// Who called: the widget instance the shell named for the page, the plugin it is of, and where
+/// its writes go.
+pub struct Call<'a> {
+    pub app: &'a AppHandle,
+    pub state: &'a AppState,
+    pub plugin: &'a Plugin,
+    pub inst: &'a Instance,
+    /// The widget instance's id.
+    pub id: &'a str,
+    /// The page that called, as the shell names it per iframe ("card:3", "panel:4").
+    pub frame: Option<&'a str>,
+    /// Where a Widget lab card's writes stay, or those of a widget previewed with draft options:
+    /// an overlay in memory, never the user's data.
+    pub lab: Option<&'a str>,
+    /// The overlay is a draft preview's, not a lab card's.
+    pub draft: bool,
+}
+
+impl Call<'_> {
+    /// The plugin's id.
+    pub fn pid(&self) -> &str {
+        self.plugin.manifest.id.as_str()
+    }
+}
+
+/// Answers `method` for the page of `c`.
+pub async fn dispatch(c: &Call<'_>, method: Method, args: Value) -> CallResult<Value> {
+    use Method::*;
+    match method {
+        Config => Ok(acts::config(c)),
+        ConfigSecrets => Ok(acts::config_secrets(c)),
+        ConfigPatch => acts::config_patch(c, &args),
+        Fetch => acts::fetch(c, args).await,
+        StorageGet => data::storage_get(c, &args),
+        StorageSet | StorageDelete => data::storage_write(c, method, &args).await,
+        StateLoad => data::state_load(c, &args),
+        StateGet => data::state_get(c, &args),
+        StateSet | StatePatch | StateOps | StateCas | StateDelete => data::state_write_call(c, method, &args).await,
+        StateWrite => data::state_write_many_call(c, &args).await,
+        StateDates => data::state_dates(c, &args),
+        StateKeys => data::state_keys(c, &args),
+        StateCollection => data::state_collection(c, &args),
+        StateLegacy => data::state_legacy(c, &args),
+        StateMerge => data::state_merge(c, &args).await,
+        DbPut => db::db_put(c, &args).await,
+        DbRemove => db::db_remove(c, &args).await,
+        DbGet => db::db_get(c, &args),
+        DbQuery => db::db_query(c, &args),
+        CacheGet => data::cache_get(c, &args),
+        CacheSet => data::cache_set(c, &args).await,
+        // A source the host reads itself, when the call names one (`from`); else one of the page's.
+        SourcePeek | SourceClaim | SourceLeave if feeds::names_provider(&args) => feeds::provided(c, method, &args).await,
+        SourcePeek | SourceClaim | SourcePut | SourceFail | SourceLeave => feeds::source(c, method, &args),
+        System => feeds::system(c).await,
+        Media => feeds::media(c, &args).await,
+        MediaCommand => feeds::media_command(c, &args).await,
+        Keys => feeds::keys(c, &args),
+        AiUsage => feeds::ai_usage_call(c, &args).await,
+        AiUsageSignIn => feeds::ai_sign_in(c).await,
+        AiUsageRenew => feeds::ai_renew(c, &args).await,
+        AiUsageSetup => feeds::ai_setup(c, &args).await,
+        ClaudeAuthStatus | ClaudeAuthSet | ClaudeAuthSaveKey | ClaudeAuthForgetKey => feeds::claude_auth(c, method, &args).await,
+        AlarmSet => acts::alarm_set(c, &args),
+        AlarmCancel => acts::alarm_cancel(c, &args),
+        LabelSet | LabelClear => acts::label(c, method, &args),
+        VideoLoad => acts::video_load(c, &args),
+        PacksList => acts::packs_list(c).await,
+        PacksRead => acts::packs_read(c, &args).await,
+        OpenUrl => acts::open(c, &args),
+        CommandsRun => acts::commands_run(c, &args),
+        CardAdd => acts::card_add(c, &args),
+        ClipboardWrite => acts::clipboard_write(c, &args),
+        OtpCodes => otp::codes(c),
+        OtpAdd => otp::add(c, &args).await,
+        OtpRename => otp::rename(c, &args).await,
+        OtpRemove => otp::remove(c, &args).await,
+        OtpReorder => otp::reorder(c, &args).await,
+        OtpScan => otp::scan(c, &args).await,
+        LockStatus => lock::status(c),
+        LockUnlock => lock::unlock(c, &args).await,
+        LockReveal => lock::reveal(c, &args).await,
+        LockGuard => lock::guard(c, &args).await,
+        LockLock => lock::lock(c),
+        LockSetup => lock::setup(c, &args).await,
+        NetinfoStatus => netinfo::status(c, &args).await,
+        NetinfoHistory => netinfo::history(c, &args).await,
+        NetinfoSetup => netinfo::setup(c, &args).await,
+        NetinfoPorts => netinfo::ports(c, &args).await,
+        NetinfoKill => netinfo::kill(c, &args).await,
+        NetinfoDevices => netinfo::devices(c, &args).await,
+        NetinfoSpeedtest => netinfo::speedtest(c, &args).await,
+        Device => Ok(super::device(c.state)),
+        SyncStatus => Ok(c.state.sync.status_for_pages()),
+        Notify => acts::notify_call(c, &args),
+        Log => Ok(acts::log_line(c, &args)),
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_method_is_found_by_its_name_and_no_other() {
+        for m in [Method::Config, Method::StateCas, Method::AiUsageSignIn, Method::Log] {
+            assert_eq!(Method::parse(m.name()), Some(m));
+        }
+        assert_eq!(Method::parse("aiUsage.signIn"), Some(Method::AiUsageSignIn));
+        for name in ["", "Config", "state", "state.", "video.place", "aiusage"] {
+            assert_eq!(Method::parse(name), None, "{name}");
+        }
+    }
+}

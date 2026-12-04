@@ -1,0 +1,17 @@
+/* Dusk (cleon.dusk): a package skin (docs/themes.md §5). Every rule starts at its own
+   [data-skin], it shows only its own pictures, and its keyframes carry its prefix (the package
+   id with dots as _, then __). */
+[data-skin="cleon.dusk/dusk"]{
+  --r:12px; --bar-h:5px;
+  --bg-solid:#1d1430; --surface:#271b3d; --surface-2:#30224a; --hover:#3a2a58;
+  --border:#3d2d5c; --text:#f3eaff; --dim:#bba8d9; --faint:#8a76ab;
+  --accent:#ff9a5c; --accent-soft:rgb(255 154 92 / .14); --on-accent:#1d1430;
+  --ok:#7fe3a6; --warn:#ffd166; --err:#ff6b8a; --err-soft:rgb(255 107 138 / .12);
+  --series-1:#ff9a5c; --series-2:#c49bff; --series-3:#7fe3a6; --series-4:#ffd166; --series-5:#ff6b8a; --series-6:#6cc9ff;
+  --up:#7fe3a6; --down:#ff6b8a; --grid-line:rgb(255 255 255 / .06);
+  --glass-card:#271b3d; --glass-raise:#3a2a58; --glass-hover:#44336a; --glass-line:#c49bff; --glass-dim:#dccbf5; --glass-faint:#bba8d9;
+}
+[data-skin="cleon.dusk/dusk"] .dash{background:radial-gradient(120% 80% at 50% 120%, rgb(255 154 92 / .16), transparent 60%), url("stars.svg") repeat; animation:cleon_dusk__twinkle 9s ease-in-out infinite alternate}
+[data-skin="cleon.dusk/dusk"] .titlebar{border-bottom:1px solid rgb(255 154 92 / .25)}
+@keyframes cleon_dusk__twinkle{from{background-position:0 0, 0 0}to{background-position:0 0, 12px 6px}}
+@media (prefers-reduced-motion: reduce){[data-skin="cleon.dusk/dusk"] .dash{animation:none}}

@@ -1,0 +1,191 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<link rel="stylesheet" href="/_sdk/glyx-sdk.css">
+<style>
+  /* html is a size container for the charts' cqh and the @container page refinements below. */
+  html{container:page/size}
+  /* The page is one column that fills the card: the chart takes the height left over. */
+  #root{flex:1 1 auto;display:flex;flex-direction:column}
+  .view{flex:1 1 auto;display:flex;flex-direction:column;min-width:0}
+  .side{display:contents}
+
+  /* The head: keys and words on two lines alike, each with its swatch (the chart's colours), what
+     it counts, its comparison and, today, its goal ring; the pace of the last minute at the right. */
+  .head{display:grid;grid-template-columns:minmax(0,1fr) auto;column-gap:10px;row-gap:1px;align-items:center;min-width:0}
+  .srow{grid-column:1;display:flex;align-items:baseline;gap:7px;min-width:0;white-space:nowrap}
+  .srow>b{font-size:26px;font-family:var(--display);font-weight:var(--display-weight);letter-spacing:var(--display-track);font-variant-numeric:tabular-nums;line-height:1.12}
+  .srow .muted{font-size:12.5px;overflow:hidden;text-overflow:ellipsis;min-width:0}
+  .srow .cmp{font-size:11.5px;flex:none}
+  .srow .cmp>span{display:none}
+  .sw{flex:none;width:8px;height:8px;border-radius:2px;background:var(--accent);align-self:center}
+  .w .sw,.m-words .sw{background:var(--series-2)}
+  .pace{grid-column:2;grid-row:1;justify-self:end;display:flex;align-items:center;gap:6px;font-size:12px;color:var(--dim);font-variant-numeric:tabular-nums}
+  .pace b{color:var(--text);font-weight:600}
+  .pace .dot{background:var(--faint)}
+  .pace.on .dot{background:var(--ok);box-shadow:0 0 0 3px color-mix(in srgb,var(--ok) 22%,transparent)}
+  .head .ring{display:none;position:relative;flex:none;width:24px;height:24px;margin-left:auto;align-self:center}
+  .head .ring svg{width:100%;height:100%;transform:rotate(-90deg)}
+  .head .ring circle{fill:none;stroke-width:4}
+  .head .ring .track{stroke:var(--surface-2)}
+  .head .ring .arc{stroke:var(--accent);stroke-linecap:round}
+  .head .w .ring .arc{stroke:var(--series-2)}
+  .head .ring.met .arc{stroke:var(--ok)}
+  .head .ring b{display:none}
+  /* The range (1D 1W 1M 1Y All) and what the chart counts (Keys, Words, Both), over the chart. */
+  .tools{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:0 0 8px;min-width:0}
+  .seg{display:inline-flex;gap:1px;padding:2px;border-radius:7px;background:var(--surface-2);min-width:0}
+  .seg button{display:inline-flex;align-items:center;gap:5px;padding:2px 7px;border:0;border-radius:5px;background:none;color:var(--faint);font:500 11px/1.4 var(--font);cursor:pointer;white-space:nowrap}
+  .seg button:hover{color:var(--text)}
+  .seg button.on{background:var(--surface);color:var(--text);box-shadow:0 1px 2px rgb(0 0 0 / .18)}
+  .seg .sw{width:7px;height:7px}
+  .cmp{font-variant-numeric:tabular-nums}
+  .cmp b{font-weight:600}
+  .cmp.up b{color:var(--up)}
+  .cmp.down b{color:var(--down)}
+  .cmp span{color:var(--faint)}
+
+  /* Bars: today in the accent colour, the current one solid, and on each a tick at the same
+     hour yesterday, so the gap reads at once without a second set of bars; the series buttons
+     name the colours. */
+  .plot{flex:1 1 0;min-height:44px;display:flex;flex-direction:column;margin-top:10px}
+  .plot{--tick:color-mix(in srgb,var(--text) 55%,transparent)}
+  .chart{flex:1 1 auto;min-height:24px;display:flex;gap:2px;border-bottom:1px solid var(--grid-line)}
+  .col{flex:1;position:relative;min-width:0}
+  .col i{position:absolute;bottom:0;left:0;right:0;border-radius:2px 2px 0 0;background:color-mix(in srgb,var(--accent) 55%,var(--surface))}
+  .col i.prev{z-index:1;left:-1px;right:-1px;height:0;border-radius:0;background:none;border-top:2px solid var(--tick)}
+  .col i.now{background:var(--accent)}
+  /* Both counted: keys on the left half of each column, words on the right, each on its own scale. */
+  .chart.pair .col i{right:calc(50% + .5px)}
+  .chart.pair .col i.w{left:calc(50% + .5px);right:0;background:color-mix(in srgb,var(--series-2) 55%,var(--surface))}
+  .chart.pair .col i.w.now{background:var(--series-2)}
+  /* Words alone: the bars in the words' colour. */
+  .plot.words .col i:not(.prev){background:color-mix(in srgb,var(--series-2) 55%,var(--surface))}
+  .plot.words .col i.now{background:var(--series-2)}
+  /* Refreshes patch the widget in place (every second while typing), so bars ease to new values. */
+  .col i,.goal .bar i{transition:height .4s ease,bottom .4s ease,width .4s ease}
+  .axis{display:flex;justify-content:space-between;margin-top:4px;font-size:10px;line-height:1.2;color:var(--faint)}
+  .axis.days span{flex:1;text-align:center}
+  .axis.days span.now{color:var(--dim);font-weight:600}
+  .chart.days{gap:6px}
+
+  .goal{margin-top:10px}
+  .goal .row b small{margin-left:6px;font-weight:400;color:var(--dim)}
+  .goal .bar i{background:var(--ok)}
+  .goal.met .row b{color:var(--ok)}
+  .stats{margin-top:12px}
+
+  /* Layout per size class (docs/widget-sizes.md §5.8). One line tall (the header hidden), or
+     mini: the glance below. Otherwise by data-w and data-h:
+       narrow, short (6×4)  keys and words with their goal rings, the chart;
+       narrow, tall (6×8)   also the range and series buttons, the numbers that fit;
+       wide, short (12×4)   the counts, buttons and chart at the left, the numbers at the right;
+       wide, tall (12×8)    the goal bars over the numbers.
+     The same choices are in the title bar's ⋯ menu (manifest.actions), the only place for them
+     where the buttons do not fit. */
+  html:not([data-w="mini"]):not([data-h="line"]){
+    & .head .ring{display:block}
+    & .side>.goal{display:none}
+  }
+  html:not([data-w="mini"])[data-h="short"]{
+    & body{padding-top:4px}
+    & .srow>b{font-size:22px}
+    & .plot{min-height:36px;margin-top:6px}
+    & .chart{min-height:18px}
+    & .tools{margin-bottom:5px}
+  }
+  html[data-w="narrow"][data-h="short"]{
+    & .stats,& .tools{display:none}
+  }
+  html:not([data-w="mini"]):is([data-h="tall"],[data-h="screen"]){
+    & .srow>b{font-size:28px}
+    & .plot{min-height:76px}
+  }
+  /* Narrow (a larger text size): smaller numbers, so a count, its name and its ring keep one line;
+     the buttons a little tighter. */
+  @container page (max-width:299.9px){
+    html[data-w="narrow"]:not([data-h="line"]){
+      & .srow>b{font-size:24px}
+      & .seg button{padding:2px 5px}
+      & .seg.metric .sw{display:none}
+    }
+  }
+  /* Narrow and tall but short of room (a larger text size): a lower chart,
+     so the numbers keep their rows. */
+  @container page (max-height:269.9px){
+    html[data-w="narrow"][data-h="tall"]{
+      & .plot{min-height:64px}
+    }
+  }
+  html:is([data-w="half"],[data-w="full"]):not([data-h="line"]){
+    & .view{display:grid;grid-template-columns:minmax(0,1.45fr) minmax(0,1fr);grid-template-rows:auto minmax(0,1fr);column-gap:28px}
+    & .head{grid-column:1}
+    & .plot{grid-column:1}
+    & .side{grid-column:2;grid-row:1/-1;display:flex;flex-direction:column;min-width:0}
+    & .side>:first-child{margin-top:0}
+    & .side .stats{margin-top:2px}
+  }
+  html:is([data-w="half"],[data-w="full"]):is([data-h="tall"],[data-h="screen"]){
+    & .head .ring{display:none}
+    & .side>.goal{display:block}
+    & .side .goal+.goal{margin-top:8px}
+    & .side .goal+.stats{margin-top:12px}
+  }
+
+  /* Glance: one line tall or mini (#root is narrow and short at least, index below). The count
+     and what it counts, the comparison and the pace where they fit, a small chart of the hours
+     (or days) beside or under it. */
+  #glance{display:none}
+  html:where([data-h="line"]){
+    & body{padding:0 12px;justify-content:center}
+    & #glance{display:flex;align-items:center;gap:12px;min-width:0}
+  }
+  .g-icon{flex:none;width:26px;height:26px}
+  .g-text{display:flex;flex-direction:column;min-width:0;flex:none}
+  .g-num{font-size:24px;font-family:var(--display);font-weight:var(--display-weight);letter-spacing:var(--display-track);line-height:1.05;font-variant-numeric:tabular-nums}
+  .g-unit{font-size:11.5px;color:var(--dim);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .g-meta{display:flex;flex-direction:column;flex:none;font-size:12px;line-height:1.4;color:var(--dim);white-space:nowrap}
+  .g-meta b{color:var(--text);font-weight:600}
+  .g-chart{flex:1;min-width:40px;height:30px;display:flex;align-items:flex-end;gap:1px;border-bottom:1px solid var(--grid-line)}
+  .g-chart i{flex:1;min-width:0;border-radius:1px 1px 0 0;background:color-mix(in srgb,var(--accent) 50%,transparent)}
+  .g-chart i.now{background:var(--accent)}
+  .g-chart.days{gap:3px}
+  .g-goal{flex:none;display:flex;flex-direction:column;gap:5px;width:110px;font-size:12px;color:var(--dim);white-space:nowrap}
+  .g-goal b{color:var(--text);font-weight:600}
+  .g-goal .bar i{background:var(--ok)}
+  html[data-h="line"][data-w="narrow"]{
+    & :is(.g-meta .cmp,.g-meta:has(~.g-goal)){display:none}
+    & .g-goal{width:96px}
+  }
+  /* Mini: one line tall, the count and the bars; taller, a stack of the count, its unit, the
+     comparison (or the goal) and the bars. */
+  html[data-w="mini"]{
+    & body{padding:0 12px;justify-content:center}
+    & #glance{display:flex;align-items:center;gap:12px;min-width:0}
+    & :is(.g-icon,.g-meta,.g-goal){display:none}
+    & .g-num{font-size:22px}
+    & .g-chart{min-width:30px;height:26px}
+  }
+  html[data-w="mini"]:not([data-h="line"]){
+    & body{padding:10px 12px}
+    & #glance{flex:1 1 auto;flex-direction:column;align-items:stretch;justify-content:center;gap:8px}
+    & .g-num{font-size:min(var(--glance-size),30cqh,54px)}
+    & .g-unit{font-size:12px}
+    & .g-chart{flex:1 1 30px;height:auto;min-height:16px;max-height:90px}
+    & .g-meta{display:flex;flex-direction:row;gap:8px;font-size:11.5px;margin-top:-4px;min-width:0}
+    /* "so với tuần trước" is wider than the card at a larger text size. */
+    & .g-meta .cmp{min-width:0;overflow:hidden;text-overflow:ellipsis}
+    & .g-meta .wpm{display:none}
+    & .g-meta:has(~.g-goal){display:none}
+    & .g-goal{display:flex;width:auto;font-size:11.5px}
+  }
+</style>
+</head>
+<body>
+<div id="glance" data-part="glance"></div>
+<div id="root" data-min-w="narrow" data-min-h="short"></div>
+<script src="/_sdk/glyx-sdk.js"></script>
+<script src="main.js"></script>
+</body>
+</html>

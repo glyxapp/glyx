@@ -1,0 +1,70 @@
+{
+  "$schema": "https://schema.tauri.app/config/2",
+  "productName": "Glyx",
+  "version": "1.0.0",
+  "identifier": "app.glyx.desktop",
+  "build": {
+    "frontendDist": "../src"
+  },
+  "app": {
+    "withGlobalTauri": true,
+    "windows": [
+      {
+        "label": "main",
+        "create": false,
+        "title": "Glyx",
+        "width": 1280,
+        "height": 820,
+        "minWidth": 360,
+        "minHeight": 300,
+        "center": true,
+        "decorations": false,
+        "transparent": true,
+        "dragDropEnabled": false,
+        "visible": false,
+        "additionalBrowserArgs": "--disable-features=msWebOOUI,msPdfOOUI,msSmartScreenProtection --disable-gpu --force-webrtc-ip-handling-policy=disable_non_proxied_udp"
+      }
+    ],
+    "security": {
+      "csp": "default-src 'self'; style-src 'self' 'unsafe-inline' http://plugin.localhost plugin:; font-src 'self' http://plugin.localhost plugin:; img-src 'self' data: https://glyx.org https://i.ytimg.com http://plugin.localhost plugin:; frame-src http://plugin.localhost plugin: https://www.youtube-nocookie.com; connect-src ipc: http://ipc.localhost"
+    }
+  },
+  "bundle": {
+    "active": true,
+    "targets": ["nsis"],
+    "publisher": "Cleon",
+    "copyright": "Copyright (c) 2026 Cleon",
+    "homepage": "https://glyx.org",
+    "category": "Productivity",
+    "shortDescription": "Ultra-light desktop dashboard with sandboxed widgets",
+    "longDescription": "Glyx is a small Windows dashboard: news, weather, markets, system stats and AI usage widgets, each running in its own sandbox, configured from one glyx.yml file.",
+    "licenseFile": "../LICENSE",
+    "icon": [
+      "icons/32x32.png",
+      "icons/128x128.png",
+      "icons/128x128@2x.png",
+      "icons/icon.ico"
+    ],
+    "resources": {
+      "../plugins/": "plugins/",
+      "../sdk/": "sdk/",
+      "../THIRD_PARTY_LICENSES.html": "THIRD_PARTY_LICENSES.html"
+    },
+    "windows": {
+      "nsis": {
+        "installMode": "currentUser",
+        "installerHooks": "windows/hooks.nsh"
+      }
+    }
+  },
+  "plugins": {
+    "deep-link": {
+      "desktop": { "schemes": ["glyx"] }
+    },
+    "updater": {
+      "pubkey": "dW50cnVzdGVkIGNvbW1lbnQ6IG1pbmlzaWduIHB1YmxpYyBrZXk6IEQ4Qzg3NjYyREEwNkJFNjUKUldSbHZnYmFZbmJJMk9PNVhnZlRHWjJVN3loK25LSEtYZnp0Qzg1YXNuOXoveVF1aWt1NUF6N1EK",
+      "endpoints": ["https://github.com/glyxapp/glyx/releases/latest/download/latest.json"],
+      "windows": { "installMode": "passive" }
+    }
+  }
+}

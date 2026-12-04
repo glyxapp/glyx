@@ -1,0 +1,199 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<link rel="stylesheet" href="/_sdk/glyx-sdk.css">
+<style>
+  /* html is a size container for the rings' cqh and the @container page refinements below. */
+  html{container:page/size}
+
+  /* A usage tile: name, note, value, bar and, for CPU and memory, a trace of recent readings.
+     Each kind has its series colour, which turns amber from 80% and red from 95%. */
+  .tile{--c:var(--series-1);display:flex;flex-wrap:wrap;align-items:baseline;align-content:flex-start;min-width:0}
+  :is(.tile,.cell).ram{--c:var(--series-4)}
+  :is(.tile,.cell).disk{--c:var(--series-6)}
+  :is(.tile,.cell).warn{--c:var(--warn)}
+  :is(.tile,.cell).hot{--c:var(--err)}
+  .t-name{font-size:12.5px;color:var(--dim);white-space:nowrap}
+  .t-note{flex:1;min-width:0;margin-left:7px;font-size:11px;color:var(--faint);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .t-note .more{display:none}
+  .t-val{margin-left:auto;padding-left:8px;font-size:12.5px;font-weight:600;font-variant-numeric:tabular-nums;white-space:nowrap}
+  .t-val small{font-size:inherit}
+  .tile:is(.warn,.hot) .t-val{color:var(--c)}
+  .tile>.bar{flex-basis:100%;margin-top:5px}
+  :is(.tile,.cell) .bar i{background:var(--c)}
+
+  /* The trace: an area fading down from the series colour, CPU scaled to its recent peak (the
+     top of the scale in the corner), and a note while the five minutes are still filling. */
+  .spark{display:none;position:relative;flex-basis:100%;width:100%;height:32px;margin-top:8px}
+  .spark svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
+  .spark .s0{stop-color:var(--c);stop-opacity:.34}
+  .spark .s1{stop-color:var(--c);stop-opacity:.03}
+  .spark .line{fill:none;stroke:var(--c);stroke-width:1.5;stroke-linejoin:round}
+  .spark .guide{fill:none;stroke:var(--c);stroke-width:1;stroke-dasharray:3 4;opacity:.55}
+  .spark :is(.s-top,.s-wait){position:absolute;top:1px;font-size:10px;line-height:1.2;color:var(--faint);white-space:nowrap;pointer-events:none}
+  .spark .s-top{right:0;display:none}
+  .spark .s-wait{left:0;padding-right:5px;background:var(--surface)}
+  /* graph: the trace is the reading, on a midline (quarters where it is tall) */
+  html[data-variant="graph"] .spark{height:36px;background:linear-gradient(var(--grid-line) 1px,transparent 1px) 0 0/100% 50%;border-bottom:1px solid var(--grid-line)}
+
+  /* Layout per size class (docs/widget-sizes.md §5.7). One line tall (the header hidden): the
+     glance cells below. Mini: two rings and the disks. Otherwise by data-w and data-h:
+       narrow, short (6×4)  CPU, memory and the first disk as three blocks, no trace;
+       narrow, tall (6×8)   CPU and memory as blocks with traces, the disks that fit, uptime;
+       wide, short (12×4)   CPU and memory blocks with their notes and traces, the disks;
+       wide, tall (12×8)    CPU and memory with large traces at the left; the disks and the
+                            machine (as many rows as fit) at the right. */
+  #main{flex:1 1 auto;display:flex;flex-direction:column;min-height:0}
+  #live{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:18px}
+  #live .tile.disk,#facts,#uptime{display:none}
+  #disks{margin-top:14px}
+  #disks .tile+.tile{margin-top:9px}
+  #facts{margin-top:12px}
+  /* One line: cut at the end (the clock speed) rather than take a second line from the disks. */
+  #uptime{padding-top:10px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+
+  /* Narrow: a tile as a block, the name on top, a large value, the bar, the note under it,
+     then the trace, which takes the height left over. */
+  html[data-w="narrow"]:not([data-h="line"]) #live .tile{
+    --big:28px;
+    flex-direction:column;align-items:stretch;flex-wrap:nowrap;
+    & .t-name{overflow:hidden;text-overflow:ellipsis}
+    & .t-val{order:1;margin:1px 0 0;padding:0;font-size:var(--big);font-family:var(--display);font-weight:var(--display-weight);line-height:1.1;letter-spacing:var(--display-track)}
+    & .t-val small{margin-left:1px;font-size:.55em;color:var(--dim);letter-spacing:0}
+    & .bar{order:2;flex:none;margin-top:6px}
+    & .t-note{order:3;flex:none;margin:5px 0 0}
+    & .spark{order:4;flex:1 1 0;min-height:0;margin-top:8px}
+  }
+  html[data-w="narrow"][data-h="short"]{
+    & body{padding-top:4px}
+    /* At the top, as the other cards' content is: centred, it left an empty band over the figures. */
+    & #main{justify-content:flex-start}
+    & #live{grid-template-columns:repeat(3,minmax(0,1fr));column-gap:16px}
+    & #live .tile{--big:26px}
+    & #live .tile.disk{display:flex}
+    & #side{display:none}
+  }
+  html[data-w="narrow"]:is([data-h="tall"],[data-h="screen"]){
+    & #live{flex:1 1 auto;min-height:0}
+    & #live .spark{display:block}
+    & #uptime{display:block}
+  }
+  /* Narrow and tall but short of room (a larger text size): every disk rather than a sliver of trace. */
+  @container page (max-height:269.9px){
+    html[data-w="narrow"][data-h="tall"]{
+      & #live{flex:none}
+      & #live .spark{display:none}
+      & #live .tile{--big:26px}
+      & #main{justify-content:space-between}
+    }
+  }
+  html:is([data-w="half"],[data-w="full"])[data-h="short"]{
+    & body{padding-top:4px}
+    & #main{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr) minmax(0,1.15fr);column-gap:22px}
+    & #live{display:contents}
+    & #live .tile:not(.disk){display:grid;grid-template-columns:auto minmax(0,1fr);grid-template-rows:auto auto auto minmax(0,1fr);align-items:baseline}
+    & #live .t-name{grid-column:1/-1;grid-row:1}
+    & #live .t-val{grid-column:1;grid-row:2;margin:1px 0 0;padding:0;font-size:26px;font-family:var(--display);font-weight:var(--display-weight);line-height:1.1;letter-spacing:var(--display-track)}
+    & #live .t-val small{margin-left:1px;font-size:.55em;color:var(--dim)}
+    & #live .t-note{grid-column:2;grid-row:2;margin:0 0 0 9px;font-size:11.5px}
+    & #live .bar{grid-column:1/-1;grid-row:3;margin-top:5px}
+    & #live .spark{display:block;grid-column:1/-1;grid-row:4;align-self:stretch;height:auto;min-height:0;margin-top:7px}
+    & #disks{margin-top:0}
+    & #disks :is(.t-name,.t-val){line-height:1.3}
+    & #disks .tile+.tile{margin-top:6px}
+    & #disks .bar{margin-top:3px}
+  }
+  /* Wide and short: the notes in full where the columns have room, and no bars trace where the
+     height has none (a larger text size). */
+  @container page (min-width:760px){
+    html:is([data-w="half"],[data-w="full"])[data-h="short"] #live .t-note .more{display:inline}
+  }
+  @container page (max-height:107px){
+    html[data-variant="bars"]:is([data-w="half"],[data-w="full"])[data-h="short"] #live .spark{display:none}
+  }
+  html:is([data-w="half"],[data-w="full"]):is([data-h="tall"],[data-h="screen"]){
+    & #main{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);column-gap:26px}
+    & #live{display:flex;flex-direction:column;gap:16px}
+    & #live .tile:not(.disk){position:relative;flex:1 1 0;display:grid;grid-template-columns:auto minmax(0,1fr) auto;grid-template-rows:auto auto minmax(30px,1fr);align-items:baseline}
+    & #live .t-val{font-size:26px;font-family:var(--display);font-weight:var(--display-weight);line-height:1.1;letter-spacing:var(--display-track)}
+    & #live .t-val small{margin-left:1px;font-size:.55em;color:var(--dim)}
+    & #live .t-note .more{display:inline}
+    & #live :is(.bar,.spark){grid-column:1/-1}
+    & #live .spark{display:block;position:absolute;grid-row:3;top:10px;left:0;width:100%;height:calc(100% - 10px);margin:0;
+      background:linear-gradient(var(--grid-line) 1px,transparent 1px) 0 0/100% 25%;border-bottom:1px solid var(--grid-line)}
+    & #live .spark .s-top{display:block}
+    & #live .spark :is(.s-top,.s-wait){top:3px}
+    & #live .spark .s-wait{left:2px}
+    & #disks{margin-top:4px}
+    & #facts{display:block}
+  }
+  /* graph: where the trace shows, it takes the place of the bar */
+  @container page (min-height:270px){
+    html[data-variant="graph"][data-w="narrow"]:is([data-h="tall"],[data-h="screen"]) #live .tile>.bar{display:none}
+  }
+  html[data-variant="graph"]:is([data-w="half"],[data-w="full"]):not([data-h="line"]){
+    & #live .tile>.bar{display:none}
+    & #live .spark{display:block}
+  }
+
+  /* Glance: one line tall, or mini. CPU, memory and the disks as cells with a bar, as many as
+     the width holds; in the mini square two rings, then the disks that fit (data-fit). The
+     disks come fullest first when one is filling up, the system disk otherwise. */
+  #glance{display:none}
+  .cell{--c:var(--series-1);flex:1;min-width:0;display:grid;grid-template-columns:auto minmax(0,1fr);align-items:baseline;column-gap:6px}
+  .c-name{font-size:12px;color:var(--dim);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .c-val{justify-self:end;font-size:17px;font-weight:600;font-variant-numeric:tabular-nums;white-space:nowrap}
+  .cell:is(.warn,.hot) .c-val{color:var(--c)}
+  .cell .bar{grid-column:1/-1;height:5px;margin-top:5px}
+  .ring{display:none}
+  .ring circle{fill:none;stroke-width:3.4}
+  .ring .track{stroke:var(--surface-2)}
+  .ring .arc{stroke:var(--c);stroke-linecap:round;transform:rotate(-90deg);transform-origin:center}
+  /* The rest of the page is narrow and short at least (data-min-w, data-min-h in the body). */
+  html:where([data-h="line"]){
+    & body{padding:0 12px;justify-content:center}
+    & #glance{display:flex;align-items:center;gap:14px;min-width:0}
+    & .cell:nth-child(n+7){display:none}
+  }
+  html[data-h="line"][data-w="narrow"] .cell:nth-child(n+5){display:none}
+  @container page (max-width:359.9px){
+    html[data-h="line"][data-w="narrow"] .cell:nth-child(n+4){display:none}
+  }
+  /* Mini: one line tall, CPU and memory as rows; taller, the mini square. */
+  html[data-w="mini"]{
+    & body{padding:0 12px;justify-content:center}
+    & #glance{display:flex;flex-direction:column;align-items:stretch;gap:9px;min-width:0}
+    & .cell{flex:none;grid-template-columns:30px minmax(0,1fr) auto;align-items:center}
+    & .c-name{font-size:11.5px}
+    & .c-val{grid-column:3;font-size:12.5px}
+    & .cell .bar{grid-column:2;grid-row:1;margin:0}
+  }
+  html[data-w="mini"][data-h="line"] .cell:nth-child(n+3){display:none}
+  html[data-w="mini"]:not([data-h="line"]){
+    & body{--ring:clamp(40px,min((100cqw - 10px) / 2,100cqh - 86px),84px);padding:10px 12px}
+    & #glance{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+    & .cell:nth-child(-n+2){position:relative;display:block;justify-self:center;width:var(--ring);height:var(--ring)}
+    & .cell:nth-child(-n+2) .ring{display:block;width:100%;height:100%}
+    & .cell:nth-child(-n+2) .bar{display:none}
+    & .cell:nth-child(-n+2) :is(.c-name,.c-val){position:absolute;left:0;right:0;justify-self:stretch;text-align:center;line-height:1.15}
+    & .cell:nth-child(-n+2) .c-val{top:calc(50% - .78em);font-size:calc(var(--ring) * .25)}
+    & .cell:nth-child(-n+2) .c-name{top:calc(50% + var(--ring) * .07);font-size:max(8px,calc(var(--ring) * .14))}
+    & .cell:nth-child(n+3){grid-column:1/-1}
+  }
+</style>
+</head>
+<body>
+<div id="glance" data-part="glance" data-fit></div>
+<div id="main" data-min-w="narrow" data-min-h="short">
+  <div id="live" data-part="hero"></div>
+  <div id="side">
+    <div id="disks" data-part="collection" data-fit></div>
+    <ul class="kv" id="facts" data-part="detail" data-fit></ul>
+  </div>
+</div>
+<div class="small faint" id="uptime" data-part="footer" data-min-w="narrow" data-bottom></div>
+<script src="/_sdk/glyx-sdk.js"></script>
+<script src="main.js"></script>
+</body>
+</html>

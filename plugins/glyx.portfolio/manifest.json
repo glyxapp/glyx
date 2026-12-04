@@ -1,0 +1,203 @@
+{
+  "id": "glyx.portfolio",
+  "name": "Portfolio",
+  "version": "0.5.0",
+  "apiVersion": 3,
+  "description": "What you hold, worth now: Vietnamese stocks (DNSE), stocks, funds and crypto from Yahoo Finance, gold by the tael (vang.today), and anything else at a price you type in. A table of buys, sales, dividends and fees, to see and edit in the app or in Settings › Data as CSV, makes each position at its average cost, with the gain realized and not yet, today's change and each one's share. Open it for the value over time against the VN-Index and gold, each day's rise and fall and a daily report; alerts on a price or a day's drop. Type dt: buy 100 FPT 95k in the command palette to add a transaction. Kept on this computer; amounts can stay blurred until you point at them",
+  "icon": "chart",
+  "category": "data",
+  "contributes": {
+    "apps": [
+      {
+        "id": "portfolio",
+        "name": { "en": "Portfolio", "vi": "Đầu tư" },
+        "widget": {},
+        "screen": { "entry": "index.html", "route": "overview", "surfaces": ["page", "window"] }
+      }
+    ],
+    "commands": [
+      {
+        "id": "add",
+        "label": { "en": "Add transaction", "vi": "Thêm giao dịch" },
+        "prefix": ["dt", "invest"],
+        "input": {
+          "placeholder": {
+            "en": "buy 100 FPT 95k, sell 0.5 ETH 3500, dividend 100 FPT 1500",
+            "vi": "mua 100 FPT 95k, bán 0,5 ETH 3500, cổ tức 100 FPT 1500"
+          }
+        }
+      }
+    ]
+  },
+  "share": { "summary": { "en": "Portfolio", "vi": "Danh mục đầu tư" } },
+  "permissions": {
+    "net": ["query1.finance.yahoo.com", "services.entrade.com.vn", "www.vang.today"],
+    "label": true,
+    "storage": true,
+    "notify": true,
+    "clipboard": true
+  },
+  "refresh": { "default": "5m", "min": "1m" },
+  "size": {
+    "priority": 2,
+    "defaultHeight": 300,
+    "shapes": ["3x2", "6x2", "12x2", "6x4", "12x4", "6x8", "12x8", "6x16"],
+    "layouts": { "standard": "6x8", "medium": "6x4", "minimal": "3x2" },
+    "default": "6x8",
+    "adaptive": true
+  },
+  "config": {
+    "holdings": {
+      "type": "list",
+      "quick": true,
+      "label": { "en": "Transactions (before 0.4)", "vi": "Giao dịch (trước 0.4)" },
+      "description": {
+        "en": "Moved into the app's own table of transactions the first time it opens; kept so older files can still be read",
+        "vi": "Được chuyển vào bảng giao dịch của ứng dụng lần đầu ứng dụng mở; giữ lại để file cũ vẫn đọc được"
+      },
+      "item": {
+        "side": {
+          "type": "enum",
+          "values": ["buy", "sell", "dividend", "bonus"],
+          "default": "buy",
+          "label": { "en": "Type", "vi": "Loại giao dịch" },
+          "labels": {
+            "buy": { "en": "Buy", "vi": "Mua" },
+            "sell": { "en": "Sell", "vi": "Bán" },
+            "dividend": { "en": "Cash dividend", "vi": "Cổ tức tiền mặt" },
+            "bonus": { "en": "Bonus shares", "vi": "Cổ phiếu thưởng" }
+          }
+        },
+        "symbol": { "type": "string", "required": true, "placeholder": "FPT", "label": { "en": "Symbol", "vi": "Mã" } },
+        "source": {
+          "type": "enum",
+          "values": ["vn", "yahoo", "crypto", "gold", "manual"],
+          "default": "vn",
+          "label": { "en": "Market", "vi": "Thị trường" },
+          "labels": {
+            "vn": { "en": "VN stocks", "vi": "Chứng khoán VN" },
+            "yahoo": { "en": "World stocks, funds (Yahoo)", "vi": "Cổ phiếu, quỹ quốc tế (Yahoo)" },
+            "crypto": { "en": "Crypto", "vi": "Tiền mã hoá" },
+            "gold": { "en": "Gold (taels)", "vi": "Vàng (lượng)" },
+            "manual": { "en": "Other, price typed in", "vi": "Khác, tự nhập giá" }
+          }
+        },
+        "qty": { "type": "number", "required": true, "min": 0, "label": { "en": "Quantity", "vi": "Số lượng" } },
+        "cost": { "type": "number", "min": 0, "label": { "en": "Price each", "vi": "Giá mỗi đơn vị" } },
+        "fee": { "type": "number", "min": 0, "label": { "en": "Fee and tax", "vi": "Phí và thuế" } },
+        "date": { "type": "string", "placeholder": "2026-01-15", "label": { "en": "Bought on (YYYY-MM-DD)", "vi": "Ngày mua (YYYY-MM-DD)" } },
+        "price": { "type": "number", "min": 0, "label": { "en": "Price now (Other only, in ₫)", "vi": "Giá hiện tại (chỉ cho Khác, ₫)" } },
+        "name": { "type": "string", "label": { "en": "Name", "vi": "Tên" } }
+      },
+      "default": [],
+      "deprecated": true
+    },
+    "currency": {
+      "type": "enum",
+      "values": ["VND", "USD"],
+      "default": "VND",
+      "label": { "en": "Show totals in", "vi": "Hiện tổng theo" },
+      "quick": true
+    },
+    "private": {
+      "type": "boolean",
+      "default": false,
+      "label": { "en": "Blur amounts until pointed at", "vi": "Làm mờ số tiền cho tới khi rê chuột vào" },
+      "description": {
+        "en": "Gains and losses in % stay; the tray and pills show only those",
+        "vi": "Phần trăm lãi lỗ vẫn hiện; khay hệ thống và thẻ nhỏ (pill) chỉ hiện phần trăm"
+      },
+      "quick": true
+    },
+    "sort": {
+      "type": "enum",
+      "values": ["value", "gain", "today", "list"],
+      "default": "value",
+      "label": { "en": "Order", "vi": "Sắp xếp" },
+      "labels": {
+        "value": { "en": "Largest first", "vi": "Giá trị lớn trước" },
+        "gain": { "en": "Gain %", "vi": "Lãi lỗ %" },
+        "today": { "en": "Today's change", "vi": "Biến động hôm nay" },
+        "list": { "en": "As listed", "vi": "Theo danh sách" }
+      },
+      "quick": true
+    },
+    "alerts": {
+      "type": "list",
+      "quick": true,
+      "label": { "en": "Price alerts", "vi": "Cảnh báo giá" },
+      "description": {
+        "en": "A notification once a day when a price goes above or below, in its own currency. Key: market:symbol, as vn:FPT, gold:SJ9999, crypto:BTC-USD",
+        "vi": "Thông báo một lần mỗi ngày khi giá lên trên hay xuống dưới mức này, theo đơn vị tiền của mã đó. Mã: thị trường:mã, như vn:FPT, gold:SJ9999, crypto:BTC-USD"
+      },
+      "item": {
+        "key": { "type": "string", "required": true, "placeholder": "vn:FPT", "label": { "en": "Holding", "vi": "Tài sản" } },
+        "above": { "type": "number", "min": 0, "label": { "en": "Above", "vi": "Trên" } },
+        "below": { "type": "number", "min": 0, "label": { "en": "Below", "vi": "Dưới" } }
+      },
+      "default": []
+    },
+    "dropAlert": {
+      "type": "number",
+      "min": 0,
+      "max": 50,
+      "default": 0,
+      "quick": true,
+      "label": { "en": "Tell me when the portfolio falls this much in a day (%)", "vi": "Báo khi danh mục giảm quá mức này trong ngày (%)" },
+      "description": { "en": "0: never", "vi": "0: không báo" }
+    }
+  },
+  "labels": { "": { "en": "Total gain or loss", "vi": "Tổng lãi lỗ" } },
+  "state": {
+    "txns": {
+      "scope": "plugin",
+      "kind": "user",
+      "shape": "table",
+      "label": { "en": "Transactions", "vi": "Giao dịch" },
+      "count": { "en": "{n} transactions", "vi": "{n} giao dịch" },
+      "fields": {
+        "date": { "type": "date", "label": { "en": "Date", "vi": "Ngày" } },
+        "side": {
+          "type": "enum",
+          "values": ["buy", "sell", "dividend", "bonus"],
+          "default": "buy",
+          "label": { "en": "Type", "vi": "Loại" },
+          "labels": {
+            "buy": { "en": "Buy", "vi": "Mua" },
+            "sell": { "en": "Sell", "vi": "Bán" },
+            "dividend": { "en": "Cash dividend", "vi": "Cổ tức tiền mặt" },
+            "bonus": { "en": "Bonus shares", "vi": "Cổ phiếu thưởng" }
+          }
+        },
+        "source": {
+          "type": "enum",
+          "values": ["vn", "yahoo", "crypto", "gold", "manual"],
+          "default": "vn",
+          "label": { "en": "Market", "vi": "Thị trường" },
+          "labels": {
+            "vn": { "en": "VN stocks", "vi": "Chứng khoán VN" },
+            "yahoo": { "en": "World stocks, funds (Yahoo)", "vi": "Cổ phiếu, quỹ quốc tế (Yahoo)" },
+            "crypto": { "en": "Crypto", "vi": "Tiền mã hoá" },
+            "gold": { "en": "Gold (taels)", "vi": "Vàng (lượng)" },
+            "manual": { "en": "Other, price typed in", "vi": "Khác, tự nhập giá" }
+          }
+        },
+        "symbol": { "type": "string", "required": true, "maxLength": 64, "label": { "en": "Symbol", "vi": "Mã" } },
+        "qty": { "type": "number", "required": true, "min": 0, "label": { "en": "Quantity", "vi": "Số lượng" } },
+        "cost": { "type": "number", "min": 0, "label": { "en": "Price each", "vi": "Giá mỗi đơn vị" } },
+        "fee": { "type": "number", "min": 0, "label": { "en": "Fee and tax", "vi": "Phí và thuế" } },
+        "price": { "type": "number", "min": 0, "label": { "en": "Price now (Other)", "vi": "Giá hiện tại (Khác)" } },
+        "name": { "type": "string", "maxLength": 80, "label": { "en": "Name", "vi": "Tên" } }
+      }
+    },
+    "prices": {
+      "scope": "plugin",
+      "kind": "user",
+      "shape": "map",
+      "max": 4000,
+      "label": { "en": "Prices written down each day", "vi": "Giá đã ghi lại theo ngày" },
+      "count": { "en": "{n} days", "vi": "{n} ngày" }
+    },
+    "alerted": { "scope": "plugin", "kind": "state", "shape": "map", "maxAge": "7d", "label": { "en": "Alerts sent", "vi": "Cảnh báo đã gửi" } }
+  }
+}

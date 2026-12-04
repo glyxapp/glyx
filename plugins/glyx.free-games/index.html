@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<link rel="stylesheet" href="/_sdk/glyx-sdk.css">
+<style>
+  /* One row per game: its picture, its name with the store, a New mark and when the offer ends,
+     and at the right what it usually costs struck through over "Free". */
+  .rows{list-style:none;margin:0;padding:0}
+  .rows li+li{border-top:1px solid var(--border)}
+  .row{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:10px;padding:6px;margin:0 -6px;color:inherit;text-decoration:none}
+  .row:hover{background:var(--hover);border-radius:8px;color:inherit}
+  .row:hover .t{color:var(--accent)}
+  .pic{width:64px;height:30px;border-radius:5px;object-fit:cover;background:var(--surface-2)}
+  .nopics .pic{display:none}
+  .txt{display:flex;flex-direction:column;gap:2px;min-width:0}
+  .t{font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .m{display:flex;align-items:center;gap:6px;min-width:0;font-size:11.5px;color:var(--faint);white-space:nowrap;overflow:hidden}
+  .store{flex:none;padding:0 6px;border-radius:99px;font-size:10.5px;line-height:16px;font-weight:600;color:var(--dim);background:var(--surface-2)}
+  .new{flex:none;padding:0 6px;border-radius:99px;font-size:10.5px;line-height:16px;font-weight:600;color:var(--ok);background:color-mix(in srgb,var(--ok) 15%,transparent)}
+  .end{overflow:hidden;text-overflow:ellipsis}
+  .price{display:flex;flex-direction:column;align-items:flex-end;font-variant-numeric:tabular-nums;line-height:1.25}
+  .price s{font-size:11px;color:var(--faint)}
+  .price b{font-size:12px;font-weight:600;color:var(--ok)}
+  .foot{margin-top:6px;font-size:11.5px;color:var(--faint);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .foot a{color:inherit}
+  .foot a:hover{color:var(--accent)}
+
+  html[data-density="compact"] .pic{width:44px;height:22px}
+  html[data-h="short"] .row{padding-top:4px;padding-bottom:4px}
+  /* Half wide or more: two columns, bigger pictures. */
+  html:is([data-w="half"],[data-w="full"]) .rows{columns:2;column-gap:24px}
+  html:is([data-w="half"],[data-w="full"]) .rows li{break-inside:avoid}
+  html:is([data-w="half"],[data-w="full"]) .rows li+li{border-top:0}
+  html:is([data-w="half"],[data-w="full"]):not([data-h="short"]) .pic{width:92px;height:43px}
+  html[data-w="narrow"] .pic{display:none}
+</style>
+</head>
+<body>
+<ul class="rows" id="rows" data-part="collection" data-fit data-min-w="narrow" data-min-h="short"></ul>
+<div class="empty" id="none" data-part="notice" hidden></div>
+<div class="foot" id="foot" data-part="footer" data-bottom></div>
+<script src="/_sdk/glyx-sdk.js"></script>
+<script src="main.js"></script>
+</body>
+</html>

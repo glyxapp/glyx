@@ -1,0 +1,650 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<rss version="2.0" xmlns:content="http://purl.org/rss/1.0/modules/content/" xmlns:atom="http://www.w3.org/2005/Atom" xmlns:apod="https://science.nasa.gov/apod/">
+<channel>
+	<title>APOD Basic</title>
+	<description>APOD Basic markup feed.</description>
+	<link>https://science.nasa.gov/</link>
+	<atom:link href="https://science.nasa.gov/feed/apod-basic/" rel="self" type="application/rss+xml" />
+	<language>en-us</language>
+		<item>
+		<title>Major Fireball Meteor</title>
+		<link>https://science.nasa.gov/image-article/apod-2026-november-8-major-fireball-meteor/</link>
+		<guid isPermaLink="true">https://science.nasa.gov/image-article/apod-2026-november-8-major-fireball-meteor/</guid>
+		<pubDate>Sun, 08 Nov 2026 05:05:00 +0000</pubDate>
+		<apod:url>https://science.nasa.gov/image-article/apod-2026-november-8-major-fireball-meteor/</apod:url>
+		<apod:hdurl>https://assets.science.nasa.gov/dynamicimage/assets/science/cds/apod/apod/2026/november/meteor2017_Taylor_1200.jpg?w=0&#038;h=0&#038;fit=clip&#038;crop=faces%2Cfocalpoint</apod:hdurl>
+		<apod:discussion>https://asterisk.apod.com/discuss_apod.php?date=261108</apod:discussion>
+		<apod:credit><![CDATA[<a href="https://www.instagram.com/olliemtaylor/">Ollie Taylor</a>]]></apod:credit>
+		<apod:copyright><![CDATA[<a href="https://www.instagram.com/olliemtaylor/">Ollie Taylor</a>]]></apod:copyright>
+		<apod:alt>A mountainous landscape with snow and trees is seen  below a starry sky. A pink band is visible on the horizon.  Coming down from the sky is a bright meteor trail. Just above the meteor are the stars of the Big Dipper.  Please see the explanation for more detailed information.</apod:alt>
+		<apod:primary_image_alt>A mountainous landscape with snow and trees is seen  below a starry sky. A pink band is visible on the horizon.  Coming down from the sky is a bright meteor trail. Just above the meteor are the stars of the Big Dipper.  Please see the explanation for more detailed information.</apod:primary_image_alt>
+		<apod:explanation><![CDATA[<strong>Explanation:</strong> <a href="https://science.nasa.gov/image-article/apod-2010-july-22-the-meteor-of-1860/">The sky glows</a> with soft pinkish colors of fading twilight in this serendipitous mountaintop vista. Taken in subfreezing temperatures, the <a href="https://www.esa.int/ESA_Multimedia/Images/2017/11/Autumn_fireball">thoughtfully composed photo</a> shows snowy, rugged peaks seen from a mountain pass on 2017 November 14. Below lies the village of <a href="https://youtu.be/bVNV2-wma5E">La Villa, Alta Badia</a> in <a href="https://en.wikipedia.org/wiki/Italy">Italy</a>'s <a href="https://science.nasa.gov/image-article/apod-2024-november-6-comet-tsuchinshan-atlas-over-the-dolomites/">Dolomite Alps</a>. Above the nestled village lights, the <a href="https://science.nasa.gov/asset/hubble/constellation-ursa-major/">constellation Ursa Major</a> hangs over the northern horizon. But most <a href="https://unsplash.com/photos/white-and-gray-long-fur-cat-AGehl6k8xVo">stunning</a> is the intense <a href="https://cneos.jpl.nasa.gov/fireballs/intro.html">fireball</a> meteor. It was <a href="https://www.esa.int/ESA_Multimedia/Images/2017/11/Autumn_fireball">captured</a> during the camera's exposure by chance as it flashed east to west across the northern horizon, under Ursa Major's familiar <a href="https://science.nasa.gov/image-article/apod-2013-april-21-the-big-dipper/">Big Dipper</a> <a href="https://science.nasa.gov/solar-system/what-are-asterisms/">asterism</a>. Sightings of <a href="https://www.amsmeteors.org/2017/11/four-major-fireballs-within-ten-hours/">this major fireball meteor</a> were widely reported in European skies, making it one of the most reported fireball events ever for planet Earth's <a href="https://www.amsmeteors.org/">American Meteor Society</a> and the <a href="https://www.imo.net/">International Meteor Organization</a>. The meteor's measured track over <a href="https://en.wikipedia.org/wiki/Germany">Germany</a> is consistent with its origin near the active <a href="https://science.nasa.gov/image-article/apod-2025-august-12-perseids-from-perseus/">radiant</a> of November's Northern <a href="https://science.nasa.gov/image-article/apod-2025-august-12-perseids-from-perseus/">Taurid Meteor Shower</a>, a shower associated with dust from <a href="https://science.nasa.gov/image-article/apod-2003-december-23-comet-encke-returns/">Encke's comet</a>.<br><br><strong>Tomorrow's picture:</strong> witch sky?]]></apod:explanation>
+		<description><![CDATA[<strong>Explanation:</strong> <a href="https://science.nasa.gov/image-article/apod-2010-july-22-the-meteor-of-1860/">The sky glows</a> with soft pinkish colors of fading twilight in this serendipitous mountaintop vista. Taken in subfreezing temperatures, the <a href="https://www.esa.int/ESA_Multimedia/Images/2017/11/Autumn_fireball">thoughtfully composed photo</a> shows snowy, rugged peaks seen from a mountain pass on 2017 November 14. Below lies the village of <a href="https://youtu.be/bVNV2-wma5E">La Villa, Alta Badia</a> in <a href="https://en.wikipedia.org/wiki/Italy">Italy</a>'s <a href="https://science.nasa.gov/image-article/apod-2024-november-6-comet-tsuchinshan-atlas-over-the-dolomites/">Dolomite Alps</a>. Above the nestled village lights, the <a href="https://science.nasa.gov/asset/hubble/constellation-ursa-major/">constellation Ursa Major</a> hangs over the northern horizon. But most <a href="https://unsplash.com/photos/white-and-gray-long-fur-cat-AGehl6k8xVo">stunning</a> is the intense <a href="https://cneos.jpl.nasa.gov/fireballs/intro.html">fireball</a> meteor. It was <a href="https://www.esa.int/ESA_Multimedia/Images/2017/11/Autumn_fireball">captured</a> during the camera's exposure by chance as it flashed east to west across the northern horizon, under Ursa Major's familiar <a href="https://science.nasa.gov/image-article/apod-2013-april-21-the-big-dipper/">Big Dipper</a> <a href="https://science.nasa.gov/solar-system/what-are-asterisms/">asterism</a>. Sightings of <a href="https://www.amsmeteors.org/2017/11/four-major-fireballs-within-ten-hours/">this major fireball meteor</a> were widely reported in European skies, making it one of the most reported fireball events ever for planet Earth's <a href="https://www.amsmeteors.org/">American Meteor Society</a> and the <a href="https://www.imo.net/">International Meteor Organization</a>. The meteor's measured track over <a href="https://en.wikipedia.org/wiki/Germany">Germany</a> is consistent with its origin near the active <a href="https://science.nasa.gov/image-article/apod-2025-august-12-perseids-from-perseus/">radiant</a> of November's Northern <a href="https://science.nasa.gov/image-article/apod-2025-august-12-perseids-from-perseus/">Taurid Meteor Shower</a>, a shower associated with dust from <a href="https://science.nasa.gov/image-article/apod-2003-december-23-comet-encke-returns/">Encke's comet</a>.<br><br><strong>Tomorrow's picture:</strong> witch sky?]]></description>
+		<content:encoded><![CDATA[<!doctype html>
+<html>
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title> APOD: 2026 November 8 - Major Fireball Meteor</title>
+<link rel="canonical" href="https://science.nasa.gov/image-article/apod-2026-november-8-major-fireball-meteor/">
+<!-- gsfc meta tags -->
+<meta name="orgcode" content="661">
+<meta name="rno" content="Dana Bolles">
+<meta name="content-owner" content="Robert Nemiroff">
+<meta name="webmaster" content="Stephen.F.Fantasia.1">
+<meta name="description" content="Explanation: The sky glows with soft pinkish colors of fading twilight in this serendipitous mountaintop vista. Taken in subfreezing temperatures, the thoughtfully composed photo shows snowy, rugged peaks seen from a mountain pass on 2017 November 14. Below lies the village of La Villa, Alta Badia in Italy&#039;s Dolomite Alps. Above the nestled village lights, the constellation Ursa Major hangs over the northern horizon. But most stunning is the intense fireball meteor. It was captured during the camera&#039;s exposure by chance as it flashed east to west across the northern horizon, under Ursa Major&#039;s familiar Big Dipper asterism. Sightings of this major fireball meteor were widely reported in European skies, making it one of the most reported fireball events ever for planet Earth&#039;s American Meteor Society and the International Meteor Organization. The meteor&#039;s measured track over Germany is consistent with its origin near the active radiant of November&#039;s Northern Taurid Meteor Shower, a shower associated with dust from Encke&#039;s comet.Tomorrow&#039;s picture: witch sky?">
+<!-- -->
+<meta name="keywords" content="major fireball meteor">
+<meta property="og:type" content="article">
+<meta property="og:title" content="Major Fireball Meteor">
+<meta property="og:url" content="https://science.nasa.gov/image-article/apod-2026-november-8-major-fireball-meteor/">
+<meta property="og:site_name" content="NASA Science">
+<meta property="og:image" content="https://assets.science.nasa.gov/dynamicimage/assets/science/cds/apod/apod/2026/november/meteor2017_Taylor_1200.jpg?w=0&#038;h=0&#038;fit=clip&#038;crop=faces%2Cfocalpoint">
+<meta property="og:image:secure_url" content="https://assets.science.nasa.gov/dynamicimage/assets/science/cds/apod/apod/2026/november/meteor2017_Taylor_1200.jpg?w=0&#038;h=0&#038;fit=clip&#038;crop=faces%2Cfocalpoint">
+<meta property="og:image:alt" content="A mountainous landscape with snow and trees is seen  below a starry sky. A pink band is visible on the horizon.  Coming down from the sky is a bright meteor trail. Just above the meteor are the stars of the Big Dipper.  Please see the explanation for more detailed information.">
+<meta property="article:published_time" content="2026-11-08T00:05:00-05:00">
+<meta property="article:modified_time" content="2026-11-04T10:32:05-05:00">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Major Fireball Meteor">
+<meta name="twitter:site" content="@NASA">
+<meta name="twitter:creator" content="@NASA">
+<meta name="twitter:image" content="https://assets.science.nasa.gov/dynamicimage/assets/science/cds/apod/apod/2026/november/meteor2017_Taylor_1200.jpg?w=0&#038;h=0&#038;fit=clip&#038;crop=faces%2Cfocalpoint">
+</head>
+<body BGCOLOR="#F4F4FF" text="#000000" link="#0000FF" vlink="#7F0F9F"
+alink="#FF0000">
+
+<center>
+<h1> Astronomy Picture of the Day </h1>
+<p>
+
+<a href="https://science.nasa.gov/apod/archive/">Discover the cosmos!</a>
+Each day a different image or photograph of our fascinating universe is
+featured, along with a brief explanation written by a professional astronomer.
+<p>
+
+2026 November 8<br>
+
+<a href="https://assets.science.nasa.gov/dynamicimage/assets/science/cds/apod/apod/2026/november/meteor2017_Taylor_1200.jpg">
+<IMG SRC="https://assets.science.nasa.gov/dynamicimage/assets/science/cds/apod/apod/2026/november/meteor2017_Taylor_1200.jpg" alt="A mountainous landscape with snow and trees is seen  below a starry sky. A pink band is visible on the horizon.  Coming down from the sky is a bright meteor trail. Just above the meteor are the stars of the Big Dipper.  Please see the explanation for more detailed information."></a>
+</center>
+
+<center>
+<b> Major Fireball Meteor </b> <br>
+
+<b>Image Credit &
+<a href="https://science.nasa.gov/apod/about-apod/">Copyright</a>:</b>
+
+<a href="https://www.instagram.com/olliemtaylor/">Ollie Taylor</a>
+</center>
+
+<p>
+
+<b> Explanation: </b>
+
+<strong>Explanation:</strong> <a href="https://science.nasa.gov/image-article/apod-2010-july-22-the-meteor-of-1860/">The sky glows</a> with soft pinkish colors of fading twilight in this serendipitous mountaintop vista. Taken in subfreezing temperatures, the <a href="https://www.esa.int/ESA_Multimedia/Images/2017/11/Autumn_fireball">thoughtfully composed photo</a> shows snowy, rugged peaks seen from a mountain pass on 2017 November 14. Below lies the village of <a href="https://youtu.be/bVNV2-wma5E">La Villa, Alta Badia</a> in <a href="https://en.wikipedia.org/wiki/Italy">Italy</a>'s <a href="https://science.nasa.gov/image-article/apod-2024-november-6-comet-tsuchinshan-atlas-over-the-dolomites/">Dolomite Alps</a>. Above the nestled village lights, the <a href="https://science.nasa.gov/asset/hubble/constellation-ursa-major/">constellation Ursa Major</a> hangs over the northern horizon. But most <a href="https://unsplash.com/photos/white-and-gray-long-fur-cat-AGehl6k8xVo">stunning</a> is the intense <a href="https://cneos.jpl.nasa.gov/fireballs/intro.html">fireball</a> meteor. It was <a href="https://www.esa.int/ESA_Multimedia/Images/2017/11/Autumn_fireball">captured</a> during the camera's exposure by chance as it flashed east to west across the northern horizon, under Ursa Major's familiar <a href="https://science.nasa.gov/image-article/apod-2013-april-21-the-big-dipper/">Big Dipper</a> <a href="https://science.nasa.gov/solar-system/what-are-asterisms/">asterism</a>. Sightings of <a href="https://www.amsmeteors.org/2017/11/four-major-fireballs-within-ten-hours/">this major fireball meteor</a> were widely reported in European skies, making it one of the most reported fireball events ever for planet Earth's <a href="https://www.amsmeteors.org/">American Meteor Society</a> and the <a href="https://www.imo.net/">International Meteor Organization</a>. The meteor's measured track over <a href="https://en.wikipedia.org/wiki/Germany">Germany</a> is consistent with its origin near the active <a href="https://science.nasa.gov/image-article/apod-2025-august-12-perseids-from-perseus/">radiant</a> of November's Northern <a href="https://science.nasa.gov/image-article/apod-2025-august-12-perseids-from-perseus/">Taurid Meteor Shower</a>, a shower associated with dust from <a href="https://science.nasa.gov/image-article/apod-2003-december-23-comet-encke-returns/">Encke's comet</a>.<br><br><strong>Tomorrow's picture:</strong> witch sky?
+<p> <center>
+
+
+<p> <hr>
+<a href="https://science.nasa.gov/image-article/apod-2026-november-7-de-gerlache-kocher-massif/">&lt;</a>
+| <a href="https://science.nasa.gov/apod/archive/">Archive</a>
+| <a href="https://science.nasa.gov/apod/archive/">Index</a>
+| <a href="https://science.nasa.gov/apod/archive/">Search</a>
+| <a href="https://science.nasa.gov/apod/calendar/">Calendar</a>
+| <a href="/feed/apod-basic/">RSS</a>
+| <a href="https://science.nasa.gov/apod/education-links/">Education</a>
+| <a href="https://science.nasa.gov/apod/about-apod/">About APOD</a>
+| <a href="https://asterisk.apod.com/discuss_apod.php?date=261108">Discuss</a>
+| &gt;
+
+<hr><p>
+<b> Authors & editors: </b>
+Robert Nemiroff, Jerry Bonnell, Cecilia Chirenti, Keighley Rockcliffe<br>
+<b>NASA Official: </b> Dana Bolles<a href="https://science.nasa.gov/apod/about-apod/">Specific rights apply</a>.<br>
+<a href="http://www.nasa.gov/about/highlights/HP_Privacy.html">NASA Web
+Privacy Policy and Important Notices</a><br>
+<b>A service of:</b>
+<a href="http://astrophysics.gsfc.nasa.gov/">ASD</a> at
+<a href="http://www.nasa.gov/">NASA</a> /
+<a href="http://www.nasa.gov/centers/goddard/">GSFC</a>
+<br><b>&</b> <a href="http://www.mtu.edu/">Michigan Tech. U.</a><br>
+</center>
+</body>
+</html>]]></content:encoded>
+	</item>
+	<item>
+		<title>De Gerlache-Kocher Massif</title>
+		<link>https://science.nasa.gov/image-article/apod-2026-november-7-de-gerlache-kocher-massif/</link>
+		<guid isPermaLink="true">https://science.nasa.gov/image-article/apod-2026-november-7-de-gerlache-kocher-massif/</guid>
+		<pubDate>Sat, 07 Nov 2026 05:05:00 +0000</pubDate>
+		<apod:url>https://science.nasa.gov/image-article/apod-2026-november-7-de-gerlache-kocher-massif/</apod:url>
+		<apod:hdurl>https://assets.science.nasa.gov/dynamicimage/assets/science/cds/apod/apod/2026/november/GerlacheKocherMassif_Sans.jpg?w=1500&#038;h=1022&#038;fit=clip&#038;crop=faces%2Cfocalpoint</apod:hdurl>
+		<apod:discussion>https://asterisk.apod.com/discuss_apod.php?date=261107</apod:discussion>
+		<apod:credit><![CDATA[<a href="https://www.flickr.com/photos/204361611@N08/">Alejandro Sanz</a>]]></apod:credit>
+		<apod:copyright><![CDATA[<a href="https://www.flickr.com/photos/204361611@N08/">Alejandro Sanz</a>]]></apod:copyright>
+		<apod:alt>Mountains and craters at the lunar limb.</apod:alt>
+		<apod:primary_image_alt>Mountains and craters at the lunar limb.</apod:primary_image_alt>
+		<apod:explanation><![CDATA[<strong>Explanation:</strong> De Gerlache-Kocher <a href="https://en.wikipedia.org/wiki/Massif">massif</a> looms on the visible horizon in this close-up of the edge of the Moon. The mountainous formation rises about 4 kilometers above its surroundings and is located very close to the lunar south pole. Boasting <a href="https://lroc.im-ldi.com/images/271">permanently shadowed</a> crater floors that likely contain deposits of water ice and peaks that receive almost continuous sunlight for solar power generation, the south polar region is consider a prime location for the first human settlement on the Moon. <a href="https://ui.adsabs.harvard.edu/abs/2023LPICo2989.2037E/abstract">In fact</a>, De Gerlache-Kocher massif itself has been considered as a potential <a href="https://www.universetoday.com/articles/nasa-narrows-artemis-landing-sites-to-9-key-regions">landing site</a> for future crewed <a href="https://www.nasa.gov/mission/artemis-iv/">Artemis missions to the Moon</a>. The remarkable telescopic image of the massif at the lunar limb was captured on October 31. Then, a favorable libration angle or <a href="https://svs.gsfc.nasa.gov/10836/">lunar wobble</a> enhanced this oblique view <a href="https://science.nasa.gov/image-article/apod-2024-august-30-southern-moonscape/">across the Moon's south pole.</a><br><br><strong>Tomorrow's picture: </strong>meteoric]]></apod:explanation>
+		<description><![CDATA[<strong>Explanation:</strong> De Gerlache-Kocher <a href="https://en.wikipedia.org/wiki/Massif">massif</a> looms on the visible horizon in this close-up of the edge of the Moon. The mountainous formation rises about 4 kilometers above its surroundings and is located very close to the lunar south pole. Boasting <a href="https://lroc.im-ldi.com/images/271">permanently shadowed</a> crater floors that likely contain deposits of water ice and peaks that receive almost continuous sunlight for solar power generation, the south polar region is consider a prime location for the first human settlement on the Moon. <a href="https://ui.adsabs.harvard.edu/abs/2023LPICo2989.2037E/abstract">In fact</a>, De Gerlache-Kocher massif itself has been considered as a potential <a href="https://www.universetoday.com/articles/nasa-narrows-artemis-landing-sites-to-9-key-regions">landing site</a> for future crewed <a href="https://www.nasa.gov/mission/artemis-iv/">Artemis missions to the Moon</a>. The remarkable telescopic image of the massif at the lunar limb was captured on October 31. Then, a favorable libration angle or <a href="https://svs.gsfc.nasa.gov/10836/">lunar wobble</a> enhanced this oblique view <a href="https://science.nasa.gov/image-article/apod-2024-august-30-southern-moonscape/">across the Moon's south pole.</a><br><br><strong>Tomorrow's picture: </strong>meteoric]]></description>
+		<content:encoded><![CDATA[<!doctype html>
+<html>
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title> APOD: 2026 November 7 - De Gerlache-Kocher Massif</title>
+<link rel="canonical" href="https://science.nasa.gov/image-article/apod-2026-november-7-de-gerlache-kocher-massif/">
+<!-- gsfc meta tags -->
+<meta name="orgcode" content="661">
+<meta name="rno" content="Dana Bolles">
+<meta name="content-owner" content="Robert Nemiroff">
+<meta name="webmaster" content="Stephen.F.Fantasia.1">
+<meta name="description" content="Explanation: De Gerlache-Kocher massif looms on the visible horizon in this close-up of the edge of the Moon. The mountainous formation rises about 4 kilometers above its surroundings and is located very close to the lunar south pole. Boasting permanently shadowed crater floors that likely contain deposits of water ice and peaks that receive almost continuous sunlight for solar power generation, the south polar region is consider a prime location for the first human settlement on the Moon. In fact, De Gerlache-Kocher massif itself has been considered as a potential landing site for future crewed Artemis missions to the Moon. The remarkable telescopic image of the massif at the lunar limb was captured on October 31. Then, a favorable libration angle or lunar wobble enhanced this oblique view across the Moon&#039;s south pole.Tomorrow&#039;s picture: meteoric">
+<!-- -->
+<meta name="keywords" content="de gerlache-kocher massif">
+<meta property="og:type" content="article">
+<meta property="og:title" content="De Gerlache-Kocher Massif">
+<meta property="og:url" content="https://science.nasa.gov/image-article/apod-2026-november-7-de-gerlache-kocher-massif/">
+<meta property="og:site_name" content="NASA Science">
+<meta property="og:image" content="https://assets.science.nasa.gov/dynamicimage/assets/science/cds/apod/apod/2026/november/GerlacheKocherMassif_Sans.jpg?w=1500&#038;h=1022&#038;fit=clip&#038;crop=faces%2Cfocalpoint">
+<meta property="og:image:secure_url" content="https://assets.science.nasa.gov/dynamicimage/assets/science/cds/apod/apod/2026/november/GerlacheKocherMassif_Sans.jpg?w=1500&#038;h=1022&#038;fit=clip&#038;crop=faces%2Cfocalpoint">
+<meta property="og:image:alt" content="Mountains and craters at the lunar limb.">
+<meta property="article:published_time" content="2026-11-07T00:05:00-05:00">
+<meta property="article:modified_time" content="2026-11-07T10:34:15-05:00">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="De Gerlache-Kocher Massif">
+<meta name="twitter:site" content="@NASA">
+<meta name="twitter:creator" content="@NASA">
+<meta name="twitter:image" content="https://assets.science.nasa.gov/dynamicimage/assets/science/cds/apod/apod/2026/november/GerlacheKocherMassif_Sans.jpg?w=1500&#038;h=1022&#038;fit=clip&#038;crop=faces%2Cfocalpoint">
+</head>
+<body BGCOLOR="#F4F4FF" text="#000000" link="#0000FF" vlink="#7F0F9F"
+alink="#FF0000">
+
+<center>
+<h1> Astronomy Picture of the Day </h1>
+<p>
+
+<a href="https://science.nasa.gov/apod/archive/">Discover the cosmos!</a>
+Each day a different image or photograph of our fascinating universe is
+featured, along with a brief explanation written by a professional astronomer.
+<p>
+
+2026 November 7<br>
+
+<a href="https://assets.science.nasa.gov/dynamicimage/assets/science/cds/apod/apod/2026/november/GerlacheKocherMassif_Sans.jpg">
+<IMG SRC="https://assets.science.nasa.gov/dynamicimage/assets/science/cds/apod/apod/2026/november/GerlacheKocherMassif_Sans.jpg" alt="Mountains and craters at the lunar limb."></a>
+</center>
+
+<center>
+<b> De Gerlache-Kocher Massif </b> <br>
+
+<b>Image Credit &
+<a href="https://science.nasa.gov/apod/about-apod/">Copyright</a>:</b>
+
+<a href="https://www.flickr.com/photos/204361611@N08/">Alejandro Sanz</a>
+</center>
+
+<p>
+
+<b> Explanation: </b>
+
+<strong>Explanation:</strong> De Gerlache-Kocher <a href="https://en.wikipedia.org/wiki/Massif">massif</a> looms on the visible horizon in this close-up of the edge of the Moon. The mountainous formation rises about 4 kilometers above its surroundings and is located very close to the lunar south pole. Boasting <a href="https://lroc.im-ldi.com/images/271">permanently shadowed</a> crater floors that likely contain deposits of water ice and peaks that receive almost continuous sunlight for solar power generation, the south polar region is consider a prime location for the first human settlement on the Moon. <a href="https://ui.adsabs.harvard.edu/abs/2023LPICo2989.2037E/abstract">In fact</a>, De Gerlache-Kocher massif itself has been considered as a potential <a href="https://www.universetoday.com/articles/nasa-narrows-artemis-landing-sites-to-9-key-regions">landing site</a> for future crewed <a href="https://www.nasa.gov/mission/artemis-iv/">Artemis missions to the Moon</a>. The remarkable telescopic image of the massif at the lunar limb was captured on October 31. Then, a favorable libration angle or <a href="https://svs.gsfc.nasa.gov/10836/">lunar wobble</a> enhanced this oblique view <a href="https://science.nasa.gov/image-article/apod-2024-august-30-southern-moonscape/">across the Moon's south pole.</a><br><br><strong>Tomorrow's picture: </strong>meteoric
+<p> <center>
+
+<b> Tomorrow's picture: </b><a href="https://science.nasa.gov/image-article/apod-2026-november-8-major-fireball-meteor/">APOD: 2026 November 8 &#8211; Major Fireball Meteor</a>
+
+<p> <hr>
+<a href="https://science.nasa.gov/image-article/apod-2026-november-6-a-farewell-to-swift/">&lt;</a>
+| <a href="https://science.nasa.gov/apod/archive/">Archive</a>
+| <a href="https://science.nasa.gov/apod/archive/">Index</a>
+| <a href="https://science.nasa.gov/apod/archive/">Search</a>
+| <a href="https://science.nasa.gov/apod/calendar/">Calendar</a>
+| <a href="/feed/apod-basic/">RSS</a>
+| <a href="https://science.nasa.gov/apod/education-links/">Education</a>
+| <a href="https://science.nasa.gov/apod/about-apod/">About APOD</a>
+| <a href="https://asterisk.apod.com/discuss_apod.php?date=261107">Discuss</a>
+| <a href="https://science.nasa.gov/image-article/apod-2026-november-8-major-fireball-meteor/">&gt;</a>
+
+<hr><p>
+<b> Authors & editors: </b>
+Jerry Bonnell, Cecilia Chirenti, Robert Nemiroff, Keighley Rockcliffe<br>
+<b>NASA Official: </b> Dana Bolles<a href="https://science.nasa.gov/apod/about-apod/">Specific rights apply</a>.<br>
+<a href="http://www.nasa.gov/about/highlights/HP_Privacy.html">NASA Web
+Privacy Policy and Important Notices</a><br>
+<b>A service of:</b>
+<a href="http://astrophysics.gsfc.nasa.gov/">ASD</a> at
+<a href="http://www.nasa.gov/">NASA</a> /
+<a href="http://www.nasa.gov/centers/goddard/">GSFC</a>
+<br><b>&</b> <a href="http://www.mtu.edu/">Michigan Tech. U.</a><br>
+</center>
+</body>
+</html>]]></content:encoded>
+	</item>
+	<item>
+		<title>A Farewell to Swift</title>
+		<link>https://science.nasa.gov/image-article/apod-2026-november-6-a-farewell-to-swift/</link>
+		<guid isPermaLink="true">https://science.nasa.gov/image-article/apod-2026-november-6-a-farewell-to-swift/</guid>
+		<pubDate>Fri, 06 Nov 2026 05:05:00 +0000</pubDate>
+		<apod:url>https://science.nasa.gov/image-article/apod-2026-november-6-a-farewell-to-swift/</apod:url>
+		<apod:hdurl>https://assets.science.nasa.gov/dynamicimage/assets/science/cds/apod/apod/2026/november/Swift_Millionth_Image_Mosaic.jpg?w=5252&#038;h=3744&#038;fit=clip&#038;crop=faces%2Cfocalpoint</apod:hdurl>
+		<apod:discussion>https://asterisk.apod.com/discuss_apod.php?date=261106</apod:discussion>
+		<apod:credit><![CDATA[<a href="https://www.nasa.gov/">NASA</a>/<a href="https://science.nasa.gov/mission/swift/">Swift</a> and <a href="https://www.andreaplanet.com/andreamosaic/">AndreaMosaic</a>]]></apod:credit>
+		<apod:copyright><![CDATA[<a href="https://www.nasa.gov/">NASA</a>/<a href="https://science.nasa.gov/mission/swift/">Swift</a> and <a href="https://www.andreaplanet.com/andreamosaic/">AndreaMosaic</a>]]></apod:copyright>
+		<apod:alt>A mosaic image of the Neil Gehrels Swift Observatory, created from one million images of astronomical objects captured by the satellite’s Ultraviolet/Optical Telescope.</apod:alt>
+		<apod:primary_image_alt>A mosaic image of the Neil Gehrels Swift Observatory, created from one million images of astronomical objects captured by the satellite’s Ultraviolet/Optical Telescope.</apod:primary_image_alt>
+		<apod:explanation><![CDATA[<strong>Explanation:</strong> It is time to say goodbye to <a href="https://www.nasa.gov/">NASA</a>'s <a href="https://science.nasa.gov/mission/swift/">Neil Gehrels Swift Observatory</a>. After nearly 22 years of service, the satellite <a href="https://science.nasa.gov/blogs/swift/2026/11/02/nasas-swift-observatory-to-re-enter-atmosphere/">re-entered Earth's atmosphere</a> on November 4 at 7:39 EST over the <a href="https://en.wikipedia.org/wiki/North_Sumatra">North Sumatra</a> region of <a href="https://en.wikipedia.org/wiki/Indonesia">Indonesia</a>. The <a href="https://svs.gsfc.nasa.gov/12980">featured image</a> is a mosaic created in 2018 using some of the first million <a href="https://science.nasa.gov/image-article/apod-2009-september-17-ultraviolet-andromeda/">images</a> captured by the satellite's <a href="https://www.swift.psu.edu/uvot/">Ultraviolet/Optical Telescope</a>. Swift had a combination of instruments, including an <a href="https://www.swift.psu.edu/xrt/">X-ray telescope</a> and a <a href="https://swift.gsfc.nasa.gov/about_swift/bat_desc.html">gamma-ray telescope</a>, that worked together to enable humanity to study, in unprecedented detail, the fastest and most energetic <a href="https://science.nasa.gov/image-article/apod-2022-october-17-x-ray-rings-around-a-gamma-ray-burst/">explosions</a> in the universe. The most recent <a href="https://science.nasa.gov/image-article/apod-2026-february-11-a-year-of-sunspots/">solar maximum</a> accelerated the decay of the satellite's orbit. An <a href="https://science.nasa.gov/mission/swift/swift-boost-mission/">innovative mission</a> to <a href="https://science.nasa.gov/image-article/apod-2026-july-8-swift-boost-mission/">rescue Swift</a> by boosting its orbit was <a href="https://science.nasa.gov/blogs/swift/">not successful</a>. Swift burned on <a href="https://orbitalradar.com/swift-tracker">reentry</a> like a shooting star, but the impressive data acquired by the telescope over its mission will continue to bring light to the mysteries of the cosmos for years to come. May it keep inspiring new missions <a href="https://images.unsplash.com/photo-1501532358732-8b50b34df1c4">to boldly go</a> into space, explore new data and seek out new science. <br> <br><strong>Tomorrow's picture:</strong> Moon Massif]]></apod:explanation>
+		<description><![CDATA[<strong>Explanation:</strong> It is time to say goodbye to <a href="https://www.nasa.gov/">NASA</a>'s <a href="https://science.nasa.gov/mission/swift/">Neil Gehrels Swift Observatory</a>. After nearly 22 years of service, the satellite <a href="https://science.nasa.gov/blogs/swift/2026/11/02/nasas-swift-observatory-to-re-enter-atmosphere/">re-entered Earth's atmosphere</a> on November 4 at 7:39 EST over the <a href="https://en.wikipedia.org/wiki/North_Sumatra">North Sumatra</a> region of <a href="https://en.wikipedia.org/wiki/Indonesia">Indonesia</a>. The <a href="https://svs.gsfc.nasa.gov/12980">featured image</a> is a mosaic created in 2018 using some of the first million <a href="https://science.nasa.gov/image-article/apod-2009-september-17-ultraviolet-andromeda/">images</a> captured by the satellite's <a href="https://www.swift.psu.edu/uvot/">Ultraviolet/Optical Telescope</a>. Swift had a combination of instruments, including an <a href="https://www.swift.psu.edu/xrt/">X-ray telescope</a> and a <a href="https://swift.gsfc.nasa.gov/about_swift/bat_desc.html">gamma-ray telescope</a>, that worked together to enable humanity to study, in unprecedented detail, the fastest and most energetic <a href="https://science.nasa.gov/image-article/apod-2022-october-17-x-ray-rings-around-a-gamma-ray-burst/">explosions</a> in the universe. The most recent <a href="https://science.nasa.gov/image-article/apod-2026-february-11-a-year-of-sunspots/">solar maximum</a> accelerated the decay of the satellite's orbit. An <a href="https://science.nasa.gov/mission/swift/swift-boost-mission/">innovative mission</a> to <a href="https://science.nasa.gov/image-article/apod-2026-july-8-swift-boost-mission/">rescue Swift</a> by boosting its orbit was <a href="https://science.nasa.gov/blogs/swift/">not successful</a>. Swift burned on <a href="https://orbitalradar.com/swift-tracker">reentry</a> like a shooting star, but the impressive data acquired by the telescope over its mission will continue to bring light to the mysteries of the cosmos for years to come. May it keep inspiring new missions <a href="https://images.unsplash.com/photo-1501532358732-8b50b34df1c4">to boldly go</a> into space, explore new data and seek out new science. <br> <br><strong>Tomorrow's picture:</strong> Moon Massif]]></description>
+		<content:encoded><![CDATA[<!doctype html>
+<html>
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title> APOD: 2026 November 6 - A Farewell to Swift</title>
+<link rel="canonical" href="https://science.nasa.gov/image-article/apod-2026-november-6-a-farewell-to-swift/">
+<!-- gsfc meta tags -->
+<meta name="orgcode" content="661">
+<meta name="rno" content="Dana Bolles">
+<meta name="content-owner" content="Cecilia Chirenti">
+<meta name="webmaster" content="Stephen.F.Fantasia.1">
+<meta name="description" content="Explanation: It is time to say goodbye to NASA&#039;s Neil Gehrels Swift Observatory. After nearly 22 years of service, the satellite re-entered Earth&#039;s atmosphere on November 4 at 7:39 EST over the North Sumatra region of Indonesia. The featured image is a mosaic created in 2018 using some of the first million images captured by the satellite&#039;s Ultraviolet/Optical Telescope. Swift had a combination of instruments, including an X-ray telescope and a gamma-ray telescope, that worked together to enable humanity to study, in unprecedented detail, the fastest and most energetic explosions in the universe. The most recent solar maximum accelerated the decay of the satellite&#039;s orbit. An innovative mission to rescue Swift by boosting its orbit was not successful. Swift burned on reentry like a shooting star, but the impressive data acquired by the telescope over its mission will continue to bring light to the mysteries of the cosmos for years to come. May it keep inspiring new missions to boldly go into space, explore new data and seek out new science.  Tomorrow&#039;s picture: Moon Massif">
+<!-- -->
+<meta name="keywords" content="a farewell to swift">
+<meta property="og:type" content="article">
+<meta property="og:title" content="A Farewell to Swift">
+<meta property="og:url" content="https://science.nasa.gov/image-article/apod-2026-november-6-a-farewell-to-swift/">
+<meta property="og:site_name" content="NASA Science">
+<meta property="og:image" content="https://assets.science.nasa.gov/dynamicimage/assets/science/cds/apod/apod/2026/november/Swift_Millionth_Image_Mosaic.jpg?w=5252&#038;h=3744&#038;fit=clip&#038;crop=faces%2Cfocalpoint">
+<meta property="og:image:secure_url" content="https://assets.science.nasa.gov/dynamicimage/assets/science/cds/apod/apod/2026/november/Swift_Millionth_Image_Mosaic.jpg?w=5252&#038;h=3744&#038;fit=clip&#038;crop=faces%2Cfocalpoint">
+<meta property="og:image:alt" content="A mosaic image of the Neil Gehrels Swift Observatory, created from one million images of astronomical objects captured by the satellite’s Ultraviolet/Optical Telescope.">
+<meta property="article:published_time" content="2026-11-06T00:05:00-05:00">
+<meta property="article:modified_time" content="2026-11-06T15:45:53-05:00">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="A Farewell to Swift">
+<meta name="twitter:site" content="@NASA">
+<meta name="twitter:creator" content="@NASA">
+<meta name="twitter:image" content="https://assets.science.nasa.gov/dynamicimage/assets/science/cds/apod/apod/2026/november/Swift_Millionth_Image_Mosaic.jpg?w=5252&#038;h=3744&#038;fit=clip&#038;crop=faces%2Cfocalpoint">
+</head>
+<body BGCOLOR="#F4F4FF" text="#000000" link="#0000FF" vlink="#7F0F9F"
+alink="#FF0000">
+
+<center>
+<h1> Astronomy Picture of the Day </h1>
+<p>
+
+<a href="https://science.nasa.gov/apod/archive/">Discover the cosmos!</a>
+Each day a different image or photograph of our fascinating universe is
+featured, along with a brief explanation written by a professional astronomer.
+<p>
+
+2026 November 6<br>
+
+<a href="https://assets.science.nasa.gov/dynamicimage/assets/science/cds/apod/apod/2026/november/Swift_Millionth_Image_Mosaic.jpg">
+<IMG SRC="https://assets.science.nasa.gov/dynamicimage/assets/science/cds/apod/apod/2026/november/Swift_Millionth_Image_Mosaic.jpg" alt="A mosaic image of the Neil Gehrels Swift Observatory, created from one million images of astronomical objects captured by the satellite’s Ultraviolet/Optical Telescope."></a>
+</center>
+
+<center>
+<b> A Farewell to Swift </b> <br>
+
+<b>Image Credit &
+<a href="https://science.nasa.gov/apod/about-apod/">Copyright</a>:</b>
+
+<a href="https://www.nasa.gov/">NASA</a>/<a href="https://science.nasa.gov/mission/swift/">Swift</a> and <a href="https://www.andreaplanet.com/andreamosaic/">AndreaMosaic</a>
+</center>
+
+<p>
+
+<b> Explanation: </b>
+
+<strong>Explanation:</strong> It is time to say goodbye to <a href="https://www.nasa.gov/">NASA</a>'s <a href="https://science.nasa.gov/mission/swift/">Neil Gehrels Swift Observatory</a>. After nearly 22 years of service, the satellite <a href="https://science.nasa.gov/blogs/swift/2026/11/02/nasas-swift-observatory-to-re-enter-atmosphere/">re-entered Earth's atmosphere</a> on November 4 at 7:39 EST over the <a href="https://en.wikipedia.org/wiki/North_Sumatra">North Sumatra</a> region of <a href="https://en.wikipedia.org/wiki/Indonesia">Indonesia</a>. The <a href="https://svs.gsfc.nasa.gov/12980">featured image</a> is a mosaic created in 2018 using some of the first million <a href="https://science.nasa.gov/image-article/apod-2009-september-17-ultraviolet-andromeda/">images</a> captured by the satellite's <a href="https://www.swift.psu.edu/uvot/">Ultraviolet/Optical Telescope</a>. Swift had a combination of instruments, including an <a href="https://www.swift.psu.edu/xrt/">X-ray telescope</a> and a <a href="https://swift.gsfc.nasa.gov/about_swift/bat_desc.html">gamma-ray telescope</a>, that worked together to enable humanity to study, in unprecedented detail, the fastest and most energetic <a href="https://science.nasa.gov/image-article/apod-2022-october-17-x-ray-rings-around-a-gamma-ray-burst/">explosions</a> in the universe. The most recent <a href="https://science.nasa.gov/image-article/apod-2026-february-11-a-year-of-sunspots/">solar maximum</a> accelerated the decay of the satellite's orbit. An <a href="https://science.nasa.gov/mission/swift/swift-boost-mission/">innovative mission</a> to <a href="https://science.nasa.gov/image-article/apod-2026-july-8-swift-boost-mission/">rescue Swift</a> by boosting its orbit was <a href="https://science.nasa.gov/blogs/swift/">not successful</a>. Swift burned on <a href="https://orbitalradar.com/swift-tracker">reentry</a> like a shooting star, but the impressive data acquired by the telescope over its mission will continue to bring light to the mysteries of the cosmos for years to come. May it keep inspiring new missions <a href="https://images.unsplash.com/photo-1501532358732-8b50b34df1c4">to boldly go</a> into space, explore new data and seek out new science. <br> <br><strong>Tomorrow's picture:</strong> Moon Massif
+<p> <center>
+
+<b> Tomorrow's picture: </b><a href="https://science.nasa.gov/image-article/apod-2026-november-7-de-gerlache-kocher-massif/">APOD: 2026 November 7 – De Gerlache-Kocher Massif</a>
+
+<p> <hr>
+<a href="https://science.nasa.gov/image-article/apod-2026-november-5-enceladus-in-silhouette/">&lt;</a>
+| <a href="https://science.nasa.gov/apod/archive/">Archive</a>
+| <a href="https://science.nasa.gov/apod/archive/">Index</a>
+| <a href="https://science.nasa.gov/apod/archive/">Search</a>
+| <a href="https://science.nasa.gov/apod/calendar/">Calendar</a>
+| <a href="/feed/apod-basic/">RSS</a>
+| <a href="https://science.nasa.gov/apod/education-links/">Education</a>
+| <a href="https://science.nasa.gov/apod/about-apod/">About APOD</a>
+| <a href="https://asterisk.apod.com/discuss_apod.php?date=261106">Discuss</a>
+| <a href="https://science.nasa.gov/image-article/apod-2026-november-7-de-gerlache-kocher-massif/">&gt;</a>
+
+<hr><p>
+<b> Authors & editors: </b>
+Cecilia Chirenti, Robert Nemiroff, Jerry Bonnell, Keighley Rockcliffe<br>
+<b>NASA Official: </b> Dana Bolles<a href="https://science.nasa.gov/apod/about-apod/">Specific rights apply</a>.<br>
+<a href="http://www.nasa.gov/about/highlights/HP_Privacy.html">NASA Web
+Privacy Policy and Important Notices</a><br>
+<b>A service of:</b>
+<a href="http://astrophysics.gsfc.nasa.gov/">ASD</a> at
+<a href="http://www.nasa.gov/">NASA</a> /
+<a href="http://www.nasa.gov/centers/goddard/">GSFC</a>
+<br><b>&</b> <a href="http://www.mtu.edu/">Michigan Tech. U.</a><br>
+</center>
+</body>
+</html>]]></content:encoded>
+	</item>
+	<item>
+		<title>Enceladus in Silhouette</title>
+		<link>https://science.nasa.gov/image-article/apod-2026-november-5-enceladus-in-silhouette/</link>
+		<guid isPermaLink="true">https://science.nasa.gov/image-article/apod-2026-november-5-enceladus-in-silhouette/</guid>
+		<pubDate>Thu, 05 Nov 2026 05:05:00 +0000</pubDate>
+		<apod:url>https://science.nasa.gov/image-article/apod-2026-november-5-enceladus-in-silhouette/</apod:url>
+		<apod:hdurl>https://assets.science.nasa.gov/dynamicimage/assets/science/cds/apod/apod/2026/november/PIA17144EnceladusPandora.png?w=982&#038;h=575&#038;fit=clip&#038;crop=faces%2Cfocalpoint</apod:hdurl>
+		<apod:discussion>https://asterisk.apod.com/discuss_apod.php?date=261105</apod:discussion>
+		<apod:credit><![CDATA[<a href="https://ciclops.org/">Cassini Imaging Team</a>, <a href="https://www.spacescience.org/">SSI</a>, <a href="https://www.jpl.nasa.gov/">JPL</a>, <a href="https://www.esa.int/">ESA</a>, <a href="https://www.nasa.gov/">NASA</a>]]></apod:credit>
+		<apod:copyright><![CDATA[<a href="https://ciclops.org/">Cassini Imaging Team</a>, <a href="https://www.spacescience.org/">SSI</a>, <a href="https://www.jpl.nasa.gov/">JPL</a>, <a href="https://www.esa.int/">ESA</a>, <a href="https://www.nasa.gov/">NASA</a>]]></apod:copyright>
+		<apod:alt>Saturn moon Enceladus in silhouette</apod:alt>
+		<apod:primary_image_alt>Saturn moon Enceladus in silhouette</apod:primary_image_alt>
+		<apod:explanation><![CDATA[<strong>Explanation:</strong> One of our Solar System's most <a href="https://science.nasa.gov/image-article/apod-2014-september-19-potentially-habitable-moons/">tantalizing</a> worlds, Enceladus is backlit by the Sun in this Cassini spacecraft image from November 1, 2009. <a href="https://science.nasa.gov/photojournal/a-song-of-ice-and-light/">The dramatic illumination</a> reveals the plumes that continuously spew into space from the south pole of <a href="https://science.nasa.gov/saturn/moons/enceladus/">Saturn's 500 kilometer diameter moon</a>. Discovered by Cassini in 2005, the icy plumes are likely connected to an ocean <a href="http://adsabs.harvard.edu/abs/2017EPSC...11..501C">beneath the ice shell</a> of Enceladus. They supply material directly to Saturn's outer, tenuous <a href="https://science.nasa.gov/apod/?date=070327">E ring</a> and make the surface of Enceladus as reflective as snow. Across the scene, Saturn's icy rings scatter sunlight toward Cassini's cameras. Beyond the rings (lower right), the night side of 80 kilometer diameter moon <a href="https://science.nasa.gov/apod/?date=170103">Pandora</a> is faintly lit by <a href="https://science.nasa.gov/apod/?date=170316">Saturnlight</a>.<br><br><br><strong>Tomorrow's picture: </strong>pixels in space]]></apod:explanation>
+		<description><![CDATA[<strong>Explanation:</strong> One of our Solar System's most <a href="https://science.nasa.gov/image-article/apod-2014-september-19-potentially-habitable-moons/">tantalizing</a> worlds, Enceladus is backlit by the Sun in this Cassini spacecraft image from November 1, 2009. <a href="https://science.nasa.gov/photojournal/a-song-of-ice-and-light/">The dramatic illumination</a> reveals the plumes that continuously spew into space from the south pole of <a href="https://science.nasa.gov/saturn/moons/enceladus/">Saturn's 500 kilometer diameter moon</a>. Discovered by Cassini in 2005, the icy plumes are likely connected to an ocean <a href="http://adsabs.harvard.edu/abs/2017EPSC...11..501C">beneath the ice shell</a> of Enceladus. They supply material directly to Saturn's outer, tenuous <a href="https://science.nasa.gov/apod/?date=070327">E ring</a> and make the surface of Enceladus as reflective as snow. Across the scene, Saturn's icy rings scatter sunlight toward Cassini's cameras. Beyond the rings (lower right), the night side of 80 kilometer diameter moon <a href="https://science.nasa.gov/apod/?date=170103">Pandora</a> is faintly lit by <a href="https://science.nasa.gov/apod/?date=170316">Saturnlight</a>.<br><br><br><strong>Tomorrow's picture: </strong>pixels in space]]></description>
+		<content:encoded><![CDATA[<!doctype html>
+<html>
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title> APOD: 2026 November 5 - Enceladus in Silhouette</title>
+<link rel="canonical" href="https://science.nasa.gov/image-article/apod-2026-november-5-enceladus-in-silhouette/">
+<!-- gsfc meta tags -->
+<meta name="orgcode" content="661">
+<meta name="rno" content="Dana Bolles">
+<meta name="content-owner" content="Robert Nemiroff">
+<meta name="webmaster" content="Stephen.F.Fantasia.1">
+<meta name="description" content="Explanation: One of our Solar System&#039;s most tantalizing worlds, Enceladus is backlit by the Sun in this Cassini spacecraft image from November 1, 2009. The dramatic illumination reveals the plumes that continuously spew into space from the south pole of Saturn&#039;s 500 kilometer diameter moon. Discovered by Cassini in 2005, the icy plumes are likely connected to an ocean beneath the ice shell of Enceladus. They supply material directly to Saturn&#039;s outer, tenuous E ring and make the surface of Enceladus as reflective as snow. Across the scene, Saturn&#039;s icy rings scatter sunlight toward Cassini&#039;s cameras. Beyond the rings (lower right), the night side of 80 kilometer diameter moon Pandora is faintly lit by Saturnlight.Tomorrow&#039;s picture: pixels in space">
+<!-- -->
+<meta name="keywords" content="enceladus in silhouette">
+<meta property="og:type" content="article">
+<meta property="og:title" content="Enceladus in Silhouette">
+<meta property="og:url" content="https://science.nasa.gov/image-article/apod-2026-november-5-enceladus-in-silhouette/">
+<meta property="og:site_name" content="NASA Science">
+<meta property="og:image" content="https://assets.science.nasa.gov/dynamicimage/assets/science/cds/apod/apod/2026/november/PIA17144EnceladusPandora.png?w=982&#038;h=575&#038;fit=clip&#038;crop=faces%2Cfocalpoint">
+<meta property="og:image:secure_url" content="https://assets.science.nasa.gov/dynamicimage/assets/science/cds/apod/apod/2026/november/PIA17144EnceladusPandora.png?w=982&#038;h=575&#038;fit=clip&#038;crop=faces%2Cfocalpoint">
+<meta property="og:image:alt" content="Saturn moon Enceladus in silhouette">
+<meta property="article:published_time" content="2026-11-05T00:05:00-05:00">
+<meta property="article:modified_time" content="2026-11-04T13:16:56-05:00">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Enceladus in Silhouette">
+<meta name="twitter:site" content="@NASA">
+<meta name="twitter:creator" content="@NASA">
+<meta name="twitter:image" content="https://assets.science.nasa.gov/dynamicimage/assets/science/cds/apod/apod/2026/november/PIA17144EnceladusPandora.png?w=982&#038;h=575&#038;fit=clip&#038;crop=faces%2Cfocalpoint">
+</head>
+<body BGCOLOR="#F4F4FF" text="#000000" link="#0000FF" vlink="#7F0F9F"
+alink="#FF0000">
+
+<center>
+<h1> Astronomy Picture of the Day </h1>
+<p>
+
+<a href="https://science.nasa.gov/apod/archive/">Discover the cosmos!</a>
+Each day a different image or photograph of our fascinating universe is
+featured, along with a brief explanation written by a professional astronomer.
+<p>
+
+2026 November 5<br>
+
+<a href="https://assets.science.nasa.gov/dynamicimage/assets/science/cds/apod/apod/2026/november/PIA17144EnceladusPandora.png">
+<IMG SRC="https://assets.science.nasa.gov/dynamicimage/assets/science/cds/apod/apod/2026/november/PIA17144EnceladusPandora.png" alt="Saturn moon Enceladus in silhouette"></a>
+</center>
+
+<center>
+<b> Enceladus in Silhouette </b> <br>
+
+<b>Image Credit &
+<a href="https://science.nasa.gov/apod/about-apod/">Copyright</a>:</b>
+
+<a href="https://ciclops.org/">Cassini Imaging Team</a>, <a href="https://www.spacescience.org/">SSI</a>, <a href="https://www.jpl.nasa.gov/">JPL</a>, <a href="https://www.esa.int/">ESA</a>, <a href="https://www.nasa.gov/">NASA</a>
+</center>
+
+<p>
+
+<b> Explanation: </b>
+
+<strong>Explanation:</strong> One of our Solar System's most <a href="https://science.nasa.gov/image-article/apod-2014-september-19-potentially-habitable-moons/">tantalizing</a> worlds, Enceladus is backlit by the Sun in this Cassini spacecraft image from November 1, 2009. <a href="https://science.nasa.gov/photojournal/a-song-of-ice-and-light/">The dramatic illumination</a> reveals the plumes that continuously spew into space from the south pole of <a href="https://science.nasa.gov/saturn/moons/enceladus/">Saturn's 500 kilometer diameter moon</a>. Discovered by Cassini in 2005, the icy plumes are likely connected to an ocean <a href="http://adsabs.harvard.edu/abs/2017EPSC...11..501C">beneath the ice shell</a> of Enceladus. They supply material directly to Saturn's outer, tenuous <a href="https://science.nasa.gov/apod/?date=070327">E ring</a> and make the surface of Enceladus as reflective as snow. Across the scene, Saturn's icy rings scatter sunlight toward Cassini's cameras. Beyond the rings (lower right), the night side of 80 kilometer diameter moon <a href="https://science.nasa.gov/apod/?date=170103">Pandora</a> is faintly lit by <a href="https://science.nasa.gov/apod/?date=170316">Saturnlight</a>.<br><br><br><strong>Tomorrow's picture: </strong>pixels in space
+<p> <center>
+
+<b> Tomorrow's picture: </b><a href="https://science.nasa.gov/image-article/apod-2026-november-6-a-farewell-to-swift/">APOD: 2026 November 6 &#8211; A Farewell to Swift</a>
+
+<p> <hr>
+<a href="https://science.nasa.gov/image-article/apod-2026-november-4-the-not-so-hidden-galaxy-ic-342/">&lt;</a>
+| <a href="https://science.nasa.gov/apod/archive/">Archive</a>
+| <a href="https://science.nasa.gov/apod/archive/">Index</a>
+| <a href="https://science.nasa.gov/apod/archive/">Search</a>
+| <a href="https://science.nasa.gov/apod/calendar/">Calendar</a>
+| <a href="/feed/apod-basic/">RSS</a>
+| <a href="https://science.nasa.gov/apod/education-links/">Education</a>
+| <a href="https://science.nasa.gov/apod/about-apod/">About APOD</a>
+| <a href="https://asterisk.apod.com/discuss_apod.php?date=261105">Discuss</a>
+| <a href="https://science.nasa.gov/image-article/apod-2026-november-6-a-farewell-to-swift/">&gt;</a>
+
+<hr><p>
+<b> Authors & editors: </b>
+Jerry Bonnell, Cecilia Chirenti, Robert Nemiroff, Keighley Rockcliffe<br>
+<b>NASA Official: </b> Dana Bolles<a href="https://science.nasa.gov/apod/about-apod/">Specific rights apply</a>.<br>
+<a href="http://www.nasa.gov/about/highlights/HP_Privacy.html">NASA Web
+Privacy Policy and Important Notices</a><br>
+<b>A service of:</b>
+<a href="http://astrophysics.gsfc.nasa.gov/">ASD</a> at
+<a href="http://www.nasa.gov/">NASA</a> /
+<a href="http://www.nasa.gov/centers/goddard/">GSFC</a>
+<br><b>&</b> <a href="http://www.mtu.edu/">Michigan Tech. U.</a><br>
+</center>
+</body>
+</html>]]></content:encoded>
+	</item>
+	<item>
+		<title>Rosetta&#039;s Selfie</title>
+		<link>https://science.nasa.gov/image-article/apod-2026-october-24-rosettas-selfie/</link>
+		<guid isPermaLink="true">https://science.nasa.gov/image-article/apod-2026-october-24-rosettas-selfie/</guid>
+		<pubDate>Sat, 24 Oct 2026 04:05:00 +0000</pubDate>
+		<apod:url>https://science.nasa.gov/image-article/apod-2026-october-24-rosettas-selfie/</apod:url>
+		<apod:hdurl>https://assets.science.nasa.gov/dynamicimage/assets/science/cds/apod/apod/2026/october/ESA_Rosetta_Philae_CIVA_141007.png?w=1024&#038;h=1024&#038;fit=clip&#038;crop=faces%2Cfocalpoint</apod:hdurl>
+		<apod:discussion>https://asterisk.apod.com/discuss_apod.php?date=261024</apod:discussion>
+		<apod:credit><![CDATA[<a href="http://rosetta.esa.int/">ESA/Rosetta/Philae/CIV</a>A]]></apod:credit>
+		<apod:copyright><![CDATA[<a href="http://rosetta.esa.int/">ESA/Rosetta/Philae/CIV</a>A]]></apod:copyright>
+		<apod:alt>Image of a Rosetta spacecraft solar array in foreground and the nucleus of comet 67P in background.</apod:alt>
+		<apod:primary_image_alt>Image of a Rosetta spacecraft solar array in foreground and the nucleus of comet 67P in background.</apod:primary_image_alt>
+		<apod:explanation><![CDATA[<strong>Explanation:</strong> <a href="https://blogs.esa.int/rosetta/2014/10/14/mission-selfie-from-16-km/">This Rosetta spacecraft selfie</a> was snapped on October 7th, 2014. At the time the <a href="https://rosetta.esa.int/">comet-chasing spacecraft</a> was about 472 million kilometers from planet Earth, but only 16 kilometers from the surface of <a href="https://science.nasa.gov/image-article/apod-2021-november-13-rosettas-comet-in-gemini/">comet 67P/Churyumov-Gerasimenko</a>. Looming beyond the spacecraft near the top of the frame, dust and gas stream away from the comet's curious <a href="https://science.nasa.gov/image-article/apod-2014-august-7-rosettas-rendezvous/">double-lobed nucleus</a>. Bright sunlight glints off one of Rosetta's 14 meter long solar arrays. In fact, two exposures, one short and one long, were combined to record the dramatic high contrast scene using the CIVA camera system on Rosetta's still-attached <a href="https://en.wikipedia.org/wiki/Philae_(spacecraft)">Philae lander</a>. Its chosen <a href="https://ui.adsabs.harvard.edu/abs/2016DPS....4810101T/abstract">primary landing site</a> was on the visible hemisphere of the smaller lobe of the nucleus. This was the last image from Philae's camera before the lander separated from Rosetta on November 12. Shortly after separation Philae took another image looking back toward the orbiter and <a href="http://www.esa.int/spaceinvideos/Videos/2014/09/Philae_s_descent_and_science_on_the_surface">began its descent</a> to the nucleus of the comet.<br><br><strong>Tomorrow's picture: </strong>dark matters<br>]]></apod:explanation>
+		<description><![CDATA[<strong>Explanation:</strong> <a href="https://blogs.esa.int/rosetta/2014/10/14/mission-selfie-from-16-km/">This Rosetta spacecraft selfie</a> was snapped on October 7th, 2014. At the time the <a href="https://rosetta.esa.int/">comet-chasing spacecraft</a> was about 472 million kilometers from planet Earth, but only 16 kilometers from the surface of <a href="https://science.nasa.gov/image-article/apod-2021-november-13-rosettas-comet-in-gemini/">comet 67P/Churyumov-Gerasimenko</a>. Looming beyond the spacecraft near the top of the frame, dust and gas stream away from the comet's curious <a href="https://science.nasa.gov/image-article/apod-2014-august-7-rosettas-rendezvous/">double-lobed nucleus</a>. Bright sunlight glints off one of Rosetta's 14 meter long solar arrays. In fact, two exposures, one short and one long, were combined to record the dramatic high contrast scene using the CIVA camera system on Rosetta's still-attached <a href="https://en.wikipedia.org/wiki/Philae_(spacecraft)">Philae lander</a>. Its chosen <a href="https://ui.adsabs.harvard.edu/abs/2016DPS....4810101T/abstract">primary landing site</a> was on the visible hemisphere of the smaller lobe of the nucleus. This was the last image from Philae's camera before the lander separated from Rosetta on November 12. Shortly after separation Philae took another image looking back toward the orbiter and <a href="http://www.esa.int/spaceinvideos/Videos/2014/09/Philae_s_descent_and_science_on_the_surface">began its descent</a> to the nucleus of the comet.<br><br><strong>Tomorrow's picture: </strong>dark matters<br>]]></description>
+		<content:encoded><![CDATA[<!doctype html>
+<html>
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title> APOD: 2026 October 24 - Rosetta&#039;s Selfie</title>
+<link rel="canonical" href="https://science.nasa.gov/image-article/apod-2026-october-24-rosettas-selfie/">
+<!-- gsfc meta tags -->
+<meta name="orgcode" content="661">
+<meta name="rno" content="Dana Bolles">
+<meta name="content-owner" content="Robert Nemiroff">
+<meta name="webmaster" content="Stephen.F.Fantasia.1">
+<meta name="description" content="Explanation: This Rosetta spacecraft selfie was snapped on October 7th, 2014. At the time the comet-chasing spacecraft was about 472 million kilometers from planet Earth, but only 16 kilometers from the surface of comet 67P/Churyumov-Gerasimenko. Looming beyond the spacecraft near the top of the frame, dust and gas stream away from the comet&#039;s curious double-lobed nucleus. Bright sunlight glints off one of Rosetta&#039;s 14 meter long solar arrays. In fact, two exposures, one short and one long, were combined to record the dramatic high contrast scene using the CIVA camera system on Rosetta&#039;s still-attached Philae lander. Its chosen primary landing site was on the visible hemisphere of the smaller lobe of the nucleus. This was the last image from Philae&#039;s camera before the lander separated from Rosetta on November 12. Shortly after separation Philae took another image looking back toward the orbiter and began its descent to the nucleus of the comet.Tomorrow&#039;s picture: dark matters">
+<!-- -->
+<meta name="keywords" content="rosetta&#039;s selfie">
+<meta property="og:type" content="article">
+<meta property="og:title" content="Rosetta&#039;s Selfie">
+<meta property="og:url" content="https://science.nasa.gov/image-article/apod-2026-october-24-rosettas-selfie/">
+<meta property="og:site_name" content="NASA Science">
+<meta property="og:image" content="https://assets.science.nasa.gov/dynamicimage/assets/science/cds/apod/apod/2026/october/ESA_Rosetta_Philae_CIVA_141007.png?w=1024&#038;h=1024&#038;fit=clip&#038;crop=faces%2Cfocalpoint">
+<meta property="og:image:secure_url" content="https://assets.science.nasa.gov/dynamicimage/assets/science/cds/apod/apod/2026/october/ESA_Rosetta_Philae_CIVA_141007.png?w=1024&#038;h=1024&#038;fit=clip&#038;crop=faces%2Cfocalpoint">
+<meta property="og:image:alt" content="Image of a Rosetta spacecraft solar array in foreground and the nucleus of comet 67P in background.">
+<meta property="article:published_time" content="2026-10-24T00:05:00-04:00">
+<meta property="article:modified_time" content="2026-10-23T18:25:18-04:00">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Rosetta&#039;s Selfie">
+<meta name="twitter:site" content="@NASA">
+<meta name="twitter:creator" content="@NASA">
+<meta name="twitter:image" content="https://assets.science.nasa.gov/dynamicimage/assets/science/cds/apod/apod/2026/october/ESA_Rosetta_Philae_CIVA_141007.png?w=1024&#038;h=1024&#038;fit=clip&#038;crop=faces%2Cfocalpoint">
+</head>
+<body BGCOLOR="#F4F4FF" text="#000000" link="#0000FF" vlink="#7F0F9F"
+alink="#FF0000">
+
+<center>
+<h1> Astronomy Picture of the Day </h1>
+<p>
+
+<a href="https://science.nasa.gov/apod/archive/">Discover the cosmos!</a>
+Each day a different image or photograph of our fascinating universe is
+featured, along with a brief explanation written by a professional astronomer.
+<p>
+
+2026 October 24<br>
+
+<a href="https://assets.science.nasa.gov/dynamicimage/assets/science/cds/apod/apod/2026/october/ESA_Rosetta_Philae_CIVA_141007.png">
+<IMG SRC="https://assets.science.nasa.gov/dynamicimage/assets/science/cds/apod/apod/2026/october/ESA_Rosetta_Philae_CIVA_141007.png" alt="Image of a Rosetta spacecraft solar array in foreground and the nucleus of comet 67P in background."></a>
+</center>
+
+<center>
+<b> Rosetta&#039;s Selfie </b> <br>
+
+<b>Image Credit &
+<a href="https://science.nasa.gov/apod/about-apod/">Copyright</a>:</b>
+
+<a href="http://rosetta.esa.int/">ESA/Rosetta/Philae/CIV</a>A
+</center>
+
+<p>
+
+<b> Explanation: </b>
+
+<strong>Explanation:</strong> <a href="https://blogs.esa.int/rosetta/2014/10/14/mission-selfie-from-16-km/">This Rosetta spacecraft selfie</a> was snapped on October 7th, 2014. At the time the <a href="https://rosetta.esa.int/">comet-chasing spacecraft</a> was about 472 million kilometers from planet Earth, but only 16 kilometers from the surface of <a href="https://science.nasa.gov/image-article/apod-2021-november-13-rosettas-comet-in-gemini/">comet 67P/Churyumov-Gerasimenko</a>. Looming beyond the spacecraft near the top of the frame, dust and gas stream away from the comet's curious <a href="https://science.nasa.gov/image-article/apod-2014-august-7-rosettas-rendezvous/">double-lobed nucleus</a>. Bright sunlight glints off one of Rosetta's 14 meter long solar arrays. In fact, two exposures, one short and one long, were combined to record the dramatic high contrast scene using the CIVA camera system on Rosetta's still-attached <a href="https://en.wikipedia.org/wiki/Philae_(spacecraft)">Philae lander</a>. Its chosen <a href="https://ui.adsabs.harvard.edu/abs/2016DPS....4810101T/abstract">primary landing site</a> was on the visible hemisphere of the smaller lobe of the nucleus. This was the last image from Philae's camera before the lander separated from Rosetta on November 12. Shortly after separation Philae took another image looking back toward the orbiter and <a href="http://www.esa.int/spaceinvideos/Videos/2014/09/Philae_s_descent_and_science_on_the_surface">began its descent</a> to the nucleus of the comet.<br><br><strong>Tomorrow's picture: </strong>dark matters<br>
+<p> <center>
+
+<b> Tomorrow's picture: </b><a href="https://science.nasa.gov/image-article/apod-2026-october-25-dark-matter-in-a-simulated-universe/">APOD: 2026 October 25 &#8211; Dark Matter in a Simulated Universe</a>
+
+<p> <hr>
+<a href="https://science.nasa.gov/image-article/apod-2026-october-23-andromeda-in-southern-spring/">&lt;</a>
+| <a href="https://science.nasa.gov/apod/archive/">Archive</a>
+| <a href="https://science.nasa.gov/apod/archive/">Index</a>
+| <a href="https://science.nasa.gov/apod/archive/">Search</a>
+| <a href="https://science.nasa.gov/apod/calendar/">Calendar</a>
+| <a href="/feed/apod-basic/">RSS</a>
+| <a href="https://science.nasa.gov/apod/education-links/">Education</a>
+| <a href="https://science.nasa.gov/apod/about-apod/">About APOD</a>
+| <a href="https://asterisk.apod.com/discuss_apod.php?date=261024">Discuss</a>
+| <a href="https://science.nasa.gov/image-article/apod-2026-october-25-dark-matter-in-a-simulated-universe/">&gt;</a>
+
+<hr><p>
+<b> Authors & editors: </b>
+Jerry Bonnell, Cecilia Chirenti, Robert Nemiroff, Keighley Rockcliffe<br>
+<b>NASA Official: </b> Dana Bolles<a href="https://science.nasa.gov/apod/about-apod/">Specific rights apply</a>.<br>
+<a href="http://www.nasa.gov/about/highlights/HP_Privacy.html">NASA Web
+Privacy Policy and Important Notices</a><br>
+<b>A service of:</b>
+<a href="http://astrophysics.gsfc.nasa.gov/">ASD</a> at
+<a href="http://www.nasa.gov/">NASA</a> /
+<a href="http://www.nasa.gov/centers/goddard/">GSFC</a>
+<br><b>&</b> <a href="http://www.mtu.edu/">Michigan Tech. U.</a><br>
+</center>
+</body>
+</html>]]></content:encoded>
+	</item>
+	<item>
+		<title>Sonified: Eagle Nebula Pillars</title>
+		<link>https://science.nasa.gov/image-article/apod-2026-october-18-sonified-eagle-nebula-pillars/</link>
+		<guid isPermaLink="true">https://science.nasa.gov/image-article/apod-2026-october-18-sonified-eagle-nebula-pillars/</guid>
+		<pubDate>Sun, 18 Oct 2026 04:05:00 +0000</pubDate>
+		<apod:url>https://science.nasa.gov/image-article/apod-2026-october-18-sonified-eagle-nebula-pillars/</apod:url>
+		<apod:hdurl>https://assets.science.nasa.gov/dynamicimage/assets/science/cds/apod/apod/2026/october/SonifiedEagleNebulaPillars.jpg?w=3048&#038;h=1708&#038;fit=clip&#038;crop=faces%2Cfocalpoint</apod:hdurl>
+		<apod:discussion>https://asterisk.apod.com/discuss_apod.php?date=261018</apod:discussion>
+		<apod:credit><![CDATA[<em>Image Credit:</em><strong> </strong><a href="https://www.nasa.gov/">NASA</a>, <a href="https://www.esa.int/">ESA</a>, &amp; <a href="https://www.nasa.gov/stem-content/the-hubble-heritage-project/">The Hubble Heritage Project</a> (<a href="https://www.stsci.edu/">STScI</a>/<a href="https://www.aura-astronomy.org/">AURA</a>);<br><em>Sonification: </em><a href="https://www.nasa.gov/">NASA</a>, <a href="https://cxc.harvard.edu/">CXC</a>, <a href="https://www.cfa.harvard.edu/about/about-smithsonian-astrophysical-observatory">SAO</a>, <a href="https://cxc.harvard.edu/cdo/cxcstaff/staff_details.php?si=117">K. Arcand</a>, <a href="https://www.astromattrusso.com/">M. Russo</a> &amp; A. Santaguida]]></apod:credit>
+		<apod:copyright><![CDATA[<em>Image Credit:</em><strong> </strong><a href="https://www.nasa.gov/">NASA</a>, <a href="https://www.esa.int/">ESA</a>, &amp; <a href="https://www.nasa.gov/stem-content/the-hubble-heritage-project/">The Hubble Heritage Project</a> (<a href="https://www.stsci.edu/">STScI</a>/<a href="https://www.aura-astronomy.org/">AURA</a>);<br><em>Sonification: </em><a href="https://www.nasa.gov/">NASA</a>, <a href="https://cxc.harvard.edu/">CXC</a>, <a href="https://www.cfa.harvard.edu/about/about-smithsonian-astrophysical-observatory">SAO</a>, <a href="https://cxc.harvard.edu/cdo/cxcstaff/staff_details.php?si=117">K. Arcand</a>, <a href="https://www.astromattrusso.com/">M. Russo</a> &amp; A. Santaguida]]></apod:copyright>
+		<apod:alt>Hubble image of Eagle Nebula Pillars with superimposed graph.</apod:alt>
+		<apod:primary_image_alt>Hubble image of Eagle Nebula Pillars with superimposed graph.</apod:primary_image_alt>
+		<apod:explanation><![CDATA[<strong>Explanation:</strong> Yes, but have you ever experienced the Eagle Nebula with your <em>ears</em>? The famous nebula <a href="https://en.wikipedia.org/wiki/Eagle_Nebula">M16</a> is best known for the feast it gives your eyes, highlighting bright young stars forming deep inside <a href="https://science.nasa.gov/image-article/apod-2024-october-22-m16-pillars-of-star-creation/">dark towering structures</a>. These <a href="https://starchild.gsfc.nasa.gov/docs/StarChild/questions/question19.html">light-years</a> long columns of cold gas and <a href="https://science.nasa.gov/image-article/apod-2003-july-6-fractal-interstellar-dust-up-close/">dust</a> are some 6,500 light-years distant <a href="https://youtu.be/lj3t_gjuXWk">toward</a> the constellation of the Serpent (<a href="https://en.wikipedia.org/wiki/Serpens">Serpens</a>). Sculpted and eroded by the energetic <a href="https://science.nasa.gov/ems/10_ultravioletwaves">ultraviolet light</a> and powerful winds from <a href="https://science.nasa.gov/image-article/apod-2018-june-20-pillars-of-the-eagle-nebula-in-infrared/">M16</a>'s cluster of massive stars, the cosmic pillars themselves are destined for <a href="https://www.reddit.com/r/funny/comments/6fiqjx/my_friends_dog_ate_through_48_rolls_of_charmin/#lightbox">destruction</a>. But the turbulent environment of star formation <a href="https://science.nasa.gov/image-article/apod-2019-august-10-m16-close-up/">within M16</a>, whose spectacular details are captured in <a href="https://www.si.edu/object/data-sonification-m16-eagle-nebula-pillars-creation-optical-only%3Ayt_uCG9R01EI8o">this</a> combined <a href="https://science.nasa.gov/mission/hubble/overview/about-hubble/">Hubble</a> (<a href="https://science.nasa.gov/ems/09_visiblelight">visible</a>) and Chandra (<a href="https://science.nasa.gov/ems/11_xrays">X-ray</a>) image, is likely similar to the environment that formed our own <a href="https://science.nasa.gov/sun/">Sun</a>. In the <a href="https://www.instagram.com/p/CFci3R1gEOh/">featured video</a>, listen for stars and dust sounding off as the line of <a href="https://chandra.si.edu/photo/2020/sonify/">sonification</a> moves left to right, with vertical position determining <a href="https://en.wikipedia.org/wiki/Pitch_(music)">pitch</a>.<br><br><strong>Tomorrow's picture:</strong> what could it be?]]></apod:explanation>
+		<description><![CDATA[<strong>Explanation:</strong> Yes, but have you ever experienced the Eagle Nebula with your <em>ears</em>? The famous nebula <a href="https://en.wikipedia.org/wiki/Eagle_Nebula">M16</a> is best known for the feast it gives your eyes, highlighting bright young stars forming deep inside <a href="https://science.nasa.gov/image-article/apod-2024-october-22-m16-pillars-of-star-creation/">dark towering structures</a>. These <a href="https://starchild.gsfc.nasa.gov/docs/StarChild/questions/question19.html">light-years</a> long columns of cold gas and <a href="https://science.nasa.gov/image-article/apod-2003-july-6-fractal-interstellar-dust-up-close/">dust</a> are some 6,500 light-years distant <a href="https://youtu.be/lj3t_gjuXWk">toward</a> the constellation of the Serpent (<a href="https://en.wikipedia.org/wiki/Serpens">Serpens</a>). Sculpted and eroded by the energetic <a href="https://science.nasa.gov/ems/10_ultravioletwaves">ultraviolet light</a> and powerful winds from <a href="https://science.nasa.gov/image-article/apod-2018-june-20-pillars-of-the-eagle-nebula-in-infrared/">M16</a>'s cluster of massive stars, the cosmic pillars themselves are destined for <a href="https://www.reddit.com/r/funny/comments/6fiqjx/my_friends_dog_ate_through_48_rolls_of_charmin/#lightbox">destruction</a>. But the turbulent environment of star formation <a href="https://science.nasa.gov/image-article/apod-2019-august-10-m16-close-up/">within M16</a>, whose spectacular details are captured in <a href="https://www.si.edu/object/data-sonification-m16-eagle-nebula-pillars-creation-optical-only%3Ayt_uCG9R01EI8o">this</a> combined <a href="https://science.nasa.gov/mission/hubble/overview/about-hubble/">Hubble</a> (<a href="https://science.nasa.gov/ems/09_visiblelight">visible</a>) and Chandra (<a href="https://science.nasa.gov/ems/11_xrays">X-ray</a>) image, is likely similar to the environment that formed our own <a href="https://science.nasa.gov/sun/">Sun</a>. In the <a href="https://www.instagram.com/p/CFci3R1gEOh/">featured video</a>, listen for stars and dust sounding off as the line of <a href="https://chandra.si.edu/photo/2020/sonify/">sonification</a> moves left to right, with vertical position determining <a href="https://en.wikipedia.org/wiki/Pitch_(music)">pitch</a>.<br><br><strong>Tomorrow's picture:</strong> what could it be?]]></description>
+		<content:encoded><![CDATA[<!doctype html>
+<html>
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title> APOD: 2026 October 18 - Sonified: Eagle Nebula Pillars</title>
+<link rel="canonical" href="https://science.nasa.gov/image-article/apod-2026-october-18-sonified-eagle-nebula-pillars/">
+<!-- gsfc meta tags -->
+<meta name="orgcode" content="661">
+<meta name="rno" content="Dana Bolles">
+<meta name="content-owner" content="Robert Nemiroff">
+<meta name="webmaster" content="Stephen.F.Fantasia.1">
+<meta name="description" content="Explanation: Yes, but have you ever experienced the Eagle Nebula with your ears? The famous nebula M16 is best known for the feast it gives your eyes, highlighting bright young stars forming deep inside dark towering structures. These light-years long columns of cold gas and dust are some 6,500 light-years distant toward the constellation of the Serpent (Serpens). Sculpted and eroded by the energetic ultraviolet light and powerful winds from M16&#039;s cluster of massive stars, the cosmic pillars themselves are destined for destruction. But the turbulent environment of star formation within M16, whose spectacular details are captured in this combined Hubble (visible) and Chandra (X-ray) image, is likely similar to the environment that formed our own Sun. In the featured video, listen for stars and dust sounding off as the line of sonification moves left to right, with vertical position determining pitch.Tomorrow&#039;s picture: what could it be?">
+<!-- -->
+<meta name="keywords" content="sonified: eagle nebula pillars">
+<meta property="og:type" content="article">
+<meta property="og:title" content="Sonified: Eagle Nebula Pillars">
+<meta property="og:url" content="https://science.nasa.gov/image-article/apod-2026-october-18-sonified-eagle-nebula-pillars/">
+<meta property="og:site_name" content="NASA Science">
+<meta property="og:image" content="https://assets.science.nasa.gov/dynamicimage/assets/science/cds/apod/apod/2026/october/SonifiedEagleNebulaPillars.jpg?w=3048&#038;h=1708&#038;fit=clip&#038;crop=faces%2Cfocalpoint">
+<meta property="og:image:secure_url" content="https://assets.science.nasa.gov/dynamicimage/assets/science/cds/apod/apod/2026/october/SonifiedEagleNebulaPillars.jpg?w=3048&#038;h=1708&#038;fit=clip&#038;crop=faces%2Cfocalpoint">
+<meta property="og:image:alt" content="Hubble image of Eagle Nebula Pillars with superimposed graph.">
+<meta property="article:published_time" content="2026-10-18T00:05:00-04:00">
+<meta property="article:modified_time" content="2026-10-16T08:27:20-04:00">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Sonified: Eagle Nebula Pillars">
+<meta name="twitter:site" content="@NASA">
+<meta name="twitter:creator" content="@NASA">
+<meta name="twitter:image" content="https://assets.science.nasa.gov/dynamicimage/assets/science/cds/apod/apod/2026/october/SonifiedEagleNebulaPillars.jpg?w=3048&#038;h=1708&#038;fit=clip&#038;crop=faces%2Cfocalpoint">
+</head>
+<body BGCOLOR="#F4F4FF" text="#000000" link="#0000FF" vlink="#7F0F9F"
+alink="#FF0000">
+
+<center>
+<h1> Astronomy Picture of the Day </h1>
+<p>
+
+<a href="https://science.nasa.gov/apod/archive/">Discover the cosmos!</a>
+Each day a different image or photograph of our fascinating universe is
+featured, along with a brief explanation written by a professional astronomer.
+<p>
+
+2026 October 18<br>
+
+<iframe width="960" height="540" src="//www.youtube.com/embed/DzrCEm1ZBRY?rel=0" frameborder="0" allowfullscreen></iframe>
+</center>
+
+<center>
+<b> Sonified: Eagle Nebula Pillars </b> <br>
+
+<b>Image Credit &
+<a href="https://science.nasa.gov/apod/about-apod/">Copyright</a>:</b>
+
+<em>Image Credit:</em><strong> </strong><a href="https://www.nasa.gov/">NASA</a>, <a href="https://www.esa.int/">ESA</a>, &amp; <a href="https://www.nasa.gov/stem-content/the-hubble-heritage-project/">The Hubble Heritage Project</a> (<a href="https://www.stsci.edu/">STScI</a>/<a href="https://www.aura-astronomy.org/">AURA</a>);<br><em>Sonification: </em><a href="https://www.nasa.gov/">NASA</a>, <a href="https://cxc.harvard.edu/">CXC</a>, <a href="https://www.cfa.harvard.edu/about/about-smithsonian-astrophysical-observatory">SAO</a>, <a href="https://cxc.harvard.edu/cdo/cxcstaff/staff_details.php?si=117">K. Arcand</a>, <a href="https://www.astromattrusso.com/">M. Russo</a> &amp; A. Santaguida
+</center>
+
+<p>
+
+<b> Explanation: </b>
+
+<strong>Explanation:</strong> Yes, but have you ever experienced the Eagle Nebula with your <em>ears</em>? The famous nebula <a href="https://en.wikipedia.org/wiki/Eagle_Nebula">M16</a> is best known for the feast it gives your eyes, highlighting bright young stars forming deep inside <a href="https://science.nasa.gov/image-article/apod-2024-october-22-m16-pillars-of-star-creation/">dark towering structures</a>. These <a href="https://starchild.gsfc.nasa.gov/docs/StarChild/questions/question19.html">light-years</a> long columns of cold gas and <a href="https://science.nasa.gov/image-article/apod-2003-july-6-fractal-interstellar-dust-up-close/">dust</a> are some 6,500 light-years distant <a href="https://youtu.be/lj3t_gjuXWk">toward</a> the constellation of the Serpent (<a href="https://en.wikipedia.org/wiki/Serpens">Serpens</a>). Sculpted and eroded by the energetic <a href="https://science.nasa.gov/ems/10_ultravioletwaves">ultraviolet light</a> and powerful winds from <a href="https://science.nasa.gov/image-article/apod-2018-june-20-pillars-of-the-eagle-nebula-in-infrared/">M16</a>'s cluster of massive stars, the cosmic pillars themselves are destined for <a href="https://www.reddit.com/r/funny/comments/6fiqjx/my_friends_dog_ate_through_48_rolls_of_charmin/#lightbox">destruction</a>. But the turbulent environment of star formation <a href="https://science.nasa.gov/image-article/apod-2019-august-10-m16-close-up/">within M16</a>, whose spectacular details are captured in <a href="https://www.si.edu/object/data-sonification-m16-eagle-nebula-pillars-creation-optical-only%3Ayt_uCG9R01EI8o">this</a> combined <a href="https://science.nasa.gov/mission/hubble/overview/about-hubble/">Hubble</a> (<a href="https://science.nasa.gov/ems/09_visiblelight">visible</a>) and Chandra (<a href="https://science.nasa.gov/ems/11_xrays">X-ray</a>) image, is likely similar to the environment that formed our own <a href="https://science.nasa.gov/sun/">Sun</a>. In the <a href="https://www.instagram.com/p/CFci3R1gEOh/">featured video</a>, listen for stars and dust sounding off as the line of <a href="https://chandra.si.edu/photo/2020/sonify/">sonification</a> moves left to right, with vertical position determining <a href="https://en.wikipedia.org/wiki/Pitch_(music)">pitch</a>.<br><br><strong>Tomorrow's picture:</strong> what could it be?
+<p> <center>
+
+<b> Tomorrow's picture: </b><a href="https://science.nasa.gov/image-article/apod-2026-october-19-treble-clef-unusual-x-ray-hot-radio-source/">APOD: 2026 October 19 &#8211; Treble Clef: Unusual X-ray Hot Radio Source</a>
+
+<p> <hr>
+<a href="https://science.nasa.gov/image-article/apod-2026-october-17-3d-67p/">&lt;</a>
+| <a href="https://science.nasa.gov/apod/archive/">Archive</a>
+| <a href="https://science.nasa.gov/apod/archive/">Index</a>
+| <a href="https://science.nasa.gov/apod/archive/">Search</a>
+| <a href="https://science.nasa.gov/apod/calendar/">Calendar</a>
+| <a href="/feed/apod-basic/">RSS</a>
+| <a href="https://science.nasa.gov/apod/education-links/">Education</a>
+| <a href="https://science.nasa.gov/apod/about-apod/">About APOD</a>
+| <a href="https://asterisk.apod.com/discuss_apod.php?date=261018">Discuss</a>
+| <a href="https://science.nasa.gov/image-article/apod-2026-october-19-treble-clef-unusual-x-ray-hot-radio-source/">&gt;</a>
+
+<hr><p>
+<b> Authors & editors: </b>
+Robert Nemiroff, Jerry Bonnell, Cecilia Chirenti, Keighley Rockcliffe<br>
+<b>NASA Official: </b> Dana Bolles<a href="https://science.nasa.gov/apod/about-apod/">Specific rights apply</a>.<br>
+<a href="http://www.nasa.gov/about/highlights/HP_Privacy.html">NASA Web
+Privacy Policy and Important Notices</a><br>
+<b>A service of:</b>
+<a href="http://astrophysics.gsfc.nasa.gov/">ASD</a> at
+<a href="http://www.nasa.gov/">NASA</a> /
+<a href="http://www.nasa.gov/centers/goddard/">GSFC</a>
+<br><b>&</b> <a href="http://www.mtu.edu/">Michigan Tech. U.</a><br>
+</center>
+</body>
+</html>]]></content:encoded>
+	</item>
+</channel>
+</rss>

@@ -1,0 +1,160 @@
+/* What every frame of the page reads, after index.html's own styles: the rules for the page out
+   of sight and the scrollbars, the quick quiz card (quiz.js) and the word page (wordpage.js).
+   The study screen, Home, Progress, Play and the Difficult words are screen.css, which only the
+   app's screen and the panel load (main.js loadParts), just before this file. Theme variables
+   only, tints mixed with the surface, so dark and light both work. */
+
+/* Out of sight (html[data-hidden], sfx.js): everything stands still where it is. */
+html[data-hidden] *,html[data-hidden] *::before,html[data-hidden] *::after{animation-play-state:paused!important}
+
+/* ---- Scrollbars in the theme (the SDK sets no color-scheme): a card's lists, Home on a page, Progress, the word list ---- */
+::-webkit-scrollbar{width:8px;height:8px}
+::-webkit-scrollbar-thumb{background:var(--border);border-radius:4px}
+::-webkit-scrollbar-thumb:hover{background:var(--faint)}
+::-webkit-scrollbar-track,::-webkit-scrollbar-corner{background:transparent}
+
+/* ---- The quick quiz card (quiz.js, variant "quiz"): a word, three meanings, a run to beat.
+   6x4: the word in a row over three options of 28 px; 12x4: the word at the left, the options
+   at the right; 6x8 and 12x8: the word large and centred, options of 36 px, the example once
+   answered. Prefix qz-. ---- */
+.qz{flex:1 1 auto;display:flex;flex-direction:column;gap:7px;min-width:0;min-height:0;outline:none}
+.qz:focus-visible{outline:2px solid var(--accent);outline-offset:2px;border-radius:8px}
+.qz-q{display:flex;align-items:center;gap:10px;min-width:0}
+.qz-pic{flex:none;width:28px;height:28px;display:grid;place-items:center;font-size:23px;line-height:1}
+.qz-wcol{flex:1 1 auto;min-width:0;display:flex;flex-direction:column}
+.qz-head{display:flex;align-items:center;gap:4px;min-width:0}
+.qz-w{font-size:24px;line-height:1.15;overflow:hidden;text-overflow:ellipsis;min-width:0;cursor:pointer}
+html:is([data-script=Hani],[data-script=Jpan]) .qz-w{font-size:26px}
+.qz-w rt{font-size:max(11px,.4em)}
+.qz-wcol .rd{font-size:12px;line-height:1.2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.qz-wcol .hv{margin-top:2px}
+.qz-say{flex:none;padding:2px 5px;border:0;border-radius:6px;background:none;color:inherit;font-size:14px;line-height:1;cursor:pointer}
+.qz-say:hover{background:var(--hover)}
+html[data-mute] .qz-say{display:none}
+.qz-opts{display:flex;flex-direction:column;gap:5px;min-width:0}
+.qz-opt{position:relative;display:flex;align-items:center;gap:8px;min-width:0;min-height:28px;padding:3px 9px;border:1px solid var(--border);border-radius:7px;background:var(--surface-2);color:var(--text);font:inherit;font-size:12.5px;line-height:1.25;text-align:left;cursor:pointer;transition:background-color .12s,border-color .12s,opacity .15s}
+.qz-opt:hover:not([aria-disabled]){background:var(--hover);border-color:color-mix(in srgb,var(--accent) 40%,var(--border))}
+.qz-opt:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
+.qz-opt kbd{flex:none;padding:0 4px;font-size:10px}
+.qz-ot{flex:1 1 auto;min-width:0;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.qz-mk{flex:none;width:1em;text-align:center;font-weight:700;font-size:13px}
+.qz-opt[aria-disabled]{cursor:default}
+.qz-opt.ok{border-color:var(--ok);background:color-mix(in srgb,var(--ok) 16%,var(--surface))}
+.qz-opt.ok :is(.qz-mk,kbd){color:var(--ok)}
+.qz-opt.bad{border-color:var(--err);background:color-mix(in srgb,var(--err) 14%,var(--surface))}
+.qz-opt.bad :is(.qz-mk,kbd){color:var(--err)}
+.qz-opt.dim{opacity:.45}
+/* The feedback animates for the pick only (.qz-flash), never at a redraw or a reload. */
+.qz-flash .qz-opt.ok .qz-mk{animation:qz-pop .28s ease-out}
+.qz-flash .qz-opt.bad{animation:qz-shake .32s ease-in-out}
+.qz-flash .qz-newbest{animation:qz-pop .32s ease-out}
+/* Answered: the right meaning gets more room to be read in full. */
+.qz-answered .qz-opt.ok .qz-ot{-webkit-line-clamp:4}
+.qz-foot{margin-top:auto;display:flex;align-items:center;gap:8px;min-height:24px;font-size:12px;color:var(--faint);white-space:nowrap;font-variant-numeric:tabular-nums}
+.qz-run{min-width:0;overflow:hidden;text-overflow:ellipsis;color:var(--dim)}
+.qz-run.hot{color:var(--warn);font-weight:600}
+.qz-run .qz-best{color:var(--faint);font-weight:400}
+.qz-run.cold .qz-fl{opacity:.5}
+.qz-newbest{display:inline-block;margin-left:6px;padding:0 6px;border-radius:99px;background:color-mix(in srgb,var(--warn) 18%,transparent);color:var(--warn);font-weight:600}
+.qz-hint{flex:1 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;text-align:center}
+.qz-next{flex:none;margin-left:auto;width:32px;height:24px;display:grid;place-items:center;padding:0 0 2px;border:1px solid var(--border);border-radius:6px;background:var(--surface-2);color:var(--dim);font:600 17px/1 var(--font);cursor:pointer}
+.qz-next:hover{background:var(--hover);color:var(--text)}
+.qz-next.go{background:var(--accent);border-color:var(--accent);color:var(--on-accent)}
+.qz-next:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.qz-live{position:absolute;width:1px;height:1px;margin:0;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+.qz-msg{flex:1 1 auto;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;padding:8px;text-align:center;color:var(--dim);font-size:12.5px}
+.qz-msg-ic{font-size:26px;line-height:1}
+.qz-ex{margin:0;padding:0;border:0;text-align:center;color:var(--dim);font-size:12.5px;line-height:1.4}
+.qz-ex p{margin:0}
+.qz-s{color:var(--text);font-style:italic}
+html:is([data-script=Hani],[data-script=Jpan]) .qz-s{font-style:normal}
+.qz-s b{color:var(--accent);font-weight:600}
+/* 12x4: the word at the left, the options at the right, the run along the bottom. */
+html:is([data-w=half],[data-w=full])[data-h=short] .qz{display:grid;grid-template-columns:minmax(0,.85fr) minmax(0,1.15fr);grid-template-rows:minmax(0,1fr) auto;column-gap:18px;row-gap:6px}
+html:is([data-w=half],[data-w=full])[data-h=short] .qz-q{grid-column:1;grid-row:1;flex-direction:column;justify-content:center;gap:6px;text-align:center}
+html:is([data-w=half],[data-w=full])[data-h=short] .qz-wcol{flex:none;max-width:100%;align-items:center}
+html:is([data-w=half],[data-w=full])[data-h=short] .qz-opts{grid-column:2;grid-row:1;align-self:center}
+html:is([data-w=half],[data-w=full])[data-h=short] .qz-foot{grid-column:1/-1;grid-row:2}
+html:is([data-w=half],[data-w=full])[data-h=short] .qz-pic{width:44px;height:44px;font-size:36px}
+html:is([data-w=half],[data-w=full])[data-h=short] .qz-w{font-size:30px}
+html:is([data-w=half],[data-w=full])[data-h=short]:is([data-script=Hani],[data-script=Jpan]) .qz-w{font-size:34px}
+/* 6x8 and 12x8: the word large and centred over its options. */
+html:is([data-h=tall],[data-h=screen]) .qz{gap:10px}
+html:is([data-h=tall],[data-h=screen]) .qz-q{margin-top:auto;flex-direction:column;gap:8px;text-align:center}
+html:is([data-h=tall],[data-h=screen]) .qz-wcol{flex:none;max-width:100%;align-items:center}
+html:is([data-h=tall],[data-h=screen]) .qz-head{justify-content:center}
+html:is([data-h=tall],[data-h=screen]) .qz-pic{width:64px;height:64px;font-size:50px}
+html:is([data-h=tall],[data-h=screen]) .qz-w{font-size:36px}
+html:is([data-h=tall],[data-h=screen]):is([data-script=Hani],[data-script=Jpan]) .qz-w{font-size:44px}
+html:is([data-h=tall],[data-h=screen]) .qz-wcol .rd{font-size:13px}
+html:is([data-h=tall],[data-h=screen]) .qz-opts{width:100%;max-width:460px;align-self:center;gap:6px}
+html:is([data-h=tall],[data-h=screen]) .qz-opt{min-height:36px;padding:5px 11px;font-size:13.5px}
+html:is([data-h=tall],[data-h=screen]) .qz-ex{width:100%;max-width:460px;align-self:center}
+html:is([data-w=half],[data-w=full]):is([data-h=tall],[data-h=screen]) .qz-pic{width:88px;height:88px;font-size:68px}
+html:is([data-w=half],[data-w=full]):is([data-h=tall],[data-h=screen]) .qz-w{font-size:44px}
+html:is([data-w=half],[data-w=full]):is([data-h=tall],[data-h=screen]):is([data-script=Hani],[data-script=Jpan]) .qz-w{font-size:56px}
+html:is([data-w=half],[data-w=full]):is([data-h=tall],[data-h=screen]) .qz-opt{font-size:14px}
+@keyframes qz-pop{from{transform:scale(.3);opacity:0}}
+@keyframes qz-shake{20%{transform:translateX(-3px)}40%{transform:translateX(3px)}60%{transform:translateX(-2px)}80%{transform:translateX(2px)}}
+
+/* ---- The word page (wordpage.js): the monogram, the memory ladder, the words sharing a
+   character, ‹ 3/12 › and, at 420x320, the actions in a bar at the bottom. Prefix wp-. ---- */
+.wp-mono{flex:none;width:var(--ms,56px);height:var(--ms,56px);display:grid;place-items:center;border-radius:var(--mr,14px);background:color-mix(in srgb,var(--mc,var(--accent)) 14%,var(--surface));color:var(--mc,var(--accent));font-size:calc(var(--ms,56px) * .55);font-weight:650;line-height:1;user-select:none}
+html:is([data-script=Hani],[data-script=Jpan]) .wp-mono{font-weight:500}
+/* Chinese, Japanese: neutral, so the tile never borrows a tone colour. */
+.wp-mono.wp-mono-han{background:var(--surface-2);color:var(--faint)}
+.mono.wp-tint{background:color-mix(in srgb,var(--mc) 14%,var(--surface));color:var(--mc)}
+.wp-bar{flex-wrap:nowrap}
+.wp-nav{margin-left:auto;display:inline-flex;align-items:center;gap:4px;flex:none}
+.wp-ib{flex:none;width:30px;height:28px;display:grid;place-items:center;padding:0;border:1px solid var(--border);border-radius:7px;background:var(--surface-2);color:var(--dim);font:600 16px/1 var(--font);cursor:pointer}
+.wp-ib:hover:not(:disabled){background:var(--hover);color:var(--text)}
+.wp-ib:disabled{opacity:.35;cursor:default}
+.wp-ib:focus-visible,.wp-chip:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.wp-at{min-width:44px;text-align:center;font-size:12px;color:var(--dim);font-variant-numeric:tabular-nums}
+.wp-lrow{display:flex;align-items:flex-start;gap:12px}
+.wp-lcol{flex:0 1 240px;min-width:120px;display:flex;flex-direction:column;gap:2px}
+.wp-ladder{position:relative;display:flex;align-items:center;justify-content:space-between;height:16px}
+.wp-ladder::before,.wp-ladder::after{content:"";position:absolute;left:6px;top:50%;height:2px;margin-top:-1px;border-radius:1px}
+.wp-ladder::before{right:6px;background:var(--border)}
+.wp-ladder::after{width:calc((100% - 12px) * var(--wp-at,0) / 6);background:var(--ok)}
+.wp-dot{position:relative;z-index:1;width:12px;height:12px;box-sizing:border-box;border-radius:50%;border:2px solid var(--border);background:var(--surface)}
+.wp-dot.on{border-color:var(--ok);background:var(--ok)}
+/* The box from which a word is known: said by the label under it, not by a coloured ring. */
+.wp-ends{position:relative;height:14px;font-size:11px;line-height:14px;color:var(--faint);white-space:nowrap}
+.wp-ends>span:first-child{position:absolute;left:0}
+.wp-kn{position:absolute;left:calc(6px + (100% - 12px) * var(--wp-k,4) / 6);transform:translateX(-50%)}
+.wp-dot.cur{box-shadow:0 0 0 2px var(--surface),0 0 0 4px var(--accent)}
+.wp-lab{font-size:12px;line-height:16px;color:var(--dim);font-variant-numeric:tabular-nums}
+.wp-next{margin-top:8px;font-size:13px}
+.wp-next.faint{color:var(--faint)}
+.wp-miss{margin-top:3px;font-size:12.5px;color:var(--err)}
+.wp-chips{display:flex;flex-wrap:wrap;gap:6px}
+.wp-chip{display:inline-flex;align-items:baseline;gap:6px;max-width:100%;min-width:0;padding:4px 11px;border:1px solid var(--border);border-radius:99px;background:var(--surface-2);color:var(--text);font:inherit;cursor:pointer}
+.wp-chip:hover{background:var(--hover)}
+.wp-cw{flex:none;font-size:17px;font-weight:500}
+.wp-cr{flex:none;font-size:11.5px;color:var(--dim)}
+.wp-cm{min-width:0;max-width:18ch;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:12px;color:var(--accent)}
+/* 420x320: the chips without their meaning (it stays in the title), 3-4 to a row. */
+html:is([data-w=narrow],[data-w=mini]) .wp-cm{display:none}
+.d-acts .btn:disabled{opacity:.45;cursor:default}
+/* 420x320: Practise, ✓, ◐ and 🔊 in a bar that sticks to the bottom; the row of actions keeps Dictionary. */
+/* Fixed to the frame's bottom: the body clips (glyx-sdk.css) and so holds no sticky bar; the page keeps room for it. */
+.wp-dock{position:fixed;left:0;right:0;bottom:0;z-index:2;display:flex;align-items:center;gap:6px;height:40px;box-sizing:border-box;padding:0 14px;background:var(--surface);border-top:1px solid var(--border)}
+html:is([data-w=narrow],[data-w=mini]) #panel:has(> .wp-dock){padding-bottom:40px}
+.wp-dock .wp-dpr{flex:1 1 auto;min-width:0;height:30px;padding:0 10px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.wp-dock .wp-dpr:disabled{opacity:.45;cursor:default}
+.wp-dock .wp-ib{width:38px;height:30px;font-size:15px}
+.wp-ib.wp-k[aria-pressed=true]{background:color-mix(in srgb,var(--ok) 18%,var(--surface));border-color:transparent;color:var(--ok)}
+.wp-ib.wp-l[aria-pressed=true]{background:var(--accent-soft);border-color:transparent;color:var(--accent)}
+html:is([data-w=narrow],[data-w=mini]) .d-acts .wp-dup{display:none}
+html:not(:is([data-w=narrow],[data-w=mini])) .wp-dock{display:none}
+@media (prefers-reduced-motion:reduce){
+  [class*="qz-"],[class*="wp-"]{animation:none!important;transition:none!important}
+}
+
+/* ---- Line icons (main.js glyph, ico): in place of emoji, in the text's colour ---- */
+.ic{display:inline-flex;flex:none;align-items:center;justify-content:center;line-height:0;vertical-align:-.2em}
+.ic svg{display:block}
+.say{display:inline-grid;place-items:center}
+.say svg{width:1.1em;height:1.1em}
+.qz-say svg{width:1.05em;height:1.05em}

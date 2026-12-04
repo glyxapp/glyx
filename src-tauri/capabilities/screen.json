@@ -1,0 +1,14 @@
+{
+  "$schema": "../gen/schemas/desktop-schema.json",
+  "identifier": "screen",
+  "description": "Windows of mini app screens (src/screen.html): events (listen, unlisten and emit-to only: what it says goes to a named window or to the app, never to every webview), and plugin_call for the calls of the app frame that need no shell UI, which bridge.rs answers only as the widget the window is the screen of, from its panel frame (screen.rs binds it); the rest goes to the main window over events. No other command, frame_closed included (it could mark another page's frame closed). Minimized, screen.rs tells WebView2 they are not visible, so the page sees it without asking. The app frame has an opaque origin and never receives IPC access.",
+  "windows": [
+    "screen-*"
+  ],
+  "permissions": [
+    "core:event:allow-listen",
+    "core:event:allow-unlisten",
+    "core:event:allow-emit-to",
+    "allow-plugin-call"
+  ]
+}

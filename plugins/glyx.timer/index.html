@@ -1,0 +1,226 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<link rel="stylesheet" href="/_sdk/glyx-sdk.css">
+<style>
+  /* html is a size container, so the ring's cqh follows the page's room at any text size. */
+  html{container-type:size}
+  /* The phase colour: focus and the timer in the accent, breaks green so a glance tells focus
+     from rest, a timer that has run out in amber. */
+  body{--c:var(--accent)}
+  body.rest{--c:var(--ok)}
+  body.done{--c:var(--warn)}
+
+  .wrap{display:flex;align-items:center;gap:16px;--dial:min(calc(100cqh - 20px),108px)}
+  .dial{position:relative;width:var(--dial);height:var(--dial);flex:none}
+  .dial svg{width:100%;height:100%;transform:rotate(-90deg)}
+  .dial circle{fill:none;stroke-width:6}
+  .dial .track{stroke:var(--surface-2)}
+  .dial .prog{stroke:var(--c);stroke-linecap:round;transition:stroke-dashoffset .25s linear,stroke .3s}
+  .dc{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px}
+  .dial .time{font-size:calc(var(--dial) * .22);font-family:var(--display);font-weight:400;line-height:1.1;letter-spacing:var(--display-track);font-variant-numeric:tabular-nums}
+  .dsub{display:none;font-size:10.5px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:var(--c);white-space:nowrap}
+  .lbar{display:none;height:5px;border-radius:99px;background:var(--surface-2);overflow:hidden;flex:1;min-width:40px}
+  .lbar i{display:block;height:100%;width:0;border-radius:inherit;background:var(--c);transition:width .25s linear}
+  .side{min-width:0;flex:1}
+  .phase{font-size:15px;font-weight:600;white-space:nowrap}
+  body.rest .phase,body.done .phase{color:var(--c)}
+  .meta{font-size:12px;color:var(--faint);margin-top:1px;font-variant-numeric:tabular-nums}
+  .dots{display:flex;flex-wrap:wrap;gap:4px;margin:8px 0 2px}
+  .dots i{width:8px;height:8px;border-radius:50%;background:var(--surface-2);box-shadow:inset 0 0 0 1px var(--border)}
+  .dots i.on{background:var(--c);box-shadow:none}
+  .controls{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin-top:10px}
+  .controls .btn{padding:4px 10px}
+  .chips{display:flex;flex-wrap:wrap;gap:4px;margin-top:8px}
+  .chips button{border:1px solid var(--border);background:none;color:var(--dim);font:inherit;font-size:12px;padding:1px 8px;border-radius:99px;cursor:pointer;font-variant-numeric:tabular-nums}
+  .chips button:hover{color:var(--text);background:var(--hover)}
+  .chips input{width:52px;border:1px solid var(--border);background:var(--surface-2);color:var(--text);font:inherit;font-size:12px;padding:1px 6px;border-radius:99px;outline:none}
+  .chips input:focus{border-color:var(--accent)}
+
+  /* Laps: the split, a bar as long as the split against the slowest, the running total; the
+     fastest lap green, the slowest amber. */
+  .laps{margin-top:10px;container-type:inline-size}
+  .laps li{align-items:center}
+  .laps li > span:first-child{flex:none;min-width:92px;color:var(--dim)}
+  .laps li small{color:var(--faint);margin-left:8px;font-variant-numeric:tabular-nums}
+  .laps li.best small{color:var(--ok)}
+  .laps li.worst small{color:var(--warn)}
+  .sbar{display:none;flex:1;height:4px;border-radius:99px;background:var(--surface-2);overflow:hidden}
+  .sbar i{display:block;height:100%;border-radius:inherit;background:color-mix(in srgb,var(--accent) 60%,transparent)}
+  .best .sbar i{background:var(--ok)}
+  .worst .sbar i{background:var(--warn)}
+  @container (max-width:190px){.laps .sbar{display:none!important}}
+  .lapsum{display:none;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin-top:14px}
+  /* Narrow side padding: the words are centred, and "Nhanh nhất" needs the room at large text. */
+  .lapsum div{background:var(--surface-2);border-radius:8px;padding:6px 4px;text-align:center}
+  .lapsum span{display:block;font-size:11px;color:var(--faint)}
+  .lapsum b{font-size:15px;font-weight:500;font-variant-numeric:tabular-nums}
+  .lapsum .best b{color:var(--ok)}
+  .lapsum .worst b{color:var(--warn)}
+
+  /* Pomodoro, half wide: the round within the cycle, the day's goal and what comes next. */
+  .stats{display:none;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:12px 12px;font-size:12.5px}
+  .stats .st{display:contents}
+  .stats .st > span:first-child{color:var(--faint)}
+  .stats b{font-weight:500;font-variant-numeric:tabular-nums;white-space:nowrap}
+  .stats b.wide{grid-column:2/span 2;font-weight:400;color:var(--dim);overflow:hidden;text-overflow:ellipsis}
+  .cyc{display:flex;gap:4px}
+  .cyc i{flex:1;height:6px;border-radius:99px;background:var(--surface-2)}
+  .cyc i.on{background:var(--c)}
+  .cyc i.cur{background:color-mix(in srgb,var(--c) 40%,var(--surface-2))}
+  .stats .bar i{background:var(--accent)}
+
+  body.idle .dial .time{color:var(--dim)}
+  body.paused .dial .time{animation:blink 1.2s steps(2,start) infinite}
+  body.done .dial .time{color:var(--warn)}
+  @keyframes blink{to{opacity:.35}}
+
+  /* The buttons: the primary play / pause with its icon and word, Skip, Lap and Reset as square
+     bordered icon buttons at every size (their words in the tooltip); mini wide the primary is a
+     round icon alone. */
+  .ico::before{content:"";flex:none;width:12px;height:12px;background:currentColor;-webkit-mask:var(--icon) center/contain no-repeat;mask:var(--icon) center/contain no-repeat}
+  #go::before{width:10px;height:10px}
+  #go{--icon:url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'><path d='M4.5 2.2v11.6c0 .5.5.8.9.5l8.6-5.8c.4-.3.4-.8 0-1L5.4 1.7c-.4-.3-.9 0-.9.5z'/></svg>")}
+  #go[data-state="pause"]{--icon:url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'><rect x='3' y='2' width='3.6' height='12' rx='1'/><rect x='9.4' y='2' width='3.6' height='12' rx='1'/></svg>")}
+  #skip{--icon:url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'><path d='M2.5 2.6v10.8c0 .5.5.8.9.5l7.4-5.4c.4-.3.4-.7 0-1L3.4 2.1c-.4-.3-.9 0-.9.5z'/><rect x='11.5' y='2' width='2.5' height='12' rx='1'/></svg>")}
+  #lap{--icon:url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'><rect x='2.5' y='1.5' width='1.8' height='13' rx='.9'/><path d='M5.5 2.5h8l-2.2 3.2 2.2 3.3h-8z'/></svg>")}
+  #reset{--icon:url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'><path d='M2.8 8a5.2 5.2 0 1 0 1.6-3.8'/><path d='M3 1.8v3.4h3.4'/></svg>")}
+  .controls .ico:not(#go){font-size:0;width:28px;align-self:stretch;padding:0;gap:0}
+
+  /* Layout per size class (docs/widget-sizes.md §5.3). Narrow and short (6×4) is the base: the
+     ring at the left; phase, meta, the goal's dots and buttons at the right; three minute chips. */
+  html[data-h="short"] :is(.laps,.chips input){display:none}
+  html[data-w="narrow"][data-h="short"] .dots{margin:7px 0 0}
+  html[data-w="narrow"][data-h="short"] .chips button:nth-child(n+4){display:none}
+  html[data-w="narrow"][data-h="short"] .controls{flex-wrap:nowrap;margin-top:9px}
+  /* Tight (6×4 at a larger text size): the meta keeps one line; the goal's dots stand for its
+     count. */
+  @container (max-width:259px){html[data-variant="pomodoro"][data-h="short"] .meta .m2{display:none}}
+  html[data-h="short"]:is([data-w="half"],[data-w="full"]) .dots{display:none}
+
+  /* Narrow and tall (6×8): a large ring on top, everything else centred under it, then what the
+     12×4 has at its right as a panel under a line: the pomodoro's round, goal and next phase (the
+     phase in the ring to leave them the room, the goal's bar standing for its dots), the timer's
+     chips in a grid. The stopwatch keeps the small ring at the left and gives the room to its laps. */
+  html[data-w="narrow"]:not([data-variant="stopwatch"]):is([data-h="tall"],[data-h="screen"]) .wrap{flex-direction:column;gap:14px;margin:auto 0;--dial:min(170px,100cqw,calc(100cqh - 165px))}
+  html[data-variant="pomodoro"][data-w="narrow"]:is([data-h="tall"],[data-h="screen"]) .wrap{gap:10px;margin:auto 0 0;--dial:max(64px,min(170px,100cqw,calc(100cqh - 175px)))}
+  html[data-variant="pomodoro"][data-w="narrow"]:is([data-h="tall"],[data-h="screen"]) :is(.phase,.dots){display:none}
+  html[data-variant="pomodoro"][data-w="narrow"]:is([data-h="tall"],[data-h="screen"]) .dsub{display:block;max-width:calc(var(--dial) * .8);overflow:hidden;text-overflow:ellipsis}
+  html[data-variant="pomodoro"][data-w="narrow"]:is([data-h="tall"],[data-h="screen"]) .stats{display:grid;gap:7px 12px;width:100%;max-width:260px;margin:10px auto auto;padding-top:10px;border-top:1px solid var(--border)}
+  html[data-variant="timer"][data-w="narrow"]:is([data-h="tall"],[data-h="screen"]) .wrap{gap:12px;--dial:max(64px,min(170px,100cqw,calc(100cqh - 182px)))}
+  html[data-w="narrow"]:not([data-variant="stopwatch"]):is([data-h="tall"],[data-h="screen"]) .side{text-align:center;width:100%}
+  html[data-w="narrow"]:is([data-h="tall"],[data-h="screen"]) :is(.dots,.controls){justify-content:center}
+  html[data-w="narrow"]:is([data-h="tall"],[data-h="screen"]) .dots{margin:9px 0 0}
+  html[data-w="narrow"]:is([data-h="tall"],[data-h="screen"]) .chips{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:5px;max-width:250px;margin:10px auto 0}
+  html[data-w="narrow"]:is([data-h="tall"],[data-h="screen"]) .chips input{grid-column:span 2;width:auto;text-align:center}
+  html[data-w="narrow"]:is([data-h="tall"],[data-h="screen"]) .chips button{padding:2px 0}
+  html[data-variant="timer"][data-w="narrow"]:is([data-h="tall"],[data-h="screen"]) .side{display:flex;flex-direction:column}
+  html[data-variant="timer"][data-w="narrow"]:is([data-h="tall"],[data-h="screen"]) .chips{order:1;width:100%;margin-top:10px;padding-top:10px;border-top:1px solid var(--border)}
+  html[data-variant="stopwatch"][data-w="narrow"]:is([data-h="tall"],[data-h="screen"]) .laps{margin-top:14px}
+  html[data-variant="stopwatch"][data-w="narrow"]:is([data-h="tall"],[data-h="screen"]) .laps li{padding:7px 0}
+  html[data-variant="stopwatch"] .sbar{display:block}
+  html[data-variant="stopwatch"][data-w="narrow"][data-h="tall"] .wrap{--dial:min(116px,44cqw)}
+  html[data-variant="stopwatch"][data-w="narrow"][data-h="tall"] .controls{justify-content:flex-start;flex-wrap:nowrap}
+  @container (max-width:259px){html[data-variant="stopwatch"][data-h="tall"] #go{font-size:0;width:34px;height:28px;padding:0;gap:0}}
+
+  /* A whole column (6×16, stopwatch): a large ring, the best, average and worst laps, the laps. */
+  html[data-variant="stopwatch"][data-w="narrow"][data-h="screen"] .wrap{flex-direction:column;gap:14px;margin-top:10px;--dial:min(250px,calc(100cqw - 20px),calc(100cqh - 330px))}
+  html[data-variant="stopwatch"][data-w="narrow"][data-h="screen"] .side{text-align:center;width:100%}
+  html[data-variant="stopwatch"][data-w="narrow"][data-h="screen"] .lapsum{display:grid}
+  html[data-variant="stopwatch"][data-w="narrow"][data-h="screen"] .laps li{padding:11px 0}
+
+  /* Half or full wide (12×4): the ring, a column of phase and buttons, and at the right the
+     pomodoro's round and goal, the timer's chips or the laps. */
+  html:is([data-w="half"],[data-w="full"]):not([data-h="line"]) body{flex-direction:row;align-items:center;gap:24px}
+  html:is([data-w="half"],[data-w="full"]):not([data-h="line"]) .wrap{flex:1;gap:20px;--dial:min(calc(100cqh - 20px),124px)}
+  html:is([data-w="half"],[data-w="full"]):not([data-h="line"]) .phase{font-size:16px}
+  html:is([data-w="half"],[data-w="full"]):not([data-h="line"]) .controls{flex-wrap:nowrap}
+  html[data-variant="pomodoro"]:is([data-w="half"],[data-w="full"]):not([data-h="line"]) .stats{display:grid;flex:0 1 250px;min-width:0;padding-left:24px;border-left:1px solid var(--border)}
+  html[data-variant="timer"]:is([data-w="half"],[data-w="full"]):not([data-h="line"]) .side{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);column-gap:20px;align-items:center}
+  html[data-variant="timer"]:is([data-w="half"],[data-w="full"]):not([data-h="line"]) .side>*{grid-column:1}
+  html[data-variant="timer"]:is([data-w="half"],[data-w="full"]):not([data-h="line"]) .chips{grid-column:2;grid-row:1/span 4;margin:0;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;padding-left:20px;border-left:1px solid var(--border)}
+  html[data-variant="timer"]:is([data-w="half"],[data-w="full"]):not([data-h="line"]) .chips button{font-size:12.5px;padding:3px 0}
+  html[data-variant="timer"]:is([data-w="half"],[data-w="full"]):not([data-h="line"]) .chips input{display:block;grid-column:span 2;width:auto;text-align:center}
+  html[data-variant="stopwatch"]:is([data-w="half"],[data-w="full"]):not([data-h="line"]) .laps{display:block;flex:0 1 270px;min-width:0;margin:0;padding-left:24px;border-left:1px solid var(--border)}
+
+  /* One line tall (6×2, 12×2): the time as large text with the phase's dot, a bar instead of
+     the ring, the buttons at the right. */
+  html[data-h="line"] body{padding:0 14px;justify-content:center}
+  html[data-h="line"] .wrap{gap:14px}
+  html[data-h="line"] .dial{width:auto;height:auto}
+  html[data-h="line"] .dc{position:static}
+  html[data-h="line"] .dial svg,html[data-h="line"] .meta{display:none}
+  html[data-h="line"] .dial .time{font-size:var(--glance-size);font-family:var(--display);font-weight:var(--display-weight)}
+  html[data-h="line"] .side{display:flex;align-items:center;gap:12px}
+  html[data-h="line"] .phase{display:flex;align-items:center;gap:7px;font-size:12.5px;font-weight:500;color:var(--dim)}
+  html[data-h="line"] .phase::before{content:"";width:7px;height:7px;border-radius:50%;background:var(--c);box-shadow:0 0 0 3px color-mix(in srgb,var(--c) 20%,transparent)}
+  html[data-h="line"] .lbar{display:block}
+  html[data-h="line"] .controls{margin:0 0 0 auto;flex-wrap:nowrap;gap:4px}
+  /* 6×2: play / pause alone, as an icon unless the card is wide (a wide window). */
+  html[data-h="line"]:not([data-w="half"]):not([data-w="full"]) .controls :is(#skip,#lap,#reset){display:none}
+  @container (max-width:379px){html[data-h="line"]:not([data-w="half"]):not([data-w="full"]) #go{font-size:0;width:34px;height:28px;padding:0;gap:0}}
+  html[data-h="line"] .phase{min-width:0}
+  html[data-h="line"] .lbar{min-width:24px}
+  html[data-h="line"]:is([data-w="half"],[data-w="full"]) .meta{display:block;margin:0;white-space:nowrap}
+
+  /* Mini wide (3×2, 3×4): the phase over the time and a round play / pause button; 3×4 the
+     ring alone with the phase under the time, which starts and pauses when clicked. The rest is
+     off by its data-min-w (data-min-h for what has no room on one line either). */
+  html[data-w="mini"] .dsub{display:block}
+  html[data-w="mini"] #go{font-size:0;width:30px;height:30px;padding:0;gap:0;border-radius:50%}
+  html[data-w="mini"] #go::before{display:block;width:11px;height:11px}
+  html[data-w="mini"] #go:not([data-state="pause"])::before{margin-left:2px}
+  html[data-w="mini"][data-h="line"] .wrap{justify-content:space-between;gap:8px}
+  html[data-w="mini"][data-h="line"] .dc{flex-direction:column-reverse;align-items:flex-start;gap:1px}
+  html[data-w="mini"][data-h="line"] .dsub{font-size:10px}
+  html[data-w="mini"][data-h="line"] .side{flex:none}
+  html[data-w="mini"][data-h="line"] .controls{margin:0}
+  html[data-w="mini"]:not([data-h="line"]) .wrap{justify-content:center;margin:auto 0;--dial:min(calc(100cqh - 16px),100cqw)}
+  html[data-w="mini"]:not([data-h="line"]) .side{display:none}
+  html[data-w="mini"]:not([data-h="line"]) .dial{cursor:pointer}
+  html[data-w="mini"]:not([data-h="line"]) .dc{gap:3px;padding-top:6px}
+
+  html:not([data-variant="pomodoro"]) .pomo,
+  html:not([data-variant="timer"]) .tmr,
+  html:not([data-variant="stopwatch"]) .sw{display:none!important}
+</style>
+</head>
+<body class="idle">
+<div class="wrap">
+  <div class="dial" id="dial" data-part="glance">
+    <svg viewBox="0 0 100 100" aria-hidden="true">
+      <circle class="track" cx="50" cy="50" r="44"/>
+      <circle class="prog" id="prog" cx="50" cy="50" r="44" pathLength="100" stroke-dasharray="100" stroke-dashoffset="100"/>
+    </svg>
+    <div class="dc"><div class="time" id="time">0:00</div><div class="dsub" id="dsub"></div></div>
+  </div>
+  <div class="side">
+    <div class="phase" id="phase" data-min-w="narrow"></div>
+    <div class="lbar" data-min-w="narrow" data-max-h="line"><i id="lbar"></i></div>
+    <div class="meta" id="meta" data-min-w="narrow"></div>
+    <div class="dots pomo" id="dots" data-min-w="narrow" data-min-h="short"></div>
+    <div class="chips tmr" id="chips" data-min-w="narrow" data-min-h="short"></div>
+    <div class="controls" data-part="controls">
+      <button class="btn primary ico" id="go">Start</button>
+      <button class="btn pomo ico" id="skip" data-min-w="narrow">Skip</button>
+      <button class="btn sw ico" id="lap" data-min-w="narrow" disabled>Lap</button>
+      <button class="btn ico" id="reset" data-min-w="narrow">Reset</button>
+    </div>
+  </div>
+</div>
+<div class="stats pomo" id="stats" data-part="detail">
+  <div class="st"><span data-t="round">Round</span><span class="cyc" id="cyc"></span><b id="stRound"></b></div>
+  <div class="st" id="stGoalRow"><span data-t="today">Today</span><span class="bar"><i id="stGoal"></i></span><b id="stToday"></b></div>
+  <div class="st"><span data-t="nextLabel">Next</span><b class="wide" id="stNext"></b></div>
+</div>
+<div class="lapsum sw" id="lapsum" data-part="detail">
+  <div class="best"><span data-t="fastest">Fastest</span><b id="lsBest"></b></div>
+  <div><span data-t="average">Average</span><b id="lsAvg"></b></div>
+  <div class="worst"><span data-t="slowest">Slowest</span><b id="lsWorst"></b></div>
+</div>
+<ul class="kv laps sw" id="laps" data-part="collection" data-min-w="narrow" data-min-h="short" data-fit></ul>
+<script src="/_sdk/glyx-sdk.js"></script>
+<script src="main.js"></script>
+</body>
+</html>

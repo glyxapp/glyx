@@ -1,0 +1,110 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<link rel="stylesheet" href="/_sdk/glyx-sdk.css">
+<style>
+  .add{display:flex;align-items:center;gap:8px;padding:5px 10px;margin-bottom:4px;border:1px solid var(--border);border-radius:8px;background:var(--surface-2)}
+  .add:focus-within{border-color:var(--accent)}
+  .add>span:first-child{color:var(--faint);font-size:16px;line-height:1}
+  .add input{flex:1;min-width:0;border:0;outline:0;background:none;color:var(--text);font:inherit}
+  .add input::placeholder{color:var(--faint)}
+  /* How far along: a ring and "3/12", in the add bar when there is no footer. */
+  .count{display:none;align-items:center;gap:6px;font-size:12px;color:var(--dim);font-variant-numeric:tabular-nums;white-space:nowrap}
+  .ring{width:16px;height:16px;border-radius:50%;background:conic-gradient(var(--ok) calc(var(--p) * 1%),var(--border) 0);-webkit-mask:radial-gradient(circle,transparent 4.5px,#000 5px);mask:radial-gradient(circle,transparent 4.5px,#000 5px)}
+
+  .todo{list-style:none;margin:0;padding:0}
+  .todo:empty::before{content:attr(data-empty);display:block;padding:10px 0;color:var(--faint);font-size:12.5px}
+  .todo li{display:flex;align-items:flex-start;gap:9px;padding:5px 0;border-top:1px solid var(--border)}
+  .todo li:first-child{border-top:0}
+  .box{flex:none;width:16px;height:16px;margin-top:2px;padding:0;border:1.5px solid var(--faint);border-radius:5px;background:none;cursor:pointer;display:grid;place-items:center}
+  .box:hover{border-color:var(--accent)}
+  .box svg{display:none;fill:none;stroke:var(--on-accent);stroke-width:3;stroke-linecap:round;stroke-linejoin:round}
+  li.done .box{background:var(--ok);border-color:var(--ok)}
+  li.done .box svg{display:block}
+  .txt{flex:1;min-width:0;overflow-wrap:anywhere;outline:0;border-radius:4px;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden}
+  .txt[contenteditable="true"]{background:var(--surface-2);padding:0 4px;margin:0 -4px;display:block}
+  li.done .txt{color:var(--faint);text-decoration:line-through}
+  /* How old a task is (or how long ago it was done); the delete button takes its place on hover. */
+  .age{flex:none;margin-top:2px;font-size:11.5px;color:var(--faint);font-variant-numeric:tabular-nums}
+  .del{flex:none;display:none;width:20px;height:20px;padding:0;border:0;border-radius:6px;background:none;color:var(--faint);font-size:15px;line-height:1;cursor:pointer}
+  li:hover .del{display:block}
+  li:hover .age{display:none}
+  .del:hover{background:var(--err-soft);color:var(--err)}
+  /* Finished tasks under their own heading when they are moved to the bottom. */
+  .todo li.sep{display:block;padding:12px 0 4px;border-top:0;font-size:11.5px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:var(--faint)}
+  .todo li.sep:has(+ li[data-cut]),.todo li.sep:last-child{display:none}
+
+  /* The progress of the list and its count, at the bottom when tall (as tall as the screen the
+     hero's ring shows it, so data-max-h); "Clear finished" is a declared action in the title row
+     (manifest.actions). */
+  .foot{display:flex;align-items:center;gap:12px;margin-top:8px;font-size:12px;color:var(--faint);font-variant-numeric:tabular-nums;white-space:nowrap}
+  .progress{flex:1;height:4px;border-radius:99px;background:var(--surface-2);overflow:hidden}
+  .progress i{display:block;height:100%;border-radius:inherit;background:var(--ok);transition:width .3s}
+
+  /* The summary on top of a list as tall as the screen (data-min-h): what is left, and a ring
+     for what is done. */
+  .hero{display:flex;align-items:center;gap:14px;padding:4px 0 14px}
+  .hero .ring{width:44px;height:44px;-webkit-mask:radial-gradient(circle,transparent 16px,#000 17px);mask:radial-gradient(circle,transparent 16px,#000 17px)}
+  .hero b{display:block;font-size:22px;font-family:var(--display);font-weight:var(--display-weight);line-height:1.1;letter-spacing:-.01em;font-variant-numeric:tabular-nums}
+  .hero div span{display:block;font-size:12px;color:var(--dim);margin-top:2px}
+
+  /* Layout per size class (docs/widget-sizes.md §5.11): the tasks fill what the height allows
+     (data-fit); half wide in two columns, full wide in three. Short (6×4, 12×4): one line a task, the
+     count in the add bar, no footer and no heading. */
+  /* The rules between tasks are shadows the list clips at its top edge, so the first task of
+     each column has none. */
+  html:is([data-w="half"],[data-w="full"]) .todo{columns:var(--lanes,2);column-gap:28px;overflow:hidden}
+  html:is([data-w="half"],[data-w="full"]) .todo li{break-inside:avoid;border-top:0;box-shadow:0 -1px var(--border)}
+  html:is([data-w="half"],[data-w="full"]) .todo li.sep{box-shadow:none}
+  html[data-w="full"] .todo{columns:var(--lanes,3)}
+  html:is([data-w="half"],[data-w="full"]) .todo li.sep{break-after:avoid}
+  html[data-h="short"] .todo li{padding:4px 0}
+  html[data-h="short"] .txt{display:block;white-space:nowrap;text-overflow:ellipsis}
+  html[data-h="short"] .count{display:flex}
+  html[data-h="short"] .todo li.sep{display:none}
+  /* A fixed narrow list with room to spare spreads out: each task a little (it grows by one
+     share of the room, the Done heading or the end of the list by 24), so the rest is between
+     the open and finished tasks, not a hole under the last one. With no room, nothing grows. */
+  html[data-fixed]:is([data-w="mini"],[data-w="narrow"]):is([data-h="tall"],[data-h="screen"]) .todo{flex:1 1 auto;display:flex;flex-direction:column}
+  html[data-fixed]:is([data-w="mini"],[data-w="narrow"]):is([data-h="tall"],[data-h="screen"]) .todo li{flex:1 0 auto;align-items:center}
+  html[data-fixed]:is([data-w="mini"],[data-w="narrow"]):is([data-h="tall"],[data-h="screen"]) .todo :is(.box,.age){margin-top:0}
+  html[data-fixed]:is([data-w="mini"],[data-w="narrow"]):is([data-h="tall"],[data-h="screen"]) .todo li.sep{flex-grow:24}
+  html[data-fixed]:is([data-w="mini"],[data-w="narrow"]):is([data-h="tall"],[data-h="screen"]) .todo li.sep:not(:last-child):not(:has(+ li[data-cut])){display:flex;align-items:flex-end}
+  html[data-fixed]:is([data-w="mini"],[data-w="narrow"]):is([data-h="tall"],[data-h="screen"]) .todo:not(:has(>li.sep))::after{content:"";flex:24 0 0}
+  /* Half wide or wider and tall, with the open tasks fitting one column (main.js layout): they
+     are on the left, the finished ones under their heading on the right. */
+  html[data-split] .todo{columns:auto;display:grid;grid-template-columns:1fr 1fr;grid-auto-flow:row dense;align-content:start;column-gap:28px}
+  html[data-split] .todo li{grid-column:1}
+  html[data-split] .todo :is(li.sep,li.done){grid-column:2}
+  html[data-split] .todo li.sep{padding-top:7px}
+
+  /* One line tall or mini wide (main.js glance): the open tasks counted big, and beside the count
+     the next of them (6×2) or "left" (3×2) over a bar of what is done; a check when none are open.
+     The other blocks are off there by their data-min-w/-h; the glance itself shows at a line OR
+     mini, which the SDK's size attributes (both must hold) cannot say, so it is CSS. */
+  .gl{display:none}
+  html:is([data-h="line"],[data-w="mini"]) body{padding:0 12px;justify-content:center}
+  html:is([data-h="line"],[data-w="mini"]) .gl{display:flex;align-items:center;gap:11px;min-width:0}
+  .gl-n{flex:none;font-size:min(var(--glance-size),34px);font-family:var(--display);font-weight:var(--display-weight);line-height:1;letter-spacing:var(--display-track);font-variant-numeric:tabular-nums}
+  .gl-ok{display:grid;place-items:center;width:28px;height:28px;border-radius:50%;background:var(--ok)}
+  .gl-ok svg{display:block;width:15px;height:15px;fill:none;stroke:var(--on-accent);stroke-width:3;stroke-linecap:round;stroke-linejoin:round}
+  .gl-main{flex:1;min-width:0;display:flex;flex-direction:column;gap:6px}
+  .gl-what{display:none;font-size:12.5px;color:var(--dim);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .gl-next{font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .gl-next.none{font-weight:400;color:var(--dim)}
+  .gl-prog{display:flex;align-items:center;gap:8px;font-size:11.5px;color:var(--faint);font-variant-numeric:tabular-nums;white-space:nowrap}
+  html[data-w="mini"] .gl-what{display:block}
+  html[data-w="mini"] :is(.gl-next,.gl-prog small){display:none}
+</style>
+</head>
+<body>
+<div class="gl" id="gl" data-part="glance"><b class="gl-n" id="glN"></b><div class="gl-main"><span class="gl-what" id="glWhat"></span><span class="gl-next" id="glNext"></span><span class="gl-prog" id="glProg"><span class="progress"><i id="glBar"></i></span><small id="glDone"></small></span></div></div>
+<div class="hero" id="hero" data-part="hero" hidden data-min-w="narrow" data-min-h="screen"><span class="ring" id="ring2"></span><div><b id="heroLeft"></b><span id="heroDone"></span></div></div>
+<label class="add" data-part="controls" data-min-w="narrow" data-min-h="short"><span>+</span><input id="input" maxlength="300" autocomplete="off"><span class="count" id="count"><span class="ring" id="ring"></span><span id="countText"></span></span></label>
+<ul class="todo" id="items" data-part="collection" data-min-w="narrow" data-min-h="short" data-fit data-drop="text url"></ul>
+<div class="foot" id="foot" data-part="footer" data-min-w="narrow" data-min-h="tall" data-max-h="tall" hidden><span id="left"></span><div class="progress"><i id="bar"></i></div></div>
+<script src="/_sdk/glyx-sdk.js"></script>
+<script src="main.js"></script>
+</body>
+</html>

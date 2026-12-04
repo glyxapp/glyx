@@ -1,0 +1,161 @@
+{
+  "id": "glyx.monitor",
+  "name": "Monitor",
+  "version": "0.4.0",
+  "apiVersion": 2,
+  "description": "Uptime, latency and recent history of HTTP endpoints, including servers on your local network",
+  "icon": "pulse",
+  "category": "system",
+  "permissions": {
+    "net": [
+      "$config.targets.url"
+    ],
+    "net.lan": true,
+    "storage": true,
+    "notify": true,
+    "label": true
+  },
+  "refresh": {
+    "default": "1m",
+    "min": "15s"
+  },
+  "state": {
+    "history": { "scope": "plugin", "kind": "state", "shape": "map", "maxAge": "7d", "store": "compact", "label": { "en": "Check history", "vi": "Lịch sử kiểm tra" }, "count": { "en": "{n} addresses", "vi": "{n} địa chỉ" } },
+    "alerted": { "scope": "plugin", "kind": "state", "shape": "map", "maxAge": "7d", "label": { "en": "Outages notified", "vi": "Sự cố đã thông báo" }, "count": { "en": "{n} addresses", "vi": "{n} địa chỉ" } }
+  },
+  "obsolete": ["history:*"],
+  "size": {
+    "priority": 1,
+    "defaultHeight": 240,
+    "shapes": ["3x2", "3x4", "6x2", "12x2", "6x4", "6x8", "6x16", "12x4", "12x8"],
+    "layouts": { "standard": "6x8", "medium": "6x4", "minimal": "3x2" },
+    "adaptive": true,
+    "default": "6x4"
+  },
+  "config": {
+    "targets": {
+      "type": "list",
+      "label": {
+        "en": "Targets",
+        "vi": "Địa chỉ cần theo dõi"
+      },
+      "required": true,
+      "item": {
+        "name": {
+          "type": "string",
+          "label": {
+            "en": "Name",
+            "vi": "Tên"
+          }
+        },
+        "url": {
+          "type": "url",
+          "label": "URL",
+          "required": true
+        }
+      }
+    },
+    "method": {
+      "type": "enum",
+      "values": [
+        "HEAD",
+        "GET"
+      ],
+      "default": "HEAD",
+      "label": {
+        "en": "Method",
+        "vi": "Phương thức"
+      }
+    },
+    "slowMs": {
+      "type": "number",
+      "default": 1000,
+      "min": 50,
+      "max": 30000,
+      "label": {
+        "en": "Slow above (ms)",
+        "vi": "Coi là chậm khi trên (ms)"
+      }
+    },
+    "notify": {
+      "type": "boolean",
+      "group": {
+        "en": "Alerts",
+        "vi": "Thông báo"
+      },
+      "default": true,
+      "label": {
+        "en": "Windows notification when a target goes down or comes back",
+        "vi": "Thông báo Windows khi một địa chỉ ngừng hoạt động hoặc hoạt động lại"
+      }
+    },
+    "failAfter": {
+      "type": "number",
+      "group": {
+        "en": "Alerts",
+        "vi": "Thông báo"
+      },
+      "default": 2,
+      "min": 1,
+      "max": 10,
+      "label": {
+        "en": "Report down after this many failed checks in a row",
+        "vi": "Số lần kiểm tra lỗi liên tiếp trước khi báo lỗi"
+      }
+    }
+  },
+  "presets": [
+    {
+      "name": {
+        "en": "Public services",
+        "vi": "Dịch vụ phổ biến"
+      },
+      "description": {
+        "en": "GitHub and Cloudflare",
+        "vi": "GitHub và Cloudflare"
+      },
+      "title": {
+        "en": "Services",
+        "vi": "Dịch vụ"
+      },
+      "config": {
+        "targets": [
+          {
+            "name": "GitHub",
+            "url": "https://github.com"
+          },
+          {
+            "name": "Cloudflare",
+            "url": "https://www.cloudflare.com"
+          }
+        ]
+      }
+    },
+    {
+      "name": {
+        "en": "Developer services",
+        "vi": "Dịch vụ cho lập trình viên"
+      },
+      "description": {
+        "en": "Code hosts, package registries and CDNs",
+        "vi": "Nơi lưu mã, kho gói và CDN"
+      },
+      "title": {
+        "en": "Dev services",
+        "vi": "Dịch vụ lập trình"
+      },
+      "config": {
+        "targets": [
+          { "name": "GitHub", "url": "https://github.com" },
+          { "name": "GitLab", "url": "https://gitlab.com" },
+          { "name": "npm", "url": "https://registry.npmjs.org" },
+          { "name": "PyPI", "url": "https://pypi.org" },
+          { "name": "crates.io", "url": "https://crates.io" },
+          { "name": "Docker Hub", "url": "https://hub.docker.com" },
+          { "name": "Cloudflare", "url": "https://www.cloudflare.com" },
+          { "name": "jsDelivr", "url": "https://cdn.jsdelivr.net" }
+        ]
+      }
+    }
+  ]
+}

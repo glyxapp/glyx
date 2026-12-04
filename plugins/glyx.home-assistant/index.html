@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<link rel="stylesheet" href="/_sdk/glyx-sdk.css">
+<style>
+  /* An entity a row: its mark, name, state; a light, switch, fan or toggle helper is a button
+     with a switch at the end. One line tall or mini wide the SDK draws the glance instead. */
+  .rows{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));column-gap:22px;align-content:start}
+  .ent{display:grid;grid-template-columns:22px minmax(0,1fr) auto auto;align-items:center;gap:9px;padding:6px 0;border:0;border-top:1px solid var(--border);background:none;color:inherit;font:inherit;text-align:left;width:100%;min-width:0}
+  /* In columns, the rule above each column's first row is clipped away, however many columns. */
+  .rows{clip-path:inset(1px -12px 0 -12px)}
+  .ic{font-size:15px;line-height:1;text-align:center}
+  .nm{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .val{font-size:12.5px;color:var(--dim);white-space:nowrap;font-variant-numeric:tabular-nums}
+  .ent.on .val{color:var(--text)}
+  .ent.dead :is(.nm,.val,.ic){color:var(--faint);opacity:.8}
+
+  /* A row that toggles: its hover fill reaches a little past the text, which stays in line with the other rows. */
+  .tg{cursor:pointer;border-radius:7px;margin:0 -6px;padding-left:6px;padding-right:6px;width:calc(100% + 12px)}
+  .tg:hover{background:var(--hover)}
+  .tg:focus-visible{outline:2px solid var(--accent);outline-offset:-2px}
+  /* The switch: a track and a knob, filled with the accent when on. */
+  .sw{position:relative;width:30px;height:17px;border-radius:99px;background:var(--surface-2);border:1px solid var(--border);transition:background .15s}
+  .sw i{position:absolute;top:2px;left:2px;width:11px;height:11px;border-radius:50%;background:var(--dim);transition:transform .15s,background .15s}
+  .tg.on .sw{background:var(--accent);border-color:var(--accent)}
+  .tg.on .sw i{transform:translateX(13px);background:var(--on-accent)}
+  .tg.on .ic{filter:drop-shadow(0 0 4px color-mix(in srgb,var(--warn) 70%,transparent))}
+
+  .foot{margin-top:8px;font-size:11.5px;color:var(--faint);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  html[data-h="short"] .ent{padding:4px 0}
+</style>
+</head>
+<body>
+<div class="notice" id="notice" data-part="notice" hidden></div>
+<div class="rows" id="rows" data-part="collection" data-fit></div>
+<div class="foot" id="foot" data-part="footer" data-bottom></div>
+<script src="/_sdk/glyx-sdk.js"></script>
+<script src="main.js"></script>
+</body>
+</html>

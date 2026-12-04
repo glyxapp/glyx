@@ -1,0 +1,58 @@
+{
+  "id": "glyx.rates",
+  "name": "Exchange rates",
+  "version": "0.2.0",
+  "apiVersion": 2,
+  "description": "What one currency is worth in others, every 6 hours from open.er-api.com (ExchangeRate-API). Declared in its manifest alone, as an example of a data widget",
+  "icon": "chart",
+  "category": "data",
+  "kind": "data",
+  "source": {
+    "url": "https://open.er-api.com/v6/latest/{from}",
+    "every": "6h"
+  },
+  "glance": {
+    "value": "$.rates.{to}",
+    "unit": "{to}",
+    "label": { "en": "1 {from} in {to}", "vi": "Tỷ giá {from}/{to}" },
+    "emoji": "💱"
+  },
+  "collection": {
+    "items": "$.rates",
+    "keys": "{others}",
+    "title": "{key}",
+    "value": "{value}"
+  },
+  "credit": {
+    "text": "Rates By Exchange Rate API",
+    "url": "https://www.exchangerate-api.com"
+  },
+  "size": {
+    "priority": 1,
+    "defaultHeight": 160,
+    "shapes": ["3x2", "6x2", "12x2", "6x4", "6x8", "12x4", "12x8"],
+    "layouts": { "standard": "6x8", "medium": "6x4", "minimal": "3x2" },
+    "default": "6x4",
+    "adaptive": true
+  },
+  "config": {
+    "from": {
+      "type": "string",
+      "label": { "en": "From", "vi": "Từ" },
+      "description": { "en": "Currency code, such as USD", "vi": "Mã tiền tệ, ví dụ USD" },
+      "default": "USD"
+    },
+    "to": {
+      "type": "string",
+      "label": { "en": "To", "vi": "Sang" },
+      "description": { "en": "The currency of the main number", "vi": "Tiền tệ của con số chính" },
+      "default": "VND"
+    },
+    "others": {
+      "type": "string[]",
+      "label": { "en": "Also show", "vi": "Hiện thêm" },
+      "description": { "en": "More currencies, listed under the main number", "vi": "Các tiền tệ khác, liệt kê dưới con số chính" },
+      "default": ["EUR", "JPY", "CNY", "KRW", "GBP", "AUD", "SGD", "THB"]
+    }
+  }
+}

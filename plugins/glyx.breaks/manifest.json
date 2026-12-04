@@ -1,0 +1,77 @@
+{
+  "id": "glyx.breaks",
+  "name": "Breaks",
+  "version": "0.1.0",
+  "apiVersion": 2,
+  "description": "Reminds you to stand up after a long stretch at the keyboard, and to rest your eyes. A pause without typing counts as a break. Reads only how many keys are pressed, never which",
+  "icon": "hourglass",
+  "category": "productivity",
+  "permissions": {
+    "keys": true,
+    "storage": true,
+    "notify": true,
+    "label": true
+  },
+  "refresh": { "default": "30s", "min": "10s" },
+  "state": {
+    "session": {
+      "scope": "widget",
+      "kind": "state",
+      "label": { "en": "Time since the last break, and today's breaks", "vi": "Thời gian từ lần nghỉ trước, và các lần nghỉ hôm nay" }
+    }
+  },
+  "size": {
+    "priority": 2,
+    "defaultHeight": 180,
+    "shapes": ["3x2", "6x2", "6x4", "6x8", "12x4"],
+    "layouts": { "standard": "6x8", "medium": "6x4", "minimal": "3x2" },
+    "default": "6x4",
+    "adaptive": true
+  },
+  "config": {
+    "work": {
+      "type": "number",
+      "default": 50,
+      "min": 10,
+      "max": 180,
+      "label": { "en": "Remind me to stand up after this many minutes at the keyboard", "vi": "Nhắc đứng dậy sau bao nhiêu phút ngồi máy" }
+    },
+    "pause": {
+      "type": "number",
+      "default": 5,
+      "min": 2,
+      "max": 30,
+      "label": { "en": "Minutes without typing that count as a break", "vi": "Ngừng gõ bao nhiêu phút thì tính là đã nghỉ" }
+    },
+    "eyes": {
+      "type": "boolean",
+      "default": false,
+      "label": { "en": "Rest your eyes every 20 minutes (20-20-20)", "vi": "Cho mắt nghỉ mỗi 20 phút (quy tắc 20-20-20)" },
+      "description": { "en": "Every 20 minutes at the keyboard, look at something 6 metres away for 20 seconds", "vi": "Cứ 20 phút ngồi máy, nhìn một vật cách 6 mét trong 20 giây" }
+    },
+    "notify": {
+      "type": "boolean",
+      "default": true,
+      "label": { "en": "Windows notification when it is time", "vi": "Thông báo Windows khi đến giờ" }
+    }
+  },
+  "actions": {
+    "snooze": { "kind": "button", "icon": "💤", "label": { "en": "Snooze 10 min", "vi": "Nhắc lại sau 10 phút" }, "hidden": true },
+    "took": { "kind": "button", "icon": "☕", "label": { "en": "Took a break", "vi": "Đã nghỉ xong" } }
+  },
+  "labels": {
+    "": { "en": "Minutes since the last break", "vi": "Số phút từ lần nghỉ trước" }
+  },
+  "presets": [
+    {
+      "name": { "en": "Stand up every 50 min", "vi": "Đứng dậy mỗi 50 phút" },
+      "description": { "en": "A 5-minute pause counts as a break", "vi": "Ngừng 5 phút là tính đã nghỉ" },
+      "config": { "work": 50, "pause": 5 }
+    },
+    {
+      "name": { "en": "Eyes and legs", "vi": "Mắt và chân" },
+      "description": { "en": "Stand up every 30 min, rest your eyes every 20", "vi": "Đứng dậy mỗi 30 phút, nghỉ mắt mỗi 20 phút" },
+      "config": { "work": 30, "pause": 5, "eyes": true }
+    }
+  ]
+}

@@ -1,0 +1,46 @@
+{
+  "id": "glyx.home-assistant",
+  "name": "Home Assistant",
+  "version": "0.1.0",
+  "apiVersion": 2,
+  "description": "Entities of your Home Assistant on the local network (sensors, lights, switches, fans, helpers) with their state, and a tap to turn lights, switches, fans and toggles on or off, with a long-lived access token",
+  "icon": "network",
+  "category": "system",
+  "permissions": {
+    "net": ["$config.url"],
+    "net.lan": true,
+    "label": true
+  },
+  "refresh": { "default": "1m", "min": "10s" },
+  "size": {
+    "priority": 2,
+    "defaultHeight": 240,
+    "shapes": ["3x2", "6x2", "12x2", "6x4", "6x8", "6x16", "12x4", "12x8"],
+    "layouts": { "standard": "6x8", "medium": "6x4", "minimal": "3x2" },
+    "default": "6x4",
+    "adaptive": true
+  },
+  "config": {
+    "url": {
+      "type": "url",
+      "required": true,
+      "placeholder": "http://homeassistant.local:8123",
+      "label": { "en": "Home Assistant address (e.g. http://homeassistant.local:8123 or http://192.168.1.10:8123)", "vi": "Địa chỉ Home Assistant (ví dụ http://homeassistant.local:8123 hoặc http://192.168.1.10:8123)" }
+    },
+    "token": {
+      "type": "secret",
+      "required": true,
+      "label": { "en": "Long-lived access token (your profile in Home Assistant › Security › Long-lived access tokens)", "vi": "Long-lived access token (hồ sơ của bạn trong Home Assistant › Security › Long-lived access tokens)" }
+    },
+    "entities": {
+      "type": "string[]",
+      "default": [],
+      "maxItems": 30,
+      "placeholder": "light.living_room",
+      "label": { "en": "Entities to show, by entity id (e.g. light.living_room, sensor.outdoor_temperature); the first is the summary in the tray", "vi": "Thực thể cần hiện, theo entity id (ví dụ light.living_room, sensor.outdoor_temperature); thực thể đầu tiên là tóm tắt trên khay hệ thống" }
+    }
+  },
+  "labels": {
+    "": { "en": "First entity", "vi": "Thực thể đầu tiên" }
+  }
+}

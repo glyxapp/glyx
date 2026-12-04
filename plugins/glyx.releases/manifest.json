@@ -1,0 +1,47 @@
+{
+  "id": "glyx.releases",
+  "name": "Releases",
+  "version": "0.2.0",
+  "apiVersion": 2,
+  "description": "Latest releases of GitHub repositories, newest first; new ones stay marked until you open them",
+  "icon": "tag",
+  "category": "news",
+  "permissions": {
+    "net": ["api.github.com"],
+    "images": ["github.com", "avatars.githubusercontent.com"],
+    "storage": true,
+    "label": true
+  },
+  "refresh": { "default": "1h", "min": "15m" },
+  "state": {
+    "seen": { "scope": "plugin", "kind": "state", "shape": "map", "key": "seen2", "keepMax": "date", "version": 2, "label": { "en": "Releases seen", "vi": "Bản phát hành đã xem" }, "count": { "en": "{n} repos", "vi": "{n} repo" } }
+  },
+  "obsolete": ["@cache/*/releases"],
+  "size": { "priority": 1, "defaultHeight": 280, "shapes": ["3x2", "6x2", "6x4", "6x8", "6x16", "12x4", "12x8"], "layouts": { "standard": "6x8", "medium": "6x4", "minimal": "6x2" }, "adaptive": true, "default": "6x8" },
+  "actions": {
+    "seen": { "kind": "button", "label": { "en": "Mark all as seen", "vi": "Đánh dấu đã xem hết" }, "icon": "✓", "hidden": true }
+  },
+  "config": {
+    "repos": {
+      "type": "string[]",
+      "label": { "en": "Repositories (owner/name)", "vi": "Repo (owner/name)" },
+      "default": ["tauri-apps/tauri", "microsoft/vscode", "nodejs/node", "rust-lang/rust"]
+    },
+    "prereleases": { "type": "boolean", "default": false, "label": { "en": "Include pre-releases", "vi": "Gồm cả bản thử nghiệm" } },
+    "limit": { "type": "number", "default": 15, "min": 1, "max": 30, "label": { "en": "Releases", "vi": "Số bản phát hành" } }
+  },
+  "presets": [
+    {
+      "name": "Frontend",
+      "description": "React, Vite, TypeScript, Svelte",
+      "title": { "en": "Frontend releases", "vi": "Bản phát hành Frontend" },
+      "config": { "repos": ["facebook/react", "vitejs/vite", "microsoft/TypeScript", "sveltejs/svelte"] }
+    },
+    {
+      "name": { "en": "AI tools", "vi": "Công cụ AI" },
+      "description": "Claude Code, Ollama, llama.cpp",
+      "title": { "en": "AI releases", "vi": "Bản phát hành AI" },
+      "config": { "repos": ["anthropics/claude-code", "ollama/ollama", "ggml-org/llama.cpp"] }
+    }
+  ]
+}

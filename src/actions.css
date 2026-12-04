@@ -1,0 +1,208 @@
+/* Declared actions in a widget's title row and its ⋯ menu (actions.js). Unlike the header's
+   refresh and settings buttons they stay visible, since they show state (a page, a choice). */
+.w-head .w-acts{display:flex;align-items:center;gap:4px;flex:0 1 auto;min-width:0;overflow:hidden;text-transform:none;letter-spacing:0;font-weight:500}
+.widget.has-acts .w-head .t{flex:1 1 auto;min-width:40px}
+.w-acts .act{height:22px;min-width:22px;padding:0 7px;border-radius:6px;display:inline-flex;align-items:center;gap:4px;font-size:11.5px;color:var(--dim);white-space:nowrap;flex:none}
+.w-acts .act:hover:not(:disabled){background:var(--hover);color:var(--text)}
+.w-acts .act:disabled{opacity:.4;cursor:default}
+.w-acts .act[aria-pressed="true"]{background:var(--accent-soft);color:var(--accent)}
+.w-acts .act-badge{padding:0 5px;border-radius:99px;background:var(--accent);color:var(--on-accent);font-size:10px;font-weight:700;line-height:15px}
+.w-acts .act-seg{display:inline-flex;flex:none;padding:1px;border-radius:7px;background:var(--surface-2)}
+.w-acts .act-seg button{height:20px;padding:0 7px;border-radius:5px;font-size:11px;color:var(--dim);white-space:nowrap}
+.w-acts .act-seg button:hover{color:var(--text)}
+.w-acts .act-seg button[aria-checked="true"]{background:var(--accent-soft);color:var(--accent);font-weight:600}
+.w-acts .act-seg.tabs{background:none}
+.w-acts .act-pager{display:inline-flex;align-items:center;flex:none;font-size:11px;color:var(--faint);font-variant-numeric:tabular-nums}
+.w-head .w-more{opacity:1}
+/* No taller than the window (a focused widget's window is small): it scrolls instead. */
+.act-menu{position:fixed;z-index:60;min-width:180px;max-width:280px;max-height:calc(100vh - 16px);overflow-y:auto;overscroll-behavior:contain;padding:4px;border-radius:var(--menu-r,9px);background:var(--surface);border:1px solid var(--border);box-shadow:0 12px 32px rgba(0,0,0,.35);display:flex;flex-direction:column}
+.act-menu .am-item{display:flex;align-items:center;gap:8px;text-align:left;padding:6px 10px;border-radius:calc(var(--menu-r,9px) - 3px);font-size:12.5px;color:var(--text)}
+.act-menu .am-item:hover,.act-menu .am-item:focus-visible{background:var(--hover);outline:none}
+.act-menu .am-item[aria-checked]::before{content:"";width:12px;flex:none;text-align:center;color:var(--accent)}
+.act-menu .am-item[aria-checked="true"]::before{content:"✓"}
+.act-menu .am-head{padding:6px 10px 2px;font-size:11px;color:var(--faint);text-transform:uppercase;letter-spacing:.06em}
+.act-menu .am-item.danger{color:var(--err)}
+.act-menu .am-item.danger:hover,.act-menu .am-item.danger:focus-visible{background:var(--err-soft)}
+.act-menu .am-sep{height:1px;margin:4px 6px;background:var(--border)}
+.act-menu .am-item:disabled{color:var(--faint);cursor:default;background:none}
+.act-menu .am-item .am-k{margin-left:auto;padding-left:18px;font:inherit;font-size:11.5px;color:var(--faint)}
+/* A tap shows a hidden title bar for a few seconds (actions.js touch). */
+.widget.head-show .w-head,.widget.head-show .w-head .ibtn{opacity:1}
+
+/* A widget's panel (panel.js): the widget's page in a larger frame over the dashboard. The title
+   bar is the host's and always names the plugin. */
+.wp-scrim{position:absolute;inset:44px 0 0;z-index:40;background:rgba(0,0,0,.35)}
+.wpanel{position:absolute;z-index:41;left:50%;top:calc(44px + (100% - 44px) / 2);transform:translate(-50%,-50%);width:min(760px,calc(100% - 64px));height:min(640px,calc(100% - 44px - 48px));display:flex;flex-direction:column;background:var(--card,var(--surface));border:1px solid var(--border);border-radius:12px;box-shadow:0 24px 60px rgba(0,0,0,.45);overflow:hidden;animation:gal-in .14s ease-out}
+.wp-head{display:flex;align-items:center;gap:8px;padding:8px 8px 8px 16px;border-bottom:1px solid var(--border);font-size:13px}
+.wp-head .dot{width:7px;height:7px;border-radius:50%;background:var(--ok)}
+.wpanel[data-stale] .wp-head .dot{background:color-mix(in srgb,var(--ok) 45%,transparent)}
+.wpanel[data-status="loading"] .wp-head .dot{background:var(--warn)}
+.wpanel[data-status="error"] .wp-head .dot{background:var(--err)}
+.wp-head b{font-weight:650}
+.wp-route{color:var(--dim)}
+.wp-plugin{margin-left:auto;font-size:11.5px;color:var(--faint);font-family:var(--mono)}
+.wp-head .ibtn{opacity:1}
+.wpanel .wp-err{flex:none;margin:8px 12px 0}
+.wpanel iframe{flex:1;min-height:0;width:100%;border:0;background:transparent;color-scheme:normal}
+
+/* A mini app's screen over the dashboard (screen.js, surface "page"): the whole window under the title bar,
+   with no header of its own (its tab says what it is). */
+.wscreen{position:absolute;z-index:41;left:0;right:0;bottom:0;top:44px;display:flex;flex-direction:column;background:var(--card,var(--surface));border-top:1px solid var(--border);animation:gal-in .14s ease-out}
+.wscreen .wp-err{flex:none;margin:8px 12px 0}
+.wscreen iframe{flex:1;min-height:0;width:100%;border:0;background:transparent;color-scheme:normal}
+.wscreen[hidden]{display:none}
+/* The cards under it are not drawn while it shows: with a see-through window (--card is then
+   see-through too) they showed through every part of the screen that has no fill of its own.
+   Hidden, not removed: their frames keep running and come back as they were. */
+.window.screen-open #dash{visibility:hidden}
+/* A dialog opened while an app shows (its window cap question, a confirm) comes over it. */
+.window.screen-open .scrim.top{z-index:42}
+.window.screen-open .modal{z-index:43}
+/* The size step (add-size.js) and a widget panel use .wp-scrim/.wpanel: above an open screen too, so it dims and a click outside closes them. */
+.window.screen-open .wp-scrim{z-index:42}
+.window.screen-open .wpanel{z-index:43}
+/* Its tab, after the pages' (screen.js appTab): its status dot, the app's name, ⧉ (on the tab shown
+   and under the pointer) and ✕. While one shows, the page's tab is not the one shown. */
+.app-tabs{margin-left:6px;padding-left:6px;border-left:1px solid var(--border)}
+.app-tab{display:inline-flex;align-items:center;gap:6px}
+.app-tab .dot{flex:none;width:6px;height:6px;border-radius:50%;background:var(--ok)}
+.app-tab[data-stale] .dot{background:color-mix(in srgb,var(--ok) 45%,transparent)}
+.app-tab[data-status="loading"] .dot{background:var(--warn)}
+.app-tab[data-status="error"] .dot{background:var(--err)}
+.app-tab .x{font-size:11px;opacity:.55;border-radius:4px;padding:0 3px}
+.app-tab .x:hover{opacity:1;background:var(--hover)}
+.app-tab .x.win{display:none}
+.app-tab:is(.on,:hover,:focus-visible) .x.win{display:inline}
+.window.screen-open #tabs .tab.on{background:none;color:var(--dim);box-shadow:none}
+
+/* The companion (companion.js): a frame over the dashboard and its cards, under panels (z 40+) and dialogs. */
+.cstage{position:absolute;left:0;right:0;bottom:0;top:44px;z-index:30;pointer-events:none}
+/* Settings, the Gallery, Widget lab and a dialog are drawn under it (z 15–21): the pet steps out of sight meanwhile. */
+#win:has(:is(.appset,.gal,.lab,.modal)) .cstage{visibility:hidden}
+.cstage iframe{display:block;width:100%;height:100%;border:0;background:transparent;color-scheme:normal;pointer-events:none}
+.cmenu{position:fixed;z-index:80;min-width:180px;padding:4px;display:flex;flex-direction:column;background:var(--card,var(--surface));border:1px solid var(--border);border-radius:9px;box-shadow:0 12px 32px rgba(0,0,0,.4)}
+.cmenu button{text-align:left;padding:6px 10px;border-radius:6px;font-size:13px}
+.cmenu button:hover,.cmenu button:focus-visible{background:var(--hover)}
+.cmenu hr{border:0;border-top:1px solid var(--border);margin:4px 2px}
+/* Settings › Companion (companion-settings.js): its own Apply, and its options form across the row. */
+.as-apply{display:flex;align-items:center;gap:10px}
+.as-apply-end{justify-content:flex-end;margin-top:14px}
+.as-row.as-form{display:block}
+
+/* The command palette (palette.js): a search box near the top, its commands under it. */
+.pl-scrim{position:absolute;inset:0;z-index:60;background:rgba(0,0,0,.25)}
+.pl{position:absolute;z-index:61;left:50%;top:72px;transform:translateX(-50%);width:min(560px,calc(100% - 32px));display:flex;flex-direction:column;background:var(--card,var(--surface));border:1px solid var(--border);border-radius:12px;box-shadow:0 24px 60px rgba(0,0,0,.45);overflow:hidden;animation:gal-in .12s ease-out}
+.pl-q{height:46px;padding:0 16px;border:0;border-bottom:1px solid var(--border);background:none;color:var(--text);font:inherit;font-size:15px;outline:none}
+.pl-q::-webkit-search-cancel-button{display:none}
+.pl-list{max-height:min(380px,60vh);overflow:auto;padding:4px}
+.pl-item{display:flex;align-items:baseline;gap:10px;padding:8px 12px;border-radius:8px;cursor:pointer;font-size:13.5px}
+.pl-item b{font-weight:500}
+.pl-item span{margin-left:auto;font-size:12px;color:var(--faint);white-space:nowrap}
+.pl-item.on{background:var(--accent-soft)}
+.pl-item.off{opacity:.5;cursor:default}
+/* What a prefix row will send ("note: call Nam back"), cut short; a run that failed (its text kept). */
+.pl-item .pl-note{min-width:0;overflow:hidden;text-overflow:ellipsis}
+.pl-item[role=status]{cursor:default}
+.pl-item.err b{flex:1;color:var(--err);white-space:normal}
+.pl-empty{padding:14px 12px;color:var(--faint);font-size:13px}
+.pl-hint{padding:6px 14px;border-top:1px solid var(--border);font-size:11.5px;color:var(--faint)}
+
+/* The launcher (launcher.js): a grid of mini apps in place of the page, like a tab of its own. */
+.lnv{position:absolute;z-index:35;left:0;right:0;bottom:0;top:44px;overflow:auto;padding:28px 24px 32px;background:var(--bg-solid,var(--surface));animation:gal-in .12s ease-out}
+.lnv-in{max-width:880px;margin:0 auto}
+.lnv-head{display:flex;align-items:flex-end;justify-content:space-between;gap:16px;margin-bottom:24px}
+.lnv-head h2{display:flex;align-items:center;gap:8px;margin:0;font-size:20px;font-weight:650;letter-spacing:-.01em}
+.lnv-n{padding:1px 8px;border-radius:999px;background:var(--surface-2);color:var(--dim);font-size:12px;font-weight:500}
+.lnv-head p{margin:6px 0 0;font-size:12.5px;color:var(--dim)}
+.lnv-head .btn{display:inline-flex;align-items:center;gap:6px;flex:none}
+.lnv-head .btn .i{width:14px;height:14px}
+/* Icons in a grid, as on a phone's home screen: only the icon and the name. */
+.lnv-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(104px,1fr));gap:8px 6px}
+.lnv-tile{position:relative;display:flex;flex-direction:column;align-items:center;gap:9px;padding:14px 6px 12px;border-radius:14px;cursor:pointer;transition:background .12s}
+.lnv-tile:hover{background:var(--hover)}
+.lnv-tile:focus-visible{outline:2px solid var(--accent);outline-offset:-2px}
+.lnv-tile b{max-width:100%;font-size:12.5px;font-weight:550;text-align:center;line-height:1.3;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.lnv-icon{position:relative;display:block;width:64px;height:64px;transition:transform .15s ease-out}
+.lnv-tile:hover .lnv-icon{transform:translateY(-2px)}
+.lnv-tile:active .lnv-icon{transform:scale(.95)}
+.lnv-art{display:grid;place-items:center;width:100%;height:100%;border-radius:15px;box-shadow:0 4px 12px rgba(0,0,0,.22),inset 0 0 0 1px rgba(255,255,255,.08)}
+.lnv-art svg{display:block;width:100%;height:100%}
+.lnv-art.facet-art{box-shadow:none}
+.lnv-art.gen{background:linear-gradient(135deg,var(--h1),var(--h2));color:#fff}
+.lnv-art.gen .i{width:30px;height:30px;stroke-width:2}
+.lnv-art .lnv-letter{font-size:26px;font-weight:650;color:#fff}
+.lnv-art .lnv-emoji{font-size:30px;line-height:1}
+.lnv-run{position:absolute;right:-3px;bottom:-3px;width:14px;height:14px;border-radius:50%;background:var(--ok);border:3px solid var(--bg-solid,var(--surface))}
+.lnv-tile.off{cursor:default}
+.lnv-tile.off .lnv-icon{filter:grayscale(.85);opacity:.5}
+.lnv-tile.off b{color:var(--faint)}
+.lnv-more{position:absolute;top:6px;right:6px;width:24px;height:24px;font-size:15px;line-height:1;color:var(--dim);opacity:0;transition:opacity .12s}
+.lnv-tile:hover .lnv-more,.lnv-tile:focus-within .lnv-more,.lnv-more[aria-expanded=true]{opacity:1}
+@media (hover:none){.lnv-more{opacity:1}}
+.lnv-empty{color:var(--dim);font-size:13px}
+.lnv-menu .am-item.main{font-weight:600}
+@media (hover:none){.lnv-more{opacity:1}}
+/* While it shows, the page's tab is not the one shown, and the button is. */
+.window.apps-open .tabs .tab.on{background:none;color:var(--dim);box-shadow:none}
+#btnApps[aria-pressed="true"]{background:var(--accent-soft);color:var(--accent)}
+
+/* Toasts (dialog.js): short messages at the bottom of the dashboard, with Undo and the like. */
+.toasts{position:absolute;left:50%;bottom:18px;transform:translateX(-50%);z-index:70;display:flex;flex-direction:column;gap:8px;align-items:center;pointer-events:none}
+.toast{pointer-events:auto;display:flex;align-items:center;gap:12px;padding:8px 8px 8px 14px;border-radius:10px;background:var(--surface);border:1px solid var(--border);box-shadow:0 10px 30px rgba(0,0,0,.35);font-size:13px;animation:gal-in .14s ease-out}
+.toast .toast-act{font-weight:600;color:var(--accent);padding:2px 6px;border-radius:6px}
+.toast .toast-act:hover{background:var(--accent-soft)}
+.toast .ibtn{opacity:1;width:24px;height:24px}
+/* A note of the dashboard waits while a dialog covers it (dialog.js toast); one of Settings sits
+   above its footer's buttons and note. */
+#win:has(:is(.appset,.gal,.lab,.pl,.modal)) .toast.on-dash{display:none}
+#win:has(.appset) .toasts{bottom:92px}
+
+/* The size step of Add widget (add-size.js): sizes on the left, the widget running at the one
+   picked on the right. It reuses the panel's frame (.wpanel) and the size buttons (.f-sizes). */
+.wpanel.as-box{width:min(720px,calc(100% - 64px));height:auto;max-height:calc(100% - 44px - 48px)}
+.as-body{display:flex;gap:20px;padding:16px;min-height:0;overflow:auto}
+.as-left{flex:1;min-width:0;display:flex;flex-direction:column;gap:12px}
+.as-note{margin:0;font-size:12px;color:var(--dim);line-height:1.5}
+.as-stage{flex:none;width:360px;min-height:120px;display:grid;place-items:center;padding:12px;border-radius:10px;background:var(--bg)}
+.as-foot{display:flex;justify-content:flex-end;gap:8px;padding:10px 16px;border-top:1px solid var(--border)}
+
+/* A widget asking for attention (host.setPresence): its dot and a tinted border in the level's
+   colour, with one ring fading out as the alert starts. The figures inside say what is wrong; a
+   full-strength frame drew the eye off every other card for as long as the alert lasted. */
+.widget[data-alert]{--alert:var(--err);border-color:color-mix(in srgb,var(--alert) 50%,var(--border));animation:alert-in 1.6s ease-out}
+.widget[data-alert="warn"]{--alert:var(--warn)}
+.widget[data-alert] .dot{background:var(--alert)!important;box-shadow:none!important}
+@keyframes alert-in{from{box-shadow:0 0 0 6px color-mix(in srgb,var(--alert) 40%,transparent)}to{box-shadow:0 0 0 14px transparent}}
+@media (prefers-reduced-motion:reduce){.widget[data-alert]{animation:none}}
+/* A card a widget just put on the page (add-card.js, Show): one accent ring fading out. Which
+   page (choosePage): one button per page, the one shown marked. */
+.widget.found{animation:card-found 1.6s ease-out}
+@keyframes card-found{from{box-shadow:0 0 0 2px var(--accent),0 0 0 8px color-mix(in srgb,var(--accent) 35%,transparent)}to{box-shadow:0 0 0 2px transparent,0 0 0 16px transparent}}
+@media (prefers-reduced-motion:reduce){.widget.found{animation:none;outline:2px solid var(--accent)}}
+.ac-pages{display:flex;flex-direction:column;gap:6px;margin-top:12px;min-width:260px}
+.ac-pages .btn{display:flex;align-items:center;justify-content:space-between;gap:12px;width:100%}
+.ac-pages small{font-size:11.5px;opacity:.75}
+
+/* A stack (main.js showStack): its cards share one place; the one shown has a dot per card in its
+   title bar, the dot of a card in alert in the alert's colour. */
+.widget.stack-off{visibility:hidden;pointer-events:none}
+.w-stack{display:inline-flex;align-items:center;gap:2px;margin-left:6px;flex:none}
+.w-stack .sd{width:14px;height:14px;padding:0;border:0;border-radius:50%;background:none;display:grid;place-items:center;cursor:pointer}
+.w-stack .sd::before{content:"";width:6px;height:6px;border-radius:50%;background:var(--faint);opacity:.55;transition:opacity .15s,transform .15s}
+.w-stack .sd:hover::before{opacity:1}
+.w-stack .sd[aria-selected="true"]::before{background:var(--text);opacity:.9;transform:scale(1.15)}
+.w-stack .sd[data-alert="warn"]::before{background:var(--warn);opacity:1}
+.w-stack .sd[data-alert="error"]::before{background:var(--err);opacity:1}
+.act-menu.tab-menu{overflow:auto}
+
+/* The assistant's drawer (assistant.js): on the right under the title bar, beside the dashboard,
+   a mini app or the launcher, which stay usable; Settings, a dialog or the Gallery hide it. */
+.adrawer{position:absolute;z-index:42;right:0;bottom:0;width:min(400px,100%);display:flex;flex-direction:column;background:var(--surface);border-left:1px solid var(--border);box-shadow:-12px 0 32px rgb(0 0 0 / .28)}
+.adrawer[hidden]{display:none}
+.adrawer iframe{flex:1;min-height:0;width:100%;border:0;background:transparent;color-scheme:normal}
+.adrawer[data-status="error"] .wp-head .dot{background:var(--err)}
+.adrawer .a-why{padding:16px;display:flex;flex-direction:column;gap:12px;align-items:flex-start;color:var(--dim);font-size:13px;line-height:1.5}
+.adrawer .a-why p{margin:0}
+#win:has(:is(.appset,.gal,.lab,.modal,.wpanel)) .adrawer,body.editing .adrawer{display:none}
+#btnAssistant{color:var(--accent)}
+#btnAssistant[aria-pressed="true"]{background:var(--accent-soft)}

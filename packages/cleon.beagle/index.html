@@ -1,0 +1,24 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<link rel="stylesheet" href="/_sdk/glyx-sdk.css">
+<!-- pet.css, pet.js, sprites.js, sounds.js, sheets/ and props/ come from the Beage Pet research repo
+     (rig/sprite2d/research/glyx/stage_glyx.py, from img2video/sprite_video.html): restage there, do not edit them here. -->
+<link rel="stylesheet" href="pet.css">
+<style>
+  /* The card shows through: only the pup, its toys and its note are drawn. */
+  html, body { background: transparent; padding: 0; margin: 0; }
+  #stage { cursor: default; }
+</style>
+</head>
+<body>
+<canvas id="stage" aria-label="Beage"></canvas>
+<div id="hud" hidden><b id="state"></b><span id="info"></span></div>
+<div id="bar" hidden></div>
+<script src="/_sdk/glyx-sdk.js"></script>
+<script src="sprites.js"></script>
+<script src="sounds.js"></script>
+<script src="pet.js"></script>
+</body>
+</html>

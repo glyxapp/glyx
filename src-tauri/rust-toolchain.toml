@@ -1,0 +1,9 @@
+# The compiler every build uses: `tauri dev`, `cargo test`, clippy, and CI (ci.yml and release.yml
+# name the same version). Pinned so a new stable release with new lints cannot turn CI red on its
+# own, and so the release is built by the compiler the code was tested with; bump it on purpose,
+# here and in the two workflows, and fix what clippy then finds.
+[toolchain]
+channel = "1.99.0"
+components = ["clippy"]
+# For pet-brain-wasm (the pet's brain as a WASM module), built by hand when the brain changes.
+targets = ["wasm32-unknown-unknown"]

@@ -1,0 +1,425 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<link rel="stylesheet" href="/_sdk/glyx-sdk.css">
+<style>
+  /* Text in the language being learnt gets its own lang, so Han characters take the shapes of
+     that language (直 骨 角 differ between Chinese and Japanese) from a font that has them. */
+  :lang(zh-Hans){font-family:"Microsoft YaHei UI","Microsoft YaHei","PingFang SC","Noto Sans SC",var(--font)}
+  :lang(zh-Hant){font-family:"Microsoft JhengHei UI","Microsoft JhengHei","PingFang TC","Noto Sans TC",var(--font)}
+  :lang(ja){font-family:"Yu Gothic UI","Meiryo UI","Yu Gothic",Meiryo,"Hiragino Sans","Noto Sans JP",var(--font);line-break:strict}
+  :lang(zh-Latn-pinyin),:lang(ja-Latn),:lang(en-fonipa),:lang(vi){font-family:var(--font)}
+  .emo{font-family:"Segoe UI Emoji","Apple Color Emoji",sans-serif;font-style:normal;line-height:1}
+
+  .w{font-weight:650;letter-spacing:-.01em;white-space:nowrap;min-width:0}
+  html:is([data-script=Hani],[data-script=Jpan]) .w{font-weight:500;letter-spacing:0}
+  ruby{ruby-position:over;ruby-align:center}
+  rt{font-size:max(11.5px,.42em);line-height:1.15;font-weight:400;color:var(--dim)}
+  html[data-script=Hani] rt{font-family:var(--font)}
+  .rd{color:var(--dim);font-size:12.5px}
+  /* Pronunciation off, or hidden until the word is clicked. */
+  html[data-reading=off] :is(rt,.rd){display:none}
+  html[data-reading=click]:not([data-revealed]) :is(rt,.rd,.hv){visibility:hidden}
+  html[data-reading=click]:not([data-revealed]) .w{cursor:pointer}
+  /* Tones: the marks carry them too, so colour is never the only cue. */
+  html[data-tones] .t1{color:var(--err)}
+  html[data-tones] .t2{color:var(--series-5)}
+  html[data-tones] .t3{color:var(--series-2)}
+  html[data-tones] .t4{color:var(--series-1)}
+  html[data-tones] .t5{color:var(--faint)}
+  html[data-tones] rt{color:inherit}
+  .hv{text-transform:uppercase;letter-spacing:.05em;font-size:11.5px;color:var(--faint)}
+  .mn{color:var(--accent)}
+  .mn.hidden{color:var(--faint);font-style:italic;cursor:pointer}
+  .mn.hidden:hover{color:var(--text)}
+  .fb{font-size:11.5px;color:var(--faint);margin-left:5px;font-style:normal;letter-spacing:.04em}
+  .pos{font-size:11.5px;color:var(--faint);text-transform:uppercase;letter-spacing:.06em;white-space:nowrap}
+  .say{flex:none;padding:2px 5px;border:0;border-radius:6px;background:none;color:inherit;font-size:15px;line-height:1;cursor:pointer}
+  .say:hover{background:var(--hover)}
+  .say.on{background:var(--accent-soft)}
+  html[data-mute] .say{display:none}
+  [data-item]:focus-visible{outline:2px solid var(--accent);outline-offset:2px;border-radius:8px}
+
+  /* One line tall (3x2, 6x2, 12x2): the word in a row, with what fits after it. */
+  .line{display:flex;align-items:center;gap:8px;min-width:0;flex:1 0 auto;white-space:nowrap;overflow:hidden;cursor:pointer}
+  html[data-h=line]:not([data-mode=panel]) body{padding:0 12px;justify-content:center}
+  .line .pic{font-size:22px}
+  .line .w{font-size:17px;overflow:hidden;text-overflow:ellipsis;flex:0 1 auto}
+  html:is([data-script=Hani],[data-script=Jpan]) .line .w{font-size:20px}
+  .line .rd,.line .pos,.line .meta{flex:none}
+  .line .mn{min-width:0;overflow:hidden;text-overflow:ellipsis;flex:0 1 auto}
+  .line .ex1{min-width:0;flex:1 1 0;overflow:hidden;text-overflow:ellipsis;color:var(--dim);font-style:italic}
+  .line .meta{margin-left:auto;font-size:12px;color:var(--faint);font-variant-numeric:tabular-nums}
+
+  /* Mini wide and taller (3x4): a centred tile. */
+  .tile{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;text-align:center;flex:1 0 auto;min-height:0;cursor:pointer}
+  html[data-w=mini]:not([data-h=line]):not([data-mode=panel]) body{padding:4px 10px 10px}
+  .tile .pic{font-size:34px}
+  .tile .w{font-size:22px;max-width:100%;overflow:hidden;text-overflow:ellipsis}
+  html:is([data-script=Hani],[data-script=Jpan]) .tile .w{font-size:30px}
+  .tile .mn{font-size:12.5px;line-height:1.3;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+
+  /* The card, from 6x4 up. */
+  /* The room down to the footer, so the footer stays at the bottom and the card in the middle of
+     it whether there is a picture or not (grows, never shrinks: a card too full still spills, for
+     host.fit to see). */
+  .main{display:flex;flex-direction:column;justify-content:center;gap:10px;min-height:0;flex:1 0 auto}
+  .card{display:flex;align-items:center;gap:14px;min-width:0}
+  .card .pic{flex:none;width:64px;height:64px;display:grid;place-items:center;border-radius:14px;background:var(--surface-2);font-size:40px}
+  .card .text{min-width:0;flex:1;max-width:100%}
+  .head{display:flex;align-items:baseline;gap:8px;min-width:0}
+  /* min-width:0 lets the word be narrower than its text in the head row, so fitText sees it spill. */
+  .card .w{font-size:var(--hero-size);line-height:1.15;overflow:hidden;min-width:0}
+  html:is([data-script=Hani],[data-script=Jpan]) .card .w{font-size:min(64px,calc(var(--hero-size) * 1.2))}
+  .card .rd{margin-top:1px}
+  /* The part of speech as a small chip. */
+  .card .pos{flex:none;align-self:center;padding:2px 7px;border-radius:99px;background:var(--surface-2);border:1px solid var(--border);font-size:10.5px;line-height:1.3;letter-spacing:.05em}
+  .card .pos:empty{display:none}
+  .card .mn{margin-top:3px;font-size:15px;line-height:1.35}
+  .card .date{font-size:12px;color:var(--faint);margin-bottom:2px}
+  /* The word's mark (✓ known, ◐ learning) as a chip in the top right corner, on the card and on
+     the grid's tiles alike; the text keeps clear of it. */
+  .card{position:relative}
+  .card:is([data-known],[data-learning]) .text{padding-right:30px}
+  :is(.card:is([data-known],[data-learning]),.grid li:is(.known,.learning))::after{position:absolute;top:0;right:0}
+  :is(.card:is([data-known],[data-learning]),html[data-h=short] .card:is([data-known],[data-learning]) .text,.grid li:is(.known,.learning))::after{padding:2px 7px;border-radius:99px;font-size:11px;line-height:1.3;border:1px solid}
+  :is(.card[data-known],html[data-h=short] .card[data-known] .text,.grid li.known)::after{content:"✓";color:var(--ok);border-color:color-mix(in srgb,var(--ok) 40%,var(--border));background:color-mix(in srgb,var(--ok) 12%,transparent)}
+  :is(.card[data-learning],html[data-h=short] .card[data-learning] .text,.grid li.learning)::after{content:"◐";color:var(--accent);border-color:color-mix(in srgb,var(--accent) 40%,var(--border));background:var(--accent-soft)}
+  /* A low card (6x4, 12x4): the text at the left, and at its right a column of the mark, the
+     speaker under it and the part of speech under that, each on a line of the text. */
+  html[data-h=short] #card::after{content:none}
+  html[data-h=short] .card .text{display:grid;grid-template-columns:minmax(0,1fr) auto;column-gap:10px;align-items:center;padding-right:0}
+  html[data-h=short] .card .head{display:contents}
+  html[data-h=short] .card .text>*,html[data-h=short] .card .w{grid-column:1}
+  html[data-h=short] .card :is(.say,.pos),html[data-h=short] .card .text::after{grid-column:2;justify-self:center}
+  html[data-h=short] .card .text::after{grid-row:1}
+  html[data-h=short] .card .say{grid-row:2}
+  html[data-h=short] .card .pos{grid-row:3}
+  /* The meaning, under the column, has the whole width. */
+  html[data-h=short] .card .text>.mn{grid-column:1/-1}
+  .ex{margin:0;padding-left:10px;border-left:2px solid var(--border);color:var(--dim)}
+  /* In the footer between where the card is and the counts, so they take no row of their own:
+     Learning and Known for the word on the card (the title bar's ◐ and ✓, which go into its ⋯
+     menu on a narrow card), lit while the word is marked so, and another word at random. */
+  footer .row{align-items:center}
+  .marks{display:flex;gap:4px;margin:-4px 0}
+  .marks[hidden]{display:none}
+  /* A step over the labels beside them: a faint fill and rim, and text one shade brighter. */
+  .marks button{height:22px;display:inline-flex;align-items:center;gap:4px;padding:0 8px;border:1px solid var(--border);border-radius:6px;background:var(--surface-2);color:var(--dim);font:500 11.5px/1 var(--font);white-space:nowrap;cursor:pointer}
+  /* Across the footer: the mode (an icon) and another word (an icon) at the ends, the mode's two
+     buttons between them, as wide as each other, so nothing moves when the mode or its labels
+     change; without a word they keep their room, unseen. */
+  footer.with-marks .marks{justify-self:stretch;display:grid;grid-template-columns:30px minmax(0,1fr) minmax(0,1fr) 30px;gap:6px}
+  .marks .pair{display:contents}
+  .marks button{height:26px;justify-content:center;min-width:0;overflow:hidden;text-overflow:ellipsis}
+  .marks :is([data-mark=mode],[data-mark=random]){padding:0}
+  .marks svg{width:15px;height:15px;flex:none}
+  .marks [data-mark=mode]{color:var(--accent)}
+  .marks .unseen{visibility:hidden}
+  .marks button:disabled{opacity:.45;cursor:default}
+  /* The word of the day: Got it alone, across. */
+  footer.with-marks .marks.daily{grid-template-columns:minmax(0,1fr)}
+  /* With a card (main.js drawFooter): the buttons in the middle, and under them the bar with the
+     level and what is known at its end, the number it draws; the sentence is the tooltip. */
+  footer.with-marks{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;column-gap:10px;row-gap:7px}
+  footer.with-marks .row{display:contents}
+  footer.with-marks .where{display:none}
+  footer.with-marks .marks{grid-column:1/-1;grid-row:1;margin:0}
+  footer.with-marks .bar{grid-column:1;grid-row:2}
+  footer.with-marks .count{grid-column:2;grid-row:2;font-size:11.5px}
+  footer .row .count,footer .row .where{min-width:0;overflow:hidden;text-overflow:ellipsis}
+  footer .row .count{font-variant-numeric:tabular-nums}
+  .marks button:hover{background:var(--hover);color:var(--text)}
+  .marks button[hidden]{display:none}
+  /* "Got it" / "Still know" is the step forward: in the colour of what is known. */
+  .marks [data-mark=yes]{color:var(--ok);border-color:color-mix(in srgb,var(--ok) 40%,var(--border))}
+  .marks [data-mark=yes][aria-pressed=true]{background:color-mix(in srgb,var(--ok) 14%,transparent)}
+
+
+  /* Nothing left to learn, or to review: what was done, and where to go next. */
+  .done-card{flex:1 1 auto;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;text-align:center;padding:8px 6px}
+  .done-card[hidden]{display:none}
+  .done-card .d-icon{font-size:34px;line-height:1;color:var(--ok)}
+  .done-card .d-title{font-size:16px;font-weight:650}
+  .done-card .d-sub{font-size:12.5px;color:var(--dim);max-width:34ch}
+  .done-card .d-acts2{display:flex;flex-wrap:wrap;justify-content:center;gap:8px;margin-top:8px}
+  .done-card .btn{font-size:12.5px;padding:4px 12px}
+  html[data-h=short] .done-card .d-icon{display:none}
+  .ex p{margin:0}
+  .ex .s{font-style:italic;color:var(--text)}
+  html:is([data-script=Hani],[data-script=Jpan]) .ex .s{font-style:normal}
+  .ex .s b{color:var(--accent);font-weight:600}
+  .ex .s .say{font-size:12px;padding:1px 4px;margin-right:4px;vertical-align:1px}
+  .ex .sr{font-size:12px;color:var(--faint)}
+  .ex .tr{font-size:12.5px;margin-top:2px}
+  .side{display:flex;flex-direction:column;min-height:0}
+  .side ul{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:2px}
+  .side .h{font-size:11.5px;color:var(--faint);text-transform:uppercase;letter-spacing:.06em;padding:4px 0 2px}
+  .side li[data-item]{display:flex;align-items:baseline;gap:8px;padding:3px 6px;margin:0 -6px;border-radius:6px;cursor:pointer;white-space:nowrap;overflow:hidden}
+  .side li[data-item]:hover{background:var(--hover)}
+  /* The word keeps its width; a long meaning gives way and ends in "…" (it once ran under the word). */
+  .side .w{font-size:14px;font-weight:600;flex:none}
+  .side .mn{min-width:0;overflow:hidden;text-overflow:ellipsis;font-size:12.5px}
+  .side small{margin-left:auto;color:var(--faint);font-size:11.5px;flex:none}
+
+  /* 6x4: the picture at the left, no example (an OR of size classes is written in CSS). */
+  html[data-w=narrow][data-h=short] .ex{display:none}
+  html[data-h=short] .card .pic{width:56px;height:56px;font-size:34px}
+  html[data-h=short] .card .w{font-size:min(var(--hero-size),30px)}
+  html[data-h=short]:is([data-script=Hani],[data-script=Jpan]) .card .w{font-size:min(var(--hero-size),34px)}
+  html[data-h=short] .card .mn{font-size:14px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+  /* Narrow and tall (6x8): a centred column. */
+  html[data-w=narrow]:is([data-h=tall],[data-h=screen]) .card{flex-direction:column;text-align:center;gap:8px;margin-top:4px}
+  /* Fixed places, picture or not: the example stands over the footer and the card takes the room
+     above it, centred in it. Without a picture only the word moves, by half the picture's height,
+     and the example and the buttons stay where they were. */
+  html[data-w=narrow]:is([data-h=tall],[data-h=screen]) .card{flex:1 1 auto;justify-content:center;margin-top:0;min-height:0}
+  :is(html[data-w=narrow],html:is([data-w=half],[data-w=full])):is([data-h=tall],[data-h=screen]) .card .text{flex:none;width:100%}
+  html[data-w=narrow]:is([data-h=tall],[data-h=screen]) .ex{flex:none;margin-bottom:6px}
+  /* A centred card: the word alone on its line, so it is centred itself (with the part of speech
+     and the speaker beside it, the word stood left of the middle), and those two after the reading
+     on the line under it: "/haɪˈpɒθəsɪs/ NOUN 🔊". */
+  :is(html[data-w=narrow],html:is([data-w=half],[data-w=full])):is([data-h=tall],[data-h=screen]) .card .text{display:flex;flex-wrap:wrap;justify-content:center;align-items:baseline;column-gap:8px}
+  :is(html[data-w=narrow],html:is([data-w=half],[data-w=full])):is([data-h=tall],[data-h=screen]) .card .head{display:contents}
+  :is(html[data-w=narrow],html:is([data-w=half],[data-w=full])):is([data-h=tall],[data-h=screen]) .card .text>*{flex-basis:100%;order:5}
+  :is(html[data-w=narrow],html:is([data-w=half],[data-w=full])):is([data-h=tall],[data-h=screen]) .card .date{order:0}
+  :is(html[data-w=narrow],html:is([data-w=half],[data-w=full])):is([data-h=tall],[data-h=screen]) .card .w{flex-basis:100%;order:1}
+  :is(html[data-w=narrow],html:is([data-w=half],[data-w=full])):is([data-h=tall],[data-h=screen]) .card .pos{flex-basis:auto;order:2}
+  :is(html[data-w=narrow],html:is([data-w=half],[data-w=full])):is([data-h=tall],[data-h=screen]) .card .rd{flex-basis:auto;order:3}
+  :is(html[data-w=narrow],html:is([data-w=half],[data-w=full])):is([data-h=tall],[data-h=screen]) .card .say{flex-basis:auto;order:4;align-self:center}  :is(html[data-w=narrow],html:is([data-w=half],[data-w=full])):is([data-h=tall],[data-h=screen]) .card .rd{align-self:center}
+  /* The part of speech and the word's mark (✓ known, ◐ learning) in the card's top corners, so
+     nothing hangs off the word and it stands in the very middle; the line under it is the reading
+     and the speaker. */
+  :is(html[data-w=narrow],html:is([data-w=half],[data-w=full])):is([data-h=tall],[data-h=screen]) .card .pos{position:absolute;top:0;left:0}
+  :is(html[data-w=narrow],html:is([data-w=half],[data-w=full])):is([data-h=tall],[data-h=screen]) .card .text{padding-right:0}
+  html[data-w=narrow]:is([data-h=tall],[data-h=screen]) .head{justify-content:center}
+  html[data-w=narrow]:is([data-h=tall],[data-h=screen]) .card .pic{width:min(30vw,88px);height:min(30vw,88px);border-radius:20px;font-size:min(19vw,56px)}
+  html[data-w=narrow]:is([data-h=tall],[data-h=screen]) .ex{border:0;padding:0;text-align:center}
+  /* Half wide and wider (12x4, 12x8): the card at the left, the example and what comes next at the right. */
+  html:is([data-w=half],[data-w=full]) .main{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);grid-template-rows:auto 1fr;column-gap:22px;row-gap:12px;align-items:start}
+  html:is([data-w=half],[data-w=full]) .card{grid-column:1;grid-row:1 / 3;align-self:center}
+  html:is([data-w=half],[data-w=full]) .ex{grid-column:2;grid-row:1;align-self:center}
+  html:is([data-w=half],[data-w=full]) .side{grid-column:2;grid-row:2}
+  html:is([data-w=half],[data-w=full]):is([data-h=tall],[data-h=screen]) .card{flex-direction:column;text-align:center;align-self:stretch;justify-content:center}
+  html:is([data-w=half],[data-w=full]):is([data-h=tall],[data-h=screen]) .head{justify-content:center}
+  html:is([data-w=half],[data-w=full]):is([data-h=tall],[data-h=screen]) .card .pic{width:120px;height:120px;font-size:76px;border-radius:24px}
+  html[data-nopic] .card .pic,html[data-nopic] .tile .pic,html[data-nopic] .line .pic{display:none}
+
+  /* Grid: the level's words as tiles, the known ones faded. */
+  .grid{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(96px,1fr));gap:8px;align-content:start}
+  .grid li{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;height:96px;padding:6px 4px;border-radius:10px;background:var(--surface-2);cursor:pointer;text-align:center;overflow:hidden}
+  .grid li:hover{background:var(--hover)}
+  .grid li.known{opacity:.45}
+  /* Known or being learnt: the card's chip in the top right corner (the speaker takes the other one). */
+  .grid li:is(.known,.learning)::after{top:4px;right:4px;padding:1px 5px;font-size:10px}
+  .grid .pic{font-size:28px}
+  .grid .w{font-size:14px;max-width:100%;overflow:hidden;text-overflow:ellipsis}
+  html:is([data-script=Hani],[data-script=Jpan]) .grid .w{font-size:22px}
+  .grid .rd{font-size:11.5px;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .grid .mn{font-size:11.5px;line-height:1.25;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .grid li:not(.flipped) .mn.hidden{visibility:hidden}
+  .grid .say{position:absolute;top:2px;left:2px;font-size:12px;opacity:0}
+  .grid li:is(:hover,:focus-within) .say{opacity:1}
+
+  footer{display:flex;flex-direction:column;gap:5px;font-size:12px;color:var(--faint)}
+  footer .row{display:flex;justify-content:space-between;gap:8px;white-space:nowrap}
+  footer .bar{height:3px}
+  footer .bar i{background:var(--ok)}
+  .done{color:var(--ok)}
+  #notice{display:flex;align-items:baseline;gap:8px;flex-wrap:wrap}
+  #notice .btn{padding:2px 8px;font-size:12px}
+
+  /* The panel: every word of the level, or one word at length. */
+  html[data-mode=panel] body{padding:14px 18px 18px}
+  html[data-mode=panel] body>:not(#panel){display:none!important}
+  html:not([data-mode=panel]) #panel{display:none}
+  .p-bar{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:10px}
+  .p-bar h2{margin:0 6px 0 0;font-size:17px;font-weight:650}
+  .p-q{flex:1;min-width:160px;padding:6px 10px;border-radius:8px;border:1px solid var(--field-border);background:var(--surface-2);color:var(--text);font:inherit}
+  .p-list{list-style:none;margin:0;padding:0}
+  .p-list li{display:grid;grid-template-columns:minmax(90px,auto) minmax(0,1fr) auto;align-items:center;gap:4px 14px;padding:7px 6px;border-top:1px solid var(--border);cursor:pointer}
+  .p-list li:hover{background:var(--hover)}
+  .p-list li.known .w{color:var(--dim)}
+  .p-list li:focus-visible{outline:2px solid var(--accent);outline-offset:-2px;border-radius:6px}
+  .p-list .w{font-size:18px}
+  html:is([data-script=Hani],[data-script=Jpan]) .p-list .w{font-size:22px}
+  .p-list .txt{min-width:0}
+  .p-list .txt .mn{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .p-list .acts{display:flex;gap:2px}
+  .tick{border:1px solid var(--border);background:none;color:var(--faint);border-radius:6px;width:28px;height:26px;cursor:pointer;font:inherit}
+  .tick[aria-pressed=true]{background:color-mix(in srgb,var(--ok) 18%,transparent);border-color:transparent;color:var(--ok)}
+  .tick.learn[aria-pressed=true]{background:var(--accent-soft);color:var(--accent)}
+  .p-empty{color:var(--faint);padding:18px 0}
+  .p-credit{margin-top:16px;font-size:11.5px;color:var(--faint);line-height:1.6}
+  .p-credit a{text-decoration:underline}
+  .d-top{display:flex;gap:20px;align-items:center;margin:4px 0 14px}
+  .d-top .pic{font-size:88px}
+  .d-top .w{font-size:56px;line-height:1.2}
+  .d-top .rd{font-size:15px}
+  .d-mn{font-size:17px;color:var(--accent);margin:6px 0}
+  .d-sec{margin-top:14px}
+  .d-sec h3{margin:0 0 6px;font-size:11.5px;color:var(--faint);text-transform:uppercase;letter-spacing:.06em;font-weight:600}
+  .d-chars{display:flex;gap:10px;flex-wrap:wrap}
+  .d-chars div{display:flex;flex-direction:column;align-items:center;padding:8px 12px;border-radius:10px;background:var(--surface-2);min-width:64px}
+  .d-chars b{font-size:30px;font-weight:500}
+  .d-chars span{font-size:12px;color:var(--dim)}
+  .d-acts{display:flex;gap:8px;margin-top:18px;flex-wrap:wrap}
+  /* The study screen (route "study", main.js drawStudy): as tall as its window, without a page
+     scroll: the bar, the card taking the room left (it scrolls itself when too full) and its
+     buttons, which never move; from half wide the day's progress at the side. At the smallest
+     window (420x320) that is the bar, the card and one row of two buttons. */
+  html[data-route=study],html[data-route=study] body{height:100%}
+  html[data-route=study][data-mode=panel] body{padding:10px 14px 12px}
+  html[data-route=study] #panel{flex:1 1 auto;display:flex;flex-direction:column;min-height:0}
+  .st{flex:1 1 auto;display:flex;flex-direction:column;gap:10px;min-height:0}
+  .st-live{position:absolute;width:1px;height:1px;margin:0;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+  .st-bar{flex:none;display:flex;align-items:center;gap:8px;min-height:32px;min-width:0}
+  .p-bar .st-tabs{margin-right:4px}
+  .st-tabs button{display:inline-flex;align-items:center;gap:5px}
+  .st-badge{min-width:16px;padding:0 4px;border-radius:99px;background:var(--accent);color:var(--on-accent);font-size:10.5px;line-height:16px;font-weight:600;text-align:center;font-variant-numeric:tabular-nums}
+  .st-lvl{font-weight:650;white-space:nowrap}
+  .st-count{font-size:12px;color:var(--dim);font-variant-numeric:tabular-nums;white-space:nowrap}
+  .st-prog{flex:1 1 40px;min-width:24px;height:3px}
+  .st-prog i{background:var(--ok)}
+  .st-gap{flex:1 1 auto}
+  .st-chip{font-size:12px;color:var(--dim);white-space:nowrap}
+  .st-chip.risk{color:var(--warn)}
+  .st-note{font-size:12px;font-weight:600;color:var(--ok);white-space:nowrap;animation:st-pop .2s ease-out}
+  @keyframes st-pop{from{transform:scale(.6);opacity:0}}
+  @media (prefers-reduced-motion:reduce){.st-note{animation:none}}
+  /* The smallest window (420 px) cannot hold the whole bar in Vietnamese, and the body clips:
+     Undo and the speech toggle went off its right edge once a word was learnt. There the place
+     in the session is the progress bar alone (it says "Card 3 of 10" to assistive tech), and
+     "Learnt ✓" shows over the card's top right corner, out of the bar's flow. */
+  .st{position:relative}
+  html:is([data-w=narrow],[data-w=mini]) .st-count{display:none}
+  html:is([data-w=narrow],[data-w=mini]) .st-note{position:absolute;top:50px;right:12px;z-index:1;pointer-events:none}
+  .st-icon{flex:none;width:30px;height:28px;display:grid;place-items:center;padding:0;border:0;border-radius:7px;background:none;color:var(--dim);font-size:15px;cursor:pointer}
+  .st-icon:hover:not(:disabled){background:var(--hover);color:var(--text)}
+  .st-icon:disabled{opacity:.35;cursor:default}
+  html[data-mute] .say-toggle{display:none}
+  .st-body{flex:1 1 auto;display:flex;gap:18px;min-height:0}
+  .st-main{flex:1 1 auto;display:flex;flex-direction:column;min-width:0;min-height:0;outline:none}
+  .st-card{position:relative;flex:1 1 auto;min-height:0;overflow:auto;display:flex;flex-direction:column;align-items:center;justify-content:safe center;gap:6px;padding:26px 14px 14px;text-align:center;border:1px solid var(--border);border-radius:var(--r);background:var(--surface-2)}
+  .st-card.front:not(.recall){cursor:pointer}
+  .st-tags{position:absolute;top:8px;left:10px;right:10px;display:flex;gap:6px;align-items:center}
+  .st-tags .pos:empty{display:none}
+  .st-new{font-size:10.5px;font-weight:600;letter-spacing:.05em;text-transform:uppercase;color:var(--accent)}
+  .st-pic{font-size:clamp(28px,11vh,64px);line-height:1}
+  .st-pic:empty{display:none}
+  .st-head{display:flex;align-items:center;justify-content:center;gap:6px;max-width:100%;min-width:0}
+  .st-word{font-size:clamp(30px,min(13vw,17vh),88px);line-height:1.15;overflow:hidden;min-width:0}
+  html:is([data-script=Hani],[data-script=Jpan]) .st-word{font-size:clamp(40px,min(18vw,24vh),120px)}
+  .st-word rt{font-size:max(12px,.3em)}
+  .st-word.link{cursor:pointer}
+  .st-card .rd{font-size:14px}
+  .st-card .hv{font-size:12.5px}
+  .st-mn{font-size:17px;line-height:1.35;max-width:46ch}
+  .st-ask{font-size:12px;color:var(--faint)}
+  .recall .st-mn{font-size:clamp(16px,5vh,22px);color:var(--text)}
+  .st-hint{font:500 14px/1.2 var(--mono);color:var(--faint);letter-spacing:.08em}
+  .st-in{width:min(100%,320px);margin-top:6px;padding:8px 12px;border-radius:8px;border:1px solid var(--field-border);background:var(--surface);color:var(--text);font:inherit;font-size:18px;text-align:center}
+  :is(.p-q,.st-in,.st-acts .btn,.st-tools .btn,.st-icon,.st-tabs button,.st-done .btn,.p-list .acts button,.say):focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+  .st-res{font-size:13.5px;font-weight:600}
+  .st-res.ok{color:var(--ok)}
+  .st-res.typo{color:var(--warn)}
+  .st-res.wrong{color:var(--err)}
+  .st-res s{margin-right:8px;color:var(--faint);font-weight:400}
+  .st-ex{max-width:52ch;margin-top:4px;padding:0;border:0;text-align:center}
+  .st-chars{justify-content:center;margin-top:4px}
+  .st-chars b{font-size:24px}
+  .st-tools{display:flex;gap:2px;flex-wrap:wrap;justify-content:center}
+  .st-tools .btn{font-size:12px;padding:3px 8px}
+  .st-tools .btn[aria-pressed=true]{color:var(--accent)}
+  .st-trace{flex:1 1 140px;width:100%;min-height:110px;border-radius:8px;background:var(--surface);color:var(--text);touch-action:none;cursor:crosshair}
+  .st-acts{flex:none;display:flex;gap:8px;justify-content:center;padding-top:10px}
+  .st-acts .btn{flex:0 1 170px;min-width:0;min-height:40px;font-size:13.5px}
+  kbd{padding:1px 4px;border-radius:4px;border:1px solid var(--border);background:var(--surface);color:var(--faint);font:500 10.5px/1.3 var(--mono)}
+  .btn.primary kbd{background:none;border-color:color-mix(in srgb,var(--on-accent) 35%,transparent);color:inherit;opacity:.75}
+  html:is([data-w=narrow],[data-w=mini]) :is(.st-acts,.st-tools,.st-done) kbd{display:none}
+  .st-err{flex:none;margin:8px 0 0;font-size:12px;color:var(--err)}
+  .st-done .d-sub.faint{color:var(--faint)}
+  .st-side{flex:0 0 220px;display:flex;flex-direction:column;gap:16px;min-height:0;overflow:auto;font-size:12.5px}
+  html:is([data-w=narrow],[data-w=mini]) .st-side{display:none}
+  .st-side h3{margin:0 0 6px;font-size:11.5px;color:var(--faint);text-transform:uppercase;letter-spacing:.06em;font-weight:600}
+  .st-today{display:flex;align-items:center;gap:12px}
+  .st-ring{position:relative;flex:none;width:64px;height:64px;display:grid;place-items:center;font-weight:650;font-variant-numeric:tabular-nums}
+  .st-ring::before{content:"";position:absolute;inset:0;border-radius:50%;background:conic-gradient(var(--ok) var(--p,0%),var(--surface-2) 0);-webkit-mask:radial-gradient(farthest-side,transparent calc(100% - 6px),#000 calc(100% - 5px));mask:radial-gradient(farthest-side,transparent calc(100% - 6px),#000 calc(100% - 5px))}
+  .st-stats{display:flex;flex-direction:column;gap:2px;color:var(--dim)}
+  .st-risk{color:var(--warn)}
+  .st-bars{display:flex;align-items:flex-end;gap:4px;height:40px}
+  .st-bars i{flex:1;border-radius:2px 2px 0 0;background:var(--accent)}
+  .st-bars i.zero{opacity:.25}
+  .st-days{display:flex;gap:4px;margin-top:3px;font-size:10px;color:var(--faint)}
+  .st-days span{flex:1;text-align:center}
+  .st-keys{display:grid;grid-template-columns:auto 1fr;gap:4px 8px;margin:0;color:var(--dim)}
+  .st-keys dd{margin:0}
+  /* A low window: the card keeps the word and its meaning; the picture and the example give way. */
+  html[data-h=short] :is(.st-ex,.st-pic,.st-chars){display:none}
+  html[data-h=short] .st-card{padding-top:22px;gap:4px}
+  /* The back has the meaning and the buttons to fit under the word as well. */
+  html[data-h=short] .st-card.back .st-word{font-size:clamp(26px,min(10vw,13vh),64px)}
+  html[data-h=short]:is([data-script=Hani],[data-script=Jpan]) .st-card.back .st-word{font-size:clamp(34px,min(14vw,17vh),88px)}
+</style>
+<!-- The page out of sight, the scrollbars, the quick quiz card and the word page (quiz.js,
+     wordpage.js). The study screen's exercises, menu and motion (practice.js, settings.js), Home,
+     the summary and Progress (home.js, progress.js), their effects (fx.js), and the Play tab's
+     games and the Difficult words (games.js, play.js, difficult.js) are screen.css, which main.js
+     puts just before this one in the app's screen and the panel: a card never reads it. -->
+<link rel="stylesheet" href="vocab.css">
+</head>
+<body>
+<div id="line" class="line" data-part="glance" data-max-h="line" tabindex="0">
+  <span class="pic emo" aria-hidden="true"></span><span class="w"></span>
+  <span class="rd" data-min-w="narrow"></span>
+  <span class="mn" data-min-w="narrow"></span>
+  <span class="pos" data-min-w="half"></span><span class="ex1" data-min-w="half"></span><span class="meta" data-min-w="half"></span>
+  <button class="say" type="button" data-min-w="narrow"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 5 6 9H3v6h3l5 4z"/><path d="M15.5 8.5a5 5 0 0 1 0 7"/><path d="M18.5 5.5a9 9 0 0 1 0 13"/></svg></button>
+</div>
+<div id="tile" class="tile" data-part="glance" data-max-w="mini" data-min-h="short" tabindex="0">
+  <span class="pic emo" aria-hidden="true"></span><span class="w"></span><span class="mn"></span>
+</div>
+<section id="done" class="done-card" data-part="hero" data-min-w="narrow" data-min-h="short" hidden><div class="d-icon"></div><b class="d-title"></b><span class="d-sub"></span><div class="d-acts2"></div></section>
+<!-- The quick quiz card (variant "quiz", quiz.js): a word and three meanings. -->
+<section id="quiz" class="qz" data-part="hero" data-min-w="narrow" data-min-h="short" tabindex="0" hidden></section>
+<div id="main" class="main" data-min-w="narrow" data-min-h="short">
+  <section id="card" class="card" data-part="hero" tabindex="0">
+    <div class="pic emo" data-keep="5" aria-hidden="true"></div>
+    <div class="text">
+      <div class="date" hidden></div>
+      <div class="head"><span class="w"></span><span class="pos"></span><button class="say" type="button"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 5 6 9H3v6h3l5 4z"/><path d="M15.5 8.5a5 5 0 0 1 0 7"/><path d="M18.5 5.5a9 9 0 0 1 0 13"/></svg></button></div>
+      <div class="rd" data-keep="6"></div>
+      <div class="hv" lang="vi" data-keep="3"></div>
+      <div class="mn"></div>
+    </div>
+  </section>
+  <blockquote id="ex" class="ex" data-part="detail" data-keep="4">
+    <p class="s"><button class="say" type="button"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 5 6 9H3v6h3l5 4z"/><path d="M15.5 8.5a5 5 0 0 1 0 7"/><path d="M18.5 5.5a9 9 0 0 1 0 13"/></svg></button><span></span></p>
+    <p class="sr"></p>
+    <p class="tr" data-min-h="tall"></p>
+  </blockquote>
+  <div id="next" class="side" data-part="collection" data-min-w="half" data-min-h="tall"><div class="h" id="nextHead"></div><ul id="nextList" data-fit></ul></div>
+</div>
+<ul id="grid" class="grid" data-part="collection" hidden></ul>
+<div id="notice" data-part="notice" data-min-w="narrow" data-min-h="short" hidden></div>
+<main id="panel"></main>
+<!-- The buttons under the card are how it is used: the footer keeps its place while the picture,
+     the example and the reading give way (a footer is the first part to go by default, so a card
+     too full lost every button). -->
+<footer id="foot" data-part="footer" data-min-w="narrow" data-keep="9">
+  <div class="row"><span class="where"></span><span id="marks" class="marks"><button type="button" data-mark="mode"></button><span class="pair"><button type="button" data-mark="no"></button><button type="button" data-mark="yes"></button></span><button type="button" data-mark="random"></button></span><span class="count"></span></div>
+  <div class="bar"><i></i></div>
+</footer>
+<script src="/_sdk/glyx-sdk.js"></script>
+<script src="writing.js"></script>
+<script src="speech.js"></script>
+<script src="sfx.js"></script>
+<!-- A card draws with the three above and main.js. The rest is added by main.js (loadParts), in
+     the order written here, only where it is used: data-screen in the app's screen and the panel
+     (host.mode "panel"), data-quiz in a quick quiz card (variant "quiz"). -->
+<script src="main.js"
+  data-screen="screen.css study.js drills.js settings.js practice.js rewards.js fx.js wordmap.js home.js progress.js games.js play.js listen.js difficult.js quiz.js wordpage.js"
+  data-quiz="drills.js quiz.js wordpage.js"></script>
+</body>
+</html>

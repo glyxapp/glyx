@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<link rel="stylesheet" href="/_sdk/glyx-sdk.css">
+<style>
+  /* Sections, each under its title and total, then its pull requests or issues: the author's
+     avatar, the title and the checks' mark, and a line of repo#number, review or labels, age and
+     comments. */
+  .rows{list-style:none;margin:0;padding:0}
+  .rows li.sep{display:flex;align-items:baseline;gap:6px;padding:9px 0 3px;font-size:10.5px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:var(--faint)}
+  .rows li.sep:first-child{padding-top:0}
+  .rows li.sep b{font-weight:600;color:var(--dim)}
+  /* A title left with none of its rows under it (data-fit cut them) goes too. */
+  .rows li.sep:has(+ li[data-cut]),.rows li.sep:has(+ li.sep),.rows li.sep:last-child{display:none}
+  .rows li:not(.sep){border-top:1px solid var(--border)}
+  .rows li.sep+li{border-top-color:transparent}
+  .row{display:grid;grid-template-columns:24px minmax(0,1fr) auto;align-items:center;gap:1px 9px;padding:6px 6px;margin:0 -6px;color:inherit}
+  .row:hover{background:var(--hover);border-radius:8px;color:inherit}
+  .row:hover .t{color:var(--accent)}
+  .av{grid-row:span 2;width:24px;height:24px;border-radius:50%;background:var(--surface-2);object-fit:cover}
+  .t{font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .ci{justify-self:end;width:18px;height:18px;border-radius:50%;display:grid;place-items:center;font-size:10.5px;font-weight:700;line-height:1}
+  .ci.ok{color:var(--ok);background:color-mix(in srgb,var(--ok) 15%,transparent)}
+  .ci.fail{color:var(--err);background:var(--err-soft)}
+  .ci.run{color:var(--warn);background:color-mix(in srgb,var(--warn) 15%,transparent);font-size:8px;animation:pulse 1.6s ease-in-out infinite}
+  @keyframes pulse{50%{opacity:.45}}
+  .m{grid-column:2/4;display:flex;align-items:center;gap:6px;min-width:0;font-size:11.5px;color:var(--faint);white-space:nowrap;overflow:hidden}
+  .repo small{font-size:11px}
+  .repo{color:var(--dim);overflow:hidden;text-overflow:ellipsis;flex-shrink:1;min-width:0}
+  .tag{flex:none;font-weight:600;color:var(--dim)}
+  .tag.ok{color:var(--ok)}
+  .tag.fail{color:var(--err)}
+  .label{flex:none;max-width:90px;overflow:hidden;text-overflow:ellipsis;padding:0 6px;border-radius:99px;font-size:10.5px;line-height:16px;color:color-mix(in srgb,var(--c) 70%,var(--text));background:color-mix(in srgb,var(--c) 18%,transparent);border:1px solid color-mix(in srgb,var(--c) 40%,transparent)}
+  .ago,.cm{flex:none}
+  html[data-density="compact"] .m{display:none}
+  html[data-density="compact"] .av{grid-row:auto;width:18px;height:18px}
+
+  .clear{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;flex:1 1 auto;padding:12px 0;color:var(--dim);text-align:center}
+  .clear b{font-size:26px;line-height:1}
+  .foot{margin-top:6px;font-size:11.5px;color:var(--faint)}
+
+  /* Half wide or more: two columns of rows. */
+  html:is([data-w="half"],[data-w="full"]) .rows{columns:2;column-gap:28px}
+  html:is([data-w="half"],[data-w="full"]) .rows li{break-inside:avoid}
+  html:is([data-w="half"],[data-w="full"]) .rows li.sep{break-after:avoid}
+  html[data-h="short"] .row{padding-top:4px;padding-bottom:4px}
+</style>
+</head>
+<body>
+<ul class="rows" id="rows" data-part="collection" data-fit data-min-w="narrow" data-min-h="short"></ul>
+<div class="clear" id="clear" data-part="notice" data-min-w="narrow" data-min-h="short" hidden><b>🎉</b><span id="clearText"></span></div>
+<div class="foot" id="who" data-part="footer" data-bottom data-min-h="tall"></div>
+<script src="/_sdk/glyx-sdk.js"></script>
+<script src="main.js"></script>
+</body>
+</html>

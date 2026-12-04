@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Glyx sync</title>
+<link rel="stylesheet" href="console.css">
+</head>
+<body>
+<main>
+  <header>
+    <h1>Glyx sync</h1>
+    <p id="where"></p>
+  </header>
+
+  <section id="sign-in">
+    <h2>Your account</h2>
+    <p class="lead">See the computers that sync with your account, and remove one you no longer have. The password is turned into a key in this
+      page; the server never sees it, and this page holds no key that reads your data.</p>
+    <form id="form" autocomplete="on">
+      <label>Login <input id="login" name="username" autocomplete="username" autocapitalize="none" spellcheck="false" required></label>
+      <label>Password <input id="password" name="password" type="password" autocomplete="current-password" required></label>
+      <label id="code-row" hidden><span id="code-why">Code</span> <input id="code" name="code" inputmode="numeric" autocomplete="one-time-code" spellcheck="false"></label>
+      <button id="go" type="submit">Sign in</button>
+      <p id="problem" role="alert"></p>
+      <progress id="progress" max="1" value="0" hidden></progress>
+    </form>
+  </section>
+
+  <section id="account" hidden>
+    <div class="bar">
+      <h2 id="who"></h2>
+      <button id="out" type="button" class="quiet">Sign out</button>
+    </div>
+    <p id="notice" class="notice" hidden></p>
+    <dl id="facts"></dl>
+
+    <h3>Computers</h3>
+    <p class="lead">Removing a computer cuts it off at once: the server refuses it from then on. Your other computers then change the key they
+      seal your data with, the first time one of them is on. What the removed computer already holds stays on it.</p>
+    <table id="devices">
+      <thead><tr><th>Name</th><th>Came in</th><th>Last seen</th><th>State</th><th></th></tr></thead>
+      <tbody></tbody>
+    </table>
+
+    <h3>Invites that wait</h3>
+    <p id="invites" class="lead"></p>
+
+    <h3>What happened</h3>
+    <table id="log">
+      <thead><tr><th>When</th><th>What</th><th>By</th><th>From</th></tr></thead>
+      <tbody></tbody>
+    </table>
+
+    <h3>Not on this page</h3>
+    <p class="lead">Your data, which the server cannot read. Inviting a computer, changing the password, or setting a forgotten one anew with the
+      recovery key: those need a key, so they are done in Glyx, under Settings › Sync, on a computer that syncs.</p>
+  </section>
+</main>
+<script type="module" src="console.js"></script>
+</body>
+</html>

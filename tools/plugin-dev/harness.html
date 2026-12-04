@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width">
+<title>Glyx plugin dev</title>
+<style>
+  :root{--bg:#11141c;--panel:#171b25;--line:#283041;--text:#dde2ee;--dim:#8a93a8;--accent:#7aa2f7}
+  html[data-scheme=light]{--bg:#eef1f6;--panel:#ffffff;--line:#dfe3ec;--text:#1d2330;--dim:#5d667a;--accent:#3b6fe0}
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--text);font:13px/1.45 "Segoe UI",system-ui,sans-serif;display:grid;grid-template-rows:auto 1fr;height:100vh}
+  header{display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px;padding:8px 14px;border-bottom:1px solid var(--line);background:var(--panel)}
+  header b{font-size:14px}
+  label{display:inline-flex;align-items:center;gap:6px;color:var(--dim)}
+  select,input,button{font:inherit;color:var(--text);background:var(--bg);border:1px solid var(--line);border-radius:6px;padding:3px 8px}
+  button{cursor:pointer}
+  main{display:grid;grid-template-columns:minmax(0,1fr) 320px;min-height:0}
+  .stage{display:grid;place-items:start center;padding:20px;overflow:auto}
+  .frame{border-radius:12px;background:var(--panel);border:1px solid var(--line);overflow:hidden}
+  .frame iframe{display:block;border:0;width:100%;height:100%;background:transparent}
+  aside{border-left:1px solid var(--line);display:flex;flex-direction:column;min-height:0;background:var(--panel)}
+  aside h3{margin:0;padding:8px 12px;font-size:12px;color:var(--dim);border-bottom:1px solid var(--line)}
+  #log{flex:1;overflow:auto;margin:0;padding:8px 12px;font:12px/1.5 Consolas,monospace;white-space:pre-wrap}
+  #log .err{color:#f2777a}
+  #log .ok{color:var(--dim)}
+</style>
+</head>
+<body>
+<header>
+  <b id="name">Plugin</b>
+  <label>As <select id="mode"><option value="card">card</option><option value="panel">screen (mini app)</option></select></label>
+  <label>Size <select id="size"><option>3x2</option><option>6x4</option><option selected>6x8</option><option>12x4</option><option>12x8</option></select></label>
+  <label>Theme <select id="scheme"><option value="dark">dark</option><option value="light">light</option></select></label>
+  <label>Language <select id="lang"><option value="vi-VN">Tiếng Việt</option><option value="en-US">English</option></select></label>
+  <button id="refresh">Refresh</button>
+  <button id="reset" title="Forget the options and states kept for this plugin">Reset data</button>
+  <label>Command <select id="cmd"></select><input id="cmdText" placeholder="text" size="22"><button id="run">Run</button></label>
+</header>
+<main>
+  <div class="stage"><div class="frame" id="frame"></div></div>
+  <aside><h3>What the plugin asked</h3><pre id="log"></pre></aside>
+</main>
+<script type="module" src="/harness.js"></script>
+</body>
+</html>

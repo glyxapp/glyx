@@ -1,0 +1,72 @@
+{
+  "id": "glyx.air",
+  "name": "Air quality",
+  "version": "0.1.0",
+  "apiVersion": 2,
+  "description": "Air quality index (AQI) now and for the next hours, with PM2.5, PM10 and other pollutants and what to do about it, from Open-Meteo (no API key)",
+  "icon": "wind",
+  "category": "data",
+  "permissions": {
+    "net": [
+      "geocoding-api.open-meteo.com",
+      "air-quality-api.open-meteo.com"
+    ],
+    "label": true
+  },
+  "refresh": { "default": "30m", "min": "10m" },
+  "size": {
+    "priority": 1,
+    "defaultHeight": 250,
+    "shapes": ["3x2", "6x2", "12x2", "6x4", "6x8", "12x4", "12x8"],
+    "layouts": { "standard": "6x8", "medium": "6x4", "minimal": "3x2" },
+    "default": "6x8",
+    "adaptive": true
+  },
+  "config": {
+    "location": {
+      "device": true,
+      "type": "string",
+      "suggest": "place",
+      "description": { "en": "Type a few letters and pick the place: its coordinates are filled in", "vi": "Gõ vài chữ rồi chọn nơi: toạ độ được điền sẵn" },
+      "default": "Hanoi",
+      "label": { "en": "City", "vi": "Thành phố" }
+    },
+    "latitude": {
+      "device": true,
+      "type": "number",
+      "label": { "en": "Latitude (optional, overrides city)", "vi": "Vĩ độ (không bắt buộc, thay cho thành phố)" }
+    },
+    "longitude": {
+      "device": true,
+      "type": "number",
+      "label": { "en": "Longitude (optional, overrides city)", "vi": "Kinh độ (không bắt buộc, thay cho thành phố)" }
+    },
+    "scale": {
+      "type": "enum",
+      "values": ["us", "eu"],
+      "default": "us",
+      "label": { "en": "Index", "vi": "Chỉ số" },
+      "labels": {
+        "us": { "en": "US AQI (0–500)", "vi": "US AQI (0–500)" },
+        "eu": { "en": "European AQI (0–100+)", "vi": "AQI châu Âu (0–100+)" }
+      }
+    }
+  },
+  "presets": [
+    {
+      "name": "Hà Nội",
+      "description": "US AQI",
+      "title": { "en": "Air · Hà Nội", "vi": "Không khí Hà Nội" },
+      "config": { "location": "Hanoi" }
+    },
+    {
+      "name": "TP. Hồ Chí Minh",
+      "description": "US AQI",
+      "title": { "en": "Air · HCMC", "vi": "Không khí TP.HCM" },
+      "config": { "location": "Ho Chi Minh City" }
+    }
+  ],
+  "labels": {
+    "": { "en": "Air quality", "vi": "Chất lượng không khí" }
+  }
+}

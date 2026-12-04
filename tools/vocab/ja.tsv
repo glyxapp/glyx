@@ -1,0 +1,105 @@
+word	reading	furigana	pos	class	jlpt	emoji	hanviet	vi	en	example	example_furigana	example_vi	example_en	romaji
+これ	これ		pron		n5			cái này; đây	this (one)	これは本です。	これは本[ほん]です。	Đây là quyển sách.	This is a book.	
+それ	それ		pron		n5			cái đó; đó	that (one, near you)	それは何ですか。	それは何[なん]ですか。	Cái đó là gì vậy?	What is that?	
+あれ	あれ		pron		n5			cái kia; kia	that (one over there)	あれは山です。	あれは山[やま]です。	Kia là ngọn núi.	That over there is a mountain.	
+ありがとう	ありがとう		intj		n5			cảm ơn	thank you	ありがとうございます。	ありがとうございます。	Cảm ơn ạ.	Thank you very much.	
+すみません	すみません		intj		n5			xin lỗi; làm ơn (khi gọi ai)	excuse me; sorry	すみません、もう一度お願いします。	すみません、もう一[いち]度[ど]お願[ねが]いします。	Xin lỗi, nói lại giúp tôi một lần nữa ạ.	Excuse me, could you say that again, please?	
+はい	はい		intj		n5			vâng; dạ	yes	はい、そうです。	はい、そうです。	Vâng, đúng vậy.	Yes, that's right.	
+いいえ	いいえ		intj		n5			không	no	いいえ、違います。	いいえ、違[ちが]います。	Không, không phải ạ.	No, that's not right.	
+こんにちは	こんにちは		intj		n5	👋		xin chào	hello; good afternoon	こんにちは、田中さん。	こんにちは、田[た]中[なか]さん。	Chào anh Tanaka.	Hello, Mr. Tanaka.	konnichiwa
+おはよう	おはよう		intj		n5			chào buổi sáng	good morning	おはようございます。	おはようございます。	Chào buổi sáng.	Good morning.	
+さようなら	さようなら		intj		n5			tạm biệt	goodbye	先生、さようなら。	先[せん]生[せい]、さようなら。	Em chào thầy ạ.	Goodbye, teacher.	
+私	わたし	私[わたし]	pron		n5		tư	tôi	I; me	私は学生です。	私[わたし]は学[がく]生[せい]です。	Tôi là sinh viên.	I am a student.	
+何	なに	何[なに]	pron		n5		hà	cái gì; gì	what	何を食べますか。	何[なに]を食[た]べますか。	Bạn ăn gì?	What will you eat?	
+だれ	だれ		pron		n5			ai	who	あの人はだれですか。	あの人[ひと]はだれですか。	Người kia là ai vậy?	Who is that person?	
+どこ	どこ		pron		n5			ở đâu; chỗ nào	where	トイレはどこですか。	トイレはどこですか。	Nhà vệ sinh ở đâu ạ?	Where is the toilet?	
+ここ	ここ		pron		n5			chỗ này; ở đây	here	ここに座ってください。	ここに座[すわ]ってください。	Xin mời ngồi ở đây.	Please sit here.	
+する	する		v	suru	n5			làm	to do	宿題をします。	宿[しゅく]題[だい]をします。	Tôi làm bài tập.	I do my homework.	
+ある	ある		v	godan	n5			có, ở (đồ vật)	to be; to exist (things)	近くに駅があります。	近[ちか]くに駅[えき]があります。	Gần đây có nhà ga.	There is a station nearby.	
+いる	いる		v	ichidan	n5			có, ở (người, con vật)	to be; to exist (people, animals)	教室に先生がいます。	教[きょう]室[しつ]に先[せん]生[せい]がいます。	Trong lớp có thầy giáo.	The teacher is in the classroom.	
+行く	いく	行[い]く	v	godan	n5		hành	đi	to go	銀行へ行きます。	銀[ぎん]行[こう]へ行[い]きます。	Tôi đi ngân hàng.	I go to the bank.	
+来る	くる	来[く]る	v	kuru	n5		lai	đến; tới	to come	友達が来ます。	友[とも]達[だち]が来[き]ます。	Bạn tôi sẽ đến.	My friend is coming.	
+帰る	かえる	帰[かえ]る	v	godan	n5		quy	về (nhà, nước)	to go home; to return	七時に帰ります。	七[しち]時[じ]に帰[かえ]ります。	Tôi về lúc bảy giờ.	I go home at seven.	
+食べる	たべる	食[た]べる	v	ichidan	n5		thực	ăn	to eat	魚を食べます。	魚[さかな]を食[た]べます。	Tôi ăn cá.	I eat fish.	
+飲む	のむ	飲[の]む	v	godan	n5		ẩm	uống	to drink	牛乳を飲みます。	牛[ぎゅう]乳[にゅう]を飲[の]みます。	Tôi uống sữa.	I drink milk.	
+見る	みる	見[み]る	v	ichidan	n5	👀	kiến	xem; nhìn	to see; to watch	写真を見ます。	写[しゃ]真[しん]を見[み]ます。	Tôi xem ảnh.	I look at photos.	
+聞く	きく	聞[き]く	v	godan	n5	👂	văn	nghe; hỏi	to listen; to ask	音楽を聞きます。	音[おん]楽[がく]を聞[き]きます。	Tôi nghe nhạc.	I listen to music.	
+話す	はなす	話[はな]す	v	godan	n5	🗣️	thoại	nói; nói chuyện	to speak; to talk	母と話します。	母[はは]と話[はな]します。	Tôi nói chuyện với mẹ.	I talk with my mother.	
+読む	よむ	読[よ]む	v	godan	n5	📖	độc	đọc	to read	新聞を読みます。	新[しん]聞[ぶん]を読[よ]みます。	Tôi đọc báo.	I read the newspaper.	
+書く	かく	書[か]く	v	godan	n5	✍️	thư	viết	to write	手紙を書きます。	手[て]紙[がみ]を書[か]きます。	Tôi viết thư.	I write a letter.	
+買う	かう	買[か]う	v	godan	n5		mãi	mua	to buy	りんごを買います。	りんごを買[か]います。	Tôi mua táo.	I buy apples.	
+分かる	わかる	分[わ]かる	v	godan	n5		phân	hiểu; biết	to understand	分かりました。	分[わ]かりました。	Tôi hiểu rồi ạ.	I understand.	
+会う	あう	会[あ]う	v	godan	n5		hội	gặp	to meet	駅で友達に会います。	駅[えき]で友[とも]達[だち]に会[あ]います。	Tôi gặp bạn ở nhà ga.	I meet a friend at the station.	
+待つ	まつ	待[ま]つ	v	godan	n5		đãi	đợi; chờ	to wait	ちょっと待ってください。	ちょっと待[ま]ってください。	Xin đợi một chút.	Please wait a moment.	
+起きる	おきる	起[お]きる	v	ichidan	n5		khởi	thức dậy	to get up; to wake up	毎朝六時に起きます。	毎[まい]朝[あさ]六[ろく]時[じ]に起[お]きます。	Sáng nào tôi cũng dậy lúc sáu giờ.	I get up at six every morning.	
+寝る	ねる	寝[ね]る	v	ichidan	n5	😴	tẩm	ngủ; đi ngủ	to sleep; to go to bed	十一時に寝ます。	十[じゅう]一[いち]時[じ]に寝[ね]ます。	Tôi đi ngủ lúc mười một giờ.	I go to bed at eleven.	
+勉強する	べんきょうする	勉[べん]強[きょう]する	v	suru	n5		miễn cường	học; học bài	to study	図書館で勉強します。	図[と]書[しょ]館[かん]で勉[べん]強[きょう]します。	Tôi học ở thư viện.	I study at the library.	
+いい	いい		adj	i	n5			tốt; được	good; fine	いい天気ですね。	いい天[てん]気[き]ですね。	Trời đẹp quá nhỉ.	Nice weather, isn't it?	
+大きい	おおきい	大[おお]きい	adj	i	n5		đại	to; lớn	big; large	この家は大きいです。	この家[いえ]は大[おお]きいです。	Ngôi nhà này to.	This house is big.	
+小さい	ちいさい	小[ちい]さい	adj	i	n5		tiểu	nhỏ; bé	small; little	小さい猫がいます。	小[ちい]さい猫[ねこ]がいます。	Có một con mèo nhỏ.	There is a small cat.	
+新しい	あたらしい	新[あたら]しい	adj	i	n5		tân	mới	new	新しい車を買いました。	新[あたら]しい車[くるま]を買[か]いました。	Tôi đã mua xe mới.	I bought a new car.	
+古い	ふるい	古[ふる]い	adj	i	n5		cổ	cũ	old (things)	このカメラは古いです。	このカメラは古[ふる]いです。	Cái máy ảnh này cũ rồi.	This camera is old.	
+高い	たかい	高[たか]い	adj	i	n5		cao	cao; đắt	tall, high; expensive	このかばんは高いです。	このかばんは高[たか]いです。	Cái túi này đắt.	This bag is expensive.	
+安い	やすい	安[やす]い	adj	i	n5		an	rẻ	cheap	このシャツは安いです。	このシャツは安[やす]いです。	Cái áo này rẻ.	This shirt is cheap.	
+おいしい	おいしい		adj	i	n5	😋		ngon	delicious; tasty	このケーキはおいしいです。	このケーキはおいしいです。	Bánh này ngon quá.	This cake is delicious.	
+暑い	あつい	暑[あつ]い	adj	i	n5	🥵	thử	nóng (thời tiết)	hot (weather)	夏は暑いです。	夏[なつ]は暑[あつ]いです。	Mùa hè trời nóng.	Summer is hot.	
+寒い	さむい	寒[さむ]い	adj	i	n5	🥶	hàn	lạnh (thời tiết)	cold (weather)	冬は寒いです。	冬[ふゆ]は寒[さむ]いです。	Mùa đông trời lạnh.	Winter is cold.	
+好き	すき	好[す]き	adj	na	n5		hảo	thích	liked; to like	りんごが好きです。	りんごが好[す]きです。	Tôi thích táo.	I like apples.	
+元気	げんき	元[げん]気[き]	adj	na	n5		nguyên khí	khỏe; khỏe mạnh	healthy; well; energetic	私は元気です。	私[わたし]は元[げん]気[き]です。	Tôi khỏe.	I'm fine.	
+静か	しずか	静[しず]か	adj	na	n5		tĩnh	yên tĩnh	quiet	この公園は静かです。	この公[こう]園[えん]は静[しず]かです。	Công viên này yên tĩnh.	This park is quiet.	
+きれい	きれい		adj	na	n5			đẹp; sạch	pretty; clean	この部屋はきれいです。	この部屋[へや]はきれいです。	Căn phòng này sạch sẽ.	This room is clean.	
+大丈夫	だいじょうぶ	大[だい]丈[じょう]夫[ぶ]	adj	na	n5		đại trượng phu	không sao; ổn	all right; OK	大丈夫ですか。	大[だい]丈[じょう]夫[ぶ]ですか。	Bạn có sao không?	Are you all right?	
+人	ひと	人[ひと]	n		n5	🧍	nhân	người	person	あそこに人がいます。	あそこに人[ひと]がいます。	Ở đằng kia có người.	There is someone over there.	
+学生	がくせい	学[がく]生[せい]	n		n5	🧑‍🎓	học sinh	học sinh; sinh viên	student	田中さんは学生です。	田[た]中[なか]さんは学[がく]生[せい]です。	Anh Tanaka là sinh viên.	Mr. Tanaka is a student.	
+先生	せんせい	先[せん]生[せい]	n		n5	🧑‍🏫	tiên sinh	giáo viên; thầy, cô	teacher	先生はやさしいです。	先[せん]生[せい]はやさしいです。	Thầy giáo rất hiền.	The teacher is kind.	
+友達	ともだち	友[とも]達[だち]	n		n5		hữu đạt	bạn; bạn bè	friend	友達と映画を見ます。	友[とも]達[だち]と映[えい]画[が]を見[み]ます。	Tôi xem phim với bạn.	I watch a movie with a friend.	
+母	はは	母[はは]	n		n5		mẫu	mẹ (của mình)	(my) mother	母は先生です。	母[はは]は先[せん]生[せい]です。	Mẹ tôi là giáo viên.	My mother is a teacher.	
+父	ちち	父[ちち]	n		n5		phụ	bố (của mình)	(my) father	父は会社員です。	父[ちち]は会[かい]社[しゃ]員[いん]です。	Bố tôi là nhân viên công ty.	My father is an office worker.	
+名前	なまえ	名[な]前[まえ]	n		n5		danh tiền	tên	name	お名前は何ですか。	お名[な]前[まえ]は何[なん]ですか。	Bạn tên là gì?	What is your name?	
+日本	にほん	日[に]本[ほん]	n		n5	🇯🇵	nhật bản	Nhật Bản	Japan	日本へ行きます。	日[に]本[ほん]へ行[い]きます。	Tôi sẽ đi Nhật Bản.	I will go to Japan.	
+日本語	にほんご	日[に]本[ほん]語[ご]	n		n5		nhật bản ngữ	tiếng Nhật	Japanese (language)	日本語は難しいですか。	日[に]本[ほん]語[ご]は難[むずか]しいですか。	Tiếng Nhật có khó không?	Is Japanese difficult?	
+英語	えいご	英[えい]語[ご]	n		n5		anh ngữ	tiếng Anh	English (language)	英語は分かりますか。	英[えい]語[ご]は分[わ]かりますか。	Bạn có hiểu tiếng Anh không?	Do you understand English?	
+今日	きょう	今日[きょう]	n		n5		kim nhật	hôm nay	today	今日は月曜日です。	今日[きょう]は月[げつ]曜[よう]日[び]です。	Hôm nay là thứ Hai.	Today is Monday.	
+明日	あした	明日[あした]	n		n5		minh nhật	ngày mai	tomorrow	明日、学校へ行きます。	明日[あした]、学[がっ]校[こう]へ行[い]きます。	Ngày mai tôi đi học.	I'll go to school tomorrow.	
+昨日	きのう	昨日[きのう]	n		n5		tạc nhật	hôm qua	yesterday	昨日は日曜日でした。	昨日[きのう]は日[にち]曜[よう]日[び]でした。	Hôm qua là Chủ nhật.	Yesterday was Sunday.	
+今	いま	今[いま]	n		n5		kim	bây giờ	now	今、何時ですか。	今[いま]、何[なん]時[じ]ですか。	Bây giờ là mấy giờ?	What time is it now?	
+毎日	まいにち	毎[まい]日[にち]	n		n5		mỗi nhật	mỗi ngày; hằng ngày	every day	毎日、日本語を勉強します。	毎[まい]日[にち]、日[に]本[ほん]語[ご]を勉[べん]強[きょう]します。	Ngày nào tôi cũng học tiếng Nhật.	I study Japanese every day.	
+朝	あさ	朝[あさ]	n		n5	🌅	triêu	buổi sáng	morning	朝、パンを食べます。	朝[あさ]、パンを食[た]べます。	Buổi sáng tôi ăn bánh mì.	I eat bread in the morning.	
+夜	よる	夜[よる]	n		n5	🌙	dạ	buổi tối; ban đêm	night; evening	夜は静かです。	夜[よる]は静[しず]かです。	Ban đêm yên tĩnh.	It's quiet at night.	
+時間	じかん	時[じ]間[かん]	n		n5		thời gian	thời gian; tiếng (đồng hồ)	time; hour(s)	時間がありません。	時[じ]間[かん]がありません。	Tôi không có thời gian.	I don't have time.	
+天気	てんき	天[てん]気[き]	n		n5		thiên khí	thời tiết	weather	明日の天気はどうですか。	明日[あした]の天[てん]気[き]はどうですか。	Thời tiết ngày mai thế nào?	How is the weather tomorrow?	
+雨	あめ	雨[あめ]	n		n5	🌧️	vũ	mưa	rain	今日は雨です。	今日[きょう]は雨[あめ]です。	Hôm nay trời mưa.	It's raining today.	
+家	いえ	家[いえ]	n		n5	🏠	gia	nhà	house; home	私の家は駅から近いです。	私[わたし]の家[いえ]は駅[えき]から近[ちか]いです。	Nhà tôi gần nhà ga.	My house is near the station.	
+部屋	へや	部屋[へや]	n		n5		bộ ốc	phòng; căn phòng	room	私の部屋は二階です。	私[わたし]の部屋[へや]は二[に]階[かい]です。	Phòng tôi ở tầng hai.	My room is on the second floor.	
+学校	がっこう	学[がっ]校[こう]	n		n5	🏫	học hiệu	trường học	school	学校は九時からです。	学[がっ]校[こう]は九[く]時[じ]からです。	Trường học bắt đầu từ chín giờ.	School starts at nine.	
+大学	だいがく	大[だい]学[がく]	n		n5		đại học	trường đại học	university	来年、大学に入ります。	来[らい]年[ねん]、大[だい]学[がく]に入[はい]ります。	Năm sau tôi sẽ vào đại học.	I'll enter university next year.	
+会社	かいしゃ	会[かい]社[しゃ]	n		n5	🏢	hội xã	công ty	company	兄は会社で働いています。	兄[あに]は会[かい]社[しゃ]で働[はたら]いています。	Anh trai tôi làm việc ở công ty.	My older brother works at a company.	
+駅	えき	駅[えき]	n		n5	🚉	dịch	nhà ga	station	駅はどこですか。	駅[えき]はどこですか。	Nhà ga ở đâu ạ?	Where is the station?	
+店	みせ	店[みせ]	n		n5	🏪	điếm	cửa hàng; quán	shop; store	あの店でパンを買います。	あの店[みせ]でパンを買[か]います。	Tôi mua bánh mì ở cửa hàng kia.	I buy bread at that shop.	
+電車	でんしゃ	電[でん]車[しゃ]	n		n5	🚃	điện xa	tàu điện	train	電車で行きます。	電[でん]車[しゃ]で行[い]きます。	Tôi đi bằng tàu điện.	I go by train.	
+車	くるま	車[くるま]	n		n5	🚗	xa	xe hơi; ô tô	car	車で会社へ行きます。	車[くるま]で会[かい]社[しゃ]へ行[い]きます。	Tôi đi làm bằng ô tô.	I go to work by car.	
+本	ほん	本[ほん]	n		n5	📕	bản	sách; quyển sách	book	本がたくさんあります。	本[ほん]がたくさんあります。	Có rất nhiều sách.	There are a lot of books.	
+水	みず	水[みず]	n		n5	💧	thủy	nước	water	水を飲みます。	水[みず]を飲[の]みます。	Tôi uống nước.	I drink water.	
+お茶	おちゃ	お茶[ちゃ]	n		n5	🍵	trà	trà; trà xanh	tea; green tea	お茶をどうぞ。	お茶[ちゃ]をどうぞ。	Mời bạn dùng trà.	Please have some tea.	
+ご飯	ごはん	ご飯[はん]	n		n5	🍚	phạn	cơm; bữa ăn	cooked rice; meal	朝ご飯を食べました。	朝[あさ]ご飯[はん]を食[た]べました。	Tôi đã ăn sáng rồi.	I had breakfast.	
+すし	すし		n		n5	🍣		sushi	sushi	すしはおいしいです。	すしはおいしいです。	Sushi ngon lắm.	Sushi is delicious.	
+魚	さかな	魚[さかな]	n		n5	🐟	ngư	cá	fish	川に魚がいます。	川[かわ]に魚[さかな]がいます。	Dưới sông có cá.	There are fish in the river.	
+肉	にく	肉[にく]	n		n5	🍖	nhục	thịt	meat	肉と野菜を食べます。	肉[にく]と野[や]菜[さい]を食[た]べます。	Tôi ăn thịt và rau.	I eat meat and vegetables.	
+コーヒー	コーヒー		n		n5	☕		cà phê	coffee	コーヒーをください。	コーヒーをください。	Cho tôi cà phê.	Coffee, please.	
+テレビ	テレビ		n		n5	📺		tivi	TV; television	このテレビは大きいです。	このテレビは大[おお]きいです。	Cái tivi này to.	This TV is big.	
+猫	ねこ	猫[ねこ]	n		n5	🐈	miêu	con mèo	cat	猫が二匹います。	猫[ねこ]が二[に]匹[ひき]います。	Có hai con mèo.	There are two cats.	
+犬	いぬ	犬[いぬ]	n		n5	🐕	khuyển	con chó	dog	いすの下に犬がいます。	いすの下[した]に犬[いぬ]がいます。	Dưới ghế có con chó.	There is a dog under the chair.	
+花	はな	花[はな]	n		n5	🌸	hoa	hoa	flower	きれいな花ですね。	きれいな花[はな]ですね。	Hoa đẹp quá nhỉ.	What a pretty flower.	
+山	やま	山[やま]	n		n5	⛰️	sơn	núi	mountain	山に登ります。	山[やま]に登[のぼ]ります。	Tôi leo núi.	I climb a mountain.	
+川	かわ	川[かわ]	n		n5		xuyên	sông	river	川で泳ぎます。	川[かわ]で泳[およ]ぎます。	Tôi bơi ở sông.	I swim in the river.	
+手	て	手[て]	n		n5	✋	thủ	tay; bàn tay	hand	手を洗います。	手[て]を洗[あら]います。	Tôi rửa tay.	I wash my hands.	
+目	め	目[め]	n		n5	👁️	mục	mắt	eye	目が痛いです。	目[め]が痛[いた]いです。	Tôi bị đau mắt.	My eyes hurt.	
+上	うえ	上[うえ]	n		n5		thượng	trên; phía trên	on; above; top	机の上に猫がいます。	机[つくえ]の上[うえ]に猫[ねこ]がいます。	Trên bàn có con mèo.	There is a cat on the desk.	
+下	した	下[した]	n		n5		hạ	dưới; phía dưới	under; below	かばんは机の下です。	かばんは机[つくえ]の下[した]です。	Cái cặp ở dưới bàn.	The bag is under the desk.	
+一	いち	一[いち]	num		n5		nhất	một	one	一から十まで数えます。	一[いち]から十[じゅう]まで数[かぞ]えます。	Tôi đếm từ một đến mười.	I count from one to ten.	
+二	に	二[に]	num		n5		nhị	hai	two	二時に会いましょう。	二[に]時[じ]に会[あ]いましょう。	Gặp nhau lúc hai giờ nhé.	Let's meet at two.	
+三	さん	三[さん]	num		n5		tam	ba	three	三月に日本へ行きます。	三[さん]月[がつ]に日[に]本[ほん]へ行[い]きます。	Tháng Ba tôi sẽ đi Nhật.	I'll go to Japan in March.	
+円	えん	円[えん]	mw		n5	💴	viên	yên (tiền Nhật)	yen	このペンは百円です。	このペンは百[ひゃく]円[えん]です。	Cây bút này giá một trăm yên.	This pen is 100 yen.	
+少し	すこし	少[すこ]し	adv		n5		thiểu	một chút; hơi	a little; a bit	今日は少し寒いです。	今日[きょう]は少[すこ]し寒[さむ]いです。	Hôm nay trời hơi lạnh.	It's a little cold today.	
+とても	とても		adv		n5			rất	very	とてもおいしいです。	とてもおいしいです。	Rất ngon.	It's very delicious.	
+たくさん	たくさん		adv		n5			nhiều	a lot; many	人がたくさんいます。	人[ひと]がたくさんいます。	Có rất nhiều người.	There are a lot of people.	

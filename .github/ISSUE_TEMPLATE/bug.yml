@@ -1,0 +1,46 @@
+name: Bug report
+description: Something in Glyx or a built-in widget does not work as it should
+labels: [bug]
+body:
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened
+      description: What you did, what you expected, and what you saw instead. A screenshot helps.
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: How to make it happen again
+      placeholder: |
+        1. Add the Weather widget
+        2. Set the city to …
+        3. …
+  - type: input
+    id: version
+    attributes:
+      label: Glyx version
+      description: Settings › About
+      placeholder: "1.0.0"
+    validations:
+      required: true
+  - type: input
+    id: windows
+    attributes:
+      label: Windows version
+      placeholder: "Windows 11 24H2"
+    validations:
+      required: true
+  - type: textarea
+    id: log
+    attributes:
+      label: Log
+      description: The last lines of %LOCALAPPDATA%\app.glyx.desktop\logs\glyx.log, if it has errors. Remove anything private first.
+      render: text
+  - type: textarea
+    id: config
+    attributes:
+      label: The widget's part of glyx.yml
+      description: Only if the bug is in one widget. Tokens are not in this file, but check for anything private.
+      render: yaml

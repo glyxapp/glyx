@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="en">
+<head><meta charset="utf-8"></head>
+<body>
+<script src="/_sdk/glyx-sdk.js"></script>
+<script>
+// A service (docs/extension-kinds.md §5): no card, it runs in a hidden frame. It checks `url`
+// every `every` minutes, puts Up or Down in its label (a pill or the tray icon, when Tray & pills
+// names "@svc:cleon.uptime" or "cleon.uptime") and notifies when that changes.
+let cfg = null;
+let timer = 0;
+let was = null;
+
+async function check() {
+  if (!cfg?.url) return;
+  let up = false;
+  let ms = null;
+  try {
+    const r = await host.fetch(cfg.url, { method: "HEAD", cacheTtl: "0", redirect: "manual", timeout: "20s" });
+    up = r.status > 0 && r.status < 500;
+    ms = r.elapsedMs;
+  } catch {}
+  const host_ = (() => { try { return new URL(cfg.url).host; } catch { return cfg.url; } })();
+  host.glance({ text: up ? "Up" : "Down", sub: up ? `${host_} · ${ms} ms` : host_, emoji: up ? "🟢" : "🔴", status: up ? "ok" : "error" }).catch(() => {});
+  if (was !== null && was !== up) host.notify(up ? `${host_} is back up` : `${host_} is down`, up ? "" : "Glyx will tell you when it answers again.").catch(() => {});
+  was = up;
+}
+
+// Not host.widget's render: a service's frame is headless, so render never runs there. The shell
+// sends "init" once the frame is up and "config" when its options change; each reads them again.
+async function apply(config) {
+  const changed = JSON.stringify(config) !== JSON.stringify(cfg);
+  cfg = config;
+  if (!changed) return;
+  clearInterval(timer);
+  timer = setInterval(check, Math.max(1, Number(cfg?.every) || 5) * 60000);
+  await check();
+}
+
+host.onRefresh(async (reason) => {
+  if (reason === "init" || reason === "config") await apply(await host.config());
+});
+</script>
+</body>
+</html>

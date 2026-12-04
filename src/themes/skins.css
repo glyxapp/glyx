@@ -1,0 +1,1179 @@
+/* Built-in skins (docs/themes.md, src/themes/index.js). Each sets the tokens of shell.css per
+   scheme (data-theme) and decorates only the shell's own parts (docs/themes.md §2): the window,
+   title bar, tabs and the frame and header of a card. Inside a card, a plugin's page follows the
+   tokens alone. A skin sets every colour token and the six --glass-* colours, so nothing of the
+   default skin shows through. Loaded after shell.css: same specificity, so these win. */
+
+/* ---------- Paper: modern minimal; Graphite in dark mode ---------- */
+[data-skin="paper"]{
+  --font:"Inter Variable","Segoe UI Variable Text","Segoe UI",system-ui,sans-serif; --mono:"Cascadia Code",ui-monospace,Consolas,monospace;
+  --display:"Inter Variable","Segoe UI",sans-serif; --display-weight:300; --display-track:-.045em;
+  --head-font:var(--font); --head-case:none; --head-track:0; --head-size:12.5px; --head-weight:500;
+  --r:8px; --bar-h:4px;
+  --bg-solid:#f7f7f5; --surface:#ffffff; --surface-2:#f2f2f0; --hover:#ececea;
+  --border:#e4e4e0; --text:#17171a; --dim:#6f6f76; --faint:#a3a3a9;
+  --accent:#17171a; --accent-soft:rgb(23 23 26 / .06); --on-accent:#ffffff;
+  --ok:#15803d; --warn:#b45309; --err:#dc2626; --err-soft:rgb(220 38 38 / .07);
+  --series-1:#17171a; --series-2:#2563eb; --series-3:#16a34a; --series-4:#d97706; --series-5:#9333ea; --series-6:#0891b2;
+  --up:#15803d; --down:#dc2626; --grid-line:rgb(23 23 26 / .07);
+  --glass-card:#ffffff; --glass-raise:#ffffff; --glass-hover:#ffffff; --glass-line:#17171a; --glass-dim:#4b4b52; --glass-faint:#6f6f76;
+}
+[data-skin="paper"][data-theme="dark"]{
+  --bg-solid:#1b1b1e; --surface:#222226; --surface-2:#2a2a2f; --hover:#303036;
+  --border:#333339; --text:#ececef; --dim:#9a9aa3; --faint:#62626b;
+  --accent:#ececef; --accent-soft:rgb(236 236 239 / .08); --on-accent:#17171a;
+  --ok:#4ade80; --warn:#fbbf24; --err:#f87171; --err-soft:rgb(248 113 113 / .1);
+  --series-1:#ececef; --series-2:#6b9bff; --series-3:#4ade80; --series-4:#fbbf24; --series-5:#c084fc; --series-6:#22d3ee;
+  --up:#4ade80; --down:#f87171; --grid-line:rgb(255 255 255 / .07);
+  --glass-card:#222226; --glass-raise:#3a3a40; --glass-hover:#48484f; --glass-line:#a0a0a8; --glass-dim:#c9c9cf; --glass-faint:#a3a3a9;
+}
+
+/* ---------- Ocean: deep water, teal light ---------- */
+[data-skin="ocean"]{
+  --font:"Manrope Variable","Segoe UI Variable Text","Segoe UI",system-ui,sans-serif; --mono:"Cascadia Code",ui-monospace,Consolas,monospace;
+  --display:"Manrope Variable","Segoe UI",sans-serif; --display-weight:300; --display-track:-.04em;
+  --head-font:var(--font); --head-track:.14em; --head-size:11px; --head-color:var(--accent);
+  --r:16px;
+  --bg-solid:#052b52; --surface:#0b3a63; --surface-2:#144066; --hover:#18476d;
+  --border:#1d4e73; --text:#e6f7ff; --dim:#94c6db; --faint:#5f92aa;
+  --accent:#3ee6d0; --accent-soft:rgb(62 230 208 / .14); --on-accent:#022a2a;
+  --ok:#3ee6d0; --warn:#ffd08a; --err:#ff7b6b; --err-soft:rgb(255 123 107 / .14);
+  --series-1:#3ee6d0; --series-2:#5ab8ff; --series-3:#ff8f70; --series-4:#ffd08a; --series-5:#a7f0ff; --series-6:#b49cff;
+  --up:#3ee6d0; --down:#ff7b6b; --grid-line:rgb(120 220 255 / .1);
+  --card-shadow:inset 0 1px 0 rgb(160 240 255 / .2),0 12px 30px rgb(0 10 30 / .35);
+  --glow:0 0 24px rgb(62 230 208 / .25);
+  --bar-fill:linear-gradient(90deg,#1d8fd8,#3ee6d0); --bar-fill-warn:linear-gradient(90deg,#ff8f70,#ffd08a);
+  --glass-card:#0b3a63; --glass-raise:#1c4f7a; --glass-hover:#2a6390; --glass-line:#78dcff; --glass-dim:#c2e4f0; --glass-faint:#94c6db;
+}
+/* Water that darkens to the seabed, while the window is solid; see-through, the desktop shows instead. */
+:root[data-skin="ocean"]:not([data-glass]) .window{background:linear-gradient(180deg,#0e7593 0%,#08507a 26%,#052b52 62%,#020f24 100%)}
+[data-skin="ocean"] .titlebar{border-bottom-color:transparent;position:relative}
+[data-skin="ocean"] .titlebar::after{content:"";position:absolute;left:0;right:0;bottom:-4px;height:8px;pointer-events:none;
+  background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 120 8'%3E%3Cpath d='M0 4Q15 0 30 4T60 4T90 4T120 4' fill='none' stroke='%233ee6d0' stroke-opacity='.55' stroke-width='1.3'/%3E%3C/svg%3E") repeat-x 0 0/120px 8px}
+[data-skin="ocean"] .widget[data-status="ok"] .dot{background:transparent;box-shadow:inset 0 0 0 1.5px var(--accent)}
+[data-skin="ocean"] .tab{border-radius:99px}
+
+/* ---------- Mission Control: spacecraft HUD ---------- */
+[data-skin="nasa"]{
+  --font:"Chakra Petch","Segoe UI Variable Text","Segoe UI",system-ui,sans-serif; --mono:"Share Tech Mono","Cascadia Code",ui-monospace,monospace;
+  --display:"Orbitron Variable","Chakra Petch",sans-serif; --display-weight:500; --display-track:.02em;
+  --head-font:"Share Tech Mono","Cascadia Code",monospace; --head-track:.2em; --head-size:11px; --head-weight:400; --head-color:#4fd1ff;
+  --r:3px; --bar-h:5px; --bar-r:0; --check-r:0;
+  --bg-solid:#050a12; --surface:#08111e; --surface-2:#0e1b2e; --hover:#13243c;
+  --border:#1b3351; --text:#d9e7f7; --dim:#7f98b8; --faint:#4a6383;
+  --accent:#ffb547; --accent-soft:rgb(255 181 71 / .13); --on-accent:#140b00;
+  --ok:#4ee6a0; --warn:#ffcc4d; --err:#ff5c5c; --err-soft:rgb(255 92 92 / .12);
+  --series-1:#4fd1ff; --series-2:#ffb547; --series-3:#4ee6a0; --series-4:#c08cff; --series-5:#ff7a59; --series-6:#9fb6d6;
+  --up:#4ee6a0; --down:#ff5c5c; --grid-line:rgb(79 209 255 / .12);
+  --hero-color:var(--accent); --glow:0 0 18px rgb(255 181 71 / .45);
+  --glass-card:#08111e; --glass-raise:#13243c; --glass-hover:#1b3351; --glass-line:#4fd1ff; --glass-dim:#b5c8de; --glass-faint:#7f98b8;
+}
+/* A coordinate grid on deep space, while the window is solid. */
+:root[data-skin="nasa"]:not([data-glass]) .window{
+  background:radial-gradient(1200px 700px at 85% 110%,rgb(255 140 40 / .16),transparent 60%),radial-gradient(900px 600px at 0% 0%,rgb(40 120 220 / .2),transparent 60%),
+    linear-gradient(rgb(79 209 255 / .045) 1px,transparent 1px) 0 0/44px 44px,linear-gradient(90deg,rgb(79 209 255 / .045) 1px,transparent 1px) 0 0/44px 44px,#03060c}
+/* Corner brackets on every card. */
+[data-skin="nasa"] .widget::before{content:"";position:absolute;inset:0;z-index:1;pointer-events:none;--c:#4fd1ff;--l:14px;--w:2px;
+  background:linear-gradient(var(--c),var(--c)) 0 0/var(--l) var(--w),linear-gradient(var(--c),var(--c)) 0 0/var(--w) var(--l),
+    linear-gradient(var(--c),var(--c)) 100% 0/var(--l) var(--w),linear-gradient(var(--c),var(--c)) 100% 0/var(--w) var(--l),
+    linear-gradient(var(--c),var(--c)) 0 100%/var(--l) var(--w),linear-gradient(var(--c),var(--c)) 0 100%/var(--w) var(--l),
+    linear-gradient(var(--c),var(--c)) 100% 100%/var(--l) var(--w),linear-gradient(var(--c),var(--c)) 100% 100%/var(--w) var(--l);
+  background-repeat:no-repeat}
+[data-skin="nasa"] .w-head .t::before{content:"▸ ";color:var(--accent)}
+[data-skin="nasa"] :is(.tab,.sync){font-family:var(--mono);text-transform:uppercase;letter-spacing:.12em;font-size:12px}
+[data-skin="nasa"] .brand{font-family:var(--display);letter-spacing:.28em;font-size:13px}
+/* Faint scan lines over the window. */
+[data-skin="nasa"] .window::after{content:"";position:absolute;inset:0;z-index:5;pointer-events:none;
+  background:repeating-linear-gradient(0deg,transparent 0 2px,rgb(79 209 255 / .035) 2px 3px)}
+
+/* ======================================================================================
+   Decoration behind the dashboard (src/themes/deco.js, themes/effects.js skinDeco). It sits under the
+   window's content (z-index -1 in the window's own stacking context), only while the window is
+   solid and full: never in tray or desktop-widget mode, nor see-through. theme.motion "reduced"
+   and a hidden window still it; "off" leaves it out.
+   ====================================================================================== */
+.window{isolation:isolate}
+.deco{position:absolute;inset:0;z-index:-1;overflow:hidden;pointer-events:none}
+:root:is([data-glass],[data-motion="off"]) .deco,body:is(.mode-tray,.mode-widget) .deco{display:none}
+/* data-rest: nobody has touched the window for a while (themes/effects.js); the scene stands still. */
+:root:is([data-motion="reduced"],[data-hidden],[data-rest]) :is(.deco,.deco *){animation-play-state:paused!important}
+@media (prefers-reduced-motion:reduce){.deco,.deco *{animation-play-state:paused!important}}
+.deco .star{position:absolute;width:2px;height:2px;border-radius:50%;background:#cfe6ff;animation:sk-twinkle 3s ease-in-out infinite}
+/* Doodles: a tile of faint line drawings over the whole window, under the rest of the scene
+   (deco.js DOODLES), used as a mask so its ink is the scheme's. Mochi's is drawn by
+   tools/patterns/build.mjs; the others are pictures made with ChatGPT, white on transparent,
+   1254px drawn at half that, sharp on HiDPI. */
+.deco .doodle{position:absolute;inset:0;background:var(--doodle-ink,transparent);-webkit-mask-size:627px 627px;mask-size:627px 627px}
+/* Mochi's deco starts under the title bar: its tile moves up by as much to line up with the window. */
+[data-skin="mochi"] .doodle{--doodle-ink:rgb(176 80 124 / .15);-webkit-mask:url("patterns/mochi.svg") 0 -44px/720px 720px repeat;mask:url("patterns/mochi.svg") 0 -44px/720px 720px repeat}
+[data-skin="mochi"][data-theme="dark"] .doodle{--doodle-ink:rgb(255 255 255 / .07)}
+[data-skin="nasa"] .doodle{--doodle-ink:rgb(79 209 255 / .1);-webkit-mask-image:url("patterns/nasa.webp");mask-image:url("patterns/nasa.webp")}
+[data-skin="ocean"] .doodle{--doodle-ink:rgb(140 230 255 / .08);-webkit-mask-image:url("patterns/ocean.webp");mask-image:url("patterns/ocean.webp")}
+[data-skin="lofi"] .doodle{--doodle-ink:rgb(255 205 150 / .07);-webkit-mask-image:url("patterns/lofi.webp");mask-image:url("patterns/lofi.webp")}
+[data-skin="nature"] .doodle{--doodle-ink:rgb(60 110 50 / .09);-webkit-mask-image:url("patterns/nature.webp");mask-image:url("patterns/nature.webp")}
+[data-skin="nature"][data-theme="dark"] .doodle{--doodle-ink:rgb(190 235 160 / .055)}
+[data-skin="tet"] .doodle{--doodle-ink:rgb(255 214 120 / .13);-webkit-mask-image:url("patterns/tet.webp");mask-image:url("patterns/tet.webp")}
+[data-skin="mecha"] .doodle{--doodle-ink:rgb(255 140 60 / .07);-webkit-mask-image:url("patterns/mecha.webp");mask-image:url("patterns/mecha.webp")}
+[data-skin="aurora"] .doodle{--doodle-ink:rgb(200 240 255 / .06);-webkit-mask-image:url("patterns/aurora.webp");mask-image:url("patterns/aurora.webp")}
+/* In the sky only, above the grid floor (the horizon is at 61.8% of the window). */
+[data-skin="neon"] .doodle{bottom:38.2%;--doodle-ink:rgb(255 90 220 / .1);-webkit-mask-image:url("patterns/neon.webp");mask-image:url("patterns/neon.webp")}
+/* A small figure on the Clock card (Mochi's cat, Grove's sprig…): the card is the shell's, the clock in it the plugin's. */
+/* In the bottom right corner, where a clock card of any height has the least in it. */
+.widget[data-plugin="glyx.clock"]::after{position:absolute;right:10px;bottom:8px;width:46px;height:36px;z-index:2;pointer-events:none;background:no-repeat center/contain}
+body.editing .widget::after{display:none}
+
+@keyframes sk-twinkle{50%{opacity:.2}}
+@keyframes sk-spin{to{transform:rotate(360deg)}}
+@keyframes sk-drift{to{transform:translate(120px,80px) scale(1.15)}}
+@keyframes sk-roll{to{background-position:0 46px,0 0}}
+@keyframes sk-sway{from{transform:rotate(var(--a))}to{transform:rotate(calc(var(--a) + 7deg))}}
+@keyframes sk-rise{to{transform:translate(20px,-1600px)}}
+@keyframes sk-fall{to{transform:translate(160px,1600px) rotate(600deg)}}
+@keyframes sk-aurora{0%{transform:skewY(-6deg) translateX(-6%) scaleY(.8)}50%{transform:skewY(4deg) translateX(3%) scaleY(1.25)}100%{transform:skewY(-2deg) translateX(8%) scaleY(.9)}}
+@keyframes sk-swing{from{transform:rotate(-4deg)}to{transform:rotate(4deg)}}
+@keyframes sk-streak{to{background-position:0 200px}}
+@keyframes sk-firefly{to{transform:translate(60px,-40px)}50%{opacity:.2}}
+@keyframes sk-sweep{from{left:-15%}to{left:115%}}
+@keyframes sk-float{50%{transform:translateY(-14px) rotate(12deg)}}
+
+/* ---------- Mission Control: stars, a planet and its orbit ---------- */
+[data-skin="nasa"] .planet{position:absolute;right:-180px;bottom:-260px;width:620px;height:620px;border-radius:50%;
+  background:radial-gradient(circle at 30% 25%,#ffcf8a,#d4602a 38%,#5a1c0e 70%,#1a0703);box-shadow:0 0 120px 30px rgb(255 120 40 / .25);opacity:.55}
+[data-skin="nasa"] .orbit{position:absolute;right:-60px;bottom:-140px;width:900px;height:380px;border:1px dashed rgb(79 209 255 / .25);border-radius:50%;transform:rotate(-14deg)}
+
+/* ---------- Ocean: light rays, bubbles, the seabed ---------- */
+[data-skin="ocean"] .ray{position:absolute;top:-10%;height:95%;transform-origin:50% 0;background:linear-gradient(180deg,rgb(190 245 255 / .2),transparent 75%);filter:blur(8px);
+  animation:sk-sway 9s ease-in-out infinite alternate}
+[data-skin="ocean"] .bub{position:absolute;bottom:-30px;border-radius:50%;border:1px solid rgb(200 245 255 / .5);background:radial-gradient(circle at 30% 30%,rgb(255 255 255 / .5),transparent 45%);
+  animation:sk-rise linear infinite}
+[data-skin="ocean"] .seabed{position:absolute;left:0;bottom:0;width:100%;height:160px}
+
+/* ---------- Aurora: polar night ---------- */
+[data-skin="aurora"]{
+  --font:"Manrope Variable","Segoe UI Variable Text","Segoe UI",system-ui,sans-serif; --mono:"Cascadia Code",ui-monospace,Consolas,monospace;
+  --display:"Outfit Variable","Manrope Variable",sans-serif; --display-weight:200; --display-track:-.03em;
+  --head-font:var(--font); --head-track:.18em; --head-size:11px; --head-color:var(--accent);
+  --r:18px;
+  --bg-solid:#040a18; --surface:#0d1d38; --surface-2:#122a40; --hover:#17334a;
+  --border:#1c3149; --text:#eaf6ff; --dim:#a3bcd3; --faint:#66809f;
+  --accent:#5dffc0; --accent-soft:rgb(93 255 192 / .13); --on-accent:#022218;
+  --ok:#5dffc0; --warn:#ffe28a; --err:#ff7da8; --err-soft:rgb(255 125 168 / .14);
+  --series-1:#5dffc0; --series-2:#a07bff; --series-3:#56d7ff; --series-4:#ff7da8; --series-5:#ffe28a; --series-6:#c6f7ff;
+  --up:#5dffc0; --down:#ff7da8; --grid-line:rgb(160 230 255 / .09);
+  --card-shadow:inset 0 1px 0 rgb(200 255 240 / .12),0 16px 40px rgb(0 0 0 / .35);
+  --glow:0 0 30px rgb(93 255 192 / .35);
+  --bar-fill:linear-gradient(90deg,#5dffc0,#56d7ff,#a07bff);
+  --glass-card:#0d1d38; --glass-raise:#1d3a5a; --glass-hover:#28496c; --glass-line:#a0e6ff; --glass-dim:#cfe0ee; --glass-faint:#a3bcd3;
+}
+:root[data-skin="aurora"]:not([data-glass]) .window{background:linear-gradient(180deg,#020611 0%,#061428 55%,#0b2138 100%)}
+:root[data-skin="aurora"]:not([data-glass]) .widget[data-bg="card"]{background:linear-gradient(180deg,rgb(14 32 58 / .72),rgb(6 14 30 / .8))}
+[data-skin="aurora"] .tab{border-radius:99px}
+[data-skin="aurora"] .band{position:absolute;left:-20%;width:140%;height:340px;filter:blur(34px);opacity:.6;mix-blend-mode:screen;border-radius:50%;
+  background:linear-gradient(90deg,transparent,#5dffc0 22%,#56d7ff 48%,#a07bff 74%,transparent);
+  mask:repeating-linear-gradient(90deg,#000 0 4px,rgb(0 0 0 / .45) 4px 9px);
+  animation:sk-aurora 16s ease-in-out infinite alternate}
+[data-skin="aurora"] .peaks{position:absolute;left:0;bottom:0;width:100%;height:220px}
+
+/* ---------- Neon 84: synthwave ---------- */
+[data-skin="neon"]{
+  --font:"Exo 2 Variable","Segoe UI Variable Text","Segoe UI",system-ui,sans-serif; --mono:"Share Tech Mono","Cascadia Code",ui-monospace,monospace;
+  --display:"Audiowide","Exo 2 Variable",sans-serif; --display-weight:400; --display-track:.02em;
+  --head-font:var(--font); --head-weight:700; --head-track:.12em; --head-size:11px; --head-color:#2de2e6;
+  --r:10px;
+  --bg-solid:#100622; --surface:#1a0b33; --surface-2:#28124d; --hover:#331764;
+  --border:#4f2888; --text:#fbeaff; --dim:#c3a4e2; --faint:#80619f;
+  --accent:#ff3fd8; --accent-soft:rgb(255 63 216 / .16); --on-accent:#1a0020;
+  --ok:#2de2e6; --warn:#ffe66d; --err:#ff4d6d; --err-soft:rgb(255 77 109 / .14);
+  --series-1:#ff3fd8; --series-2:#2de2e6; --series-3:#ffe66d; --series-4:#9d7bff; --series-5:#ff8c42; --series-6:#7dffb2;
+  --up:#2de2e6; --down:#ff4d6d; --grid-line:rgb(255 63 216 / .14);
+  --card-shadow:0 0 0 1px rgb(255 63 216 / .2),0 0 26px rgb(255 63 216 / .22),inset 0 0 24px rgb(45 226 230 / .06);
+  --glow:0 0 10px rgb(255 63 216 / .8),0 0 30px rgb(255 63 216 / .45);
+  --bar-fill:linear-gradient(90deg,#2de2e6,#ff3fd8); --bar-fill-warn:linear-gradient(90deg,#ffe66d,#ff8c42);
+  --glass-card:#1a0b33; --glass-raise:#3a1d6a; --glass-hover:#4a2584; --glass-line:#ff3fd8; --glass-dim:#e3cdf5; --glass-faint:#c3a4e2;
+}
+:root[data-skin="neon"]:not([data-glass]) .window{background:linear-gradient(180deg,#0b0420 0%,#1f0b3d 40%,#5a1360 61.8%,#0b0318 62%,#0b0318 100%)}
+:root[data-skin="neon"]:not([data-glass]) .widget[data-bg="card"]{background:rgb(20 7 42 / .82)}
+[data-skin="neon"] .widget{border-color:rgb(255 63 216 / .5)}
+[data-skin="neon"] .brand{font-family:var(--display);letter-spacing:.18em;text-shadow:var(--glow)}
+[data-skin="neon"] .tab.on{box-shadow:0 0 14px rgb(255 63 216 / .45)}
+[data-skin="neon"] .sun{position:absolute;left:50%;top:61.8%;width:440px;height:440px;margin:-300px 0 0 -220px;border-radius:50%;
+  background:linear-gradient(180deg,#ffe66d 10%,#ff8c42 45%,#ff3fd8 80%);box-shadow:0 0 120px rgb(255 63 216 / .5);
+  mask:linear-gradient(#000 52%,transparent 52%),repeating-linear-gradient(180deg,#000 0 18px,transparent 18px 26px)}
+[data-skin="neon"] .floor{position:absolute;left:-50%;right:-50%;top:62%;bottom:-20%;transform-origin:50% 0;transform:perspective(320px) rotateX(62deg);
+  background:linear-gradient(rgb(255 63 216 / .7) 2px,transparent 2px) 0 0/100% 46px,linear-gradient(90deg,rgb(255 63 216 / .7) 2px,transparent 2px) 0 0/70px 100%;
+  animation:sk-roll 2.4s linear infinite;mask:linear-gradient(transparent,#000 30%)}
+
+/* ---------- Liquid Glass: frosted glass on soft colour. No backdrop blur: the window is drawn
+   without the GPU, so the cards are a light tint over the scene instead. ---------- */
+[data-skin="liquid"]{
+  --font:"Inter Variable","Segoe UI Variable Text","Segoe UI",system-ui,sans-serif; --mono:"Cascadia Code",ui-monospace,Consolas,monospace;
+  --display:"Inter Variable","Segoe UI",sans-serif; --display-weight:200; --display-track:-.05em;
+  --head-font:var(--font); --head-case:none; --head-track:0; --head-size:13px; --head-color:rgb(255 255 255 / .86);
+  --r:26px; --bar-h:8px; --check-r:50%;
+  --bg-solid:#465063; --surface:#5d6779; --surface-2:#6a7385; --hover:#768092;
+  --border:rgb(255 255 255 / .3); --text:#ffffff; --dim:rgb(255 255 255 / .8); --faint:rgb(255 255 255 / .58);
+  --accent:#ffffff; --accent-soft:rgb(255 255 255 / .22); --on-accent:#2f3747;
+  --ok:#bfe8cf; --warn:#f1dcae; --err:#f3b3b9; --err-soft:rgb(243 179 185 / .18);
+  --series-1:#ffffff; --series-2:#bcd6f2; --series-3:#eed9b6; --series-4:#d9cfe9; --series-5:#c4e3d3; --series-6:#e8c4c9;
+  --up:#bfe8cf; --down:#f3b3b9; --grid-line:rgb(255 255 255 / .14);
+  --card-shadow:inset 0 1px 1px rgb(255 255 255 / .7),inset 0 -1px 1px rgb(255 255 255 / .16),0 14px 40px rgb(15 20 32 / .28);
+  --bar-fill:linear-gradient(90deg,#ffffff,#dfe7f1); --bar-fill-warn:linear-gradient(90deg,#f6e6c4,#f1dcae);
+  --glass-card:#5d6779; --glass-raise:#8a93a3; --glass-hover:#9aa3b2; --glass-line:#ffffff; --glass-dim:#f1f4f8; --glass-faint:#dde3ea;
+}
+:root[data-skin="liquid"]:not([data-glass]) .window{background:radial-gradient(700px 520px at 18% 18%,#8e9fb8,transparent 62%),radial-gradient(760px 600px at 86% 12%,#b9c3cf,transparent 62%),
+  radial-gradient(760px 620px at 74% 92%,#b3a796,transparent 62%),radial-gradient(820px 700px at 4% 96%,#5f6c82,transparent 62%),#465063}
+:root[data-skin="liquid"]:not([data-glass]) .widget[data-bg="card"]{background:linear-gradient(135deg,rgb(255 255 255 / .24),rgb(255 255 255 / .07))}
+[data-skin="liquid"] .titlebar{margin:8px 10px 0;border:1px solid var(--border);border-radius:99px;background:rgb(255 255 255 / .14);box-shadow:var(--card-shadow)}
+[data-skin="liquid"] .widget::before{content:"";position:absolute;inset:0;pointer-events:none;border-radius:inherit;
+  background:radial-gradient(120% 70% at 12% -12%,rgb(255 255 255 / .3),transparent 52%),radial-gradient(80% 50% at 100% 120%,rgb(255 255 255 / .12),transparent 60%)}
+[data-skin="liquid"] .tab{border-radius:99px}
+[data-skin="liquid"] .winctl{border-left:0}
+[data-skin="liquid"] .blob{position:absolute;border-radius:50%;filter:blur(60px);opacity:.85;animation:sk-drift 18s ease-in-out infinite alternate}
+
+/* ---------- Lo-fi Café: a rainy night at the window ---------- */
+[data-skin="lofi"]{
+  --font:"Be Vietnam Pro","Segoe UI Variable Text","Segoe UI",system-ui,sans-serif; --mono:"Space Mono","Cascadia Code",ui-monospace,monospace;
+  --display:"Space Mono",monospace; --display-weight:400; --display-track:-.03em;
+  --head-font:"Space Mono",monospace; --head-case:none; --head-track:0; --head-size:12.5px; --head-weight:700; --head-color:var(--accent);
+  --r:12px; --check-r:50%;
+  --bg-solid:#1e1612; --surface:#2a1f19; --surface-2:#33261f; --hover:#3d2e25;
+  --border:#4a382d; --text:#f3e6d3; --dim:#bba68c; --faint:#7d6a57;
+  --accent:#e8a15c; --accent-soft:rgb(232 161 92 / .14); --on-accent:#2a1608;
+  --ok:#9cb380; --warn:#e8c15c; --err:#d4877a; --err-soft:rgb(212 135 122 / .14);
+  --series-1:#e8a15c; --series-2:#9cb380; --series-3:#d4877a; --series-4:#a9b7d6; --series-5:#f3e6d3; --series-6:#c49bd6;
+  --up:#9cb380; --down:#d4877a; --grid-line:rgb(243 230 211 / .07);
+  --card-shadow:0 10px 26px rgb(0 0 0 / .35),inset 0 1px 0 rgb(255 220 180 / .06);
+  --glow:0 0 22px rgb(232 161 92 / .3);
+  --bar-fill:linear-gradient(90deg,#b8743a,#e8a15c); --bar-fill-warn:linear-gradient(90deg,#d4877a,#e8c15c);
+  --glass-card:#2a1f19; --glass-raise:#4a382d; --glass-hover:#5a4537; --glass-line:#e8d2b4; --glass-dim:#e0cfb7; --glass-faint:#bba68c;
+}
+:root[data-skin="lofi"]:not([data-glass]) .window{background:radial-gradient(700px 520px at 12% 8%,rgb(255 170 90 / .32),transparent 60%),radial-gradient(900px 600px at 90% 100%,rgb(120 80 140 / .24),transparent 60%),linear-gradient(180deg,#221812,#140e0b)}
+:root[data-skin="lofi"]:not([data-glass]) .widget[data-bg="card"]{background:linear-gradient(180deg,rgb(46 34 27 / .92),rgb(36 27 21 / .92))}
+[data-skin="lofi"] .tab{border-radius:99px}
+/* Film grain over the window. */
+[data-skin="lofi"] .window::after{content:"";position:absolute;inset:0;pointer-events:none;z-index:5;opacity:.09;mix-blend-mode:overlay;
+  background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E")}
+[data-skin="lofi"] .widget[data-plugin="glyx.clock"]::after{content:"";background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 80 64'%3E%3Cg fill='none' stroke='%23f3e6d3' stroke-opacity='.6' stroke-width='2' stroke-linecap='round'%3E%3Cpath d='M30 22c-4-5 4-8 0-13M40 22c-4-5 4-8 0-13M50 22c-4-5 4-8 0-13'/%3E%3C/g%3E%3Cpath d='M18 28h44v14a16 16 0 0 1-16 16H34a16 16 0 0 1-16-16z' fill='%23e8a15c'/%3E%3Cpath d='M62 32h4a7 7 0 0 1 0 14h-5' fill='none' stroke='%23e8a15c' stroke-width='4'/%3E%3Cpath d='M14 61h52' stroke='%237d6a57' stroke-width='3' stroke-linecap='round'/%3E%3C/svg%3E")}
+[data-skin="lofi"] .bok{position:absolute;border-radius:50%;filter:blur(12px);opacity:.38;animation:sk-twinkle 7s ease-in-out infinite}
+[data-skin="lofi"] .glassrain{position:absolute;inset:0;opacity:.9;animation:sk-streak 1.1s linear infinite;
+  background:repeating-linear-gradient(97deg,transparent 0 22px,rgb(200 220 255 / .07) 22px 23px,transparent 23px 41px) 0 0/100% 200px}
+[data-skin="lofi"] .mull{position:absolute;inset:0;border:28px solid #120b08;
+  background:linear-gradient(90deg,transparent calc(50% - 9px),#120b08 calc(50% - 9px) calc(50% + 9px),transparent calc(50% + 9px)),
+    linear-gradient(transparent calc(40% - 9px),#120b08 calc(40% - 9px) calc(40% + 9px),transparent calc(40% + 9px))}
+[data-skin="lofi"] .vinyl{position:absolute;left:-110px;bottom:-110px;width:320px;animation:sk-spin 5s linear infinite;opacity:.8}
+
+/* ---------- Corner-cut skins. clip-path cuts the card's corners; it is off while the layout is
+   edited, so the outlines and handles of the layout editor show whole. ---------- */
+
+/* ---------- Forge: heavy machinery ---------- */
+[data-skin="mecha"]{
+  --font:"Chakra Petch","Segoe UI Variable Text","Segoe UI",system-ui,sans-serif; --mono:"JetBrains Mono Variable","Cascadia Code",ui-monospace,monospace;
+  --display:"Saira Stencil One","Chakra Petch",sans-serif; --display-weight:400; --display-track:.01em;
+  --head-font:var(--font); --head-track:.14em; --head-size:12px; --head-color:var(--text);
+  --r:2px; --bar-h:10px; --bar-r:0; --check-r:0;
+  --bg-solid:#17191c; --surface:#26292e; --surface-2:#2d3136; --hover:#373c42;
+  --border:#434950; --text:#ecebe6; --dim:#a39f96; --faint:#6e6b65;
+  --accent:#ff6a13; --accent-soft:rgb(255 106 19 / .15); --on-accent:#1a0b00;
+  --ok:#9bd34a; --warn:#ffc61a; --err:#ff4a3d; --err-soft:rgb(255 74 61 / .12);
+  --series-1:#ff6a13; --series-2:#5ec8e5; --series-3:#ffc61a; --series-4:#9bd34a; --series-5:#d8d2c4; --series-6:#b07cff;
+  --up:#9bd34a; --down:#ff4a3d; --grid-line:rgb(236 235 230 / .08);
+  --card-shadow:inset 0 1px 0 rgb(255 255 255 / .07),0 3px 0 rgb(0 0 0 / .55);
+  --hero-color:var(--accent);
+  --bar-fill:repeating-linear-gradient(90deg,#ff6a13 0 6px,transparent 6px 8px);
+  --bar-fill-warn:repeating-linear-gradient(90deg,#ffc61a 0 6px,transparent 6px 8px);
+  --glass-card:#23262a; --glass-raise:#3d4247; --glass-hover:#4a5057; --glass-line:#c9c6be; --glass-dim:#d6d2c9; --glass-faint:#a39f96;
+}
+:root[data-skin="mecha"]:not([data-glass]) .window{background:radial-gradient(1000px 600px at 50% -10%,rgb(255 106 19 / .14),transparent 60%),repeating-linear-gradient(45deg,rgb(255 255 255 / .02) 0 2px,transparent 2px 9px),linear-gradient(160deg,#1d1f22,#0c0d0f)}
+:root[data-skin="mecha"]:not([data-glass]) .widget[data-bg="card"]{background:linear-gradient(180deg,#2b2f34,#212428)}
+:root[data-skin="mecha"] body:not(.editing) .widget{clip-path:polygon(0 0,calc(100% - 16px) 0,100% 16px,100% 100%,16px 100%,0 calc(100% - 16px))}
+/* The cut corners drawn as edges, and two rivets. */
+[data-skin="mecha"] .widget::before{content:"";position:absolute;inset:0;z-index:1;pointer-events:none;
+  background:linear-gradient(to bottom left,transparent calc(50% - 1px),var(--border) calc(50% - 1px) calc(50% + 1px),transparent calc(50% + 1px)) 100% 0/16px 16px no-repeat,
+    linear-gradient(to bottom left,transparent calc(50% - 1px),var(--border) calc(50% - 1px) calc(50% + 1px),transparent calc(50% + 1px)) 0 100%/16px 16px no-repeat,
+    radial-gradient(circle,#767c84 0 1.6px,#0e0f11 2.2px 3px,transparent 3.4px) 4px 4px/10px 10px no-repeat,
+    radial-gradient(circle,#767c84 0 1.6px,#0e0f11 2.2px 3px,transparent 3.4px) calc(100% - 4px) calc(100% - 4px)/10px 10px no-repeat}
+[data-skin="mecha"] .titlebar{border-bottom:0;position:relative}
+[data-skin="mecha"] .titlebar::after{content:"";position:absolute;left:0;right:0;bottom:0;height:5px;pointer-events:none;background:repeating-linear-gradient(-45deg,var(--accent) 0 9px,#111 9px 18px)}
+[data-skin="mecha"] .tab{text-transform:uppercase;letter-spacing:.1em;font-weight:600;font-size:12px}
+[data-skin="mecha"] .tab.on{background:var(--accent);color:var(--on-accent);clip-path:polygon(0 0,calc(100% - 7px) 0,100% 7px,100% 100%,0 100%)}
+[data-skin="mecha"] .brand{text-transform:uppercase;letter-spacing:.24em}
+[data-skin="mecha"] .gear{position:absolute;left:-140px;bottom:-140px;width:520px;opacity:.07;animation:sk-spin 60s linear infinite}
+[data-skin="mecha"] .gear.g2{left:auto;right:-90px;top:120px;bottom:auto;width:300px;animation-direction:reverse;animation-duration:40s}
+
+/* ---------- PROJECT: cyberpunk ---------- */
+[data-skin="project"]{
+  --font:"Exo 2 Variable","Segoe UI Variable Text","Segoe UI",system-ui,sans-serif; --mono:"Share Tech Mono","Cascadia Code",ui-monospace,monospace;
+  --display:"Oxanium Variable","Exo 2 Variable",sans-serif; --display-weight:700; --display-track:.01em;
+  --head-font:var(--font); --head-weight:700; --head-track:.22em; --head-size:11px; --head-color:var(--text);
+  --r:0px; --bar-h:4px; --bar-r:0; --check-r:0;
+  --bg-solid:#090a0f; --surface:#12141c; --surface-2:#181b25; --hover:#1f2330;
+  --border:#272b38; --text:#f1f3f8; --dim:#9399a9; --faint:#5b6173;
+  --accent:#ff2e4d; --accent-soft:rgb(255 46 77 / .14); --on-accent:#ffffff;
+  --ok:#00e5ff; --warn:#ffb020; --err:#ff3b3b; --err-soft:rgb(255 59 59 / .12);
+  --series-1:#ff2e4d; --series-2:#00e5ff; --series-3:#f1f3f8; --series-4:#ffb020; --series-5:#9b6bff; --series-6:#5cffb0;
+  --up:#00e5ff; --down:#ff2e4d; --grid-line:rgb(255 255 255 / .06);
+  --card-shadow:0 18px 40px rgb(0 0 0 / .5);
+  --hero-color:#ffffff; --glow:-2px 0 0 rgb(0 229 255 / .75),2px 0 0 rgb(255 46 77 / .75),0 0 22px rgb(255 46 77 / .35);
+  --bar-fill:linear-gradient(90deg,#7a0d1f,#ff2e4d 75%,#fff); --bar-fill-warn:linear-gradient(90deg,#6b4200,#ffb020 75%,#fff);
+  --glass-card:#0f1118; --glass-raise:#2a2e3c; --glass-hover:#363b4c; --glass-line:#c9cfdd; --glass-dim:#c6cbd6; --glass-faint:#9399a9;
+}
+:root[data-skin="project"]:not([data-glass]) .window{background:linear-gradient(115deg,transparent 0 58%,rgb(255 46 77 / .24) 58% 58.25%,transparent 58.25% 61%,rgb(255 46 77 / .08) 61% 67%,transparent 67%),
+  linear-gradient(115deg,transparent 0 24%,rgb(0 229 255 / .16) 24% 24.15%,transparent 24.15%),
+  radial-gradient(900px 600px at 80% 0%,rgb(255 46 77 / .22),transparent 60%),radial-gradient(800px 600px at 0% 100%,rgb(0 229 255 / .13),transparent 60%),#06070b}
+:root[data-skin="project"]:not([data-glass]) .widget[data-bg="card"]{background:linear-gradient(160deg,rgb(25 28 38 / .96),rgb(10 11 17 / .96))}
+:root[data-skin="project"] body:not(.editing) .widget{clip-path:polygon(18px 0,100% 0,100% calc(100% - 18px),calc(100% - 18px) 100%,0 100%,0 18px)}
+/* Circuit edges: red from the top left, cyan from the bottom right. */
+[data-skin="project"] .widget::before{content:"";position:absolute;inset:0;z-index:1;pointer-events:none;
+  background:linear-gradient(to bottom right,transparent calc(50% - 1px),var(--accent) calc(50% - 1px) calc(50% + 1px),transparent calc(50% + 1px)) 0 0/18px 18px no-repeat,
+    linear-gradient(to bottom right,transparent calc(50% - 1px),#00e5ff calc(50% - 1px) calc(50% + 1px),transparent calc(50% + 1px)) 100% 100%/18px 18px no-repeat,
+    linear-gradient(90deg,var(--accent),transparent 45%) 18px 0/calc(100% - 18px) 1px no-repeat,
+    linear-gradient(270deg,#00e5ff,transparent 45%) 0 100%/calc(100% - 18px) 1px no-repeat}
+[data-skin="project"] .w-head .t::before{content:"//";color:var(--accent);margin-right:7px;letter-spacing:0}
+[data-skin="project"] .widget[data-status="ok"] .dot{border-radius:0;transform:rotate(45deg);background:var(--accent);box-shadow:0 0 8px var(--accent)}
+[data-skin="project"] .titlebar{position:relative}
+[data-skin="project"] .titlebar::after{content:"";position:absolute;left:0;right:0;bottom:-1px;height:1px;pointer-events:none;background:linear-gradient(90deg,var(--accent),transparent 35% 65%,#00e5ff)}
+[data-skin="project"] .brand{font-family:var(--display);text-transform:uppercase;letter-spacing:.32em;font-weight:700}
+[data-skin="project"] .tab{text-transform:uppercase;letter-spacing:.16em;font-size:12px;font-weight:600}
+[data-skin="project"] .tab.on{background:var(--accent);color:var(--on-accent);clip-path:polygon(8px 0,100% 0,calc(100% - 8px) 100%,0 100%)}
+[data-skin="project"] .chev{position:absolute;left:50%;top:180px;width:760px;margin-left:-380px;fill:none;stroke:#ff2e4d;stroke-width:1.4;opacity:.16}
+[data-skin="project"] .chev .in{stroke:#00e5ff;stroke-dasharray:4 6}
+[data-skin="project"] .slash{position:absolute;top:-20%;width:2px;height:140%;--c:#ff2e4d;background:linear-gradient(transparent,var(--c),transparent);box-shadow:0 0 18px var(--c);
+  transform:rotate(25deg);opacity:.55;animation:sk-sweep 8s linear infinite}
+
+/* ---------- Hextech: Piltover brass and hextech blue ---------- */
+[data-skin="hextech"]{
+  --font:"Josefin Sans Variable","Segoe UI Variable Text","Segoe UI",system-ui,sans-serif; --mono:"Cascadia Code",ui-monospace,Consolas,monospace;
+  --display:"Cinzel Variable","Josefin Sans Variable",serif; --display-weight:500; --display-track:.02em;
+  --head-font:var(--font); --head-weight:600; --head-track:.16em; --head-size:12px; --head-color:#d8b25a;
+  --r:6px;
+  --bg-solid:#08121a; --surface:#0f2130; --surface-2:#15293a; --hover:#1b3347;
+  --border:#5b4a26; --text:#efe6d0; --dim:#b3a888; --faint:#776e57;
+  --accent:#3fd0ff; --accent-soft:rgb(63 208 255 / .14); --on-accent:#03202c;
+  --ok:#5fe0b0; --warn:#e8b84a; --err:#e0566a; --err-soft:rgb(224 86 106 / .12);
+  --series-1:#3fd0ff; --series-2:#d8b25a; --series-3:#d466e8; --series-4:#5fe0b0; --series-5:#efe6d0; --series-6:#8aa7ff;
+  --up:#5fe0b0; --down:#e0566a; --grid-line:rgb(216 178 90 / .12);
+  --card-shadow:inset 0 0 0 4px rgb(0 0 0 / .22),inset 0 0 0 5px rgb(216 178 90 / .2),0 14px 34px rgb(0 0 0 / .45);
+  --hero-color:#c4f1ff; --glow:0 0 16px rgb(63 208 255 / .55);
+  --bar-fill:linear-gradient(90deg,#1a7fa8,#3fd0ff,#c4f1ff); --bar-fill-warn:linear-gradient(90deg,#8a6420,#e8b84a);
+  --glass-card:#0f2130; --glass-raise:#21405a; --glass-hover:#2b4f6c; --glass-line:#d8b25a; --glass-dim:#e2d8bd; --glass-faint:#b3a888;
+}
+:root[data-skin="hextech"]:not([data-glass]) .window{background:radial-gradient(800px 600px at 50% 30%,rgb(63 208 255 / .16),transparent 60%),radial-gradient(1000px 700px at 100% 100%,rgb(216 178 90 / .16),transparent 60%),
+  radial-gradient(700px 500px at 0% 90%,rgb(212 102 232 / .1),transparent 60%),linear-gradient(180deg,#0b1a24,#060d14)}
+:root[data-skin="hextech"]:not([data-glass]) .widget[data-bg="card"]{background:linear-gradient(180deg,rgb(18 38 54 / .95),rgb(10 22 32 / .95))}
+[data-skin="hextech"] .widget{border-color:rgb(216 178 90 / .55)}
+/* Art Nouveau corners in brass, a hextech crystal in each. */
+[data-skin="hextech"] .widget::before{content:"";position:absolute;inset:0;z-index:1;pointer-events:none;border:22px solid transparent;border-radius:inherit;
+  border-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='60' height='60' viewBox='0 0 60 60'%3E%3Cdefs%3E%3Cg id='c'%3E%3Cpath d='M4 22V12Q4 4 12 4H22' fill='none' stroke='%23d8b25a' stroke-width='1.6'/%3E%3Cpath d='M9 22V14Q9 9 14 9H22' fill='none' stroke='%23d8b25a' stroke-opacity='.45'/%3E%3Cpath d='M14 10l4 4-4 4-4-4z' fill='%233fd0ff'/%3E%3C/g%3E%3C/defs%3E%3Cuse href='%23c'/%3E%3Cuse href='%23c' transform='matrix(-1 0 0 1 60 0)'/%3E%3Cuse href='%23c' transform='matrix(1 0 0 -1 0 60)'/%3E%3Cuse href='%23c' transform='rotate(180 30 30)'/%3E%3C/svg%3E") 22 stretch}
+[data-skin="hextech"] .w-head{padding-left:20px}
+[data-skin="hextech"] .w-head .t::before{content:"◈";margin-right:8px;color:var(--accent);letter-spacing:0}
+[data-skin="hextech"] .widget[data-status="ok"] .dot{background:var(--accent);box-shadow:0 0 8px var(--accent)}
+[data-skin="hextech"] .brand{font-family:var(--display);letter-spacing:.22em;color:#d8b25a}
+[data-skin="hextech"] .tab{letter-spacing:.1em;font-size:12.5px}
+[data-skin="hextech"] .widget[data-plugin="glyx.clock"]::after{content:"";width:32px;filter:drop-shadow(0 0 10px #3fd0ff);background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 80 60'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='0' y2='1'%3E%3Cstop offset='0' stop-color='%23d4f6ff'/%3E%3Cstop offset='.5' stop-color='%233fd0ff'/%3E%3Cstop offset='1' stop-color='%230d5d85'/%3E%3C/linearGradient%3E%3C/defs%3E%3Cpolygon points='40,4 58,16 58,40 40,52 22,40 22,16' fill='url(%23g)' stroke='%23d8b25a' stroke-width='2.5'/%3E%3Cpolygon points='40,14 50,20 50,36 40,42 30,36 30,20' fill='none' stroke='%23effcff' stroke-opacity='.75'/%3E%3Cpath d='M40 4v10M58 16l-8 4M58 40l-8-4M40 52V42M22 40l8-4M22 16l8 4' stroke='%23effcff' stroke-opacity='.5'/%3E%3C/svg%3E")}
+[data-skin="hextech"] .hex{position:absolute;opacity:.28;animation:sk-spin 90s linear infinite}
+[data-skin="hextech"] .hex.h1{left:-140px;top:220px;width:540px}
+[data-skin="hextech"] .hex.h2{right:-180px;top:-90px;width:620px;animation-direction:reverse}
+[data-skin="hextech"] .hex.h3{right:12%;bottom:-220px;width:440px}
+[data-skin="hextech"] .spk{position:absolute;bottom:-10px;width:3px;height:3px;border-radius:50%;background:#9feaff;box-shadow:0 0 8px #3fd0ff;animation:sk-rise linear infinite}
+
+/* ---------- Mochi: cute and pastel; a starry night in dark mode ---------- */
+[data-skin="mochi"]{
+  --font:"Nunito Variable","Segoe UI Variable Text","Segoe UI",system-ui,sans-serif; --mono:"Nunito Variable",sans-serif;
+  --display:"Fredoka Variable","Nunito Variable",sans-serif; --display-weight:600; --display-track:0;
+  --head-font:var(--font); --head-weight:800; --head-case:none; --head-track:.01em; --head-size:14px; --head-color:var(--accent);
+  --r:22px; --bar-h:10px; --check-r:50%;
+  --bg-solid:#fff5fa; --surface:#ffffff; --surface-2:#fff0f7; --hover:#ffe6f1;
+  --border:#f8d3e4; --text:#5b3a5e; --dim:#9f789e; --faint:#cfaecb;
+  --accent:#ff6fa8; --accent-soft:rgb(255 111 168 / .14); --on-accent:#ffffff;
+  --ok:#2fb67f; --warn:#e29a00; --err:#ff5470; --err-soft:rgb(255 84 112 / .1);
+  --series-1:#ff6fa8; --series-2:#8b7bff; --series-3:#3ec1e6; --series-4:#ffb13d; --series-5:#4fcf92; --series-6:#c77dff;
+  --up:#2fb67f; --down:#ff5470; --grid-line:rgb(160 122 159 / .16);
+  --card-shadow:0 5px 0 #f7cde0,0 12px 24px rgb(255 111 168 / .12);
+  --hero-color:var(--accent);
+  --bar-fill:linear-gradient(90deg,#ff9cc5,#b6a6ff); --bar-fill-warn:linear-gradient(90deg,#ffc56b,#ff8fa3);
+  --glass-card:#ffffff; --glass-raise:#ffffff; --glass-hover:#ffffff; --glass-line:#b0507c; --glass-dim:#6e4a70; --glass-faint:#8a6489;
+}
+[data-skin="mochi"][data-theme="dark"]{
+  --bg-solid:#2c2250; --surface:#3a2d66; --surface-2:#45367a; --hover:#4f3f88; --border:#5a4a92;
+  --text:#fbefff; --dim:#cdb8e8; --faint:#8f7fb8; --accent:#ff9cc8; --accent-soft:rgb(255 156 200 / .16); --on-accent:#2a1040;
+  --ok:#5fe0a8; --warn:#ffd27a; --err:#ff8da3; --err-soft:rgb(255 141 163 / .14);
+  --series-1:#ff9cc8; --series-2:#a99bff; --series-3:#6fd6f2; --series-4:#ffc670; --series-5:#7fe0b0; --series-6:#d9a3ff;
+  --up:#5fe0a8; --down:#ff8da3; --grid-line:rgb(255 255 255 / .1);
+  --card-shadow:0 5px 0 #261d4a,0 12px 24px rgb(0 0 0 / .25);
+  --glass-card:#3a2d66; --glass-raise:#5a4a92; --glass-hover:#6a59a6; --glass-line:#f0d9ff; --glass-dim:#e8dcf6; --glass-faint:#cdb8e8;
+}
+:root[data-skin="mochi"]:not([data-glass]) .window{background:linear-gradient(135deg,#ffd9ec 0%,#efe2ff 48%,#d9f1ff 100%)}
+:root[data-skin="mochi"][data-theme="dark"]:not([data-glass]) .window{background:linear-gradient(160deg,#2a2150,#3b2a63 50%,#1f2a52)}
+[data-skin="mochi"] .widget{border-width:2px}
+[data-skin="mochi"] .w-head .t::before{content:"✿";margin-right:6px}
+[data-skin="mochi"] .tab{border-radius:99px;font-weight:700}
+[data-skin="mochi"] .tab.on{background:var(--accent);color:var(--on-accent)}
+[data-skin="mochi"] .brand{font-family:var(--display);font-size:16px;color:var(--accent)}
+[data-skin="mochi"] .widget[data-plugin="glyx.clock"]::after{content:"";animation:sk-float 5s ease-in-out infinite;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 80 60'%3E%3Cpath d='M14 32L18 5l17 15zM66 32L62 5L45 20z' fill='%23fff' stroke='%23f3a9c8' stroke-width='2.5' stroke-linejoin='round'/%3E%3Cpath d='M20 13l2 9 6-4zM60 13l-2 9-6-4z' fill='%23ffc2da'/%3E%3Cellipse cx='40' cy='42' rx='30' ry='24' fill='%23fff' stroke='%23f3a9c8' stroke-width='2.5'/%3E%3Ccircle cx='30' cy='39' r='3.2' fill='%235b3a5e'/%3E%3Ccircle cx='50' cy='39' r='3.2' fill='%235b3a5e'/%3E%3Ccircle cx='31' cy='38' r='1' fill='%23fff'/%3E%3Ccircle cx='51' cy='38' r='1' fill='%23fff'/%3E%3Cpath d='M36 46q2 3 4 0q2 3 4 0' fill='none' stroke='%235b3a5e' stroke-width='1.8' stroke-linecap='round'/%3E%3Cellipse cx='23' cy='47' rx='5' ry='3' fill='%23ffb3d1' opacity='.75'/%3E%3Cellipse cx='57' cy='47' rx='5' ry='3' fill='%23ffb3d1' opacity='.75'/%3E%3C/svg%3E")}
+:root:is([data-motion="reduced"],[data-motion="off"],[data-hidden],[data-rest]) .widget::after{animation-play-state:paused}
+/* Under the title bar, so the white sparkles stay off the tab names. */
+[data-skin="mochi"] .deco{top:44px}
+[data-skin="mochi"] .spark{position:absolute;color:#fff;text-shadow:0 0 8px #ff9cc5;animation:sk-float 6s ease-in-out infinite;user-select:none}
+[data-skin="mochi"] .moon{display:none;position:absolute;right:8%;top:110px;width:110px;height:110px;border-radius:50%;box-shadow:24px -12px 0 0 #fff3c4;filter:drop-shadow(0 0 24px rgb(255 240 190 / .6))}
+[data-skin="mochi"][data-theme="dark"] .moon{display:block}
+
+/* ---------- Grove: leaves and morning sun; a forest with fireflies in dark mode ---------- */
+[data-skin="nature"]{
+  --font:"Nunito Variable","Segoe UI Variable Text","Segoe UI",system-ui,sans-serif; --mono:"Cascadia Code",ui-monospace,Consolas,monospace;
+  --display:"Fraunces Variable",Georgia,serif; --display-weight:400; --display-track:-.02em;
+  --head-font:"Fraunces Variable",Georgia,serif; --head-weight:500; --head-case:none; --head-track:0; --head-size:15px; --head-color:var(--text);
+  --r:14px; --check-r:50%;
+  --bg-solid:#f7f6ec; --surface:#fffdf6; --surface-2:#f1f0e2; --hover:#ebeadb;
+  --border:#e0ddc8; --text:#2c3a2a; --dim:#6b7663; --faint:#a3aa96;
+  --accent:#4a7c48; --accent-soft:rgb(74 124 72 / .12); --on-accent:#fffdf6;
+  --ok:#4a7c48; --warn:#b9821a; --err:#c4553b; --err-soft:rgb(196 85 59 / .1);
+  --series-1:#4a7c48; --series-2:#c4553b; --series-3:#d4a72c; --series-4:#5b8fb0; --series-5:#8a6f4e; --series-6:#9bbf6a;
+  --up:#4a7c48; --down:#c4553b; --grid-line:rgb(44 58 42 / .08);
+  --card-shadow:inset 0 1px 0 rgb(255 255 255 / .8),0 6px 18px rgb(70 90 50 / .08);
+  --bar-fill:linear-gradient(90deg,#9bbf6a,#4a7c48); --bar-fill-warn:linear-gradient(90deg,#e0b354,#c4553b);
+  --glass-card:#fffdf6; --glass-raise:#fffdf6; --glass-hover:#fffdf6; --glass-line:#2c3a2a; --glass-dim:#3f4a3b; --glass-faint:#5b6655;
+}
+[data-skin="nature"][data-theme="dark"]{
+  --bg-solid:#101a14; --surface:#18261d; --surface-2:#1f3025; --hover:#26392c; --border:#2d4334;
+  --text:#e4efe0; --dim:#9db39a; --faint:#62785f; --accent:#9bd47a; --accent-soft:rgb(155 212 122 / .14); --on-accent:#0c1a0a;
+  --ok:#9bd47a; --warn:#e8c15c; --err:#e0846e; --err-soft:rgb(224 132 110 / .14);
+  --series-1:#9bd47a; --series-2:#e0846e; --series-3:#e8c15c; --series-4:#7fb5d6; --series-5:#c4a47e; --series-6:#c3e39a;
+  --up:#9bd47a; --down:#e0846e; --grid-line:rgb(228 239 224 / .07);
+  --card-shadow:0 8px 22px rgb(0 0 0 / .3);
+  --bar-fill:linear-gradient(90deg,#4a7c48,#9bd47a);
+  --glass-card:#18261d; --glass-raise:#2d4334; --glass-hover:#3a5442; --glass-line:#cfe3c8; --glass-dim:#cfdccb; --glass-faint:#9db39a;
+}
+:root[data-skin="nature"]:not([data-glass]) .window{background:radial-gradient(900px 500px at 85% -5%,rgb(255 226 150 / .6),transparent 60%),linear-gradient(170deg,#eef2e2 0%,#e1e9d1 45%,#cfdcbd 100%)}
+:root[data-skin="nature"][data-theme="dark"]:not([data-glass]) .window{background:radial-gradient(700px 500px at 85% 0%,rgb(200 220 255 / .16),transparent 60%),linear-gradient(170deg,#142019,#0c1510 60%,#08100b)}
+[data-skin="nature"] .w-head{font-style:italic}
+[data-skin="nature"] .w-head .t::before{content:"";display:inline-block;width:10px;height:10px;margin-right:7px;border-radius:0 100% 0 100%;background:var(--accent);transform:rotate(-8deg)}
+[data-skin="nature"] .brand{font-family:var(--display);font-size:16px;font-weight:500}
+[data-skin="nature"] .tab{border-radius:99px}
+[data-skin="nature"] .widget[data-plugin="glyx.clock"]::after{content:"";width:52px;transform-origin:0 100%;animation:sk-swing 6s ease-in-out infinite alternate;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 80 60'%3E%3Cpath d='M8 56C26 44 44 28 74 6' fill='none' stroke='%236b8f4e' stroke-width='2.2' stroke-linecap='round'/%3E%3Cg fill='%237fae5c'%3E%3Cellipse cx='24' cy='38' rx='10' ry='4.2' transform='rotate(-70 24 38)'/%3E%3Cellipse cx='40' cy='26' rx='10' ry='4.2' transform='rotate(-75 40 26)'/%3E%3Cellipse cx='56' cy='16' rx='9' ry='3.8' transform='rotate(-80 56 16)'/%3E%3C/g%3E%3Cg fill='%234a7c48'%3E%3Cellipse cx='32' cy='44' rx='10' ry='4.2' transform='rotate(10 32 44)'/%3E%3Cellipse cx='48' cy='32' rx='10' ry='4.2' transform='rotate(5 48 32)'/%3E%3Cellipse cx='63' cy='20' rx='8' ry='3.6'/%3E%3C/g%3E%3Ccircle cx='74' cy='6' r='3.5' fill='%23d4a72c'/%3E%3C/svg%3E")}
+[data-skin="nature"] .glow{position:absolute;right:-120px;top:-160px;width:520px;height:520px;border-radius:50%;background:radial-gradient(circle,rgb(255 220 130 / .55),transparent 65%)}
+[data-skin="nature"] .leaf{position:absolute;top:-40px;animation:sk-fall linear infinite}
+[data-skin="nature"] .hills{position:absolute;left:0;bottom:0;width:100%;height:200px}
+[data-skin="nature"] .firefly{display:none}
+[data-skin="nature"][data-theme="dark"] .hills path:first-child{fill:#13241a}
+[data-skin="nature"][data-theme="dark"] .hills path:last-child{fill:#0d1a12}
+[data-skin="nature"][data-theme="dark"] .glow{background:radial-gradient(circle,rgb(220 230 255 / .3),transparent 60%)}
+[data-skin="nature"][data-theme="dark"] .leaf{opacity:.35}
+[data-skin="nature"][data-theme="dark"] .firefly{display:block;position:absolute;width:5px;height:5px;border-radius:50%;background:#fff6a8;box-shadow:0 0 10px 3px rgb(255 240 120 / .7);animation:sk-firefly 6s ease-in-out infinite alternate}
+
+/* ---------- Tết: vermilion and gold, lanterns and falling blossoms ---------- */
+[data-skin="tet"]{
+  --font:"Be Vietnam Pro","Segoe UI Variable Text","Segoe UI",system-ui,sans-serif; --mono:"Cascadia Code",ui-monospace,Consolas,monospace;
+  --display:"Playfair Display Variable",Georgia,serif; --display-weight:700; --display-track:0;
+  --head-font:"Playfair Display Variable",Georgia,serif; --head-weight:700; --head-case:none; --head-track:.01em; --head-size:15px; --head-color:var(--accent);
+  --r:12px;
+  --bg-solid:#fff6e4; --surface:#fffaf0; --surface-2:#fdeed2; --hover:#fbe4bd;
+  --border:#ebc77a; --text:#4a1a12; --dim:#8a5a3c; --faint:#c39a72;
+  --accent:#c8102e; --accent-soft:rgb(200 16 46 / .1); --on-accent:#fff6dc;
+  --ok:#2f8f4e; --warn:#d99a1e; --err:#c8102e; --err-soft:rgb(200 16 46 / .08);
+  --series-1:#c8102e; --series-2:#d99a1e; --series-3:#2f8f4e; --series-4:#e86a8a; --series-5:#7a3b1e; --series-6:#f2c230;
+  --up:#2f8f4e; --down:#c8102e; --grid-line:rgb(122 59 30 / .1);
+  --card-shadow:0 10px 24px rgb(90 10 10 / .22);
+  --hero-color:var(--accent);
+  --bar-fill:linear-gradient(90deg,#f2c230,#c8102e); --bar-fill-warn:linear-gradient(90deg,#f2c230,#d99a1e);
+  --glass-card:#fffaf0; --glass-raise:#fffaf0; --glass-hover:#fffaf0; --glass-line:#7a3b1e; --glass-dim:#6a3a22; --glass-faint:#8a5a3c;
+}
+:root[data-skin="tet"]:not([data-glass]) .window{background:radial-gradient(900px 500px at 50% 0%,rgb(255 210 120 / .32),transparent 60%),
+  linear-gradient(180deg,#b5121b,#7a0a12)}
+:root[data-skin="tet"]:not([data-glass]) .widget[data-bg="card"]{background:linear-gradient(180deg,#fffaf0,#fff3dc)}
+[data-skin="tet"] .window{border:2px solid #d99a1e}
+[data-skin="tet"] .widget{border:1.5px solid var(--border)}
+[data-skin="tet"] .w-head .t::before{content:"✿";margin-right:6px;color:#d99a1e}
+[data-skin="tet"] .titlebar{background:linear-gradient(90deg,#a50f18,#d4252f 50%,#a50f18);color:#ffe7a8;border-bottom:2px solid #d99a1e}
+[data-skin="tet"] .titlebar :is(.tab,.ibtn,.sync,.tab-add){color:#ffd98a}
+[data-skin="tet"] .titlebar :is(.tab,.ibtn):hover{background:rgb(255 217 138 / .14);color:#fff1c8}
+[data-skin="tet"] .titlebar .tab.on{background:#ffe7a8;color:#a50f18;font-weight:600}
+[data-skin="tet"] .brand{font-family:var(--display);font-size:16px}
+[data-skin="tet"] .widget[data-plugin="glyx.clock"]::after{content:"";width:56px;height:42px;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 80 60'%3E%3Cpath d='M4 58C20 46 30 40 44 27S64 10 77 4M31 39c6-1 12 1 16 5M54 18c2-6 7-8 12-8' fill='none' stroke='%236b3a1e' stroke-width='2.4' stroke-linecap='round'/%3E%3Csvg x='38' y='22' width='14' height='14' viewBox='-10 -10 20 20'%3E%3Cg fill='%23ffc928'%3E%3Cellipse cy='-4.6' rx='3.3' ry='4.6'/%3E%3Cellipse cy='-4.6' rx='3.3' ry='4.6' transform='rotate(72)'/%3E%3Cellipse cy='-4.6' rx='3.3' ry='4.6' transform='rotate(144)'/%3E%3Cellipse cy='-4.6' rx='3.3' ry='4.6' transform='rotate(216)'/%3E%3Cellipse cy='-4.6' rx='3.3' ry='4.6' transform='rotate(288)'/%3E%3C/g%3E%3Ccircle r='2' fill='%23c0561b'/%3E%3C/svg%3E%3Csvg x='60' y='2' width='12' height='12' viewBox='-10 -10 20 20'%3E%3Cg fill='%23ffc928'%3E%3Cellipse cy='-4.6' rx='3.3' ry='4.6'/%3E%3Cellipse cy='-4.6' rx='3.3' ry='4.6' transform='rotate(72)'/%3E%3Cellipse cy='-4.6' rx='3.3' ry='4.6' transform='rotate(144)'/%3E%3Cellipse cy='-4.6' rx='3.3' ry='4.6' transform='rotate(216)'/%3E%3Cellipse cy='-4.6' rx='3.3' ry='4.6' transform='rotate(288)'/%3E%3C/g%3E%3Ccircle r='2' fill='%23c0561b'/%3E%3C/svg%3E%3Csvg x='20' y='38' width='12' height='12' viewBox='-10 -10 20 20'%3E%3Cg fill='%23ffc928'%3E%3Cellipse cy='-4.6' rx='3.3' ry='4.6'/%3E%3Cellipse cy='-4.6' rx='3.3' ry='4.6' transform='rotate(72)'/%3E%3Cellipse cy='-4.6' rx='3.3' ry='4.6' transform='rotate(144)'/%3E%3Cellipse cy='-4.6' rx='3.3' ry='4.6' transform='rotate(216)'/%3E%3Cellipse cy='-4.6' rx='3.3' ry='4.6' transform='rotate(288)'/%3E%3C/g%3E%3Ccircle r='2' fill='%23c0561b'/%3E%3C/svg%3E%3Csvg x='62' y='12' width='9' height='9' viewBox='-10 -10 20 20'%3E%3Cg fill='%23ffc928'%3E%3Cellipse cy='-4.6' rx='3.3' ry='4.6'/%3E%3Cellipse cy='-4.6' rx='3.3' ry='4.6' transform='rotate(72)'/%3E%3Cellipse cy='-4.6' rx='3.3' ry='4.6' transform='rotate(144)'/%3E%3Cellipse cy='-4.6' rx='3.3' ry='4.6' transform='rotate(216)'/%3E%3Cellipse cy='-4.6' rx='3.3' ry='4.6' transform='rotate(288)'/%3E%3C/g%3E%3Ccircle r='2' fill='%23c0561b'/%3E%3C/svg%3E%3Csvg x='44' y='38' width='10' height='10' viewBox='-10 -10 20 20'%3E%3Cg fill='%23ffc928'%3E%3Cellipse cy='-4.6' rx='3.3' ry='4.6'/%3E%3Cellipse cy='-4.6' rx='3.3' ry='4.6' transform='rotate(72)'/%3E%3Cellipse cy='-4.6' rx='3.3' ry='4.6' transform='rotate(144)'/%3E%3Cellipse cy='-4.6' rx='3.3' ry='4.6' transform='rotate(216)'/%3E%3Cellipse cy='-4.6' rx='3.3' ry='4.6' transform='rotate(288)'/%3E%3C/g%3E%3Ccircle r='2' fill='%23c0561b'/%3E%3C/svg%3E%3Csvg x='70' y='-2' width='8' height='8' viewBox='-10 -10 20 20'%3E%3Cg fill='%23ffc928'%3E%3Cellipse cy='-4.6' rx='3.3' ry='4.6'/%3E%3Cellipse cy='-4.6' rx='3.3' ry='4.6' transform='rotate(72)'/%3E%3Cellipse cy='-4.6' rx='3.3' ry='4.6' transform='rotate(144)'/%3E%3Cellipse cy='-4.6' rx='3.3' ry='4.6' transform='rotate(216)'/%3E%3Cellipse cy='-4.6' rx='3.3' ry='4.6' transform='rotate(288)'/%3E%3C/g%3E%3Ccircle r='2' fill='%23c0561b'/%3E%3C/svg%3E%3C/svg%3E")}
+[data-skin="tet"] .lantern{position:absolute;top:0;transform-origin:50% 0;animation:sk-swing 4s ease-in-out infinite alternate;filter:drop-shadow(0 6px 12px rgb(80 0 0 / .5))}
+[data-skin="tet"] .faller{position:absolute;top:-40px;animation:sk-fall linear infinite}
+
+/* ---------- Phosphor: a green CRT terminal ---------- */
+[data-skin="phosphor"]{
+  --font:"JetBrains Mono Variable","Cascadia Code",ui-monospace,monospace; --mono:"JetBrains Mono Variable","Cascadia Code",ui-monospace,monospace;
+  --display:"VT323","JetBrains Mono Variable",monospace; --display-weight:400; --display-track:.02em;
+  --head-font:var(--font); --head-track:.08em; --head-size:11.5px; --head-color:var(--accent);
+  --r:0px; --bar-h:10px; --bar-r:0; --check-r:0;
+  --bg-solid:#010a04; --surface:#020e06; --surface-2:#06200f; --hover:#0a2e16;
+  --border:#1a5c2c; --text:#b8ffc9; --dim:#5fcf7d; --faint:#2f8048;
+  --accent:#39ff6a; --accent-soft:rgb(57 255 106 / .12); --on-accent:#001a07;
+  --ok:#39ff6a; --warn:#e8ff59; --err:#ff5b4f; --err-soft:rgb(255 91 79 / .12);
+  --series-1:#39ff6a; --series-2:#e8ff59; --series-3:#3cf2ff; --series-4:#ffb347; --series-5:#a5ffb9; --series-6:#ff6b5b;
+  --up:#39ff6a; --down:#ff5b4f; --grid-line:rgb(57 255 106 / .12);
+  --text-shadow:0 0 6px rgb(57 255 106 / .45); --hero-color:var(--accent); --glow:0 0 12px rgb(57 255 106 / .7);
+  --bar-fill:repeating-linear-gradient(90deg,#39ff6a 0 8px,transparent 8px 10px);
+  --bar-fill-warn:repeating-linear-gradient(90deg,#e8ff59 0 8px,transparent 8px 10px);
+  --glass-card:#020e06; --glass-raise:#0d3a1c; --glass-hover:#124a25; --glass-line:#39ff6a; --glass-dim:#a5ffb9; --glass-faint:#5fcf7d;
+}
+:root[data-skin="phosphor"]:not([data-glass]) .window{background:radial-gradient(ellipse at center,#05200d 0%,#000 75%)}
+[data-skin="phosphor"] .window{text-shadow:var(--text-shadow)}
+/* Scan lines that flicker now and then. */
+[data-skin="phosphor"] .window::after{content:"";position:absolute;inset:0;pointer-events:none;z-index:5;
+  background:repeating-linear-gradient(0deg,transparent 0 2px,rgb(0 0 0 / .35) 2px 3px);animation:sk-flicker 4s steps(1) infinite}
+:root[data-skin="phosphor"]:is([data-motion="reduced"],[data-motion="off"],[data-hidden],[data-rest]) .window::after{animation:none}
+[data-skin="phosphor"] .w-head .t::before{content:"[ "}
+[data-skin="phosphor"] .w-head .t::after{content:" ]"}
+[data-skin="phosphor"] .tab.on{background:var(--accent);color:var(--on-accent);text-shadow:none}
+@keyframes sk-flicker{0%{opacity:1}92%{opacity:.85}94%{opacity:1}}
+
+/* ======================================================================================
+   Time of day (html[data-tod]: dawn, day, dusk, night; main.js applyTheme, themes/index.js
+   todOf). A tint under the scene, and the night of the skins that have only one scheme.
+   Glyx and Paper stay as they are; Paper, Mochi and Grove have a dark scheme for the night.
+   ====================================================================================== */
+.deco .todl{position:absolute;inset:0;transition:background 1.2s}
+:root:not(:is([data-skin="glyx"],[data-skin="paper"]))[data-tod="dawn"] .todl{background:linear-gradient(180deg,rgb(255 160 180 / .22),rgb(255 210 160 / .08) 60%,transparent)}
+:root:not(:is([data-skin="glyx"],[data-skin="paper"]))[data-tod="dusk"] .todl{background:linear-gradient(180deg,rgb(255 120 60 / .26),rgb(140 50 120 / .2) 70%,transparent)}
+:root:not(:is([data-skin="glyx"],[data-skin="paper"],[data-skin="mochi"],[data-skin="nature"],[data-skin="ocean"],[data-skin="liquid"],[data-skin="tet"]))[data-tod="night"] .todl{background:rgb(4 8 26 / .32)}
+.deco .plank{display:none}
+
+:root[data-skin="nature"][data-theme="light"][data-tod="dusk"]:not([data-glass]) .window{background:radial-gradient(900px 500px at 85% 0%,rgb(255 160 80 / .55),transparent 60%),linear-gradient(170deg,#f2e1c2,#e5cda5 45%,#c9b98f)}
+:root[data-skin="ocean"][data-tod="night"]:not([data-glass]) .window{background:linear-gradient(180deg,#04263a 0%,#031a30 30%,#020c1c 70%,#01060f 100%)}
+[data-skin="ocean"][data-tod="night"] .ray{display:none}
+[data-skin="ocean"][data-tod="night"] .plank{display:block;position:absolute;width:4px;height:4px;border-radius:50%;background:#7ffcff;box-shadow:0 0 10px 2px #3ee6d0;animation:sk-twinkle 3s ease-in-out infinite}
+:root[data-skin="liquid"][data-tod="night"]:not([data-glass]) .window{background:radial-gradient(700px 520px at 18% 18%,#4a5a76,transparent 62%),radial-gradient(760px 600px at 86% 12%,#5c6577,transparent 62%),radial-gradient(760px 620px at 74% 92%,#5f5547,transparent 62%),#1f2533}
+[data-skin="liquid"][data-tod="night"] .blob{opacity:.3}
+:root[data-skin="tet"][data-tod="night"]:not([data-glass]) .window{background:radial-gradient(900px 500px at 50% 0%,rgb(255 150 60 / .25),transparent 60%),linear-gradient(180deg,#5a0610,#2e0308)}
+[data-skin="tet"][data-tod="night"] .lantern{filter:drop-shadow(0 0 22px rgb(255 120 40 / .95))}
+
+/* ---------- Wallpaper (themes/effects.js showWallpaper): this computer's picture, while the window is
+   solid, under a veil of the skin's background so text stays readable. It takes the place of
+   the skin's scene. #win: above every skin's window background. ---------- */
+:root[data-wall]:not([data-glass]) #win{background:linear-gradient(color-mix(in srgb,var(--bg-solid) 38%,transparent),color-mix(in srgb,var(--bg-solid) 38%,transparent)),var(--wall) center/cover no-repeat,var(--bg)}
+:root[data-wall] .deco{display:none}
+
+/* ======================================================================================
+   Weather (themes/effects.js skinWeather, themes/weather.js): drawn behind the cards in the skin's
+   colours. --wx-rain may list several colours split by |; --wx-flake draws snow as a glyph.
+   ====================================================================================== */
+:root,[data-skin]{--wx-rain:rgb(200 220 255 / .45); --wx-snow:rgb(255 255 255 / .85); --wx-flake:""; --wx-cloud:rgb(255 255 255 / .09); --wx-fog:rgb(255 255 255 / .13)}
+:root:is([data-skin="paper"],[data-skin="nature"],[data-skin="mochi"],[data-skin="tet"])[data-theme="light"]{--wx-rain:rgb(60 80 110 / .35); --wx-snow:rgb(110 130 160 / .7); --wx-cloud:rgb(120 130 150 / .14); --wx-fog:rgb(255 255 255 / .4)}
+[data-skin="project"]{--wx-rain:#ff2e4d|#00e5ff}
+[data-skin="neon"]{--wx-rain:#ff3fd8|#2de2e6}
+[data-skin="mochi"]{--wx-rain:rgb(255 140 190 / .55); --wx-flake:"♡"; --wx-snow:#ff9cc5}
+[data-skin="hextech"]{--wx-rain:rgb(63 208 255 / .55)}
+[data-skin="tet"]{--wx-flake:"✿"; --wx-snow:#ffd25a; --wx-rain:rgb(255 220 150 / .5)}
+[data-skin="lofi"]{--wx-rain:rgb(220 200 180 / .35)}
+.deco .wx{position:absolute;inset:0;width:100%;height:100%}
+.deco .wx-flash{position:absolute;inset:0;background:#eef4ff;opacity:0}
+
+/* ======================================================================================
+   Reactions. A card in alert at level error (host.setPresence) pulses and says the skin's line
+   (main.js alarmLine); Glyx keeps its plain border. A burst (host.celebrate) flies out over
+   the dashboard from where a task was done.
+   ====================================================================================== */
+:root:not([data-skin="glyx"]) .widget[data-alert="error"]{animation:alert-in 1.6s ease-out,sk-alarm 1.2s ease-in-out 1.6s infinite}
+/* The line as a tag in the card's top right corner, header or not; on the Clock card (whose
+   ::after is the skin's figure) in its header. */
+:root:not([data-skin="glyx"]) .widget[data-alert="error"][data-alarm]:not([data-plugin="glyx.clock"])::after,
+:root:not([data-skin="glyx"]) .widget[data-plugin="glyx.clock"][data-alert="error"][data-alarm] .w-head::after{content:var(--alarm-line);padding:2px 8px;border-radius:4px;background:var(--err);color:#fff;
+  font:700 10.5px/1.4 var(--font);letter-spacing:.04em;text-transform:none;text-shadow:none;white-space:nowrap;pointer-events:none;animation:sk-blink .8s steps(1) infinite}
+:root:not([data-skin="glyx"]) .widget[data-alert="error"][data-alarm]:not([data-plugin="glyx.clock"])::after{position:absolute;top:8px;right:10px;z-index:3}
+[data-skin="mecha"] .widget[data-alert="error"] .w-head{background:repeating-linear-gradient(-45deg,rgb(255 198 26 / .16) 0 12px,transparent 12px 24px)}
+
+@keyframes sk-alarm{50%{box-shadow:inset 0 0 0 1px var(--alert),0 0 0 2px var(--alert),0 0 22px var(--alert)}}
+@keyframes sk-blink{50%{opacity:0}}
+.fx{position:fixed;inset:0;z-index:55;pointer-events:none;overflow:hidden}
+.fx .burst{position:absolute;font-weight:700;line-height:1;will-change:transform,opacity}
+
+/* ======================================================================================
+   Last, so they win over every rule above: still with motion "reduced" or "off", a hidden
+   window or the system's reduced motion. The skins' figures and lines are ::before and ::after,
+   which shell.css's reduced-motion rule (on *) does not reach.
+   ====================================================================================== */
+:root:is([data-motion="reduced"],[data-motion="off"],[data-hidden]) :is(.widget,.widget::before,.widget::after,.w-head::after,.window::after){animation-play-state:paused!important}
+:root:is([data-motion="reduced"],[data-motion="off"]) .widget[data-alert]{animation:none!important}
+@media (prefers-reduced-motion:reduce){.widget,.widget::before,.widget::after,.w-head::after,.window::after{animation:none!important}}
+
+/* A card's title in the accent follows the card's own accent (a widget may have one): set on the
+   card, where --accent is the card's, not on <html>. */
+:root:is([data-skin="ocean"],[data-skin="aurora"],[data-skin="lofi"],[data-skin="mochi"],[data-skin="tet"],[data-skin="phosphor"]) .widget{--head-color:var(--accent)}
+
+/* ======================================================================================
+   Deeper skins: past the dashboard, into the shell's own controls and panels — Settings,
+   menus, dialogs, the widget drawer, toasts, buttons, fields, switches, scrollbars
+   (docs/themes.md §2, the skin surface). The tokens --ui-r, --field-r, --panel-r, --menu-r and
+   --title-font round them and set their headings; the rules below decorate them.
+   ====================================================================================== */
+
+/* ---------- Mochi: soft as a sticker book ---------- */
+[data-skin="mochi"]{--ui-r:99px; --field-r:14px; --panel-r:28px; --menu-r:18px; --title-font:"Nunito Variable","Segoe UI",sans-serif}
+/* A strip of washi tape on every card, each a little askew. */
+[data-skin="mochi"] .widget::before{content:"";position:absolute;top:-3px;left:50%;z-index:3;width:62px;height:16px;margin-left:-31px;border-radius:2px;pointer-events:none;
+  transform:rotate(-4deg);opacity:.85;box-shadow:0 1px 2px rgb(120 60 90 / .08);
+  background:repeating-linear-gradient(45deg,color-mix(in srgb,var(--accent) 45%,transparent) 0 5px,color-mix(in srgb,var(--surface) 70%,transparent) 5px 10px)}
+[data-skin="mochi"] .widget:nth-child(3n+2)::before{transform:rotate(3deg);margin-left:-12px;background:repeating-linear-gradient(-45deg,color-mix(in srgb,var(--series-2) 40%,transparent) 0 5px,color-mix(in srgb,var(--surface) 70%,transparent) 5px 10px)}
+[data-skin="mochi"] .widget:nth-child(3n)::before{transform:rotate(-2deg);margin-left:-48px;background:repeating-linear-gradient(90deg,color-mix(in srgb,var(--series-3) 40%,transparent) 0 6px,color-mix(in srgb,var(--surface) 70%,transparent) 6px 12px)}
+/* Cards lift a little under the pointer (not while the layout is edited, where they are dragged). */
+[data-skin="mochi"] .widget{transition:transform .25s cubic-bezier(.3,1.6,.5,1),box-shadow .25s}
+:root[data-skin="mochi"] body:not(.editing) .widget:hover{transform:translateY(-2px)}
+/* The status dot is a heart. */
+[data-skin="mochi"] .dot{width:10px;height:10px;border-radius:0;-webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M12 21s-7.5-4.6-9.6-9.2C.8 8.2 2.9 4 6.9 4c2.2 0 3.7 1.2 5.1 3 1.4-1.8 2.9-3 5.1-3 4 0 6.1 4.2 4.5 7.8C19.5 16.4 12 21 12 21z' fill='%23000'/%3E%3C/svg%3E") center/contain no-repeat;mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M12 21s-7.5-4.6-9.6-9.2C.8 8.2 2.9 4 6.9 4c2.2 0 3.7 1.2 5.1 3 1.4-1.8 2.9-3 5.1-3 4 0 6.1 4.2 4.5 7.8C19.5 16.4 12 21 12 21z' fill='%23000'/%3E%3C/svg%3E") center/contain no-repeat}
+/* A lace edge under the title bar. */
+[data-skin="mochi"] .titlebar{border-bottom-color:transparent;position:relative}
+[data-skin="mochi"] .titlebar::after{content:"";position:absolute;left:0;right:0;bottom:-7px;height:8px;pointer-events:none;
+  background:radial-gradient(circle at 8px 0,transparent 5px,var(--border) 5.5px 7px,transparent 7.5px) 0 0/16px 8px repeat-x}
+[data-skin="mochi"] .tab.on{box-shadow:0 3px 0 color-mix(in srgb,var(--accent) 70%,#000)}
+/* Buttons: pills that sit on a shadow and press down into it. */
+[data-skin="mochi"] .btn{border-width:2px}
+[data-skin="mochi"] .btn.primary{box-shadow:0 3px 0 color-mix(in srgb,var(--accent) 70%,#000)}
+[data-skin="mochi"] .btn:not(:disabled):active{transform:translateY(2px);box-shadow:none}
+[data-skin="mochi"] .f-input{border-width:2px}
+[data-skin="mochi"] .f-seg{border-width:2px}
+[data-skin="mochi"] .f-seg button[aria-checked="true"]{background:var(--accent);color:var(--on-accent);box-shadow:0 2px 0 color-mix(in srgb,var(--accent) 70%,#000)}
+[data-skin="mochi"] .f-switch{height:22px;width:38px}
+[data-skin="mochi"] .f-switch::after{width:16px;height:16px;display:grid;place-items:center;font-size:10px;line-height:1;color:var(--accent)}
+[data-skin="mochi"] .f-switch:checked::after{content:"♥";transform:translateX(16px)}
+/* Settings, dialogs, the drawer and menus: round, a thick pastel edge, a sticker's shadow, a
+   polka-dot band at the top. */
+[data-skin="mochi"] :is(.as-dialog,.modal){border-width:2px;box-shadow:0 8px 0 var(--border),0 30px 60px color-mix(in srgb,var(--accent) 22%,transparent)}
+[data-skin="mochi"] :is(.appset,.drawer,.modal) .d-head,[data-skin="mochi"] .drawer>.d-head{background:radial-gradient(color-mix(in srgb,var(--surface) 75%,transparent) 1.6px,transparent 2px) 0 0/16px 16px,color-mix(in srgb,var(--accent) 14%,var(--surface));border-bottom:2px dashed var(--border)}
+[data-skin="mochi"] .d-head h2{font-weight:800;color:var(--accent)}
+[data-skin="mochi"] .d-head h2::before{content:"✿ "}
+[data-skin="mochi"] .as-group>h4::before,[data-skin="mochi"] .as-title::before{content:"♡ ";color:var(--accent)}
+[data-skin="mochi"] .as-link[aria-current]{background:var(--accent);color:var(--on-accent);box-shadow:0 3px 0 color-mix(in srgb,var(--accent) 70%,#000)}
+[data-skin="mochi"] .as-link[aria-current] .as-ico{color:var(--on-accent)}
+[data-skin="mochi"] .as-row+.as-row{border-top-style:dashed}
+[data-skin="mochi"] .drawer{border-left-width:2px;border-radius:var(--panel-r) 0 0 var(--panel-r);overflow:hidden}
+[data-skin="mochi"] :is(.act-menu,.as-skin-menu){border-width:2px;box-shadow:0 5px 0 var(--border),0 16px 32px color-mix(in srgb,var(--accent) 18%,transparent)}
+[data-skin="mochi"] .as-skin-menu{border-radius:var(--menu-r)}
+[data-skin="mochi"] .as-skin-opt{border-radius:14px}
+[data-skin="mochi"] .toast{border-radius:99px;border-width:2px;box-shadow:0 4px 0 var(--border)}
+[data-skin="mochi"] ::-webkit-scrollbar-thumb{background-color:color-mix(in srgb,var(--accent) 45%,transparent)}
+
+/* ---------- Tết: vermilion and gold, cloud scrolls in the corners ---------- */
+[data-skin="tet"]{--ui-r:6px; --field-r:6px; --panel-r:10px; --menu-r:8px; --title-font:"Playfair Display Variable",Georgia,serif}
+/* A gold line inside each card's edge, and a cloud scroll (họa tiết mây) in each corner. */
+[data-skin="tet"] .widget{box-shadow:inset 0 0 0 3px var(--surface),inset 0 0 0 4px rgb(217 154 30 / .5),var(--card-shadow)}
+[data-skin="tet"] .widget::before{content:"";position:absolute;inset:0;z-index:1;pointer-events:none;border:20px solid transparent;border-radius:inherit;
+  border-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='60' height='60' viewBox='0 0 60 60'%3E%3Cdefs%3E%3Cg id='c'%3E%3Cpath d='M3 20V11Q3 3 11 3H20' fill='none' stroke='%23d99a1e' stroke-width='1.6'/%3E%3Cpath d='M8 16a4 4 0 1 1 4 -4a2 2 0 1 1 -2 2' fill='none' stroke='%23d99a1e' stroke-width='1.3' stroke-linecap='round'/%3E%3Ccircle cx='16.5' cy='7' r='1.6' fill='%23c8102e'/%3E%3Ccircle cx='7' cy='16.5' r='1.6' fill='%23c8102e'/%3E%3C/g%3E%3C/defs%3E%3Cuse href='%23c'/%3E%3Cuse href='%23c' transform='matrix(-1 0 0 1 60 0)'/%3E%3Cuse href='%23c' transform='matrix(1 0 0 -1 0 60)'/%3E%3Cuse href='%23c' transform='rotate(180 30 30)'/%3E%3C/svg%3E") 20 stretch}
+[data-skin="tet"] .w-head{padding-left:18px}
+/* Clouds in gold on the red title bar. */
+[data-skin="tet"] .titlebar{background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='64' height='32' viewBox='0 0 64 32'%3E%3Cg fill='none' stroke='%23f2c230' stroke-opacity='.28' stroke-width='1.4' stroke-linecap='round'%3E%3Cpath d='M4 22c0-6 8-6 8 0c0-8 12-8 12 0c0-6 8-6 8 0'/%3E%3Cpath d='M14 18a3 3 0 1 1 3 3'/%3E%3Cpath d='M36 12c0-5 7-5 7 0c0-7 11-7 11 0c0-5 7-5 7 0'/%3E%3Cpath d='M45 9a2.5 2.5 0 1 1 2.5 2.5'/%3E%3C/g%3E%3C/svg%3E") 0 50%/64px 32px repeat-x,linear-gradient(90deg,#a50f18,#d4252f 50%,#a50f18)}
+/* Buttons like a red envelope: red, edged in gold, the text in cream. */
+[data-skin="tet"] .btn.primary{background:linear-gradient(180deg,#d4252f,#a50f18);border-color:#d99a1e;color:#fff1c8;box-shadow:inset 0 0 0 1px rgb(255 217 138 / .35)}
+[data-skin="tet"] .btn.primary:hover{background:linear-gradient(180deg,#e0323c,#b5121b)}
+[data-skin="tet"] .btn{border-color:rgb(217 154 30 / .55)}
+[data-skin="tet"] .f-seg{border-color:rgb(217 154 30 / .55)}
+[data-skin="tet"] .f-seg button[aria-checked="true"]{background:#c8102e;color:#fff1c8}
+[data-skin="tet"] .f-switch:checked{background:#c8102e}
+[data-skin="tet"] .f-switch::after{background:#ffd98a}
+[data-skin="tet"] .f-input:focus{outline-color:#d99a1e}
+/* Settings, dialogs, the drawer and menus: a gold frame and a red band of clouds at the top. */
+[data-skin="tet"] :is(.as-dialog,.modal){border:2px solid #d99a1e;box-shadow:0 0 0 4px rgb(200 16 46 / .25),0 30px 70px rgb(60 0 0 / .45)}
+[data-skin="tet"] :is(.appset,.modal) .d-head,[data-skin="tet"] .drawer>.d-head{background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='64' height='32' viewBox='0 0 64 32'%3E%3Cg fill='none' stroke='%23f2c230' stroke-opacity='.28' stroke-width='1.4' stroke-linecap='round'%3E%3Cpath d='M4 22c0-6 8-6 8 0c0-8 12-8 12 0c0-6 8-6 8 0'/%3E%3Cpath d='M14 18a3 3 0 1 1 3 3'/%3E%3Cpath d='M36 12c0-5 7-5 7 0c0-7 11-7 11 0c0-5 7-5 7 0'/%3E%3Cpath d='M45 9a2.5 2.5 0 1 1 2.5 2.5'/%3E%3C/g%3E%3C/svg%3E") 0 50%/64px 32px repeat-x,linear-gradient(90deg,#a50f18,#d4252f 50%,#a50f18);border-bottom:2px solid #d99a1e;color:#ffe7a8}
+[data-skin="tet"] .d-head :is(h2,.d-sub,.ibtn){color:#ffe7a8}
+[data-skin="tet"] .d-head .ibtn:hover{background:rgb(255 217 138 / .16);color:#fff1c8}
+[data-skin="tet"] .as-group>h4,[data-skin="tet"] .as-title{color:#a50f18}
+[data-skin="tet"] .as-group>h4::before,[data-skin="tet"] .as-title::before{content:"❀ ";color:#d99a1e}
+[data-skin="tet"] .as-nav{background:linear-gradient(180deg,rgb(253 238 210 / .6),transparent 60%)}
+[data-skin="tet"] .as-link[aria-current]{background:#c8102e;color:#fff1c8;box-shadow:inset 0 0 0 1px #d99a1e}
+[data-skin="tet"] .as-link[aria-current] .as-ico{color:#ffd98a}
+[data-skin="tet"] .as-row+.as-row{border-top-color:rgb(217 154 30 / .3)}
+[data-skin="tet"] .drawer{border-left:2px solid #d99a1e}
+[data-skin="tet"] :is(.act-menu,.as-skin-menu){border:1.5px solid #d99a1e;border-top:3px solid #c8102e}
+/* A toast is a little red envelope. */
+[data-skin="tet"] .toast{background:linear-gradient(180deg,#c8102e,#a50f18);border:1.5px solid #d99a1e;color:#fff1c8}
+[data-skin="tet"] .toast .toast-act{color:#ffd98a}
+[data-skin="tet"] ::-webkit-scrollbar-thumb{background-color:rgb(217 154 30 / .55)}
+/* Mochi's cards are a little pink at the bottom, as if lit from below. */
+:root[data-skin="mochi"]:not([data-glass]) .widget[data-bg="card"]{background:linear-gradient(180deg,var(--surface) 55%,color-mix(in srgb,var(--accent) 7%,var(--surface)))}
+
+/* ---------- The other skins, as deep (Glyx stays the plain one) ---------- */
+/* Room for a frame drawn over the Settings window. */
+.as-dialog{position:relative}
+/* The skins below give a page's name and its groups' names one size; the page's stays a size
+   above (shell.css .as-title), so General over Window reads as a page and its part. */
+[data-skin] .as-page>.as-title{font-size:18px}
+
+/* Paper: almost nothing — hairlines, flat ink, no shadows to speak of. */
+[data-skin="paper"]{--ui-r:6px; --field-r:6px; --panel-r:10px; --menu-r:8px}
+[data-skin="paper"] :is(.as-dialog,.modal){box-shadow:0 1px 2px rgb(0 0 0 / .05),0 24px 60px rgb(0 0 0 / .1)}
+[data-skin="paper"] .btn.primary{background:var(--text);border-color:var(--text);color:var(--surface)}
+[data-skin="paper"] .f-seg button[aria-checked="true"]{background:var(--text);color:var(--surface)}
+[data-skin="paper"] .f-switch:checked{background:var(--text)}
+[data-skin="paper"] .d-head h2,[data-skin="paper"] .as-group>h4,[data-skin="paper"] .as-title{font-weight:600;letter-spacing:-.01em}
+[data-skin="paper"] .as-link[aria-current]{background:transparent;box-shadow:inset 0 0 0 1px var(--border);font-weight:600}
+
+/* Ocean: rounded like pebbles, a wave under each heading band, teal light. */
+[data-skin="ocean"]{--ui-r:99px; --field-r:12px; --panel-r:22px; --menu-r:16px}
+[data-skin="ocean"] :is(.as-dialog,.modal){box-shadow:0 0 0 1px rgb(62 230 208 / .18),0 30px 80px rgb(0 10 30 / .55),0 0 60px rgb(62 230 208 / .08)}
+[data-skin="ocean"] :is(.appset,.modal) .d-head,[data-skin="ocean"] .drawer>.d-head{position:relative;border-bottom-color:transparent;background:linear-gradient(180deg,#0e6f8e,#0a3f66)}
+[data-skin="ocean"] :is(.appset,.modal) .d-head::after,[data-skin="ocean"] .drawer>.d-head::after{content:"";position:absolute;left:0;right:0;bottom:-4px;height:8px;pointer-events:none;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 120 8'%3E%3Cpath d='M0 4Q15 0 30 4T60 4T90 4T120 4' fill='none' stroke='%233ee6d0' stroke-opacity='.55' stroke-width='1.3'/%3E%3C/svg%3E") repeat-x 0 0/120px 8px}
+[data-skin="ocean"] .btn.primary{background:linear-gradient(90deg,#1d8fd8,#3ee6d0);border-color:transparent;color:#022a2a}
+[data-skin="ocean"] .f-seg button[aria-checked="true"]{background:linear-gradient(90deg,#1d8fd8,#3ee6d0);color:#022a2a}
+[data-skin="ocean"] .as-link[aria-current]{background:rgb(62 230 208 / .14);color:var(--accent)}
+[data-skin="ocean"] .as-group>h4,[data-skin="ocean"] .as-title{color:var(--accent);letter-spacing:.04em}
+
+/* Mission Control: square, monospaced, bracketed like a HUD. */
+[data-skin="nasa"]{--ui-r:2px; --field-r:2px; --panel-r:3px; --menu-r:2px; --title-font:"Share Tech Mono","Cascadia Code",monospace}
+[data-skin="nasa"] :is(.as-dialog,.modal)::before{content:"";position:absolute;inset:0;z-index:2;pointer-events:none;--c:#4fd1ff;--l:18px;--w:2px;
+  background:linear-gradient(var(--c),var(--c)) 0 0/var(--l) var(--w),linear-gradient(var(--c),var(--c)) 0 0/var(--w) var(--l),
+    linear-gradient(var(--c),var(--c)) 100% 0/var(--l) var(--w),linear-gradient(var(--c),var(--c)) 100% 0/var(--w) var(--l),
+    linear-gradient(var(--c),var(--c)) 0 100%/var(--l) var(--w),linear-gradient(var(--c),var(--c)) 0 100%/var(--w) var(--l),
+    linear-gradient(var(--c),var(--c)) 100% 100%/var(--l) var(--w),linear-gradient(var(--c),var(--c)) 100% 100%/var(--w) var(--l);background-repeat:no-repeat}
+[data-skin="nasa"] :is(.d-head h2,.as-group>h4,.as-title){text-transform:uppercase;letter-spacing:.18em;font-size:13px;color:#4fd1ff}
+[data-skin="nasa"] :is(.d-head h2,.as-group>h4,.as-title)::before{content:"▸ ";color:var(--accent)}
+[data-skin="nasa"] :is(.btn,.as-link,.f-seg button){font-family:var(--mono);text-transform:uppercase;letter-spacing:.08em;font-size:12px}
+[data-skin="nasa"] .btn.primary{color:#140b00;box-shadow:0 0 14px rgb(255 181 71 / .35)}
+[data-skin="nasa"] .f-seg button[aria-checked="true"]{background:var(--accent);color:#140b00}
+[data-skin="nasa"] .as-link[aria-current]{background:rgb(255 181 71 / .12);color:var(--accent)}
+[data-skin="nasa"] .f-switch,[data-skin="nasa"] .f-switch::after{border-radius:1px}
+[data-skin="nasa"] :is(.act-menu,.as-skin-menu){border-color:#1b3351;box-shadow:0 0 0 1px rgb(79 209 255 / .15),0 16px 40px rgb(0 0 0 / .6)}
+[data-skin="nasa"] .toast{font-family:var(--mono);text-transform:uppercase;letter-spacing:.06em}
+
+/* Aurora: round frosted panels with a band of polar light on top. */
+[data-skin="aurora"]{--ui-r:99px; --field-r:12px; --panel-r:22px; --menu-r:16px}
+[data-skin="aurora"] :is(.appset,.modal) .d-head,[data-skin="aurora"] .drawer>.d-head{border-bottom:0;box-shadow:inset 0 -2px 0 0 transparent;
+  background:linear-gradient(90deg,#5dffc0,#56d7ff,#a07bff) 0 100%/100% 2px no-repeat,linear-gradient(180deg,rgb(93 255 192 / .06),transparent)}
+[data-skin="aurora"] .btn.primary{background:linear-gradient(90deg,#5dffc0,#56d7ff 60%,#a07bff);border-color:transparent;color:#022218}
+[data-skin="aurora"] .f-seg button[aria-checked="true"]{background:linear-gradient(90deg,#5dffc0,#56d7ff);color:#022218}
+[data-skin="aurora"] .f-switch:checked{background:linear-gradient(90deg,#5dffc0,#a07bff)}
+[data-skin="aurora"] .as-link[aria-current]{background:rgb(93 255 192 / .12);color:var(--accent)}
+[data-skin="aurora"] :is(.as-group>h4,.as-title){font-weight:300;letter-spacing:.06em}
+
+/* Neon 84: everything glows, a sunset stripe under each heading band. */
+[data-skin="neon"]{--ui-r:8px; --field-r:8px; --panel-r:12px; --menu-r:10px}
+[data-skin="neon"] :is(.as-dialog,.modal){border-color:rgb(255 63 216 / .55);box-shadow:0 0 0 1px rgb(255 63 216 / .25),0 0 40px rgb(255 63 216 / .3),0 30px 80px rgb(0 0 0 / .6)}
+[data-skin="neon"] :is(.appset,.modal) .d-head,[data-skin="neon"] .drawer>.d-head{border-bottom:0;background:linear-gradient(90deg,#ffe66d,#ff8c42 35%,#ff3fd8 70%,#2de2e6) 0 100%/100% 2px no-repeat,linear-gradient(180deg,#2a0f4f,#1a0b33)}
+[data-skin="neon"] :is(.d-head h2,.as-group>h4,.as-title){text-transform:uppercase;letter-spacing:.14em;color:#2de2e6;text-shadow:0 0 10px rgb(45 226 230 / .6)}
+[data-skin="neon"] .btn.primary{box-shadow:0 0 16px rgb(255 63 216 / .6);text-shadow:0 0 6px rgb(255 255 255 / .5)}
+[data-skin="neon"] .f-seg button[aria-checked="true"]{background:var(--accent);color:#1a0020;box-shadow:0 0 12px rgb(255 63 216 / .55)}
+[data-skin="neon"] .f-switch:checked{background:#2de2e6;box-shadow:0 0 10px rgb(45 226 230 / .7)}
+[data-skin="neon"] .as-link[aria-current]{background:rgb(255 63 216 / .16);color:#ff8ce8;box-shadow:0 0 12px rgb(255 63 216 / .3)}
+[data-skin="neon"] .f-input:focus{outline-color:#2de2e6;box-shadow:0 0 10px rgb(45 226 230 / .45)}
+[data-skin="neon"] :is(.act-menu,.as-skin-menu){border-color:rgb(255 63 216 / .5);box-shadow:0 0 24px rgb(255 63 216 / .3),0 16px 40px rgb(0 0 0 / .6)}
+
+/* Liquid Glass: pill controls and panels of frosted glass with a bright rim. */
+[data-skin="liquid"]{--ui-r:99px; --field-r:16px; --panel-r:28px; --menu-r:20px}
+[data-skin="liquid"] :is(.as-dialog,.modal){background:linear-gradient(135deg,#6b7586,#525c6e);border-color:rgb(255 255 255 / .35);
+  box-shadow:inset 0 1px 1px rgb(255 255 255 / .6),inset 0 -1px 1px rgb(255 255 255 / .15),0 30px 80px rgb(15 20 32 / .45)}
+[data-skin="liquid"] :is(.appset,.modal) .d-head,[data-skin="liquid"] .drawer>.d-head{background:radial-gradient(120% 140% at 10% -40%,rgb(255 255 255 / .28),transparent 60%);border-bottom-color:rgb(255 255 255 / .2)}
+[data-skin="liquid"] .btn{background:rgb(255 255 255 / .14);border-color:rgb(255 255 255 / .3);box-shadow:inset 0 1px 1px rgb(255 255 255 / .45)}
+[data-skin="liquid"] .btn.primary{background:#ffffff;border-color:#ffffff;color:#2f3747}
+[data-skin="liquid"] .f-seg{background:rgb(255 255 255 / .1);border-color:rgb(255 255 255 / .25)}
+[data-skin="liquid"] .f-seg button[aria-checked="true"]{background:#ffffff;color:#2f3747;box-shadow:0 2px 8px rgb(15 20 32 / .25)}
+[data-skin="liquid"] .f-input{background:rgb(255 255 255 / .1);border-color:rgb(255 255 255 / .25)}
+[data-skin="liquid"] .as-link[aria-current]{background:rgb(255 255 255 / .2);box-shadow:inset 0 1px 1px rgb(255 255 255 / .4)}
+[data-skin="liquid"] :is(.as-group>h4,.as-title,.d-head h2){font-weight:300;letter-spacing:-.01em;font-size:16px}
+[data-skin="liquid"] :is(.act-menu,.as-skin-menu){background:#5d6779;border-color:rgb(255 255 255 / .35);box-shadow:inset 0 1px 1px rgb(255 255 255 / .5),0 16px 40px rgb(15 20 32 / .4)}
+
+/* Lo-fi Café: warm and grainy, typed headings, amber pills. */
+[data-skin="lofi"]{--ui-r:99px; --field-r:10px; --panel-r:16px; --menu-r:12px; --title-font:"Space Mono","Cascadia Code",monospace}
+[data-skin="lofi"] :is(.appset,.modal) .d-head,[data-skin="lofi"] .drawer>.d-head{background:radial-gradient(500px 120px at 10% 0%,rgb(232 161 92 / .22),transparent 70%),#2e231c;border-bottom-color:#4a382d}
+[data-skin="lofi"] :is(.as-dialog,.modal)::after{content:"";position:absolute;inset:0;z-index:2;pointer-events:none;opacity:.07;mix-blend-mode:overlay;border-radius:inherit;
+  background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E")}
+[data-skin="lofi"] :is(.d-head h2,.as-group>h4,.as-title){color:var(--accent);font-weight:700;font-size:14px}
+[data-skin="lofi"] .d-head h2::before{content:"☕ "}
+[data-skin="lofi"] .as-group>h4::before,[data-skin="lofi"] .as-title::before{content:"♪ ";opacity:.7}
+[data-skin="lofi"] .btn.primary{background:linear-gradient(180deg,#e8a15c,#c9813e);border-color:transparent;color:#2a1608}
+[data-skin="lofi"] .f-seg button[aria-checked="true"]{background:var(--accent);color:#2a1608}
+[data-skin="lofi"] .as-link[aria-current]{background:rgb(232 161 92 / .14);color:var(--accent)}
+
+/* Forge: cut corners, rivets, a hazard stripe under each heading band, stencilled caps. */
+[data-skin="mecha"]{--ui-r:2px; --field-r:2px; --panel-r:2px; --menu-r:2px}
+[data-skin="mecha"] :is(.as-dialog,.modal){clip-path:polygon(0 0,calc(100% - 22px) 0,100% 22px,100% 100%,22px 100%,0 calc(100% - 22px));border-width:2px}
+[data-skin="mecha"] :is(.as-dialog,.modal)::before{content:"";position:absolute;inset:0;z-index:2;pointer-events:none;
+  background:radial-gradient(circle,#767c84 0 2px,#0e0f11 2.6px 3.4px,transparent 3.8px) 8px 8px/12px 12px no-repeat,
+    radial-gradient(circle,#767c84 0 2px,#0e0f11 2.6px 3.4px,transparent 3.8px) calc(100% - 8px) calc(100% - 8px)/12px 12px no-repeat}
+[data-skin="mecha"] :is(.appset,.modal) .d-head,[data-skin="mecha"] .drawer>.d-head{position:relative;border-bottom:0;background:linear-gradient(180deg,#2b2f34,#23262a)}
+[data-skin="mecha"] :is(.appset,.modal) .d-head::after,[data-skin="mecha"] .drawer>.d-head::after{content:"";position:absolute;left:0;right:0;bottom:0;height:5px;background:repeating-linear-gradient(-45deg,var(--accent) 0 9px,#111 9px 18px)}
+[data-skin="mecha"] :is(.d-head h2,.as-group>h4,.as-title,.btn,.as-link,.f-seg button){text-transform:uppercase;letter-spacing:.1em}
+[data-skin="mecha"] :is(.d-head h2,.as-group>h4,.as-title){font-weight:700;font-size:13.5px}
+[data-skin="mecha"] .btn.primary{clip-path:polygon(0 0,calc(100% - 8px) 0,100% 8px,100% 100%,0 100%);color:#1a0b00}
+[data-skin="mecha"] .f-seg button[aria-checked="true"]{background:var(--accent);color:#1a0b00}
+[data-skin="mecha"] .as-link[aria-current]{background:var(--accent);color:#1a0b00;clip-path:polygon(0 0,calc(100% - 8px) 0,100% 8px,100% 100%,0 100%)}
+[data-skin="mecha"] .as-link[aria-current] .as-ico{color:#1a0b00}
+[data-skin="mecha"] .f-switch,[data-skin="mecha"] .f-switch::after{border-radius:1px}
+[data-skin="mecha"] .f-input{background:#141618;box-shadow:inset 0 1px 2px rgb(0 0 0 / .7)}
+[data-skin="mecha"] :is(.act-menu,.as-skin-menu){border-width:2px;clip-path:polygon(0 0,calc(100% - 12px) 0,100% 12px,100% 100%,0 100%)}
+
+/* PROJECT: diagonal cuts, circuit edges in crimson and cyan, slanted buttons. */
+[data-skin="project"]{--ui-r:0px; --field-r:0px; --panel-r:0px; --menu-r:0px}
+[data-skin="project"] :is(.as-dialog,.modal){clip-path:polygon(24px 0,100% 0,100% calc(100% - 24px),calc(100% - 24px) 100%,0 100%,0 24px)}
+[data-skin="project"] :is(.as-dialog,.modal)::before{content:"";position:absolute;inset:0;z-index:2;pointer-events:none;
+  background:linear-gradient(to bottom right,transparent calc(50% - 1px),var(--accent) calc(50% - 1px) calc(50% + 1px),transparent calc(50% + 1px)) 0 0/24px 24px no-repeat,
+    linear-gradient(to bottom right,transparent calc(50% - 1px),#00e5ff calc(50% - 1px) calc(50% + 1px),transparent calc(50% + 1px)) 100% 100%/24px 24px no-repeat,
+    linear-gradient(90deg,var(--accent),transparent 50%) 24px 0/calc(100% - 24px) 1px no-repeat,
+    linear-gradient(270deg,#00e5ff,transparent 50%) 0 100%/calc(100% - 24px) 1px no-repeat}
+[data-skin="project"] :is(.d-head h2,.as-group>h4,.as-title){text-transform:uppercase;letter-spacing:.2em;font-size:13px}
+[data-skin="project"] :is(.d-head h2,.as-group>h4,.as-title)::before{content:"// ";color:var(--accent);letter-spacing:0}
+[data-skin="project"] :is(.btn,.as-link,.f-seg button){text-transform:uppercase;letter-spacing:.12em;font-size:12px}
+[data-skin="project"] .btn.primary{clip-path:polygon(8px 0,100% 0,calc(100% - 8px) 100%,0 100%);padding:0 20px}
+[data-skin="project"] .f-seg button[aria-checked="true"]{background:var(--accent);color:#fff;clip-path:polygon(6px 0,100% 0,calc(100% - 6px) 100%,0 100%)}
+[data-skin="project"] .as-link[aria-current]{background:linear-gradient(90deg,rgb(255 46 77 / .25),transparent);color:#fff}
+[data-skin="project"] .f-switch:checked{background:#00e5ff}
+[data-skin="project"] :is(.act-menu,.as-skin-menu){border-top:1px solid var(--accent);border-bottom:1px solid #00e5ff}
+
+/* Hextech: brass Art Nouveau frames and crystal-blue controls. */
+[data-skin="hextech"]{--ui-r:4px; --field-r:4px; --panel-r:6px; --menu-r:6px}
+[data-skin="hextech"] :is(.as-dialog,.modal){border-color:rgb(216 178 90 / .7);box-shadow:inset 0 0 0 4px rgb(0 0 0 / .2),inset 0 0 0 5px rgb(216 178 90 / .25),0 30px 80px rgb(0 0 0 / .6)}
+[data-skin="hextech"] :is(.as-dialog,.modal)::before{content:"";position:absolute;inset:0;z-index:2;pointer-events:none;border:26px solid transparent;border-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='60' height='60' viewBox='0 0 60 60'%3E%3Cdefs%3E%3Cg id='c'%3E%3Cpath d='M4 22V12Q4 4 12 4H22' fill='none' stroke='%23d8b25a' stroke-width='1.6'/%3E%3Cpath d='M9 22V14Q9 9 14 9H22' fill='none' stroke='%23d8b25a' stroke-opacity='.45'/%3E%3Cpath d='M14 10l4 4-4 4-4-4z' fill='%233fd0ff'/%3E%3C/g%3E%3C/defs%3E%3Cuse href='%23c'/%3E%3Cuse href='%23c' transform='matrix(-1 0 0 1 60 0)'/%3E%3Cuse href='%23c' transform='matrix(1 0 0 -1 0 60)'/%3E%3Cuse href='%23c' transform='rotate(180 30 30)'/%3E%3C/svg%3E") 22 stretch}
+[data-skin="hextech"] :is(.appset,.modal) .d-head,[data-skin="hextech"] .drawer>.d-head{background:linear-gradient(180deg,rgb(216 178 90 / .12),transparent);border-bottom-color:rgb(216 178 90 / .45)}
+[data-skin="hextech"] :is(.d-head h2,.as-group>h4,.as-title){color:#d8b25a;text-transform:uppercase;letter-spacing:.16em;font-size:13px}
+[data-skin="hextech"] :is(.as-group>h4,.as-title)::before{content:"◈ ";color:var(--accent);letter-spacing:0}
+[data-skin="hextech"] .btn{border-color:rgb(216 178 90 / .5)}
+[data-skin="hextech"] .btn.primary{background:linear-gradient(180deg,#3fd0ff,#1a7fa8);border-color:#d8b25a;color:#03202c;box-shadow:0 0 12px rgb(63 208 255 / .45)}
+[data-skin="hextech"] .f-seg{border-color:rgb(216 178 90 / .45)}
+[data-skin="hextech"] .f-seg button[aria-checked="true"]{background:rgb(63 208 255 / .2);color:#c4f1ff;box-shadow:inset 0 0 0 1px #3fd0ff,0 0 10px rgb(63 208 255 / .35)}
+[data-skin="hextech"] .f-switch:checked{background:#3fd0ff;box-shadow:0 0 8px #3fd0ff}
+[data-skin="hextech"] .as-link[aria-current]{background:rgb(63 208 255 / .12);color:#c4f1ff;box-shadow:inset 0 0 0 1px rgb(216 178 90 / .45)}
+[data-skin="hextech"] :is(.act-menu,.as-skin-menu){border-color:rgb(216 178 90 / .6)}
+
+/* Grove: leaf-shaped controls, serif headings in italic, a sprig in each heading band. */
+[data-skin="nature"]{--ui-r:99px; --field-r:12px; --panel-r:18px; --menu-r:14px; --title-font:"Fraunces Variable",Georgia,serif}
+[data-skin="nature"] :is(.d-head h2,.as-group>h4,.as-title){font-style:italic;font-weight:500;font-size:16px}
+[data-skin="nature"] .as-group>h4::before,[data-skin="nature"] .as-title::before{content:"";display:inline-block;width:10px;height:10px;margin-right:7px;border-radius:0 100% 0 100%;background:var(--accent);transform:rotate(-8deg)}
+[data-skin="nature"] :is(.appset,.modal) .d-head,[data-skin="nature"] .drawer>.d-head{background:radial-gradient(400px 120px at 95% -20%,rgb(255 220 130 / .35),transparent 70%),color-mix(in srgb,var(--accent) 7%,var(--surface))}
+[data-skin="nature"] .btn.primary{border-radius:6px 18px 6px 18px}
+[data-skin="nature"] .as-link[aria-current]{border-radius:4px 16px 4px 16px;background:color-mix(in srgb,var(--accent) 16%,transparent);color:var(--accent)}
+[data-skin="nature"] .f-seg button[aria-checked="true"]{background:var(--accent);color:var(--on-accent);border-radius:4px 12px 4px 12px}
+[data-skin="nature"] .toast{border-radius:6px 22px 6px 22px}
+
+/* Phosphor: a terminal — black, green, square, glowing, in brackets. */
+[data-skin="phosphor"]{--ui-r:0px; --field-r:0px; --panel-r:0px; --menu-r:0px}
+[data-skin="phosphor"] :is(.as-dialog,.modal,.drawer,.act-menu,.as-skin-menu,.toast){text-shadow:var(--text-shadow);border-color:#1a5c2c;box-shadow:0 0 0 1px #0b2e16,0 0 40px rgb(57 255 106 / .12)}
+[data-skin="phosphor"] :is(.as-dialog,.modal)::after{content:"";position:absolute;inset:0;z-index:2;pointer-events:none;background:repeating-linear-gradient(0deg,transparent 0 2px,rgb(0 0 0 / .3) 2px 3px)}
+[data-skin="phosphor"] .d-head h2::before{content:"[ "}
+[data-skin="phosphor"] .d-head h2::after{content:" ]"}
+[data-skin="phosphor"] :is(.as-group>h4,.as-title)::before{content:"> ";color:var(--accent)}
+[data-skin="phosphor"] :is(.d-head h2,.as-group>h4,.as-title){color:var(--accent);font-weight:600;font-size:14px}
+[data-skin="phosphor"] .btn.primary,[data-skin="phosphor"] .f-seg button[aria-checked="true"],[data-skin="phosphor"] .as-link[aria-current]{background:var(--accent);color:#001a07;text-shadow:none}
+[data-skin="phosphor"] .as-link[aria-current] .as-ico{color:#001a07}
+[data-skin="phosphor"] .f-switch,[data-skin="phosphor"] .f-switch::after{border-radius:0}
+[data-skin="phosphor"] .f-input{background:#010a04}
+
+/* ======================================================================================
+   Liquid Glass, for real: bright colour behind, and every card, the title bar, Settings and the
+   menus are glass — they blur and bend what is behind them (#liquid-bend in index.html), with a
+   bright rim where the light catches the edge and a sheen across the top. The colour behind
+   stands still: each card would blur it again on every frame it moved.
+   ====================================================================================== */
+[data-skin="liquid"]{--dim:rgb(255 255 255 / .84); --faint:rgb(255 255 255 / .62); --text-shadow:0 1px 2px rgb(20 26 60 / .28)}
+/* The colour behind, a calm steel blue, as a token: the window shows it, and each card shows it
+   again where the card is, a little magnified as through a lens — glass without blurring, which
+   costs every card a full repaint per frame on a window drawn without the GPU (11–19 frames a
+   second). The glass is in its edges: a thick bright rim catching the light at two corners, a
+   glow along the inside of the edge, a sheen across the top, and a soft shadow under it. */
+[data-skin="liquid"]{--lw:radial-gradient(1100px 700px at 78% 0%,rgb(255 255 255 / .2),transparent 70%),linear-gradient(165deg,#7d9bbd 0%,#5a7aa0 45%,#41618a 100%)}
+[data-skin="liquid"][data-tod="night"]{--lw:radial-gradient(1100px 700px at 78% 0%,rgb(255 255 255 / .1),transparent 70%),linear-gradient(165deg,#3c4f6c 0%,#2c3d58 45%,#1f2c44 100%)}
+:root[data-skin="liquid"]:not([data-glass]) .window,:root[data-skin="liquid"][data-tod="night"]:not([data-glass]) .window{background:var(--lw)}
+[data-skin="liquid"] .blob{display:none}
+/* The window's colour as seen through a card at --gx, --gy (themes/effects.js placeGlass), 4% larger, as a lens. */
+[data-skin="liquid"] :is(.widget,.as-dialog,.modal,.act-menu,.as-skin-menu,.drawer){
+  --glass-lens:calc(var(--glass-w,100vw) * 1.04) calc(var(--glass-h,100vh) * 1.04);
+  --glass-at:calc(var(--gx,0px) - var(--glass-w,100vw) * .02) calc(var(--gy,0px) - var(--glass-h,100vh) * .02)}
+/* The glass. */
+[data-skin="liquid"] :is(.titlebar,.toast){
+  -webkit-backdrop-filter:blur(18px) saturate(185%);backdrop-filter:blur(18px) saturate(185%);
+  -webkit-backdrop-filter:url(#pill-lens) blur(10px) saturate(185%);backdrop-filter:url(#pill-lens) blur(10px) saturate(185%)}
+/* A card's glass is a layer under its content (a filter on the card would reach the widget's
+   page too). The card is its own stacking context, so the layer stays above the window's colour
+   and under the page. */
+[data-skin="liquid"] .widget{isolation:isolate}
+:root[data-skin="liquid"]:not([data-glass]) .widget[data-bg="card"]{background:transparent}
+:root[data-skin="liquid"]:not([data-glass]) .widget[data-bg="card"]::after,
+:root[data-skin="liquid"]:not([data-glass]) .widget[data-bg="card"][data-plugin="glyx.clock"]::after{content:"";position:absolute;inset:0;z-index:-1;width:auto;height:auto;border-radius:inherit;pointer-events:none;animation:none;
+  background:radial-gradient(140% 90% at 0% 0%,rgb(255 255 255 / .3),transparent 55%) local,linear-gradient(160deg,rgb(255 255 255 / .2),rgb(255 255 255 / .07)) local,var(--lw);
+  background-attachment:scroll,scroll,fixed;background-size:auto,auto,112% 112%;background-position:0 0,0 0,50% 50%;filter:saturate(1.35) brightness(1.06)}
+[data-skin="liquid"] :is(.widget,.titlebar,.as-dialog,.modal){border-color:transparent;
+  box-shadow:inset 0 0 0 1px rgb(255 255 255 / .1),inset 0 0 22px rgb(255 255 255 / .16),inset 0 10px 18px -12px rgb(255 255 255 / .55),inset 0 -10px 18px -14px rgb(255 255 255 / .35),
+    0 14px 34px rgb(20 35 65 / .28),0 2px 6px rgb(20 35 65 / .18)}
+/* The rim: a bright edge, strongest at the top left, faint at the bottom right. */
+[data-skin="liquid"] :is(.widget,.as-dialog,.modal,.titlebar)::before{content:"";position:absolute;inset:0;z-index:2;pointer-events:none;border-radius:inherit;padding:1.5px;
+  padding:2px;background:conic-gradient(from 200deg,rgb(255 255 255 / .95),rgb(255 255 255 / .2) 18%,rgb(255 255 255 / .06) 35%,rgb(255 255 255 / .2) 48%,rgb(255 255 255 / .85) 62%,rgb(255 255 255 / .15) 80%,rgb(255 255 255 / .95));
+  -webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask:linear-gradient(#000 0 0) content-box exclude,linear-gradient(#000 0 0)}
+[data-skin="liquid"] .titlebar{position:relative;background:radial-gradient(80% 140% at 20% -40%,rgb(255 255 255 / .25),transparent 60%),rgb(255 255 255 / .08)}
+[data-skin="liquid"] .tab.on{background:rgb(255 255 255 / .9);color:#2f3747;box-shadow:0 4px 14px rgb(20 26 60 / .25)}
+[data-skin="liquid"] .tab:not(.on):hover{background:rgb(255 255 255 / .16)}
+/* Under the pointer the rim catches more light (no transform: it would unpin the card's fixed glass). */
+[data-skin="liquid"] .widget:hover::before{background:conic-gradient(from 200deg,#fff,rgb(255 255 255 / .3) 18%,rgb(255 255 255 / .1) 35%,rgb(255 255 255 / .3) 48%,#fff 62%,rgb(255 255 255 / .25) 80%,#fff)}
+/* Settings and dialogs: glass over the dashboard, which shows through instead of a dark veil. */
+[data-skin="liquid"] .appset{background:rgb(20 26 60 / .22)}
+/* Large panels: the cheap glass of the cards (a blur this size would draw the window at 14 frames a second). */
+[data-skin="liquid"] :is(.as-dialog,.modal){background:radial-gradient(120% 60% at 0% 0%,rgb(255 255 255 / .26),transparent 60%),linear-gradient(rgb(255 255 255 / .12),rgb(255 255 255 / .12)),var(--lw);background-size:auto,auto,var(--glass-lens);background-position:0 0,0 0,var(--glass-at);border-color:rgb(255 255 255 / .3);
+  box-shadow:inset 0 1px 0 rgb(255 255 255 / .55),0 30px 80px rgb(20 26 60 / .4)}
+[data-skin="liquid"] :is(.act-menu,.as-skin-menu,.drawer){background:linear-gradient(rgb(255 255 255 / .14),rgb(255 255 255 / .14)),var(--lw);background-size:auto,var(--glass-lens);background-position:0 0,var(--glass-at);border-color:rgb(255 255 255 / .3)}
+[data-skin="liquid"] .toast{background:rgb(255 255 255 / .16);border-color:rgb(255 255 255 / .3)}
+[data-skin="liquid"] .as-nav{border-right-color:rgb(255 255 255 / .16)}
+[data-skin="liquid"] :is(.as-row+.as-row,.d-head,.as-foot){border-color:rgb(255 255 255 / .16)}
+[data-skin="liquid"] :is(.as-skin-pick,.as-search,.f-input){background:rgb(255 255 255 / .12);border-color:rgb(255 255 255 / .28);box-shadow:inset 0 1px 1px rgb(255 255 255 / .35)}
+
+/* ---------- Liquid Glass, neutral and bevelled (last, over the rules above) ----------
+   A neutral slate behind, so the glass is clear rather than blue. The glass reads in its edge,
+   as a thick bevel: a bright line where the light hits the top left, a fainter one at the bottom
+   right, a band of light inside the edge fading inwards, a glint on the top left curve, and a
+   neutral shadow under it. */
+[data-skin="liquid"]{
+  --bg-solid:#575c64; --surface:#61666e; --surface-2:#6c7179; --hover:#787d85; --border:rgb(255 255 255 / .28);
+  --glass-card:#61666e; --glass-raise:#8a8f96; --glass-hover:#9a9fa6;
+  --text-shadow:0 1px 2px rgb(0 0 0 / .22);
+  --lw:radial-gradient(1100px 700px at 78% 0%,rgb(255 255 255 / .26),transparent 70%),linear-gradient(165deg,#a6abb2 0%,#7d828a 48%,#5a5f67 100%)}
+[data-skin="liquid"][data-tod="night"]{--lw:radial-gradient(1100px 700px at 78% 0%,rgb(255 255 255 / .1),transparent 70%),linear-gradient(165deg,#4b4f56 0%,#373a40 48%,#25282d 100%)}
+[data-skin="liquid"] :is(.widget,.titlebar,.as-dialog,.modal){
+  box-shadow:inset 1.5px 1.5px 0 -.5px rgb(255 255 255 / .95),inset -1.5px -1.5px 0 -.5px rgb(255 255 255 / .5),inset 0 0 0 1px rgb(255 255 255 / .2),
+    inset 8px 8px 16px -9px rgb(255 255 255 / .6),inset -8px -8px 16px -9px rgb(255 255 255 / .38),inset 0 0 30px rgb(255 255 255 / .05),
+    0 1px 1px rgb(0 0 0 / .08),0 12px 28px rgb(0 0 0 / .22)}
+[data-skin="liquid"] :is(.widget,.as-dialog,.modal,.titlebar)::before{padding:1px;
+  background:conic-gradient(from 215deg,#fff,rgb(255 255 255 / .12) 14%,rgb(255 255 255 / 0) 28%,rgb(255 255 255 / .12) 42%,rgb(255 255 255 / .85) 52%,rgb(255 255 255 / .12) 66%,rgb(255 255 255 / 0) 80%,#fff)}
+[data-skin="liquid"] .widget:hover::before{background:conic-gradient(from 215deg,#fff,rgb(255 255 255 / .25) 14%,rgb(255 255 255 / .05) 28%,rgb(255 255 255 / .25) 42%,#fff 52%,rgb(255 255 255 / .25) 66%,rgb(255 255 255 / .05) 80%,#fff)}
+:root[data-skin="liquid"]:not([data-glass]) .widget[data-bg="card"]::after,
+:root[data-skin="liquid"]:not([data-glass]) .widget[data-bg="card"][data-plugin="glyx.clock"]::after{
+  background:radial-gradient(38% 9% at 20% 3%,rgb(255 255 255 / .5),transparent 70%),linear-gradient(rgb(255 255 255 / .05),rgb(255 255 255 / .05)),var(--lw);
+  background-size:auto,auto,var(--glass-lens);background-position:0 0,0 0,var(--glass-at)}
+[data-skin="liquid"] :is(.widget,.as-dialog,.modal,.act-menu,.as-skin-menu,.drawer){
+  --glass-lens:calc(var(--glass-w,100vw) * 1.03) calc(var(--glass-h,100vh) * 1.03);
+  --glass-at:calc(var(--gx,0px) - var(--glass-w,100vw) * .015) calc(var(--gy,0px) - var(--glass-h,100vh) * .015)}
+[data-skin="liquid"] .tab.on{background:rgb(255 255 255 / .92);color:#3a3f47}
+[data-skin="liquid"] .btn.primary,[data-skin="liquid"] .f-seg button[aria-checked="true"]{color:#3a3f47}
+/* The edge of the glass bends the light: a band 9px wide in which the colour behind is magnified
+   15% about the card's centre (so it slides outwards, as at the rim of a lens), brightened, and
+   caught by the light at the top left and bottom right. */
+[data-skin="liquid"] :is(.widget,.as-dialog,.modal)::before{padding:9px;
+  --bend:calc(var(--glass-w,100vw) * 1.15) calc(var(--glass-h,100vh) * 1.15);
+  --bend-at:calc(var(--cw,0px) / 2 + (var(--gx,0px) - var(--cw,0px) / 2) * 1.15) calc(var(--ch,0px) / 2 + (var(--gy,0px) - var(--ch,0px) / 2) * 1.15);
+  background:conic-gradient(from 215deg,rgb(255 255 255 / .75),rgb(255 255 255 / .12) 14%,rgb(255 255 255 / .02) 28%,rgb(255 255 255 / .12) 42%,rgb(255 255 255 / .55) 52%,rgb(255 255 255 / .1) 66%,rgb(255 255 255 / .02) 80%,rgb(255 255 255 / .75)),
+    linear-gradient(rgb(255 255 255 / .1),rgb(255 255 255 / .1)),var(--lw);
+  background-size:auto,auto,var(--bend);background-position:0 0,0 0,var(--bend-at);
+  -webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask:linear-gradient(#000 0 0) content-box exclude,linear-gradient(#000 0 0)}
+[data-skin="liquid"] .widget:hover::before{background:conic-gradient(from 215deg,rgb(255 255 255 / .9),rgb(255 255 255 / .2) 14%,rgb(255 255 255 / .05) 28%,rgb(255 255 255 / .2) 42%,rgb(255 255 255 / .7) 52%,rgb(255 255 255 / .18) 66%,rgb(255 255 255 / .05) 80%,rgb(255 255 255 / .9)),
+    linear-gradient(rgb(255 255 255 / .12),rgb(255 255 255 / .12)),var(--lw);background-size:auto,auto,var(--bend);background-position:0 0,0 0,var(--bend-at)}
+/* The lines: crisp and bright on the outside edge, a fainter one where the band meets the face,
+   a long glint along the top, and a thin dark line outside so the edge holds against the light. */
+[data-skin="liquid"] :is(.widget,.as-dialog,.modal){
+  box-shadow:inset 1.5px 1.5px 0 -.5px #fff,inset -1.5px -1.5px 0 -.5px rgb(255 255 255 / .6),inset 0 0 0 1px rgb(255 255 255 / .25),
+    inset 0 0 0 9px rgb(255 255 255 / .0),inset 0 0 0 10px rgb(255 255 255 / .14),
+    inset 0 14px 18px -16px rgb(255 255 255 / .8),
+    0 0 0 .5px rgb(0 0 0 / .14),0 12px 28px rgb(0 0 0 / .22)}
+
+/* ---------- Liquid Glass, refined (last): no band, no hard lines ----------
+   Real liquid glass is all in a smooth lip: a hairline of light that is bright on the curves
+   facing the light (top left, bottom right) and nearly gone between them, a faint darker lip
+   just inside it where the glass turns, and a soft glow fading inwards — nothing with a hard
+   inner edge. The face is clear, with a broad faint sheen. */
+[data-skin="liquid"] :is(.widget,.as-dialog,.modal)::before{padding:1px;
+  background:conic-gradient(from 225deg,rgb(255 255 255 / .9),rgb(255 255 255 / .35) 8%,rgb(255 255 255 / .06) 20%,rgb(255 255 255 / .02) 30%,rgb(255 255 255 / .06) 40%,
+    rgb(255 255 255 / .5) 50%,rgb(255 255 255 / .06) 60%,rgb(255 255 255 / .02) 70%,rgb(255 255 255 / .06) 80%,rgb(255 255 255 / .35) 92%,rgb(255 255 255 / .9))}
+[data-skin="liquid"] .widget:hover::before{background:conic-gradient(from 225deg,#fff,rgb(255 255 255 / .5) 8%,rgb(255 255 255 / .12) 20%,rgb(255 255 255 / .05) 30%,rgb(255 255 255 / .12) 40%,
+    rgb(255 255 255 / .7) 50%,rgb(255 255 255 / .12) 60%,rgb(255 255 255 / .05) 70%,rgb(255 255 255 / .12) 80%,rgb(255 255 255 / .5) 92%,#fff)}
+[data-skin="liquid"] :is(.widget,.as-dialog,.modal,.titlebar){
+  box-shadow:inset 1px 1px 1px -.5px rgb(255 255 255 / .55),inset -1px -1px 1px -.5px rgb(255 255 255 / .3),
+    inset 0 0 2px 1px rgb(0 0 0 / .05),
+    inset 4px 5px 12px -6px rgb(255 255 255 / .38),inset -4px -5px 12px -6px rgb(255 255 255 / .22),
+    0 1px 2px rgb(0 0 0 / .08),0 10px 30px rgb(0 0 0 / .16)}
+:root[data-skin="liquid"]:not([data-glass]) .widget[data-bg="card"]::after,
+:root[data-skin="liquid"]:not([data-glass]) .widget[data-bg="card"][data-plugin="glyx.clock"]::after{
+  background:linear-gradient(135deg,rgb(255 255 255 / .13),rgb(255 255 255 / .04) 38%,rgb(255 255 255 / .02) 62%,rgb(255 255 255 / .07)),var(--lw);
+  background-size:auto,var(--glass-lens);background-position:0 0,var(--glass-at)}
+/* Gloss on the two curves facing the light: soft crescents, strong at the top left, faint at the
+   bottom right; the hairline a touch brighter on that corner. */
+:root[data-skin="liquid"]:not([data-glass]) .widget[data-bg="card"]::after,
+:root[data-skin="liquid"]:not([data-glass]) .widget[data-bg="card"][data-plugin="glyx.clock"]::after{
+  background:radial-gradient(90px 56px at 0 0,rgb(255 255 255 / .34),transparent 72%),radial-gradient(90px 56px at 100% 100%,rgb(255 255 255 / .16),transparent 72%),
+    linear-gradient(135deg,rgb(255 255 255 / .12),rgb(255 255 255 / .04) 38%,rgb(255 255 255 / .02) 62%,rgb(255 255 255 / .06)),var(--lw);
+  background-size:auto,auto,auto,var(--glass-lens);background-position:0 0,0 0,0 0,var(--glass-at)}
+[data-skin="liquid"] :is(.as-dialog,.modal){background:radial-gradient(160px 90px at 0 0,rgb(255 255 255 / .3),transparent 72%),radial-gradient(160px 90px at 100% 100%,rgb(255 255 255 / .14),transparent 72%),
+  linear-gradient(rgb(255 255 255 / .1),rgb(255 255 255 / .1)),var(--lw);background-size:auto,auto,auto,var(--glass-lens);background-position:0 0,0 0,0 0,var(--glass-at)}
+[data-skin="liquid"] :is(.widget,.as-dialog,.modal,.titlebar){
+  box-shadow:inset 1.5px 1.5px 1px -1px rgb(255 255 255 / .85),inset -1px -1px 1px -.5px rgb(255 255 255 / .35),
+    inset 0 0 2px 1px rgb(0 0 0 / .05),
+    inset 4px 5px 12px -6px rgb(255 255 255 / .4),inset -4px -5px 12px -6px rgb(255 255 255 / .22),
+    0 1px 2px rgb(0 0 0 / .08),0 10px 30px rgb(0 0 0 / .16)}
+
+/* ---------- Liquid Glass: black in dark mode, soft white in light mode (last) ----------
+   The glass has no colour of its own: it shows what is behind — black, soft white, or the
+   desktop when the window is see-through. */
+[data-skin="liquid"],[data-skin="liquid"][data-tod]{
+  --lw:radial-gradient(1100px 650px at 75% -5%,rgb(255 255 255 / .07),transparent 70%),#09090b;
+  --bg-solid:#09090b; --surface:#141416; --surface-2:#1d1d20; --hover:#26262a; --border:rgb(255 255 255 / .14);
+  --text:#f5f5f7; --dim:rgb(245 245 247 / .7); --faint:rgb(245 245 247 / .45);
+  --glass-card:#141416; --glass-raise:#3a3a3e; --glass-hover:#4a4a4f; --glass-line:#ffffff; --glass-dim:#e6e6ea; --glass-faint:#b4b4ba}
+[data-skin="liquid"][data-theme="light"],[data-skin="liquid"][data-theme="light"][data-tod]{
+  --lw:radial-gradient(1100px 650px at 75% -5%,#ffffff,transparent 70%),linear-gradient(170deg,#f4f5f7,#e7e9ec);
+  --bg-solid:#eef0f2; --surface:#ffffff; --surface-2:rgb(0 0 0 / .05); --hover:rgb(0 0 0 / .07); --border:rgb(0 0 0 / .1);
+  --text:#1b1c1f; --dim:rgb(27 28 31 / .62); --faint:rgb(27 28 31 / .42); --text-shadow:none;
+  --accent:#1b1c1f; --accent-soft:rgb(27 28 31 / .07); --on-accent:#ffffff;
+  --ok:#1e7a3e; --warn:#8a6400; --err:#c0392b; --err-soft:rgb(192 57 43 / .08);
+  --series-1:#1b1c1f; --series-2:#3b82f6; --series-3:#10b981; --series-4:#f59e0b; --series-5:#a855f7; --series-6:#06b6d4;
+  --up:#1e7a3e; --down:#c0392b; --grid-line:rgb(0 0 0 / .07);
+  --head-color:rgb(27 28 31 / .7);
+  --bar-fill:linear-gradient(90deg,#1b1c1f,#55585e); --bar-fill-warn:linear-gradient(90deg,#d97706,#f59e0b);
+  --glass-card:#ffffff; --glass-raise:#ffffff; --glass-hover:#ffffff; --glass-line:#1b1c1f; --glass-dim:#3a3c41; --glass-faint:#5a5d63}
+/* In light mode a white rim does not show on white: the glass is held by a fine dark line
+   outside, a white hairline inside, and a soft grey shadow. */
+[data-skin="liquid"][data-theme="light"] :is(.widget,.as-dialog,.modal,.titlebar){
+  box-shadow:inset 1.5px 1.5px 1px -1px #fff,inset -1px -1px 1px -.5px rgb(255 255 255 / .8),inset 0 0 0 1px rgb(255 255 255 / .6),
+    inset 4px 5px 12px -6px rgb(255 255 255 / .9),0 0 0 .5px rgb(0 0 0 / .12),0 1px 2px rgb(0 0 0 / .05),0 10px 28px rgb(0 0 0 / .08)}
+[data-skin="liquid"][data-theme="light"] :is(.widget,.as-dialog,.modal)::before{
+  background:conic-gradient(from 225deg,#fff,rgb(255 255 255 / .6) 10%,rgb(0 0 0 / .06) 25%,rgb(0 0 0 / .1) 40%,rgb(255 255 255 / .8) 50%,rgb(0 0 0 / .06) 65%,rgb(0 0 0 / .1) 80%,rgb(255 255 255 / .6) 92%,#fff)}
+:root[data-skin="liquid"][data-theme="light"]:not([data-glass]) .widget[data-bg="card"]::after,
+:root[data-skin="liquid"][data-theme="light"]:not([data-glass]) .widget[data-bg="card"][data-plugin="glyx.clock"]::after{
+  background:radial-gradient(90px 56px at 0 0,rgb(255 255 255 / .9),transparent 72%),linear-gradient(135deg,rgb(255 255 255 / .55),rgb(255 255 255 / .25) 45%,rgb(255 255 255 / .4)),var(--lw);
+  background-size:auto,auto,var(--glass-lens);background-position:0 0,0 0,var(--glass-at)}
+[data-skin="liquid"][data-theme="light"] :is(.as-dialog,.modal){background:radial-gradient(160px 90px at 0 0,#fff,transparent 72%),linear-gradient(rgb(255 255 255 / .5),rgb(255 255 255 / .5)),var(--lw);
+  background-size:auto,auto,var(--glass-lens);background-position:0 0,0 0,var(--glass-at)}
+[data-skin="liquid"][data-theme="light"] :is(.act-menu,.as-skin-menu,.drawer){background:linear-gradient(rgb(255 255 255 / .7),rgb(255 255 255 / .7)),var(--lw);background-size:auto,var(--glass-lens);background-position:0 0,var(--glass-at);border-color:rgb(0 0 0 / .1)}
+[data-skin="liquid"][data-theme="light"] .titlebar{background:radial-gradient(80% 140% at 20% -40%,#fff,transparent 60%),rgb(255 255 255 / .55)}
+[data-skin="liquid"][data-theme="light"] .tab.on{background:#1b1c1f;color:#fff}
+[data-skin="liquid"][data-theme="light"] .tab:not(.on):hover{background:rgb(0 0 0 / .06)}
+[data-skin="liquid"][data-theme="light"] .btn{background:rgb(255 255 255 / .6);border-color:rgb(0 0 0 / .1);box-shadow:inset 0 1px 0 #fff}
+[data-skin="liquid"][data-theme="light"] .btn.primary,[data-skin="liquid"][data-theme="light"] .f-seg button[aria-checked="true"]{background:#1b1c1f;border-color:#1b1c1f;color:#fff}
+[data-skin="liquid"][data-theme="light"] :is(.as-skin-pick,.as-search,.f-input,.f-seg){background:rgb(255 255 255 / .6);border-color:rgb(0 0 0 / .1);box-shadow:inset 0 1px 0 #fff}
+[data-skin="liquid"][data-theme="light"] .as-link[aria-current]{background:rgb(0 0 0 / .07);box-shadow:none}
+[data-skin="liquid"][data-theme="light"] :is(.as-nav,.as-row+.as-row,.d-head,.as-foot){border-color:rgb(0 0 0 / .08)}
+[data-skin="liquid"][data-theme="light"] .appset{background:rgb(0 0 0 / .12)}
+
+/* Liquid Glass over the desktop (the window see-through, Windows blurring what is behind): the
+   cards are clearer than the default glass, tinted dark or light by the scheme, and keep their
+   glossy edges. */
+:root[data-skin="liquid"][data-glass] .widget[data-bg="card"]{background:color-mix(in srgb,var(--glass-card) calc(var(--win-alpha) * 62%),transparent)}
+:root[data-skin="liquid"][data-glass]{--bg:color-mix(in srgb,var(--bg-solid) calc(var(--win-alpha) * 40%),transparent)}
+:root[data-skin="liquid"][data-glass] :is(.as-dialog,.modal){background:color-mix(in srgb,var(--glass-card) 78%,transparent)}
+:root[data-skin="liquid"][data-glass] :is(.act-menu,.as-skin-menu,.drawer){background:color-mix(in srgb,var(--glass-card) 86%,transparent)}
+
+/* ---------- Liquid Glass, calmer (last) ----------
+   The gloss was too much and too costly: no crescents, no rim layer, no glow inside; one hairline
+   of light along the top edge, a faint outline, a soft shadow. Over the desktop the cards are
+   solid enough to read. Fewer layers to paint, too — the window is drawn without the GPU. */
+[data-skin="liquid"] :is(.widget,.as-dialog,.modal,.titlebar)::before{content:none}
+[data-skin="liquid"] :is(.widget,.as-dialog,.modal,.titlebar){box-shadow:inset 0 1px 0 rgb(255 255 255 / .28),inset 0 0 0 1px rgb(255 255 255 / .1),0 8px 24px rgb(0 0 0 / .18)}
+[data-skin="liquid"][data-theme="light"] :is(.widget,.as-dialog,.modal,.titlebar){box-shadow:inset 0 1px 0 #fff,0 0 0 .5px rgb(0 0 0 / .1),0 6px 18px rgb(0 0 0 / .06)}
+:root[data-skin="liquid"]:not([data-glass]) .widget[data-bg="card"]::after,
+:root[data-skin="liquid"]:not([data-glass]) .widget[data-bg="card"][data-plugin="glyx.clock"]::after{
+  background:linear-gradient(160deg,rgb(255 255 255 / .07),rgb(255 255 255 / .02)),var(--lw);background-size:auto,var(--glass-lens);background-position:0 0,var(--glass-at)}
+:root[data-skin="liquid"][data-theme="light"]:not([data-glass]) .widget[data-bg="card"]::after,
+:root[data-skin="liquid"][data-theme="light"]:not([data-glass]) .widget[data-bg="card"][data-plugin="glyx.clock"]::after{
+  background:linear-gradient(160deg,rgb(255 255 255 / .7),rgb(255 255 255 / .45)),var(--lw);background-size:auto,var(--glass-lens);background-position:0 0,var(--glass-at)}
+[data-skin="liquid"] :is(.as-dialog,.modal){background:linear-gradient(rgb(255 255 255 / .06),rgb(255 255 255 / .06)),var(--lw);background-size:auto,var(--glass-lens);background-position:0 0,var(--glass-at)}
+[data-skin="liquid"][data-theme="light"] :is(.as-dialog,.modal){background:linear-gradient(rgb(255 255 255 / .6),rgb(255 255 255 / .6)),var(--lw);background-size:auto,var(--glass-lens);background-position:0 0,var(--glass-at)}
+:root[data-skin="liquid"][data-glass] .widget[data-bg="card"]{background:color-mix(in srgb,var(--glass-card) calc(55% + var(--win-alpha) * 35%),transparent)}
+:root[data-skin="liquid"][data-glass] :is(.as-dialog,.modal){background:color-mix(in srgb,var(--glass-card) 92%,transparent)}
+:root[data-skin="liquid"][data-glass] :is(.act-menu,.as-skin-menu,.drawer){background:color-mix(in srgb,var(--glass-card) 95%,transparent)}
+[data-skin="liquid"][data-theme="light"]{--text-shadow:none}
+
+/* ======================================================================================
+   Liquid Glass, light (last). After Apple's language: glass needs something to bend, its light
+   lives in the rim, and it takes its tone from what is behind. A pearl plane with a fine dot grid
+   behind (paper texture, one cool hue); each card is the plane seen through frosted glass, its
+   dots crowding into the edge on a soft falloff (the bezel bending them), a 1px rim lit from the
+   top left and dark on the corners away from the light; the title bar is real glass with a
+   capsule lens. Colour only on the primary button. Nothing on a card filters or blurs.
+   ====================================================================================== */
+[data-skin="liquid"][data-theme="light"],[data-skin="liquid"][data-theme="light"][data-tod]{
+  --lw-tone:radial-gradient(70% 80% at 12% -8%,#ffffff 0%,rgb(255 255 255 / 0) 62%),radial-gradient(60% 70% at 96% 108%,#d3dbe8 0%,rgb(211 219 232 / 0) 68%),linear-gradient(172deg,#f1f3f6 0%,#e5e8ee 100%);
+  --lw:var(--lw-tone);
+  --lw-dots:radial-gradient(circle,rgb(28 36 52 / .15) 0 1px,transparent 1.45px);
+  --dot:20px; --tint:#2f6fe4; --ink-hair:rgb(16 24 40 / .1);
+  --bg-solid:#eceff3; --text:#1b1c1f; --dim:rgb(27 28 31 / .62); --faint:rgb(27 28 31 / .42); --text-shadow:none;
+  --accent:#1b1c1f; --on-accent:#fff}
+:root[data-skin="liquid"][data-theme="light"]:not([data-glass]) .window{
+  background-image:var(--lw-dots),var(--lw-tone);background-size:var(--dot) var(--dot),auto,auto,auto;background-position:0 0;background-repeat:repeat,no-repeat}
+/* Cards: face, bezel and rim, all static. */
+:root[data-skin="liquid"][data-theme="light"] .widget[data-bg="card"]{
+  --m:1.035; --mb:.92;
+  --lens:calc(var(--glass-w,100vw) * var(--m)) calc(var(--glass-h,100vh) * var(--m));
+  --lens-at:calc(var(--cw,0px) / 2 + (var(--gx,0px) - var(--cw,0px) / 2) * var(--m)) calc(var(--ch,0px) / 2 + (var(--gy,0px) - var(--ch,0px) / 2) * var(--m));
+  --rim:conic-gradient(from 315deg,#fff 0deg,rgb(255 255 255 / .75) 38deg,rgb(16 24 40 / .13) 90deg,rgb(255 255 255 / .55) 180deg,rgb(16 24 40 / .15) 270deg,rgb(255 255 255 / .75) 322deg,#fff 360deg);
+  border:1px solid transparent;
+  background-image:linear-gradient(rgb(255 255 255 / .56),rgb(255 255 255 / .56)),var(--lw-tone),var(--rim);
+  background-size:auto,var(--lens),var(--lens),var(--lens),auto;
+  background-position:0 0,var(--lens-at),var(--lens-at),var(--lens-at),0 0;
+  background-repeat:no-repeat;
+  background-origin:padding-box,padding-box,padding-box,padding-box,border-box;
+  background-clip:padding-box,padding-box,padding-box,padding-box,border-box;
+  box-shadow:inset 0 -10px 14px -12px rgb(40 56 88 / .1),0 0 0 .5px var(--ink-hair),0 1px 2px rgb(16 24 40 / .06),0 12px 32px -14px rgb(40 56 88 / .22)}
+:root[data-skin="liquid"][data-theme="light"] .widget[data-bg="card"]::before{
+  content:"";position:absolute;inset:0;z-index:-1;padding:0;border-radius:inherit;pointer-events:none;
+  background:var(--lw-dots);background-size:calc(var(--dot) * var(--mb)) calc(var(--dot) * var(--mb));
+  background-position:calc(var(--cw,0px) / 2 + (var(--gx,0px) - var(--cw,0px) / 2) * var(--mb)) calc(var(--ch,0px) / 2 + (var(--gy,0px) - var(--ch,0px) / 2) * var(--mb));
+  -webkit-mask:linear-gradient(90deg,#000 0,rgb(0 0 0 / .55) 4px,rgb(0 0 0 / .18) 9px,transparent 16px,transparent calc(100% - 16px),rgb(0 0 0 / .18) calc(100% - 9px),rgb(0 0 0 / .55) calc(100% - 4px),#000 100%),
+    linear-gradient(180deg,#000 0,rgb(0 0 0 / .4) 3px,transparent 10px,transparent calc(100% - 16px),rgb(0 0 0 / .18) calc(100% - 9px),rgb(0 0 0 / .55) calc(100% - 4px),#000 100%);
+  mask:linear-gradient(90deg,#000 0,rgb(0 0 0 / .55) 4px,rgb(0 0 0 / .18) 9px,transparent 16px,transparent calc(100% - 16px),rgb(0 0 0 / .18) calc(100% - 9px),rgb(0 0 0 / .55) calc(100% - 4px),#000 100%),
+    linear-gradient(180deg,#000 0,rgb(0 0 0 / .4) 3px,transparent 10px,transparent calc(100% - 16px),rgb(0 0 0 / .18) calc(100% - 9px),rgb(0 0 0 / .55) calc(100% - 4px),#000 100%)}
+:root[data-skin="liquid"][data-theme="light"] .widget[data-bg="card"]::after,
+:root[data-skin="liquid"][data-theme="light"] .widget[data-bg="card"][data-plugin="glyx.clock"]::after{content:none}
+:root[data-skin="liquid"][data-theme="light"] .widget[data-bg="card"]:hover{
+  --rim:conic-gradient(from 300deg,#fff 0deg,#fff 30deg,rgb(16 24 40 / .12) 90deg,rgb(255 255 255 / .8) 180deg,rgb(16 24 40 / .14) 270deg,#fff 330deg,#fff 360deg)}
+/* Title bar: the one real glass, a capsule lens over the dots. */
+@property --la{syntax:"<angle>";inherits:false;initial-value:315deg}
+[data-skin="liquid"][data-theme="light"] .titlebar{position:relative;border:1px solid transparent;border-radius:999px;background:rgb(255 255 255 / .5);
+  -webkit-backdrop-filter:url(#pill-lens) blur(2px) saturate(1.5) brightness(1.03);backdrop-filter:url(#pill-lens) blur(2px) saturate(1.5) brightness(1.03);
+  box-shadow:inset 0 -8px 12px -10px rgb(40 56 88 / .1),0 0 0 .5px var(--ink-hair),0 1px 1px rgb(16 24 40 / .05),0 8px 22px -8px rgb(40 56 88 / .26)}
+[data-skin="liquid"][data-theme="light"] .titlebar::before{content:"";position:absolute;inset:-1px;border-radius:inherit;padding:1px;pointer-events:none;z-index:2;
+  background:conic-gradient(from var(--la),#fff 0deg,rgb(255 255 255 / .8) 40deg,rgb(16 24 40 / .12) 90deg,rgb(255 255 255 / .6) 180deg,rgb(16 24 40 / .14) 270deg,rgb(255 255 255 / .8) 320deg,#fff 360deg);
+  -webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask:linear-gradient(#000 0 0) content-box exclude,linear-gradient(#000 0 0);transition:--la .5s ease}
+[data-skin="liquid"][data-theme="light"] .titlebar:hover::before{--la:285deg}
+[data-skin="liquid"][data-theme="light"] .tab{border-radius:999px;color:var(--dim)}
+[data-skin="liquid"][data-theme="light"] .tab:not(.on):hover{background:rgb(16 24 40 / .06)}
+[data-skin="liquid"][data-theme="light"] .tab.on{background:#fff;color:var(--text);font-weight:600;box-shadow:0 0 0 .5px var(--ink-hair),0 2px 6px -1px rgb(16 24 40 / .14)}
+[data-skin="liquid"][data-theme="light"] .ibtn:hover{background:rgb(16 24 40 / .06);border-radius:999px}
+/* Settings and dialogs: larger glass, more opaque, a deeper shadow, no bezel. */
+[data-skin="liquid"][data-theme="light"] .appset{background:rgb(28 34 48 / .22)}
+[data-skin="liquid"][data-theme="light"] :is(.as-dialog,.modal){
+  --m:1.02;
+  --lens:calc(var(--glass-w,100vw) * var(--m)) calc(var(--glass-h,100vh) * var(--m));
+  --lens-at:calc(var(--cw,0px) / 2 + (var(--gx,0px) - var(--cw,0px) / 2) * var(--m)) calc(var(--ch,0px) / 2 + (var(--gy,0px) - var(--ch,0px) / 2) * var(--m));
+  border:1px solid transparent;
+  background-image:linear-gradient(rgb(255 255 255 / .74),rgb(255 255 255 / .74)),var(--lw-tone),
+    conic-gradient(from 315deg,#fff 0deg,rgb(255 255 255 / .7) 40deg,rgb(16 24 40 / .12) 90deg,rgb(255 255 255 / .5) 180deg,rgb(16 24 40 / .14) 270deg,rgb(255 255 255 / .7) 320deg,#fff 360deg);
+  background-size:auto,var(--lens),var(--lens),var(--lens),auto;
+  background-position:0 0,var(--lens-at),var(--lens-at),var(--lens-at),0 0;
+  background-repeat:no-repeat;
+  background-origin:padding-box,padding-box,padding-box,padding-box,border-box;
+  background-clip:padding-box,padding-box,padding-box,padding-box,border-box;
+  box-shadow:0 0 0 .5px var(--ink-hair),0 2px 6px rgb(16 24 40 / .06),0 32px 80px -24px rgb(40 56 88 / .35)}
+[data-skin="liquid"][data-theme="light"] :is(.as-dialog,.modal)::before{content:none}
+[data-skin="liquid"][data-theme="light"] :is(.as-nav,.as-row+.as-row,.d-head,.as-foot){border-color:rgb(16 24 40 / .07)}
+[data-skin="liquid"][data-theme="light"] .as-link[aria-current]{background:rgb(16 24 40 / .07);box-shadow:none}
+[data-skin="liquid"][data-theme="light"] :is(.act-menu,.as-skin-menu,.drawer){background-image:linear-gradient(rgb(255 255 255 / .8),rgb(255 255 255 / .8)),var(--lw);
+  border-color:var(--ink-hair);box-shadow:0 1px 2px rgb(16 24 40 / .06),0 16px 40px -12px rgb(40 56 88 / .28)}
+/* Controls inside glass are thin fills; the only colour is the primary button, like stained glass. */
+[data-skin="liquid"][data-theme="light"] .btn{border-radius:999px;background:rgb(255 255 255 / .72);border:1px solid var(--ink-hair);color:var(--text);box-shadow:inset 0 1px 0 #fff,0 1px 2px rgb(16 24 40 / .06)}
+[data-skin="liquid"][data-theme="light"] .btn:hover{background:#fff}
+[data-skin="liquid"][data-theme="light"] .btn:not(:disabled):active{transform:scale(.97)}
+[data-skin="liquid"][data-theme="light"] .btn.primary{background:var(--tint);border-color:transparent;color:#fff;font-weight:600;
+  box-shadow:inset 0 1px 0 rgb(255 255 255 / .35),inset 0 -1px 0 rgb(0 0 0 / .12),0 4px 12px -4px rgb(47 111 228 / .55)}
+[data-skin="liquid"][data-theme="light"] .f-seg{border-radius:999px;padding:2px;border:0;background:rgb(16 24 40 / .055);box-shadow:inset 0 1px 2px rgb(16 24 40 / .07)}
+[data-skin="liquid"][data-theme="light"] .f-seg button{border-radius:999px;color:var(--dim)}
+[data-skin="liquid"][data-theme="light"] .f-seg button[aria-checked="true"]{background:#fff;color:var(--text);font-weight:600;box-shadow:0 0 0 .5px var(--ink-hair),0 2px 6px -1px rgb(16 24 40 / .14)}
+[data-skin="liquid"][data-theme="light"] .f-switch:checked{background:var(--tint)}
+[data-skin="liquid"][data-theme="light"] :is(.f-input,.as-search,.as-skin-pick){border-radius:16px;background:rgb(255 255 255 / .72);border:1px solid var(--ink-hair);box-shadow:inset 0 1px 2px rgb(16 24 40 / .05)}
+[data-skin="liquid"][data-theme="light"] :is(.f-input:focus,.btn:focus-visible,.f-seg button:focus-visible){outline:0;border-color:var(--tint);box-shadow:0 0 0 3px rgb(47 111 228 / .25)}
+@media (prefers-reduced-transparency:reduce){
+  [data-skin="liquid"][data-theme="light"] .widget[data-bg="card"]{background-image:linear-gradient(#fbfcfd,#fbfcfd),var(--lw-tone),var(--rim)}
+  [data-skin="liquid"][data-theme="light"] .widget[data-bg="card"]::before{content:none}
+  [data-skin="liquid"][data-theme="light"] .titlebar{-webkit-backdrop-filter:none;backdrop-filter:none;background:#f7f8fa}}
+@media (prefers-reduced-motion:reduce){[data-skin="liquid"][data-theme="light"] .titlebar::before{transition:none}}
+/* The lens shows: the plane's dots seen through the face are a touch larger (magnified) and fainter
+   (frosted), and crowd smaller into the bezel. The rim is lit twice, as glass is: a bright edge
+   towards the light and a softer one on the far side where the light leaves. */
+:root[data-skin="liquid"][data-theme="light"] .widget[data-bg="card"]{
+  --m:1.12; --mb:.86;
+  background-image:linear-gradient(rgb(255 255 255 / .6),rgb(255 255 255 / .6)),var(--lw-dots),var(--lw-tone);
+  background-size:auto,calc(var(--dot) * var(--m)) calc(var(--dot) * var(--m)),var(--lens),var(--lens),var(--lens);
+  background-position:0 0,var(--lens-at),var(--lens-at),var(--lens-at),var(--lens-at);
+  background-repeat:no-repeat,repeat,no-repeat,no-repeat,no-repeat;
+  background-origin:padding-box;background-clip:padding-box;
+  box-shadow:inset 0 1px 0 rgb(255 255 255 / .95),inset 1px 0 0 rgb(255 255 255 / .55),inset 0 -1px 0 rgb(255 255 255 / .7),inset -1px 0 0 rgb(255 255 255 / .35),
+    inset 0 0 0 4px rgb(255 255 255 / .18),inset 0 -14px 18px -14px rgb(40 56 88 / .14),
+    0 0 0 .5px rgb(16 24 40 / .14),0 1px 2px rgb(16 24 40 / .07),0 14px 34px -14px rgb(40 56 88 / .3)}
+/* The bezel: the dots crowd and darken a little towards the edge, as a thick edge bends more light. */
+:root[data-skin="liquid"][data-theme="light"] .widget[data-bg="card"]::before{
+  background:var(--lw-dots),linear-gradient(rgb(40 56 88 / .05),rgb(40 56 88 / .05));background-size:calc(var(--dot) * var(--mb)) calc(var(--dot) * var(--mb)),auto}
+/* See-through window: the desktop's Mica is the plane. The dots go over it, and each card is the
+   same glass without the redrawn tone (what is behind is the real thing). */
+:root[data-skin="liquid"][data-theme="light"][data-glass] .window{background-image:var(--lw-dots);background-size:var(--dot) var(--dot)}
+:root[data-skin="liquid"][data-theme="light"][data-glass]{--bg:color-mix(in srgb,#eef1f5 calc(var(--win-alpha) * 55%),transparent)}
+:root[data-skin="liquid"][data-theme="light"][data-glass] .widget[data-bg="card"]{
+  background-image:linear-gradient(rgb(255 255 255 / .62),rgb(255 255 255 / .62)),var(--lw-dots);
+  background-size:auto,calc(var(--dot) * var(--m)) calc(var(--dot) * var(--m));
+  background-position:0 0,var(--lens-at);
+  background-repeat:no-repeat,repeat}
+/* The rim is a 1px ring of its own, so a see-through face never shows the light's sweep. */
+:root[data-skin="liquid"][data-theme="light"] .widget[data-bg="card"]::after,
+:root[data-skin="liquid"][data-theme="light"] .widget[data-bg="card"][data-plugin="glyx.clock"]::after{content:"";position:absolute;inset:-1px;z-index:2;padding:1px;border-radius:inherit;pointer-events:none;animation:none;width:auto;height:auto;
+  background:var(--rim);-webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask:linear-gradient(#000 0 0) content-box exclude,linear-gradient(#000 0 0)}

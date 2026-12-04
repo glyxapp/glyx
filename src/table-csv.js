@@ -1,0 +1,201 @@
+// A table as CSV and back (docs/data-tables.md §9): pure, so test/shell/table-csv.test.mjs runs it.
+// Out: UTF-8 with a BOM (Excel reads Vietnamese right), RFC 4180 quoting, the id then the fields
+// in the order the plugin declares them, lists joined by ";". In: a comma or a semicolon between
+// cells (Excel writes the second where the decimal mark is a comma), columns matched by a field's
+// name or its label, numbers written the Vietnamese way (1.234,5) or the English (1,234.5), dates
+// as YYYY-MM-DD or DD/MM/YYYY, an enum by its value or its label.
+
+import { text } from "./text.js";
+import { t } from "./i18n.js";
+
+const LIST_SEP = ";";
+
+/** One cell: quoted when it holds the separator, a quote or a line break. */
+function cell(v) {
+  const s = v == null ? "" : Array.isArray(v) ? v.join(LIST_SEP) : String(v);
+  return /[",;\r\n]/.test(s) || /^\s|\s$/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
+}
+
+/** The rows ({ id, ...fields }) as a CSV file's text. */
+export function toCsv(fields, rows) {
+  const names = Object.keys(fields);
+  const lines = [["id", ...names].map(cell).join(",")];
+  for (const r of rows) lines.push([r.id, ...names.map((n) => r[n])].map(cell).join(","));
+  return `﻿${lines.join("\r\n")}\r\n`;
+}
+
+/** The records of a CSV text: cells as text, the separator found from the first line. */
+export function parseCsv(input) {
+  const src = String(input).replace(/^﻿/, "");
+  const first = src.split(/\r?\n/, 1)[0] || "";
+  // The separator the header uses outside quotes: ";" when it has more of them than of ",".
+  const outside = first.replace(/"[^"]*"/g, "");
+  const sep = (outside.match(/;/g) || []).length > (outside.match(/,/g) || []).length ? ";" : ",";
+  const out = [];
+  let row = [];
+  let cur = "";
+  let quoted = false;
+  for (let i = 0; i < src.length; i++) {
+    const c = src[i];
+    if (quoted) {
+      if (c === '"' && src[i + 1] === '"') {
+        cur += '"';
+        i++;
+      } else if (c === '"') quoted = false;
+      else cur += c;
+    } else if (c === '"' && cur === "") quoted = true;
+    else if (c === sep) {
+      row.push(cur);
+      cur = "";
+    } else if (c === "\n" || c === "\r") {
+      if (c === "\r" && src[i + 1] === "\n") i++;
+      row.push(cur);
+      out.push(row);
+      row = [];
+      cur = "";
+    } else cur += c;
+  }
+  if (cur !== "" || row.length) {
+    row.push(cur);
+    out.push(row);
+  }
+  // Lines with nothing in them are no rows.
+  return out.filter((r) => r.some((c) => c.trim() !== ""));
+}
+
+/** A number as people write it: 1.234,5 · 1,234.5 · 95.000 · 0,5 · 1 234. Null when it is none. */
+export function parseNumber(s) {
+  let w = String(s).trim().replace(/[\s ]/g, "");
+  if (!w) return null;
+  const neg = /^[-−]/.test(w);
+  w = w.replace(/^[-−+]/, "");
+  if (!/^[\d.,]+$/.test(w) || !/\d/.test(w)) return null;
+  const dot = w.lastIndexOf(".");
+  const comma = w.lastIndexOf(",");
+  if (dot >= 0 && comma >= 0) {
+    // Both: the last one is the decimal mark.
+    w = dot > comma ? w.replace(/,/g, "") : w.replace(/\./g, "").replace(",", ".");
+  } else if (dot >= 0 || comma >= 0) {
+    const mark = dot >= 0 ? "." : ",";
+    const groups = w.split(mark);
+    // Groups of three after the first, not starting at 0: thousands (95.000, 1,234,567).
+    const thousands = groups.length > 2 || (groups.length === 2 && groups[1].length === 3 && groups[0] !== "0" && groups[0] !== "");
+    w = thousands ? groups.join("") : groups.join(".");
+  }
+  if ((w.match(/\./g) || []).length > 1) return null;
+  const n = Number(w);
+  return Number.isFinite(n) ? (neg ? -n : n) : null;
+}
+
+/** A date as YYYY-MM-DD or DD/MM/YYYY (also D/M/YY); null when it is none. */
+export function parseDate(s) {
+  const w = String(s).trim();
+  let m = /^(\d{4})-(\d{1,2})-(\d{1,2})$/.exec(w);
+  let y, mo, d;
+  if (m) [, y, mo, d] = m;
+  else if ((m = /^(\d{1,2})[/.](\d{1,2})[/.](\d{2}|\d{4})$/.exec(w))) [, d, mo, y] = m;
+  else return null;
+  if (String(y).length === 2) y = `20${y}`;
+  const day = `${y}-${String(mo).padStart(2, "0")}-${String(d).padStart(2, "0")}`;
+  const dt = new Date(`${day}T00:00:00Z`);
+  return !Number.isNaN(+dt) && dt.toISOString().slice(0, 10) === day ? day : null;
+}
+
+const TRUE = new Set(["true", "1", "yes", "y", "có", "co", "x", "✓"]);
+const FALSE = new Set(["false", "0", "no", "n", "không", "khong"]);
+
+/** One cell as the field's type: { value } or { error }. An empty cell is no value. */
+function convert(spec, raw, lang) {
+  const s = String(raw).trim();
+  if (!s) return { value: undefined };
+  const labelled = (v) => {
+    const values = spec.values || [];
+    const found = values.find((x) => String(x).toLowerCase() === v.toLowerCase())
+      ?? values.find((x) => text((spec.labels || {})[x], lang).toLowerCase() === v.toLowerCase()
+        || ["en", "vi"].some((l) => text((spec.labels || {})[x], l).toLowerCase() === v.toLowerCase()));
+    return found === undefined ? null : found;
+  };
+  switch (spec.type) {
+    case "number": {
+      const n = parseNumber(s);
+      return n == null ? { error: t("\"{value}\" is not a number", { value: s }) } : { value: n };
+    }
+    case "boolean": {
+      const k = s.toLowerCase();
+      return TRUE.has(k) ? { value: true } : FALSE.has(k) ? { value: false } : { error: t("\"{value}\" is not yes or no", { value: s }) };
+    }
+    case "date": {
+      const d = parseDate(s);
+      return d ? { value: d } : { error: t("\"{value}\" is not a date (YYYY-MM-DD or DD/MM/YYYY)", { value: s }) };
+    }
+    case "enum": {
+      const v = labelled(s);
+      return v === null ? { error: t("\"{value}\" is not one of {values}", { value: s, values: (spec.values || []).join(", ") }) } : { value: v };
+    }
+    case "enum[]": {
+      const parts = s.split(LIST_SEP).map((x) => x.trim()).filter(Boolean);
+      const vals = parts.map(labelled);
+      const bad = parts.find((_, i) => vals[i] === null);
+      return bad ? { error: t("\"{value}\" is not one of {values}", { value: bad, values: (spec.values || []).join(", ") }) } : { value: vals };
+    }
+    case "string[]":
+      return { value: s.split(LIST_SEP).map((x) => x.trim()).filter(Boolean) };
+    default:
+      return { value: s };
+  }
+}
+
+/**
+ * What a CSV's text would do to a table: `rows` to put (each whole, with its id: one from the file
+ * when it has one, else `newId()`), how many are new and how many change rows there, the columns
+ * left out (not a field), and the problems ({ line, message }: line 2 is the first row). With
+ * problems nothing should be written.
+ */
+export function rowsFromCsv(fields, input, { have = new Set(), newId, lang = "en" } = {}) {
+  const records = parseCsv(input);
+  const problems = [];
+  if (!records.length) return { rows: [], added: 0, changed: 0, ignored: [], problems: [{ line: 1, message: t("The file has no rows.") }] };
+  const head = records[0].map((h) => h.trim());
+  const names = Object.keys(fields);
+  const fold = (s) => String(s).trim().toLowerCase();
+  const colOf = head.map((h) => {
+    if (fold(h) === "id") return "id";
+    return names.find((n) => fold(n) === fold(h)) ?? names.find((n) => ["en", "vi", lang].some((l) => fold(text(fields[n].label, l)) === fold(h))) ?? null;
+  });
+  const ignored = head.filter((h, i) => colOf[i] === null && h);
+  if (!colOf.some((c) => c && c !== "id")) problems.push({ line: 1, message: t("No column is a field of this table ({fields}).", { fields: names.join(", ") }) });
+  const rows = [];
+  let added = 0;
+  let changed = 0;
+  const seen = new Set();
+  records.slice(1).forEach((rec, i) => {
+    const line = i + 2;
+    const row = {};
+    const wrong = new Set();
+    let id = null;
+    colOf.forEach((f, c) => {
+      if (!f) return;
+      const raw = rec[c] ?? "";
+      if (f === "id") {
+        id = raw.trim() || null;
+        return;
+      }
+      const { value, error } = convert(fields[f], raw, lang);
+      if (error) {
+        problems.push({ line, message: `${text(fields[f].label, lang) || f}: ${error}` });
+        wrong.add(f);
+      }
+      else if (value !== undefined) row[f] = value;
+    });
+    for (const [f, spec] of Object.entries(fields)) {
+      if (spec.required && row[f] == null && spec.default === undefined && !wrong.has(f)) problems.push({ line, message: t("{field}: is required", { field: text(spec.label, lang) || f }) });
+    }
+    if (id && !/^[A-Za-z0-9_.:-]{1,64}$/.test(id)) problems.push({ line, message: t("id \"{id}\": 1–64 of A–Z, a–z, 0–9, _ - . :", { id }) });
+    if (id && seen.has(id)) problems.push({ line, message: t("id \"{id}\" is twice in the file", { id }) });
+    if (id) seen.add(id);
+    if (id && have.has(id)) changed++;
+    else added++;
+    rows.push({ id: id || (newId ? newId() : `r${line}`), ...row });
+  });
+  return { rows, added, changed, ignored, problems };
+}

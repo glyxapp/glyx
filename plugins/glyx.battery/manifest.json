@@ -1,0 +1,41 @@
+{
+  "id": "glyx.battery",
+  "name": "Battery",
+  "version": "0.1.0",
+  "apiVersion": 2,
+  "description": "The laptop's battery: how full it is, charging or not, the time left and the last half hour, with a notice when it runs low",
+  "icon": "battery",
+  "category": "system",
+  "permissions": {
+    "system": true,
+    "label": true,
+    "notify": true
+  },
+  "refresh": { "default": "30s", "min": "10s" },
+  "size": {
+    "priority": 1,
+    "defaultHeight": 160,
+    "shapes": ["3x2", "6x2", "12x2", "6x4", "12x4"],
+    "layouts": { "standard": "6x4", "medium": "6x4", "minimal": "3x2" },
+    "default": "6x4",
+    "adaptive": true
+  },
+  "config": {
+    "lowAt": {
+      "type": "number",
+      "default": 20,
+      "min": 5,
+      "max": 50,
+      "unit": "%",
+      "label": { "en": "Notify when on battery and below", "vi": "Thông báo khi dùng pin và còn dưới" }
+    },
+    "notifyFull": {
+      "type": "boolean",
+      "default": false,
+      "label": { "en": "Notify when it is full while plugged in", "vi": "Thông báo khi sạc đầy" }
+    }
+  },
+  "labels": {
+    "": { "en": "Battery", "vi": "Pin" }
+  }
+}

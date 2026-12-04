@@ -1,0 +1,103 @@
+{
+  "id": "glyx.system",
+  "name": "System",
+  "version": "0.3.0",
+  "apiVersion": 2,
+  "description": "CPU, memory and disk usage with recent history",
+  "icon": "cpu",
+  "category": "system",
+  "permissions": {
+    "system": true,
+    "label": true
+  },
+  "refresh": {
+    "default": "5s",
+    "min": "2s"
+  },
+  "obsolete": ["@cache/*/history"],
+  "size": {
+    "defaultHeight": 230,
+    "shapes": ["3x2", "3x4", "6x2", "12x2", "6x4", "6x8", "12x4", "12x8"],
+    "layouts": { "standard": "6x8", "medium": "6x4", "minimal": "3x2" },
+    "default": "6x8",
+    "adaptive": true
+  },
+  "config": {
+    "cpuDetail": {
+      "type": "enum",
+      "values": [
+        "threads",
+        "clock",
+        "none"
+      ],
+      "default": "threads",
+      "label": {
+        "en": "CPU note in labels",
+        "vi": "Ghi chú CPU trong nhãn"
+      },
+      "labels": {
+        "threads": {
+          "en": "Threads",
+          "vi": "Số luồng"
+        },
+        "clock": {
+          "en": "Clock speed",
+          "vi": "Xung nhịp"
+        },
+        "none": {
+          "en": "None",
+          "vi": "Không"
+        }
+      }
+    },
+    "cpuGraph": {
+      "type": "enum",
+      "values": [
+        "bar",
+        "spark"
+      ],
+      "default": "bar",
+      "label": {
+        "en": "CPU in labels: bar or recent chart",
+        "vi": "CPU trong nhãn: thanh hoặc biểu đồ gần đây"
+      },
+      "labels": {
+        "bar": {
+          "en": "Bar",
+          "vi": "Thanh"
+        },
+        "spark": {
+          "en": "Recent chart",
+          "vi": "Biểu đồ gần đây"
+        }
+      }
+    }
+  },
+  "variants": {
+    "bars": {
+      "label": {
+        "en": "Bars",
+        "vi": "Thanh"
+      },
+      "description": {
+        "en": "Usage bars with a faint trace of the last few minutes",
+        "vi": "Thanh mức dùng, kèm vệt mờ của vài phút gần đây"
+      }
+    },
+    "graph": {
+      "label": {
+        "en": "Graph",
+        "vi": "Biểu đồ"
+      },
+      "description": {
+        "en": "CPU and memory as charts of the last five minutes",
+        "vi": "CPU và bộ nhớ dạng biểu đồ trong 5 phút qua"
+      }
+    }
+  },
+  "labels": {
+    "": "CPU + RAM",
+    "cpu": "CPU",
+    "ram": "RAM"
+  }
+}

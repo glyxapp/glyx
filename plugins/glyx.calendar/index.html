@@ -1,0 +1,617 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<link rel="stylesheet" href="/_sdk/glyx-sdk.css">
+<style>
+  /* The page is a size container: a query on its height is in the page's px, so a larger text
+     size (a zoom of the page) shows as less room, where a media query sees the frame. */
+  html{container:page/size}
+  /* As tall as the arrows it had before they moved to the title row, so the grid stays put. */
+  .nav{display:flex;align-items:center;gap:4px;min-height:24px;margin-bottom:6px}
+  .nav h2{flex:1;min-width:0;margin:0;font-size:14px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .nav h2 span{color:var(--faint);font-weight:400}
+  .lbl{font-size:10.5px;font-weight:600;color:var(--faint);text-transform:uppercase;letter-spacing:.08em}
+
+  /* Month and week grid. Rows share the height the card has, the day keeps its size in the middle. */
+  .grid{--cell:28px;display:grid;grid-template-columns:repeat(var(--cols),1fr);grid-template-rows:auto;grid-auto-rows:minmax(var(--cell),1fr);gap:2px;text-align:center;font-variant-numeric:tabular-nums}
+  .grid.lunar{--cell:34px}
+  .grid .hd{font-size:11px;color:var(--faint);padding:2px 0 4px}
+  .grid .hd.we{color:color-mix(in srgb,var(--err) 70%,var(--faint))}
+  .grid .wk{font-size:10.5px;color:var(--faint);display:grid;place-items:center}
+  .d{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;align-self:center;height:100%;min-height:var(--cell);max-height:calc(var(--cell) + 14px);border-radius:8px;font-size:12.5px;line-height:1.15}
+  .d.out{opacity:.4}
+  .d.we{color:color-mix(in srgb,var(--err) 75%,var(--text))}
+  .d.ev:not(.today){background:color-mix(in srgb,var(--warn) 17%,transparent)}
+  .d.ev .n::after{content:"";display:inline-block;width:4px;height:4px;margin:0 -5px 0 1px;border-radius:50%;background:var(--warn);vertical-align:super}
+  .d.today{background:var(--accent);color:var(--on-accent);font-weight:700}
+  .d.today .n::after{background:var(--on-accent)}
+  .d i,.d .en{display:none}
+
+  /* lunar day under the solar one; the 1st and 15th of the lunar month stand out */
+  .d small{display:none;font-size:10px;line-height:1.1;color:color-mix(in srgb,var(--dim) 80%,var(--faint));font-weight:400}
+  .d.out small{color:var(--dim)}
+  .d small.lm{color:var(--warn);font-weight:600}
+  .lunar .d small{display:block}
+  .d.today small{color:var(--on-accent);opacity:.8}
+
+  /* Week: each day a small card with its weekday, lunar day and the dates on it. */
+  html[data-variant="week"] .grid{gap:5px;flex:1 1 auto;grid-template-rows:none;grid-auto-rows:minmax(58px,1fr)}
+  html[data-variant="week"] .d{height:100%;max-height:96px;padding:5px 4px;gap:1px;background:var(--surface-2);border-radius:10px;font-size:18px;font-weight:600;min-width:0}
+  html[data-variant="week"] .d i{display:block;font-style:normal;font-size:10.5px;font-weight:500;color:var(--faint);text-transform:uppercase;letter-spacing:.04em}
+  html[data-variant="week"] .d.we i{color:inherit;opacity:.8}
+  html[data-variant="week"] .d small{font-size:10.5px}
+  html[data-variant="week"] .d .en{display:block;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:10.5px;font-weight:600;color:var(--warn)}
+  html[data-variant="week"] .d.ev .n::after{display:none}
+  html[data-variant="week"] .d.ev:not(.today){background:color-mix(in srgb,var(--warn) 17%,var(--surface-2))}
+  html[data-variant="week"] .d.today{background:var(--accent);color:var(--on-accent)}
+  html[data-variant="week"] .d.today :is(i,.en,small){color:var(--on-accent)}
+  html[data-variant="week"][data-w="full"] .d{font-size:22px}
+  /* The days gone dimmed, the weekend tinted, today's card filling a thin bar as the day goes. */
+  html[data-variant="week"] .d.past:not(.ev)>:is(.n,i){opacity:.6}
+  html[data-variant="week"] .d.we:not(.today):not(.ev){background:color-mix(in srgb,var(--err) 7%,var(--surface-2))}
+  html[data-variant="week"] .d small.mo{font-size:10.5px;font-weight:500;color:var(--dim)}
+  .tbar{display:none}
+  html[data-variant="week"] .tbar{display:block;position:absolute;left:10px;right:10px;bottom:3px;height:3px;border-radius:99px;background:rgb(0 0 0 / .18);overflow:hidden}
+  html[data-variant="week"] .tbar::after{content:"";display:block;width:var(--p,0%);height:100%;background:var(--on-accent);opacity:.75}
+
+  /* Dates to come: name, date and a countdown pill. */
+  .up{list-style:none;margin:10px 0 0;padding:0;container-type:inline-size}
+  /* Too narrow for the date beside the name (12×4 week): the name and the countdown. */
+  @container (max-width:250px){.up li small{display:none}}
+  .up:empty{display:none}
+  .up li{display:flex;align-items:center;gap:8px;padding:5px 0;border-top:1px solid var(--border);font-size:12.5px}
+  .up li span{flex:1 1 auto;min-width:3em;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:500}
+  .up li small{color:var(--faint);font-size:11px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0;flex:0 1000 auto}
+  .up li b{flex:none;padding:1px 8px;border-radius:99px;background:var(--accent-soft);color:var(--accent);font-size:11.5px;font-weight:600;font-variant-numeric:tabular-nums;white-space:nowrap}
+  .up li.now b{background:color-mix(in srgb,var(--warn) 18%,transparent);color:var(--warn)}
+  /* The almanac's marks: a dot amber for the lunar 1st and 15th, green for a solar term. */
+  .marks{display:none}
+  .marks li span::before{content:"";display:inline-block;width:7px;height:7px;margin-right:7px;border-radius:50%;background:var(--warn);vertical-align:1px}
+  .marks li.full span::before{background:none;box-shadow:inset 0 0 0 2px var(--warn)}
+  .marks li.term span::before{background:var(--ok)}
+  .marks li b{background:var(--surface-2);color:var(--dim)}
+  /* They stand in for your own dates: with any to come, those have the room. */
+  body:not(.noup) .marks{display:none!important}
+
+  /* Where today stands: the week, the month and the year as bars. */
+  .prog{display:none;list-style:none;margin:10px 0 0;padding:0;font-variant-numeric:tabular-nums}
+  .prog li{display:grid;grid-template-columns:minmax(4.5em,auto) 1fr auto;align-items:center;gap:10px;padding:4px 0;font-size:12px}
+  .prog .pn{color:var(--dim);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .prog .bar{height:6px}
+  .prog li:nth-child(2) .bar i{background:var(--series-2)}
+  .prog li:nth-child(3) .bar i{background:var(--series-3)}
+  .prog b{font-weight:600;font-size:11.5px;min-width:3.6em;text-align:right}
+
+  /* A day as a tear-off calendar sheet: the page with its month band at the left, the lunar
+     date and its names at the right. */
+  .sheet{display:none;gap:14px;align-items:stretch}
+  .sol{flex:1;min-width:0;display:flex;flex-direction:column;border-radius:12px;overflow:hidden;background:var(--surface-2);text-align:center}
+  .band{display:flex;align-items:center;justify-content:center;gap:2px;height:24px;padding:0 2px;background:var(--err);color:var(--on-accent);font-size:10.5px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;white-space:nowrap}
+  .band span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis}
+  html[data-variant="day"] .band .yr{display:none}
+  /* The day's band is narrow: "THÁNG 10" fits with the letters a little closer. */
+  html[data-variant="day"] .band{gap:0;letter-spacing:.04em}
+  .face{flex:1;display:flex;flex-direction:column;justify-content:center;padding:4px 6px 8px}
+  .face b{font-size:52px;font-weight:700;line-height:1.05;color:var(--accent);font-variant-numeric:tabular-nums}
+  .face span{font-size:13px;font-weight:600}
+  .face small{display:block;font-size:11px;color:var(--faint)}
+  .sheet.we .face b,.sheet.we .face span{color:var(--err)}
+  .sheet.other .sol{background:none;box-shadow:inset 0 0 0 1px var(--border);cursor:pointer}
+  .sheet.other .band{background:var(--faint)}
+  .lun{flex:1.15;display:flex;flex-direction:column;justify-content:center;min-width:0}
+  .lday{display:flex;align-items:baseline;gap:6px;color:var(--warn);white-space:nowrap}
+  .lday b{font-size:32px;font-weight:600;line-height:1.1;font-variant-numeric:tabular-nums}
+  .lday span{font-size:13px;font-weight:600}
+  .lmonth{font-size:12px;color:var(--dim)}
+  .lun .kv{margin-top:6px}
+  .lun .kv li{padding:2px 0;font-size:12px;border:0}
+  .lun .kv li b{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  /* The next date (6×4): its name on a line of its own, the countdown in a pill under it. */
+  .lnext{display:none;flex-direction:column;align-items:flex-start;gap:3px;margin-top:7px;padding-top:6px;border-top:1px solid var(--border);font-size:12.5px;min-width:0}
+  .lnext span{max-width:100%;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:600}
+  .lnext:empty{display:none!important}
+  .lnext b{flex:none;padding:0 8px;border-radius:99px;background:var(--accent-soft);color:var(--accent);font-size:11.5px;font-weight:600;white-space:nowrap}
+
+  /* Good hours (giờ hoàng đạo) as chips, the one we are in filled. */
+  .hours{display:none;margin-top:10px;container-type:inline-size}
+  .hs{display:grid;grid-template-columns:repeat(3,1fr);gap:4px;margin-top:5px}
+  @container (min-width:480px){.hs{grid-template-columns:repeat(6,1fr)}}
+  .hs span{display:flex;justify-content:center;align-items:baseline;gap:6px;padding:3px 8px;border-radius:7px;background:var(--surface-2);font-size:12px;white-space:nowrap}
+  .hs b{font-weight:600}
+  .hs small{color:var(--faint);font-size:10.5px;font-variant-numeric:tabular-nums}
+  .hs span.now{background:var(--accent-soft)}
+  .hs span.now b{color:var(--accent)}
+  /* The zodiac animal by a can chi (the year, the day, each good hour). */
+  .zod{width:1.15em;height:1.15em;flex:none;vertical-align:-.2em}
+  .hs span{gap:4px;padding:3px 6px}
+  .hs .zod{align-self:center}
+  @container (max-width:300px){.hs .zod{display:none}}
+  html[data-density="compact"] .grid{--cell:24px}
+  html[data-density="compact"] .grid.lunar{--cell:30px}
+
+  /* One line tall or mini wide: a date tile and a line or two, drawn here rather than by the
+     SDK so the lunar date, the next date and, from half wide, this week fit in. */
+  .mini{display:none}
+  .tile{flex:none;display:flex;flex-direction:column;width:44px;border-radius:9px;overflow:hidden;background:var(--surface-2);text-align:center}
+  .tile i{font-style:normal;font-size:9.5px;font-weight:700;line-height:15px;letter-spacing:.08em;text-transform:uppercase;background:var(--err);color:var(--on-accent);white-space:nowrap;overflow:hidden}
+  .tile i .yr{display:none}
+  .tile b{font-size:21px;font-weight:600;line-height:30px;color:var(--accent);font-variant-numeric:tabular-nums}
+  .tile.we b{color:var(--err)}
+  .mtxt{flex:1;min-width:0;display:flex;flex-direction:column;gap:1px;white-space:nowrap}
+  .m1{display:flex;align-items:baseline;gap:6px;min-width:0;font-size:14px}
+  .m1 b{font-weight:600}
+  .m1 b .sh{display:none}
+  .m1>span{color:var(--faint);font-size:12px}
+  /* The lunar date, then the next date's name (cut if need be) and its countdown, which never is. */
+  .m2{display:flex;align-items:center;gap:5px;min-width:0;color:var(--dim);font-size:12.5px}
+  .m2>*{flex:none}
+  .m2 .sep{color:var(--faint)}
+  .m2 .nm{flex:0 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis}
+  .m2 .cd{padding:0 7px;border-radius:99px;background:var(--accent-soft);color:var(--accent);font-size:11.5px;font-weight:600;line-height:17px;font-variant-numeric:tabular-nums}
+  .m2 .yb{flex:1 1 auto;min-width:24px;max-width:110px;height:5px;margin-left:3px;border-radius:99px;background:var(--surface-2);overflow:hidden}
+  .m2 .yb i{display:block;height:100%;border-radius:inherit;background:var(--accent)}
+  .m2 em,.m3 em{font-style:normal;color:var(--warn)}
+  .m3{display:none;font-size:12px;color:var(--dim);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .m3 :is(.sh,.xs){display:none}
+  .strip{display:none}
+  .sd{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;height:48px;border-radius:9px;background:var(--surface-2);font-variant-numeric:tabular-nums;line-height:1.2}
+  .sd i{font-style:normal;font-size:10px;color:var(--faint);text-transform:uppercase}
+  .sd b{font-size:14px;font-weight:600}
+  .sd small{font-size:9.5px;color:var(--faint)}
+  .sd.we b,.sd.we i{color:var(--err)}
+  .sd.ev:not(.today){background:color-mix(in srgb,var(--warn) 17%,var(--surface-2))}
+  .sd.ev b::after{content:"";display:inline-block;width:4px;height:4px;margin:0 -5px 0 1px;border-radius:50%;background:var(--warn);vertical-align:super}
+  .sd.today{background:var(--accent)}
+  .sd.today :is(i,b,small){color:var(--on-accent)}
+  .sd.today b::after{background:var(--on-accent)}
+  /* The tile view one line tall or mini wide. */
+  html:is([data-h="line"],[data-w="mini"]) body{padding:0 12px;justify-content:center}
+  html:is([data-h="line"],[data-w="mini"]) .mini{display:flex;align-items:center;gap:11px;min-width:0}
+  /* Half wide or more, one line: this week as a strip beside the day. */
+  html[data-h="line"]:is([data-w="half"],[data-w="full"]) .mtxt{flex:0 1 auto;max-width:42%}
+  html[data-h="line"]:is([data-w="half"],[data-w="full"]) .strip{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;flex:1;min-width:0;margin-left:6px}
+  /* Mini wide, one line (3×2): the tile, the weekday and the lunar date (a leap month with
+     its short mark, "22/5L") or the week. */
+  html[data-w="mini"] :is(.m2,.m1>span){display:none}
+  html[data-w="mini"] .m3{display:block}
+  html[data-w="mini"][data-h="line"] body{padding:0 10px}
+  html[data-w="mini"][data-h="line"] .mini{gap:9px}
+  html[data-w="mini"][data-h="line"] :is(.m1 b,.m3) .lg{display:none}
+  html[data-w="mini"][data-h="line"] :is(.m1 b,.m3) .sh{display:inline}
+  /* Mini wide and taller (3×4): a small tear-off page. */
+  html[data-w="mini"]:not([data-h="line"]) body{padding:10px}
+  html[data-w="mini"]:not([data-h="line"]) .mini{flex:1;flex-direction:column;align-items:stretch;gap:5px;text-align:center}
+  html[data-w="mini"]:not([data-h="line"]) .tile{flex:1 1 auto;width:100%;border-radius:11px}
+  html[data-w="mini"]:not([data-h="line"]) .tile i{font-size:10.5px;line-height:21px}
+  html[data-w="mini"]:not([data-h="line"]) .tile i .yr{display:inline}
+  html[data-w="mini"]:not([data-h="line"]) .tile b{flex:1;display:grid;place-items:center;font-size:42px;line-height:1.15}
+  html[data-w="mini"]:not([data-h="line"]) .m1{justify-content:center}
+  html[data-w="mini"]:not([data-h="line"]) .m3{font-size:12.5px}
+  /* A 3×2 in a wide window has the room for the whole weekday. */
+  @media (min-width:190px){
+    html[data-w="mini"][data-h="line"] :is(.m1 b,.m3) .lg{display:inline}
+    html[data-w="mini"][data-h="line"] :is(.m1 b,.m3) .sh{display:none}
+  }
+  /* A 3×2 at a larger text size (the page under 135 px wide): English drops "lunar". */
+  @container page (max-width:134.9px){
+    html[data-w="mini"][data-h="line"] .m3 span.sh{display:none}
+    html[data-w="mini"][data-h="line"] .m3 span.xs{display:inline}
+  }
+
+  /* Layout per size class (docs/widget-sizes.md §5.6). One line tall or mini wide the widget is
+     the tile above. Month: narrow and tall (6×8) the month with the dates to come if they fit;
+     the whole height (6×16) today's sheet (grown only so far), the good hours, the dates to come
+     or the almanac's next marks under it, then where the year stands; half wide (12×8) the
+     month at the left, the sheet, the hours and the dates at the right. Short (6×4) has no room
+     for the month: today's sheet as the day variant lays it out (below). */
+  html[data-variant="month"] #grid{flex:1 1 auto}
+  html[data-variant="month"] :is(#upcoming,#marks){flex:none}
+  html[data-variant="month"][data-h="screen"] #grid{flex:none;grid-auto-rows:calc(var(--cell) + 12px)}
+  html[data-variant="month"][data-h="screen"] .sheet{display:flex;flex:1 1 auto;max-height:190px;margin-top:12px}
+  html[data-variant="month"][data-h="screen"] :is(.hours,.marks,.prog){display:block}
+  html[data-variant="month"] body.lunar .prog{display:none!important}
+  html[data-variant="month"][data-h="screen"] .d{font-size:13.5px}
+  html[data-variant="month"]:is([data-w="half"],[data-w="full"]):is([data-h="tall"],[data-h="screen"]) body{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);grid-template-areas:"nav side" "grid side" "grid hours" "grid up";grid-template-rows:auto 1fr auto auto;column-gap:22px}
+  html[data-variant="month"]:is([data-w="half"],[data-w="full"]):is([data-h="tall"],[data-h="screen"]) .nav{grid-area:nav}
+  html[data-variant="month"]:is([data-w="half"],[data-w="full"]):is([data-h="tall"],[data-h="screen"]) #grid{grid-area:grid}
+  html[data-variant="month"]:is([data-w="half"],[data-w="full"]):is([data-h="tall"],[data-h="screen"]) .sheet{display:flex;grid-area:side;margin-top:4px}
+  html[data-variant="month"]:is([data-w="half"],[data-w="full"]):is([data-h="tall"],[data-h="screen"]) .hours{display:block;grid-area:hours}
+  html[data-variant="month"]:is([data-w="half"],[data-w="full"]):is([data-h="tall"],[data-h="screen"]) #upcoming{grid-area:up;align-self:start}
+  /* Week, half wide or more (12×4, 24×4): the week at the left, the dates to come at the right;
+     with no dates to come, where the week, month and year stand. Full wide (24×4, not a 12×4 in
+     a wide window) has the room for both. */
+  html[data-variant="week"]:is([data-w="half"],[data-w="full"]):not([data-h="line"]) body{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(0,1fr);grid-template-areas:"nav up" "grid up";grid-template-rows:auto 1fr;column-gap:22px}
+  html[data-variant="week"]:is([data-w="half"],[data-w="full"]):not([data-h="line"]) body.noup{grid-template-areas:"nav prog" "grid prog"}
+  html[data-variant="week"]:is([data-w="half"],[data-w="full"]):not([data-h="line"]) .nav{grid-area:nav}
+  html[data-variant="week"]:is([data-w="half"],[data-w="full"]):not([data-h="line"]) #grid{grid-area:grid}
+  html[data-variant="week"]:is([data-w="half"],[data-w="full"]):not([data-h="line"]) #upcoming{grid-area:up;margin:0;align-self:center}
+  html[data-variant="week"]:is([data-w="half"],[data-w="full"]):not([data-h="line"]) body.noup .prog{display:block;grid-area:prog;margin:0;align-self:center}
+  @media (min-width:1100px){
+    html[data-variant="week"][data-w="full"]:not([data-h="line"]) body:not(.noup){grid-template-columns:minmax(0,1.7fr) minmax(0,1fr) minmax(0,.75fr);grid-template-areas:"nav up prog" "grid up prog"}
+    html[data-variant="week"][data-w="full"]:not([data-h="line"]) .prog{display:block;grid-area:prog;margin:0;align-self:center}
+  }
+  /* Day: the sheet is the page, its band carries the arrows. Taller (6×8) the day's names, the
+     good hours, the dates to come or the almanac's next marks; short (6×4) the lunar date and
+     the next date beside the page. The month short (6×4) is today's page laid out the same way,
+     its band with the year and no arrows, the week number under the weekday. */
+  html[data-variant="day"] .grid,html[data-variant="day"] .nav{display:none}
+  html[data-variant="day"] .sheet{display:flex;flex:1 1 auto;margin-top:2px}
+  html[data-variant="day"] :is(.hours,.marks){display:block}
+  html[data-variant="day"] .face b{font-size:64px}
+  html[data-variant="month"][data-h="short"] :is(.grid,.nav){display:none}
+  html[data-variant="month"][data-h="short"] .sheet{display:flex;flex:1 1 auto;margin-top:2px}
+  html:is([data-variant="day"],[data-variant="month"])[data-h="short"] .face b{font-size:46px}
+  html:is([data-variant="day"],[data-variant="month"])[data-h="short"] .face{padding:2px 6px 6px}
+  html:is([data-variant="day"],[data-variant="month"])[data-h="short"] .lnext{display:flex}
+  html:is([data-variant="day"],[data-variant="month"])[data-h="short"] .lun .kv{margin-top:4px}
+  html:is([data-variant="day"],[data-variant="month"])[data-h="short"] .lun .kv li:nth-child(n+3),html:is([data-variant="day"],[data-variant="month"])[data-h="short"] .sheet.hasnext .lun .kv{display:none}
+  html:is([data-variant="day"],[data-variant="month"])[data-h="short"] .lday b{font-size:28px}
+  html:is([data-variant="day"],[data-variant="month"])[data-h="short"] :is(.hours,#upcoming,.marks){display:none}
+  /* 6×4 with a large text size (a page about 110 px tall): the page, the lunar date and the next
+     date or the day's names. */
+  @container page (max-height:118px){
+    html:is([data-variant="day"],[data-variant="month"])[data-h="short"] :is(#srel,.lun .lbl){display:none}
+    html:is([data-variant="day"],[data-variant="month"])[data-h="short"] .face b{font-size:40px}
+  }
+  /* The Lịch âm screen (host.mode panel: the app's page or window, screen.js). The card's rules
+     key on data-variant, data-w and data-h, which a screen has too (the card's variant, "full",
+     "screen"): its blocks are hidden and the body's grid and padding put back. The page's width,
+     padding and header are the SDK's (.g-page, .g-apphead), as in the other apps. */
+  html:not([data-mode=panel]) #screen{display:none}
+  html[data-mode=panel] body>:not(#screen){display:none!important}
+  html[data-mode=panel] body,html[data-mode=panel][data-variant][data-w][data-h] body{display:block!important;padding:0!important;grid-template-areas:none}
+  .sc{container:sc/inline-size}
+  #screen[aria-busy=true] :is(.sc-body,.sc-mbar,.g-apphead){visibility:hidden}
+  /* The header: the app's name, Convert, the one primary button (Add date) and ⋯. Its side
+     padding is the page's, which .g-page already has. */
+  .sc>.g-apphead{padding-left:0;padding-right:0}
+  .g-apphead h1 svg{color:var(--dim)}
+  .sc-more-wrap{position:relative}
+  .sc-menu{right:0;top:calc(100% + 4px);min-width:250px}
+  /* A switch drawn in a menu item (the item is the menuitemcheckbox, the switch only shows it). */
+  .sc-menu .g-mi .g-switch{margin-left:auto;pointer-events:none}
+  .sc-menu .g-mi>span:first-of-type{flex:1;min-width:0}
+  /* The month bar: the month (a button that opens Go to month) with the lunar months under it,
+     the pager at the right. */
+  .sc-mbar{position:relative;display:flex;align-items:flex-end;justify-content:space-between;gap:10px 16px;flex-wrap:wrap;margin:4px 0 14px}
+  .sc-mhead{min-width:0}
+  .sc-mbar h2{margin:0;font-size:inherit;font-weight:inherit}
+  .sc-mon{display:inline-flex;align-items:center;gap:6px;margin:0 0 0 -6px;padding:0 6px;border:0;border-radius:7px;background:none;color:var(--text);font:inherit;font-family:var(--display);font-size:24px;font-weight:600;line-height:1.25;letter-spacing:-.01em;white-space:nowrap;cursor:pointer}
+  .sc-mon span{color:var(--faint);font-weight:400}
+  .sc-mon svg{width:16px;height:16px;flex:none;color:var(--dim)}
+  .sc-mon:hover,.sc-mon[aria-expanded=true]{background:var(--hover)}
+  .sc-mon:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+  /* Information, not a warning: the lunar months in the quiet text colour. */
+  .sc-sub{margin-top:2px;font-size:var(--fs-desc);color:var(--dim)}
+  .sc-nav{display:flex;align-items:center;gap:4px}
+  .sc-nav .btn{height:32px}
+  .sc-conv-btn:hover{color:var(--accent)}
+  /* Go to month: a year with its arrows, the twelve months under it. */
+  .sc-pick{left:0;top:calc(100% + 2px);width:260px;padding:10px}
+  .sc-pk-y{display:flex;align-items:center;gap:4px;margin-bottom:8px}
+  .sc .sc-pk-y input{flex:1;width:0;height:28px;text-align:center;font-weight:600}
+  .sc-pk-m{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:2px}
+  .sc-pk-m button{height:32px;padding:0 4px;border:0;border-radius:7px;background:none;color:var(--text);font:inherit;font-size:var(--fs-label);cursor:pointer;white-space:nowrap}
+  .sc-pk-m button:hover{background:var(--hover)}
+  .sc-pk-m button[aria-current=true]{background:var(--sel-bg-quiet);font-weight:600}
+  .sc-pk-m button:focus-visible{outline:2px solid var(--accent);outline-offset:-2px}
+  .sc :is(input,select){height:30px;min-width:0;padding:3px 7px;border:1px solid var(--field-border);border-radius:7px;background:var(--surface);color:var(--text);font:inherit;font-size:var(--fs-label)}
+  .sc :is(input,select):focus-visible{outline:2px solid var(--accent);outline-offset:1px}
+  .sc :is(input,select)[aria-invalid=true]{border-color:var(--err)}
+  .sc-body{display:grid;grid-template-columns:minmax(0,1fr);gap:20px 24px;align-items:start}
+  @container sc (min-width:820px){
+    .sc-body{grid-template-columns:minmax(0,1fr) 320px}
+    /* The side column apart from the month by a thin line, not a box. */
+    .sc-side{align-self:stretch;padding-left:24px;border-left:1px solid var(--border)}
+  }
+
+  /* The month: 6 weeks always, so the page keeps its height from month to month. Days are open
+     cells parted by thin lines, as a printed calendar; on a page they share the window's height. */
+  .sc-grid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));grid-template-rows:auto;grid-auto-rows:minmax(64px,auto);font-variant-numeric:tabular-nums}
+  @container sc (min-width:561px){
+    .sc-grid{grid-auto-rows:minmax(72px,1fr);height:max(500px,calc(100cqh - 190px))}
+  }
+  .sc-grid.wk{grid-template-columns:40px repeat(7,minmax(0,1fr))}
+  .sc-row{display:contents}
+  .sc-hd,.sc-wk{padding:2px 8px 7px;font-size:var(--fs-tag);font-weight:600;color:var(--faint);text-transform:uppercase;letter-spacing:.06em}
+  /* Sunday in a softened red as Vietnamese calendars print it; Saturday is a plain day. */
+  .sc-hd.sun{color:color-mix(in srgb,var(--err) 70%,var(--faint))}
+  .sc-wk{text-align:center;padding-left:0;padding-right:0}
+  .sc-row:not(:first-child)>.sc-wk{display:grid;place-items:center;font-size:var(--fs-meta);font-weight:500;letter-spacing:0;border-top:1px solid var(--border)}
+  .sc-d{position:relative;display:grid;grid-template-columns:auto minmax(0,1fr);grid-template-rows:auto;grid-auto-rows:auto;align-content:start;column-gap:4px;row-gap:1px;min-width:0;padding:6px 8px;border:0;border-top:1px solid var(--border);border-left:1px solid var(--border);border-radius:0;background:none;color:var(--text);font:inherit;text-align:left;cursor:pointer;overflow:hidden}
+  .sc-row>.sc-d:first-child{border-left:0}
+  .sc-row:last-child>*{border-bottom:1px solid var(--border)}
+  .sc-d:hover{background:color-mix(in srgb,var(--text) 4%,transparent)}
+  .sc-d:focus-visible{outline:2px solid var(--accent);outline-offset:-2px}
+  .sc-d b{display:inline-grid;place-items:center;min-width:26px;height:26px;margin:-2px 0 2px -5px;padding:0 5px;border-radius:99px;font-size:16px;font-weight:600}
+  .sc-d small{justify-self:end;align-self:center;font-size:var(--fs-tag);color:var(--dim)}
+  /* Mùng 1 and rằm stand out by weight, not by a warning colour. */
+  .sc-d small.lm{color:var(--text);font-weight:700}
+  .sc-d em,.sc-d .sc-ev{grid-column:1/-1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:var(--fs-tag);line-height:1.4}
+  /* A solar term that begins, a holiday, a date of yours: a line each with its dot. The dots are
+     group colours (series), red kept for the holidays. */
+  .sc-d em{font-style:normal;color:var(--dim)}
+  .sc-d .sc-ev{color:var(--text)}
+  .sc-d :is(em,.sc-ev)::before{content:"";display:inline-block;width:6px;height:6px;margin-right:5px;border-radius:50%;vertical-align:1px;background:var(--series-3)}
+  .sc-d em::before{background:var(--series-2)}
+  .sc-d .sc-ev.hol::before{background:var(--err)}
+  .sc-d.sun b{color:color-mix(in srgb,var(--err) 70%,var(--text))}
+  .sc-d.hol b{color:var(--err);font-weight:700}
+  /* The next and last month's days: quieter numbers, full contrast still (no opacity), their
+     names left to the tooltip and a dot. */
+  .sc-d.out :is(b,small){color:var(--faint);font-weight:500}
+  .sc-d.out :is(em,.sc-ev){display:none}
+  /* Today: the number in an accent pill; the chosen day a plain quiet fill of the cell. When the
+     two are the same day the pill says it, so the cell is not filled too. */
+  .sc-d.today b{background:var(--accent);color:var(--on-accent)}
+  .sc-d.sel:not(.today),.sc-d.sel:not(.today):hover{background:var(--sel-bg-quiet)}
+  /* The marks as dots where the names have no room (below, and the days of the next month), and in the legend. */
+  .sc-d::after{content:"";position:absolute;left:50%;bottom:5px;display:none;width:5px;height:5px;margin-left:-2.5px;border-radius:50%}
+  .sc-d.out:is(.term,.mine,.hol)::after{display:block}
+  .sc-d.term::after{background:var(--series-2)}
+  .sc-d.mine::after{background:var(--series-3)}
+  .sc-d.hol::after{background:var(--err)}
+  .sc-legend{display:flex;flex-wrap:wrap;gap:4px 14px;margin-top:10px;font-size:var(--fs-meta);color:var(--dim)}
+  .sc-legend i{display:inline-block;width:7px;height:7px;margin-right:6px;border-radius:50%;vertical-align:1px}
+  .sc-legend .hol i{background:var(--err)}
+  .sc-legend .mine i{background:var(--series-3)}
+  .sc-legend .term i{background:var(--series-2)}
+
+  /* The side column: the chosen day and the dates coming up, plain sections parted by thin
+     lines, each with the same room above and the same heading. */
+  .sc-side{display:flex;flex-direction:column;min-width:0}
+  .sc-h{margin:0 0 4px;font-size:14px;font-weight:600;color:var(--text)}
+  .sc-day>:is(.sc-kv,.sc-hours,.sc-on,.sc-next),.sc-up{margin-top:14px;padding-top:14px;border-top:1px solid var(--border)}
+  .sc-dh.sun .g-eyebrow{color:color-mix(in srgb,var(--err) 75%,var(--faint))}
+  .sc-date{margin:1px 0 0;font-family:var(--display);font-size:21px;font-weight:600;line-height:1.25}
+  .sc-lday{margin-top:2px;font-size:18px;font-weight:600;line-height:1.3;color:var(--accent)}
+  .sc-lyear{margin-top:2px;font-size:var(--fs-desc);color:var(--dim)}
+  .sc-rel{margin:6px 0 0;font-size:var(--fs-meta);color:var(--faint)}
+  /* The day's names as key and value. */
+  .sc-day .sc-kv{list-style:none;margin-bottom:0;padding-left:0}
+  .sc-day .sc-kv li{display:grid;grid-template-columns:6.5em minmax(0,1fr);gap:10px;padding:2px 0;border:0;font-size:var(--fs-label)}
+  .sc-day .sc-kv li>span{color:var(--faint)}
+  .sc-day .sc-kv li b{font-weight:500;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  /* The good hours as a list in two columns, the one we are in filled. */
+  .sc-hs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:1px 12px}
+  .sc-hs span{display:flex;align-items:baseline;gap:6px;min-width:0;padding:2px 6px;margin-left:-6px;border-radius:7px;font-size:var(--fs-label);white-space:nowrap}
+  .sc-hs b{font-weight:500}
+  .sc-hs small{color:var(--faint);font-size:var(--fs-meta);font-variant-numeric:tabular-nums}
+  .sc-hs span.now{background:var(--sel-bg)}
+  .sc-hs .zod{align-self:center}
+  .sc-list{list-style:none;margin:2px 0 0;padding:0}
+  .sc-list li{display:flex;align-items:center;gap:8px;min-height:26px;font-size:var(--fs-label)}
+  .sc-list li>i,.sc-go>i{flex:none;width:7px;height:7px;border-radius:50%;background:var(--series-3)}
+  .sc-list li.hol>i,.sc-list li.hol .sc-go>i{background:var(--err)}
+  .sc-list li.new .sc-go>i{background:var(--text)}
+  .sc-list li.full .sc-go>i{background:none;box-shadow:inset 0 0 0 2px var(--text)}
+  .sc-list li.term .sc-go>i{background:var(--series-2)}
+  .sc-list li>span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:500}
+  .sc-list small{color:var(--faint);font-size:var(--fs-meta);white-space:nowrap}
+  .sc-rm:hover{color:var(--err)}
+  .sc-on .empty{margin:0;padding:0;font-size:var(--fs-desc);color:var(--dim)}
+  .sc-go{display:flex;align-items:center;gap:8px;width:calc(100% + 12px);min-width:0;margin:0 -6px;padding:3px 6px;border:0;border-radius:7px;background:none;color:inherit;font:inherit;text-align:left;cursor:pointer}
+  .sc-go:hover{background:var(--hover)}
+  .sc-go:hover>span{color:var(--accent)}
+  .sc-go:focus-visible{outline:2px solid var(--accent);outline-offset:-2px}
+  .sc-go>span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:500}
+  /* Both lists of dates to come in one row style: the name over its date, how far at the right. */
+  :is(.sc-next,.sc-up) .sc-go{display:grid;grid-template-columns:7px minmax(0,1fr) auto;grid-template-areas:"dot name left" ". when left";column-gap:9px;row-gap:0;padding:5px 6px}
+  :is(.sc-next,.sc-up) .sc-go>i{grid-area:dot;align-self:center}
+  :is(.sc-next,.sc-up) .sc-go>span{grid-area:name}
+  :is(.sc-next,.sc-up) .sc-go>small{grid-area:when;overflow:hidden;text-overflow:ellipsis}
+  :is(.sc-next,.sc-up) .sc-go>b{grid-area:left;align-self:center;color:var(--text);font-size:var(--fs-label);font-weight:600;font-variant-numeric:tabular-nums;white-space:nowrap}
+
+  /* The dialogs: Add date, Convert a date and Keyboard shortcuts. */
+  .sc-dlg{width:min(460px,calc(100vw - 32px));max-height:calc(100vh - 32px);padding:20px 22px 18px;border:1px solid var(--border);border-radius:12px;background:var(--surface);color:var(--text);box-shadow:0 18px 48px rgb(0 0 0 / .35)}
+  .sc-dlg::backdrop{background:rgb(0 0 0 / .45)}
+  html[data-scheme=light] .sc-dlg::backdrop{background:rgb(0 0 0 / .25)}
+  .sc-dlg form,.sc-dlg>.sc-keys{display:flex;flex-direction:column;gap:12px}
+  .sc-dlg-h{display:flex;align-items:center;justify-content:space-between;gap:12px}
+  .sc-dlg-h h2{margin:0;font-family:var(--display);font-size:var(--fs-title);font-weight:600}
+  .sc-dlg-h .g-icon-btn{margin-right:-8px}
+  .sc-dlg-f{display:flex;justify-content:flex-end;gap:8px;margin-top:4px;padding-top:14px;border-top:1px solid var(--border)}
+  .sc-dlg-f .btn{height:32px;padding:5px 16px}
+  .sc-dlg .sc-f>span{font-size:var(--fs-meta);font-weight:600;color:var(--dim)}
+  .sc-dlg .sc-f>:is(input,select){height:34px}
+  .sc-dlg form>.sc-f>:is(input,select){width:100%}
+  .sc-alun{align-self:center;padding-top:18px;font-size:var(--fs-desc);color:var(--dim)}
+  .sc-fields{display:flex;flex-wrap:wrap;align-items:flex-end;gap:8px}
+  .sc-f{display:flex;flex-direction:column;gap:3px;min-width:0;font-size:var(--fs-tag);color:var(--faint)}
+  .sc-f select{max-width:100%}
+  .sc #sc-ld{width:4.2em}
+  .sc #sc-ly{width:5.6em}
+  .sc-chk{display:flex;align-items:center;gap:5px;height:34px;font-size:var(--fs-desc);color:var(--dim)}
+  .sc .sc-chk input{height:auto}
+  .sc-chk:has(input:disabled){opacity:.55}
+  .sc-conv fieldset{margin:0;padding:0;border:0;min-width:0}
+  .sc-conv legend{padding:0;margin-bottom:3px;font-size:var(--fs-meta);font-weight:600;color:var(--dim)}
+  .sc-conv fieldset .sc-fields .btn{height:34px}
+  .sc-hint,.sc-note{margin:4px 0 0;font-size:var(--fs-meta);color:var(--faint)}
+  .sc-hint:empty{display:none}
+  .sc-dlg .sc-note{margin:0}
+  .sc-cerr{margin:0;font-size:var(--fs-desc);color:var(--err)}
+  .sc-cerr:empty{display:none}
+  .sc-cres{margin:0;padding-top:12px;border-top:1px solid var(--border);font-size:14px;font-weight:600}
+  .sc-cres:empty{display:none}
+  .sc-years{display:flex;flex-wrap:wrap;align-items:center;gap:0 2px;margin:-6px 0 0;font-size:var(--fs-desc);color:var(--dim)}
+  .sc-years:empty{display:none}
+  .sc-years .sc-go{display:inline;width:auto;margin:0;padding:2px 5px;color:var(--accent)}
+  /* Keyboard shortcuts: a key and what it does per row, the switch for the single keys under them. */
+  .sc-klist{display:grid;grid-template-columns:auto minmax(0,1fr);gap:7px 16px;margin:0;font-size:var(--fs-label)}
+  .sc-klist dt{display:flex;gap:4px;align-items:center;white-space:nowrap}
+  .sc-klist dd{margin:0;color:var(--dim)}
+  .sc-ksw{display:flex;align-items:flex-start;gap:12px;padding-top:14px;border-top:1px solid var(--border)}
+  .sc-ksw>span{flex:1;min-width:0;font-size:var(--fs-label);font-weight:600}
+  .sc-ksw small{display:block;margin-top:2px;font-size:var(--fs-desc);font-weight:400;color:var(--dim)}
+  /* What an add or a delete did (a window of its own): a toast at the bottom. */
+  .sc-msg{position:fixed;left:50%;bottom:18px;z-index:5;display:flex;flex-wrap:wrap;align-items:center;gap:2px 8px;max-width:calc(100vw - 32px);margin:0;padding:8px 14px;border:1px solid var(--border);border-radius:var(--r);background:var(--surface-2);box-shadow:0 10px 30px rgb(0 0 0 / .3);font-size:var(--fs-desc)}
+  .sc-msg{transform:translateX(-50%)}
+  .sc-msg:empty{display:none}
+  .sc-msg .btn{color:var(--accent)}
+  .sc-fail{margin:12px 0 0;color:var(--err)}
+
+  /* Narrow (a small window): dots for the names, the bar on two lines, no week column under 480. */
+  @container sc (max-width:560px){
+    .sc-grid{grid-auto-rows:minmax(46px,auto)}
+    .sc-d{grid-template-columns:1fr;justify-items:center;padding:4px 2px 9px;text-align:center}
+    .sc-d small{justify-self:center}
+    .sc-d b{margin:0;font-size:14px;min-width:24px;height:24px}
+    .sc-d :is(em,.sc-ev){display:none}
+    .sc-d:is(.term,.mine,.hol)::after{display:block}
+    .sc-hd{padding:2px 0 6px;text-align:center}
+    .sc-mon{font-size:20px}
+  }
+  @container sc (max-width:480px){
+    .sc-grid.wk{grid-template-columns:repeat(7,minmax(0,1fr))}
+    .sc-wk{display:none!important}
+    .sc-row>.sc-wk+.sc-d{border-left:0}
+  }
+  /* Short (a window 320–440 px tall): smaller rows, the good hours on one line that scrolls. */
+  @media (max-height:440px){
+    .sc-grid{grid-auto-rows:minmax(40px,auto);height:auto!important}
+    .sc-hs{display:flex;overflow-x:auto}
+    .sc-hs span{flex:none}
+  }
+</style>
+</head>
+<body>
+<!-- One line tall or mini wide only the tile (.mini) shows: every other block is narrow and short at least. -->
+<div class="nav" data-min-w="narrow" data-min-h="short"><h2 id="title"></h2></div>
+<div class="grid" id="grid" data-part="hero" data-min-w="narrow" data-min-h="short"></div>
+<div class="sheet" id="sheet" data-part="hero" data-min-w="narrow" data-min-h="short">
+  <div class="sol sk-deco" id="sol">
+    <div class="band"><span><span id="sband"></span><span class="yr" id="syr"></span></span></div>
+    <div class="face"><b id="sday"></b><span id="swd"></span><small id="srel"></small></div>
+  </div>
+  <div class="lun">
+    <div class="lbl" id="llbl"></div>
+    <div class="lday"><b id="lday"></b><span id="lmo"></span></div>
+    <div class="lmonth" id="lmonth"></div>
+    <ul class="kv" id="lnames"></ul>
+    <div class="lnext" id="lnext"></div>
+  </div>
+</div>
+<div class="hours" id="hours" data-part="detail" data-min-w="narrow"><div class="lbl" id="hlbl"></div><div class="hs" id="hs"></div></div>
+<ul class="up" id="upcoming" data-part="collection" data-min-w="narrow" data-min-h="short" data-fit data-keep="1"></ul>
+<ul class="up marks" id="marks" data-part="collection" data-min-w="narrow" data-min-h="short" data-fit data-keep="1"></ul>
+<ul class="prog" id="prog" data-part="detail" data-min-w="narrow" data-keep="1"></ul>
+<div class="mini" id="mini" data-part="glance">
+  <div class="tile" id="mtile"><i><span id="mmon"></span><span class="yr" id="myr"></span></i><b id="mday"></b></div>
+  <div class="mtxt">
+    <div class="m1"><b><span class="lg" id="mwd"></span><span class="sh" id="mwds"></span></b><span id="mwk"></span></div>
+    <div class="m2" id="msub"></div>
+    <div class="m3" id="mlun"></div>
+  </div>
+  <div class="strip" id="strip"></div>
+</div>
+<!-- The Lịch âm app's screen (host.mode panel, screen.js): nothing here has data-part, data-min-*
+     or data-fit, so the SDK's fitting of the card never hides any of it. Icons are the shell's
+     line icons (stroke 1.8, currentColor). -->
+<main id="screen" class="sc g-page" aria-busy="true">
+  <header class="g-apphead">
+    <h1><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15.5" rx="2.5"/><path d="M3.5 10h17M8 3v4M16 3v4"/></svg><span data-s="app"></span></h1>
+    <span class="g-grow"></span>
+    <button type="button" class="btn link sc-conv-btn" id="sc-convbtn" data-open="conv" data-s="convOpen" data-s-aria="convKey" aria-haspopup="dialog"></button>
+    <button type="button" class="btn primary sk-deco" id="sc-addbtn" data-open="add" data-s="addDate" data-s-aria="addKey" aria-haspopup="dialog" hidden></button>
+    <div class="sc-more-wrap">
+      <button type="button" class="g-icon-btn" id="sc-more" data-s-aria="more" aria-haspopup="menu" aria-expanded="false" aria-controls="sc-menu"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="5.5" cy="12" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="18.5" cy="12" r="1.6"/></svg></button>
+      <div class="g-menu sc-menu sk-deco" id="sc-menu" role="menu" data-s-aria-only="more" hidden>
+        <button type="button" class="g-mi" role="menuitem" data-open="keys" aria-keyshortcuts="F1"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2.5" y="6" width="19" height="12" rx="2"/><path d="M6.5 10h.01M10 10h.01M14 10h.01M17.5 10h.01M8 14h8"/></svg><span data-s="keysTitle"></span><kbd aria-hidden="true">F1</kbd></button>
+        <hr>
+        <button type="button" class="g-mi" role="menuitemcheckbox" id="sc-keysmi" aria-checked="true" data-keys="toggle"><span data-s="keysOne"></span><span class="g-switch" aria-hidden="true"></span></button>
+      </div>
+    </div>
+  </header>
+  <!-- The month shown (a button: Go to month) and the lunar months it spans; the pager at the right. -->
+  <div class="sc-mbar">
+    <div class="sc-mhead">
+      <h2 id="sc-title"><button type="button" class="sc-mon" id="sc-mon" aria-haspopup="dialog" aria-expanded="false" aria-controls="sc-pick"></button></h2>
+      <div class="sc-sub" id="sc-sub"></div>
+    </div>
+    <div class="sc-nav">
+      <button type="button" class="g-icon-btn" id="sc-prev" data-go="-1" data-s-aria="prev"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button>
+      <button type="button" class="btn sk-deco" id="sc-today" data-s="today" data-s-aria="todayKey"></button>
+      <button type="button" class="g-icon-btn" id="sc-next" data-go="1" data-s-aria="next"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button>
+    </div>
+    <!-- Go to month: drawn by the app in its own language (a native month input shows the system's). -->
+    <div class="g-menu sc-pick sk-deco" id="sc-pick" role="dialog" data-s-aria-only="pick" hidden>
+      <div class="sc-pk-y">
+        <button type="button" class="g-icon-btn sm" data-py="-1" data-s-aria="prevYear"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button>
+        <input type="number" id="sc-pky" min="1800" max="2199" inputmode="numeric" data-s-aria-only="yearK">
+        <button type="button" class="g-icon-btn sm" data-py="1" data-s-aria="nextYear"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button>
+      </div>
+      <div class="sc-pk-m" id="sc-pkm"></div>
+    </div>
+  </div>
+  <div class="sc-body">
+    <section class="sc-cal">
+      <div class="sc-grid" id="sc-grid" role="grid" aria-labelledby="sc-title"></div>
+      <div class="sc-legend" id="sc-legend" aria-hidden="true"></div>
+    </section>
+    <aside class="sc-side">
+      <!-- Not aria-live: the day's cell has the focus and says the date, the pane would say it twice. -->
+      <section class="sc-day" id="sc-day"></section>
+      <section class="sc-up" id="sc-up"></section>
+    </aside>
+  </div>
+  <!-- In a window of its own: what an add or a delete did, and its Undo (host.toast draws in the main window). -->
+  <p class="sc-msg sk-deco" id="sc-msg" role="status"></p>
+  <!-- Add date: the chosen day (which the date here changes), its name and how it repeats. -->
+  <dialog class="sc-dlg sk-deco" id="sc-dlg-add" aria-labelledby="sc-add-h">
+    <form class="sc-add" id="sc-add" hidden>
+      <div class="sc-dlg-h"><h2 id="sc-add-h" data-s="addDate"></h2><button type="button" class="g-icon-btn" data-close="1" data-s-aria="close"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+      <label class="sc-f"><span data-s="name"></span><input id="sc-name" maxlength="60" autocomplete="off" data-s-ph="namePh"></label>
+      <div class="sc-fields">
+        <label class="sc-f"><span data-s="dateK"></span><input type="date" id="sc-adate" min="1800-01-01" max="2199-12-31"></label>
+        <span class="sc-alun" id="sc-alun"></span>
+      </div>
+      <label class="sc-f"><span data-s="repeat"></span><select id="sc-kind" aria-describedby="sc-note"></select></label>
+      <p class="sc-note" id="sc-note" hidden></p>
+      <p class="sc-cerr" id="sc-aerr" role="status"></p>
+      <div class="sc-dlg-f">
+        <button type="button" class="btn link" data-close="1" data-s="cancel"></button>
+        <button type="submit" class="btn primary sk-deco" data-s="add"></button>
+      </div>
+    </form>
+  </dialog>
+  <!-- Convert a date: either side fills the other, and the month moves to the day. -->
+  <dialog class="sc-dlg sk-deco" id="sc-dlg-conv" aria-labelledby="sc-conv-h">
+    <form class="sc-conv" id="sc-conv" novalidate>
+      <div class="sc-dlg-h"><h2 id="sc-conv-h" data-s="convTitle"></h2><button type="button" class="g-icon-btn" data-close="1" data-s-aria="close"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+      <div class="sc-fields">
+        <label class="sc-f"><span data-s="solar"></span><input type="date" id="sc-sdate" min="1800-01-01" max="2199-12-31"></label>
+      </div>
+      <fieldset id="sc-lf">
+        <legend data-s="lunarSide"></legend>
+        <div class="sc-fields">
+          <label class="sc-f"><span data-s="lday"></span><input type="number" id="sc-ld" min="1" max="30" inputmode="numeric" aria-describedby="sc-cerr"></label>
+          <label class="sc-f"><span data-s="lmon"></span><select id="sc-lm" aria-describedby="sc-cerr sc-llh"></select></label>
+          <label class="sc-f"><span data-s="yearK"></span><input type="number" id="sc-ly" min="1799" max="2199" inputmode="numeric" aria-describedby="sc-cerr sc-llh"></label>
+          <label class="sc-chk"><input type="checkbox" id="sc-ll" aria-describedby="sc-llh"><span data-s="leapBox"></span></label>
+          <button type="submit" class="btn sk-deco" data-s="show"></button>
+        </div>
+        <p class="sc-hint" id="sc-llh"></p>
+      </fieldset>
+      <p class="sc-cerr" id="sc-cerr" role="status"></p>
+      <p class="sc-cres" id="sc-cres"></p>
+      <p class="sc-years" id="sc-years"></p>
+    </form>
+  </dialog>
+  <!-- Keyboard shortcuts (⋯ or F1), and the switch that turns the single-key ones off (WCAG 2.1.4). -->
+  <dialog class="sc-dlg sk-deco" id="sc-dlg-keys" aria-labelledby="sc-keys-h">
+    <div class="sc-keys">
+      <div class="sc-dlg-h"><h2 id="sc-keys-h" data-s="keysTitle"></h2><button type="button" class="g-icon-btn" data-close="1" data-s-aria="close"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+      <dl class="sc-klist" id="sc-klist"></dl>
+      <div class="sc-ksw"><span><span data-s="keysOne"></span><small data-s="keysOneHint"></small></span><button type="button" class="g-switch" role="switch" id="sc-keysw" aria-checked="true" aria-labelledby="sc-keysw-l" data-keys="toggle"></button><span class="g-sr" id="sc-keysw-l" data-s="keysOne"></span></div>
+    </div>
+  </dialog>
+  <p class="sc-fail" id="sc-fail" role="alert" hidden></p>
+</main>
+<script src="/_sdk/glyx-sdk.js"></script>
+<script src="/_sdk/lunar.js"></script>
+<script src="screen.js"></script>
+<script src="main.js"></script>
+</body>
+</html>

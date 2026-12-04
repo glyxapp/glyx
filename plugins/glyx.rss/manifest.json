@@ -1,0 +1,552 @@
+{
+  "id": "glyx.rss",
+  "name": "RSS",
+  "version": "0.5.0",
+  "apiVersion": 2,
+  "description": "Merge RSS, Atom and JSON feeds into one list",
+  "icon": "rss",
+  "category": "news",
+  "permissions": {
+    "net": [
+      "$config.feeds",
+      "baochinhphu.vn",
+      "bongda24h.vn",
+      "cafebiz.vn",
+      "cafef.vn",
+      "cdn.24h.com.vn",
+      "dantri.com.vn",
+      "e.vnexpress.net",
+      "genk.vn",
+      "kenh14.vn",
+      "thanhnien.vn",
+      "thethao247.vn",
+      "tinhte.vn",
+      "tuoitre.vn",
+      "tuoitrenews.vn",
+      "viblo.asia",
+      "vietnamnet.vn",
+      "vietstock.vn",
+      "vneconomy.vn",
+      "vnexpress.net",
+      "vtv.vn",
+      "www.sggp.org.vn"
+    ],
+    "images": ["*"],
+    "storage": true
+  },
+  "refresh": {
+    "default": "15m",
+    "min": "2m"
+  },
+  "size": {
+    "priority": 1,
+    "defaultHeight": 360,
+    "shapes": ["6x2", "6x4", "6x8", "6x16", "12x2", "12x4", "12x8", "12x16"],
+    "layouts": { "standard": "12x8", "medium": "6x4", "minimal": "12x2" },
+    "adaptive": true,
+    "default": "12x8"
+  },
+  "state": {
+    "hidden": { "scope": "plugin", "kind": "state", "shape": "map", "maxAge": "30d", "max": 400, "label": { "en": "Hidden stories", "vi": "Tin đã ẩn" }, "count": { "en": "{n} hidden", "vi": "{n} tin đã ẩn" } },
+    "opened": { "scope": "plugin", "kind": "state", "shape": "map", "maxAge": "30d", "max": 400, "label": { "en": "Opened stories", "vi": "Tin đã mở" }, "count": { "en": "{n} opened", "vi": "{n} tin đã mở" } },
+    "seen": { "scope": "widget", "kind": "state", "key": "seen2", "version": 2, "label": { "en": "Stories seen", "vi": "Tin đã thấy" } },
+    "saved": { "scope": "plugin", "kind": "user", "shape": "map", "label": { "en": "Saved stories", "vi": "Tin đã lưu" }, "count": { "en": "{n} saved", "vi": "{n} tin đã lưu" } },
+    "later": { "scope": "plugin", "kind": "user", "shape": "list", "label": { "en": "Read later", "vi": "Đọc sau" }, "count": { "en": "{n} in Read later", "vi": "{n} tin trong Đọc sau" } },
+    "seed": { "scope": "widget", "kind": "state", "label": { "en": "Shuffle", "vi": "Thứ tự xáo trộn" } }
+  },
+  "obsolete": ["layout:*", "seen:*", "@w/*/seen", "@cache/*/stories"],
+  "itemActions": {
+    "save": { "label": { "en": "Save", "vi": "Lưu tin" } },
+    "unsave": { "label": { "en": "Remove from saved", "vi": "Bỏ lưu" } },
+    "later": { "label": { "en": "Read later", "vi": "Đọc sau" } },
+    "unlater": { "label": { "en": "Remove from Read later", "vi": "Bỏ khỏi Đọc sau" } },
+    "hide": { "label": { "en": "Hide this story", "vi": "Ẩn tin này" } },
+    "unhide": { "label": { "en": "Show this story again", "vi": "Hiện lại tin này" } }
+  },
+  "actions": {
+    "fresh": { "kind": "button", "label": { "en": "New stories", "vi": "Tin mới" }, "hidden": true },
+    "page": { "kind": "pager", "label": { "en": "Page", "vi": "Trang" }, "hidden": true },
+    "later": { "kind": "button", "label": { "en": "Read later", "vi": "Đọc sau" }, "hidden": true },
+    "saved": { "kind": "button", "label": { "en": "Saved stories", "vi": "Tin đã lưu" }, "hidden": true },
+    "hidden": { "kind": "button", "label": { "en": "Hidden stories", "vi": "Tin đã ẩn" }, "hidden": true },
+    "undo": { "kind": "button", "label": { "en": "Undo", "vi": "Hoàn tác" }, "hidden": true },
+    "reshuffle": { "kind": "button", "label": { "en": "Reshuffle", "vi": "Xáo lại" }, "icon": "⇄", "hidden": true },
+    "layout": { "kind": "choice", "label": { "en": "Layout", "vi": "Bố cục" }, "variant": true, "options": { "list": { "en": "List", "vi": "Danh sách" }, "grid": { "en": "Grid", "vi": "Lưới" } }, "icons": { "list": "☰", "grid": "▦" } }
+  },
+  "config": {
+    "source": {
+      "type": "enum",
+      "values": [
+        "feeds",
+        "all",
+        "category",
+        "topic",
+        "paper"
+      ],
+      "default": "feeds",
+      "label": {
+        "en": "Source",
+        "vi": "Nguồn tin"
+      },
+      "labels": {
+        "feeds": {
+          "en": "Feed URLs",
+          "vi": "Tự nhập URL"
+        },
+        "all": {
+          "en": "Vietnam: top stories",
+          "vi": "Việt Nam: tổng hợp"
+        },
+        "category": {
+          "en": "Vietnam: by section",
+          "vi": "Việt Nam: theo danh mục"
+        },
+        "topic": {
+          "en": "Vietnam: by topic",
+          "vi": "Việt Nam: theo chủ đề"
+        },
+        "paper": {
+          "en": "Vietnam: one paper",
+          "vi": "Việt Nam: theo báo"
+        }
+      }
+    },
+    "feeds": {
+      "type": "url[]",
+      "default": [
+        "https://hnrss.org/frontpage"
+      ],
+      "label": { "en": "Feed URLs", "vi": "URL nguồn tin" },
+      "when": {
+        "source": "feeds"
+      }
+    },
+    "category": {
+      "type": "enum",
+      "values": [
+        "thoi-su",
+        "the-gioi",
+        "kinh-doanh",
+        "cong-nghe",
+        "the-thao",
+        "giai-tri",
+        "suc-khoe",
+        "giao-duc",
+        "phap-luat",
+        "du-lich",
+        "xe",
+        "doi-song"
+      ],
+      "default": "thoi-su",
+      "label": {
+        "en": "Section",
+        "vi": "Danh mục"
+      },
+      "labels": {
+        "thoi-su": {
+          "en": "News",
+          "vi": "Thời sự"
+        },
+        "the-gioi": {
+          "en": "World",
+          "vi": "Thế giới"
+        },
+        "kinh-doanh": {
+          "en": "Business",
+          "vi": "Kinh doanh"
+        },
+        "cong-nghe": {
+          "en": "Technology",
+          "vi": "Công nghệ"
+        },
+        "the-thao": {
+          "en": "Sports",
+          "vi": "Thể thao"
+        },
+        "giai-tri": {
+          "en": "Entertainment",
+          "vi": "Giải trí"
+        },
+        "suc-khoe": {
+          "en": "Health",
+          "vi": "Sức khoẻ"
+        },
+        "giao-duc": {
+          "en": "Education",
+          "vi": "Giáo dục"
+        },
+        "phap-luat": {
+          "en": "Law",
+          "vi": "Pháp luật"
+        },
+        "du-lich": {
+          "en": "Travel",
+          "vi": "Du lịch"
+        },
+        "xe": {
+          "en": "Cars & motorbikes",
+          "vi": "Xe"
+        },
+        "doi-song": {
+          "en": "Lifestyle",
+          "vi": "Đời sống"
+        }
+      },
+      "when": {
+        "source": "category"
+      }
+    },
+    "topic": {
+      "type": "enum",
+      "values": [
+        "chung-khoan",
+        "tai-chinh",
+        "bat-dong-san",
+        "dau-tu",
+        "doanh-nghiep",
+        "bong-da",
+        "ai",
+        "thiet-bi",
+        "lap-trinh",
+        "english"
+      ],
+      "default": "chung-khoan",
+      "label": {
+        "en": "Topic",
+        "vi": "Chủ đề"
+      },
+      "labels": {
+        "chung-khoan": {
+          "en": "Stocks",
+          "vi": "Chứng khoán"
+        },
+        "tai-chinh": {
+          "en": "Finance & banking",
+          "vi": "Tài chính – ngân hàng"
+        },
+        "bat-dong-san": {
+          "en": "Real estate",
+          "vi": "Bất động sản"
+        },
+        "dau-tu": {
+          "en": "Investment & economy",
+          "vi": "Đầu tư – vĩ mô"
+        },
+        "doanh-nghiep": {
+          "en": "Companies",
+          "vi": "Doanh nghiệp"
+        },
+        "bong-da": {
+          "en": "Football",
+          "vi": "Bóng đá"
+        },
+        "ai": {
+          "en": "AI",
+          "vi": "AI"
+        },
+        "thiet-bi": {
+          "en": "Phones & gadgets",
+          "vi": "Điện thoại – thiết bị"
+        },
+        "lap-trinh": {
+          "en": "Programming",
+          "vi": "Lập trình"
+        },
+        "english": {
+          "en": "Vietnam news in English",
+          "vi": "Tin tiếng Anh"
+        }
+      },
+      "when": {
+        "source": "topic"
+      }
+    },
+    "paper": {
+      "type": "enum",
+      "values": [
+        "vnexpress",
+        "tuoitre",
+        "thanhnien",
+        "dantri",
+        "vietnamnet",
+        "vtv",
+        "sggp",
+        "baochinhphu",
+        "24h",
+        "kenh14",
+        "cafef",
+        "vneconomy",
+        "cafebiz",
+        "vietstock",
+        "genk",
+        "tinhte",
+        "viblo",
+        "thethao247",
+        "bongda24h",
+        "vnexpress-intl",
+        "tuoitrenews"
+      ],
+      "default": "vnexpress",
+      "label": {
+        "en": "Paper",
+        "vi": "Báo"
+      },
+      "labels": {
+        "vnexpress": "VnExpress",
+        "tuoitre": "Tuổi Trẻ",
+        "thanhnien": "Thanh Niên",
+        "dantri": "Dân Trí",
+        "vietnamnet": "VietNamNet",
+        "vtv": "VTV",
+        "sggp": "SGGP",
+        "baochinhphu": "Báo Chính phủ",
+        "24h": "24h",
+        "kenh14": "Kênh 14",
+        "cafef": "CafeF",
+        "vneconomy": "VnEconomy",
+        "cafebiz": "CafeBiz",
+        "vietstock": "Vietstock",
+        "genk": "Genk",
+        "tinhte": "Tinh tế",
+        "viblo": "Viblo",
+        "thethao247": "Thể Thao 247",
+        "bongda24h": "Bóng đá 24h",
+        "vnexpress-intl": "VnExpress International",
+        "tuoitrenews": "Tuoi Tre News"
+      },
+      "when": {
+        "source": "paper"
+      }
+    },
+    "papers": {
+      "type": "enum[]",
+      "values": [
+        "vnexpress",
+        "tuoitre",
+        "thanhnien",
+        "dantri",
+        "vietnamnet",
+        "vtv",
+        "sggp",
+        "baochinhphu",
+        "24h",
+        "kenh14",
+        "cafef",
+        "vneconomy",
+        "cafebiz",
+        "vietstock",
+        "genk",
+        "tinhte",
+        "viblo",
+        "thethao247",
+        "bongda24h",
+        "vnexpress-intl",
+        "tuoitrenews"
+      ],
+      "label": {
+        "en": "Only from these papers",
+        "vi": "Chỉ lấy từ các báo"
+      },
+      "labels": {
+        "vnexpress": "VnExpress",
+        "tuoitre": "Tuổi Trẻ",
+        "thanhnien": "Thanh Niên",
+        "dantri": "Dân Trí",
+        "vietnamnet": "VietNamNet",
+        "vtv": "VTV",
+        "sggp": "SGGP",
+        "baochinhphu": "Báo Chính phủ",
+        "24h": "24h",
+        "kenh14": "Kênh 14",
+        "cafef": "CafeF",
+        "vneconomy": "VnEconomy",
+        "cafebiz": "CafeBiz",
+        "vietstock": "Vietstock",
+        "genk": "Genk",
+        "tinhte": "Tinh tế",
+        "viblo": "Viblo",
+        "thethao247": "Thể Thao 247",
+        "bongda24h": "Bóng đá 24h",
+        "vnexpress-intl": "VnExpress International",
+        "tuoitrenews": "Tuoi Tre News"
+      },
+      "description": {
+        "en": "Leave all unticked to use every paper",
+        "vi": "Không chọn báo nào là lấy tất cả"
+      },
+      "when": {
+        "source": [
+          "all",
+          "category",
+          "topic"
+        ]
+      }
+    },
+    "limit": {
+      "type": "number",
+      "default": 10,
+      "min": 1,
+      "max": 50,
+      "label": { "en": "Items per page", "vi": "Số tin mỗi trang" }
+    },
+    "pages": {
+      "type": "number",
+      "default": 3,
+      "min": 1,
+      "max": 10,
+      "label": { "en": "Pages", "vi": "Số trang" },
+      "description": {
+        "en": "Pages shown at first; More stories on the last page adds one more. Stories you hide make room for the next ones",
+        "vi": "Số trang hiện lúc đầu; nút Thêm tin ở trang cuối mở thêm một trang. Tin bạn ẩn nhường chỗ cho tin sau"
+      }
+    },
+    "mute": {
+      "type": "string[]",
+      "default": [],
+      "label": { "en": "Hide headlines with these words", "vi": "Ẩn tin có các từ" },
+      "description": { "en": "Whole words or phrases, accents and case ignored", "vi": "Từ hoặc cụm từ trọn vẹn, không phân biệt dấu và hoa thường" }
+    },
+    "showImages": {
+      "type": "boolean",
+      "default": true,
+      "label": { "en": "Show images", "vi": "Hiện ảnh" }
+    },
+    "order": {
+      "type": "enum",
+      "values": ["newest", "shuffle"],
+      "default": "newest",
+      "label": { "en": "Order", "vi": "Thứ tự" },
+      "labels": {
+        "newest": { "en": "Newest first", "vi": "Mới nhất trước" },
+        "shuffle": { "en": "Shuffled", "vi": "Ngẫu nhiên" }
+      },
+      "description": { "en": "Shuffled keeps its order across refreshes and restarts; Reshuffle in the title row deals a new one", "vi": "Thứ tự ngẫu nhiên giữ nguyên qua các lần làm mới và khởi động lại; nút Xáo lại trên hàng tiêu đề tạo thứ tự mới" }
+    },
+    "layout": {
+      "type": "enum",
+      "values": [
+        "list",
+        "grid"
+      ],
+      "label": { "en": "Layout", "vi": "Bố cục" },
+      "deprecated": "Replaced by the widget's variant; Settings moves it there when you save"
+    }
+  },
+  "variants": {
+    "list": {
+      "label": { "en": "List", "vi": "Danh sách" },
+      "description": { "en": "Headlines with a thumbnail", "vi": "Tiêu đề kèm ảnh nhỏ" },
+      "size": { "layouts": { "standard": "6x8", "medium": "6x4", "minimal": "6x2" } }
+    },
+    "grid": {
+      "label": { "en": "Grid", "vi": "Lưới" },
+      "description": { "en": "Cards with large images, lead story first", "vi": "Thẻ ảnh lớn, tin chính đứng đầu" },
+      "size": { "shapes": ["6x2", "12x2", "12x4", "12x8", "12x16", "24x8", "24x16"], "layouts": { "standard": "12x8", "medium": "12x4", "minimal": "12x2" } }
+    },
+    "headlines": {
+      "label": { "en": "Headlines", "vi": "Tiêu đề" },
+      "description": { "en": "Titles only, one line each", "vi": "Chỉ tiêu đề, mỗi tin một dòng" },
+      "size": { "shapes": ["6x2", "6x4", "6x8", "6x16", "12x2", "12x4", "12x8"], "layouts": { "standard": "6x8", "medium": "6x4", "minimal": "6x2" } }
+    },
+    "slides": {
+      "label": { "en": "Slides", "vi": "Trình chiếu" },
+      "description": { "en": "One story at a time with a large image, next and previous", "vi": "Từng tin một với ảnh lớn, có nút tin trước và tin sau" },
+      "size": { "shapes": ["6x2", "12x2", "12x4", "12x8", "24x8", "24x16"], "layouts": { "standard": "12x8", "medium": "12x4", "minimal": "12x2" } }
+    }
+  },
+  "presets": [
+    {
+      "name": { "en": "Tech news", "vi": "Tin công nghệ" },
+      "description": { "en": "Hacker News and The Verge", "vi": "Hacker News và The Verge" },
+      "title": { "en": "Tech news", "vi": "Tin công nghệ" },
+      "config": {
+        "feeds": [
+          "https://hnrss.org/frontpage",
+          "https://www.theverge.com/rss/index.xml"
+        ]
+      }
+    },
+    {
+      "name": "Tin Việt Nam",
+      "description": { "en": "Top stories from VnExpress, Tuổi Trẻ, Thanh Niên, Dân Trí, VTV and SGGP", "vi": "Tin nổi bật từ VnExpress, Tuổi Trẻ, Thanh Niên, Dân Trí, VTV và SGGP" },
+      "title": "Tin mới",
+      "variant": "grid",
+      "config": {
+        "source": "all",
+        "limit": 12
+      }
+    },
+    {
+      "name": "Thời sự Việt Nam",
+      "description": { "en": "News section of six papers and Báo Chính phủ", "vi": "Mục Thời sự của sáu báo và Báo Chính phủ" },
+      "title": "Thời sự",
+      "config": {
+        "source": "category",
+        "category": "thoi-su"
+      }
+    },
+    {
+      "name": "Chứng khoán",
+      "description": { "en": "CafeF, VnEconomy and Vietstock", "vi": "CafeF, VnEconomy và Vietstock" },
+      "title": "Chứng khoán",
+      "variant": "headlines",
+      "config": {
+        "source": "topic",
+        "topic": "chung-khoan",
+        "limit": 15
+      }
+    },
+    {
+      "name": "Công nghệ Việt Nam",
+      "description": { "en": "Tech sections, Genk and Tinh tế", "vi": "Mục Công nghệ, Genk và Tinh tế" },
+      "title": "Công nghệ",
+      "config": {
+        "source": "category",
+        "category": "cong-nghe"
+      }
+    },
+    {
+      "name": "Thể thao Việt Nam",
+      "description": { "en": "Sports sections, 24h and Thể Thao 247", "vi": "Mục Thể thao, 24h và Thể Thao 247" },
+      "title": "Thể thao",
+      "variant": "grid",
+      "config": {
+        "source": "category",
+        "category": "the-thao"
+      }
+    },
+    {
+      "name": "VnExpress",
+      "description": { "en": "Latest from one paper; pick another in Settings", "vi": "Tin mới của một báo; chọn báo khác trong Cài đặt" },
+      "title": "VnExpress",
+      "config": {
+        "source": "paper",
+        "paper": "vnexpress"
+      }
+    },
+    {
+      "name": { "en": "Vietnam news (English)", "vi": "Tin Việt Nam (tiếng Anh)" },
+      "description": { "en": "VnExpress International and Tuoi Tre News", "vi": "VnExpress International và Tuoi Tre News" },
+      "title": { "en": "Vietnam news", "vi": "Tin tiếng Anh" },
+      "config": {
+        "source": "topic",
+        "topic": "english"
+      }
+    },
+    {
+      "name": { "en": "Developer blogs", "vi": "Blog lập trình" },
+      "description": { "en": "GitHub Blog, Hacker News Show and Viblo", "vi": "GitHub Blog, Hacker News Show và Viblo" },
+      "title": "Dev",
+      "variant": "headlines",
+      "config": {
+        "feeds": [
+          "https://github.blog/feed/",
+          "https://hnrss.org/show",
+          "https://viblo.asia/rss"
+        ],
+        "limit": 15
+      }
+    }
+  ],
+  "variantFrom": "layout"
+}

@@ -1,0 +1,29 @@
+# Known vulnerabilities in the Rust crates Glyx is built with (the RustSec advisory database),
+# looked for when Cargo.lock changes and once a week, since an advisory can come out for a crate
+# that did not change. Read-only: it holds no secret and writes nothing.
+name: Audit
+
+on:
+  push:
+    branches: [main]
+    paths: ["src-tauri/Cargo.lock", ".github/workflows/audit.yml"]
+  pull_request:
+    paths: ["src-tauri/Cargo.lock"]
+  schedule:
+    - cron: "17 5 * * 1"
+
+permissions:
+  contents: read
+
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+
+      - name: Install cargo-audit
+        run: cargo install cargo-audit --locked
+
+      - name: Audit Cargo.lock
+        working-directory: src-tauri
+        run: cargo audit

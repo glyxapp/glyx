@@ -1,0 +1,117 @@
+{
+  "id": "glyx.weather",
+  "name": "Weather",
+  "version": "0.3.0",
+  "apiVersion": 2,
+  "description": "Current conditions, the next 12 hours and a 7-day forecast from Open-Meteo (no API key)",
+  "icon": "cloud-sun",
+  "category": "data",
+  "share": { "summary": { "en": "The weather now", "vi": "Thời tiết hiện tại" } },
+  "permissions": {
+    "net": [
+      "geocoding-api.open-meteo.com",
+      "api.open-meteo.com"
+    ],
+    "label": true
+  },
+  "refresh": {
+    "default": "30m",
+    "min": "5m"
+  },
+  "obsolete": ["@cache/*/forecast"],
+  "size": {
+    "defaultHeight": 250,
+    "shapes": ["3x2", "3x4", "6x2", "12x2", "6x4", "6x8", "6x16", "12x4", "12x8", "24x4"],
+    "layouts": { "standard": "6x8", "medium": "6x4", "minimal": "3x2" },
+    "default": "6x8",
+    "adaptive": true
+  },
+  "config": {
+    "location": {
+      "device": true,
+      "type": "string",
+      "suggest": "place",
+      "description": { "en": "Type a few letters and pick the place: its coordinates are filled in", "vi": "Gõ vài chữ rồi chọn nơi: toạ độ được điền sẵn" },
+      "default": "Hanoi",
+      "label": { "en": "City", "vi": "Thành phố" }
+    },
+    "latitude": {
+      "device": true,
+      "type": "number",
+      "label": { "en": "Latitude (optional, overrides city)", "vi": "Vĩ độ (không bắt buộc, thay cho thành phố)" }
+    },
+    "longitude": {
+      "device": true,
+      "type": "number",
+      "label": { "en": "Longitude (optional, overrides city)", "vi": "Kinh độ (không bắt buộc, thay cho thành phố)" }
+    },
+    "units": {
+      "type": "enum",
+      "values": [
+        "celsius",
+        "fahrenheit"
+      ],
+      "default": "celsius",
+      "label": { "en": "Units", "vi": "Đơn vị" },
+      "labels": {
+        "celsius": { "en": "Celsius (°C, km/h)", "vi": "Độ C (°C, km/h)" },
+        "fahrenheit": { "en": "Fahrenheit (°F, mph)", "vi": "Độ F (°F, mph)" }
+      }
+    }
+  },
+  "variants": {
+    "full": {
+      "label": { "en": "Full", "vi": "Đầy đủ" },
+      "description": { "en": "Conditions, details and the next 12 hours", "vi": "Thời tiết, chi tiết và 12 giờ tới" }
+    },
+    "week": {
+      "label": { "en": "Week", "vi": "Tuần" },
+      "description": { "en": "Today plus a 7-day forecast", "vi": "Hôm nay và dự báo 7 ngày" },
+      "size": { "shapes": ["6x8", "12x4", "12x8", "24x4"], "layouts": { "standard": "12x8", "medium": "12x4" } }
+    },
+    "compact": {
+      "label": { "en": "Compact", "vi": "Gọn" },
+      "description": { "en": "Temperature and conditions only", "vi": "Chỉ nhiệt độ và thời tiết" },
+      "size": { "shapes": ["3x2", "6x2", "12x2"], "layouts": { "standard": "12x2", "medium": "6x2", "minimal": "3x2" } }
+    }
+  },
+  "presets": [
+    {
+      "name": "Hà Nội",
+      "description": { "en": "Celsius", "vi": "Độ C" },
+      "title": "Hà Nội",
+      "config": {
+        "location": "Hanoi"
+      }
+    },
+    {
+      "name": "TP. Hồ Chí Minh",
+      "description": { "en": "Celsius", "vi": "Độ C" },
+      "title": "TP. HCM",
+      "config": {
+        "location": "Ho Chi Minh City"
+      }
+    },
+    {
+      "name": { "en": "Hà Nội, 7 days", "vi": "Hà Nội, 7 ngày" },
+      "description": { "en": "Week forecast", "vi": "Dự báo tuần" },
+      "title": "Hà Nội",
+      "variant": "week",
+      "config": {
+        "location": "Hanoi"
+      }
+    },
+    {
+      "name": { "en": "Đà Nẵng, compact", "vi": "Đà Nẵng, gọn" },
+      "description": { "en": "One line", "vi": "Một dòng" },
+      "title": "Đà Nẵng",
+      "variant": "compact",
+      "config": {
+        "location": "Da Nang"
+      }
+    }
+  ],
+  "labels": {
+    "": { "en": "Temperature", "vi": "Nhiệt độ" }
+  }
+}

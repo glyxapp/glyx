@@ -1,0 +1,44 @@
+{
+  "id": "glyx.ai-cost",
+  "name": "API cost",
+  "version": "0.1.0",
+  "apiVersion": 2,
+  "description": "What your organization spent on the Claude API and the OpenAI API this month, against your budget, day by day for 30 days and by model, from their cost APIs with an admin key of each (Anthropic's data lags a few hours)",
+  "icon": "chart",
+  "category": "system",
+  "share": { "summary": { "en": "API spend this month", "vi": "Chi phí API tháng này" } },
+  "permissions": {
+    "net": ["api.anthropic.com", "api.openai.com"],
+    "label": true
+  },
+  "refresh": { "default": "1h", "min": "15m" },
+  "size": {
+    "priority": 2,
+    "defaultHeight": 280,
+    "shapes": ["3x2", "6x2", "12x2", "6x4", "12x4", "6x8", "12x8"],
+    "layouts": { "standard": "6x8", "medium": "6x4", "minimal": "3x2" },
+    "default": "6x8",
+    "adaptive": true
+  },
+  "config": {
+    "anthropicKey": {
+      "type": "secret",
+      "label": { "en": "Anthropic Admin API key", "vi": "Admin API key của Anthropic" },
+      "description": { "en": "sk-ant-admin…, from Claude Console › Settings › Admin keys. Kept in Windows Credential Manager", "vi": "sk-ant-admin…, lấy ở Claude Console › Settings › Admin keys. Giữ trong Windows Credential Manager" }
+    },
+    "openaiKey": {
+      "type": "secret",
+      "label": { "en": "OpenAI admin key", "vi": "Admin key của OpenAI" },
+      "description": { "en": "From platform.openai.com › Settings › Admin keys. Kept in Windows Credential Manager", "vi": "Lấy ở platform.openai.com › Settings › Admin keys. Giữ trong Windows Credential Manager" }
+    },
+    "budget": {
+      "type": "number",
+      "min": 0,
+      "quick": true,
+      "label": { "en": "Monthly budget (USD)", "vi": "Ngân sách mỗi tháng (USD)" }
+    }
+  },
+  "labels": {
+    "": { "en": "Spent this month", "vi": "Đã tiêu tháng này" }
+  }
+}

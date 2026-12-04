@@ -1,0 +1,124 @@
+// The shell's words in Vietnamese (src/i18n.js), one file per module of the shell, by the English
+// text. Every file of this folder is listed here (test/shell/i18n.test.mjs). Loaded only on a
+// computer whose Windows speaks Vietnamese. host.js is not one: it is the host's messages (hostText).
+
+import actions from "./actions.js";
+import addCard from "./add-card.js";
+import addSize from "./add-size.js";
+import appSettings from "./app-settings.js";
+import apps from "./apps.js";
+import banner from "./banner.js";
+import cardDrag from "./card-drag.js";
+import companionSettings from "./companion-settings.js";
+import companion from "./companion.js";
+import config from "./config.js";
+import contextMenu from "./context-menu.js";
+import dataBackups from "./data-backups.js";
+import dataSeals from "./data-seals.js";
+import deviceOptions from "./device-options.js";
+import dialog from "./dialog.js";
+import errorReport from "./error-report.js";
+import extensions from "./extensions.js";
+import focus from "./focus.js";
+import frameCalls from "./frame-calls.js";
+import gallery from "./gallery.js";
+import importDrop from "./import-drop.js";
+import importUi from "./import-ui.js";
+import indexHtml from "./index-html.js";
+import itemMenu from "./item-menu.js";
+import jumpList from "./jump-list.js";
+import lab from "./lab.js";
+import launcher from "./launcher.js";
+import layoutEdit from "./layout-edit.js";
+import main from "./main.js";
+import moreMenu from "./more-menu.js";
+import assistant from "./assistant.js";
+import momentsSettings from "./moments-settings.js";
+import palette from "./palette.js";
+import panel from "./panel.js";
+import pin from "./pin.js";
+import pluginsSettings from "./plugins-settings.js";
+import refreshUi from "./refresh-ui.js";
+import runCommand from "./run-command.js";
+import screenCalls from "./screen-calls.js";
+import screenWindow from "./screen-window.js";
+import screen from "./screen.js";
+import settings from "./settings.js";
+import statusText from "./status-text.js";
+import syncAccount from "./sync-account.js";
+import syncCodes from "./sync-codes.js";
+import syncLook from "./sync-look.js";
+import syncSettings from "./sync-settings.js";
+import syncSpaces from "./sync-spaces.js";
+import syncStrip from "./sync-strip.js";
+import tabMenu from "./tab-menu.js";
+import tableCsv from "./table-csv.js";
+import tableEditor from "./table-editor.js";
+import tabs from "./tabs.js";
+import themes from "./themes.js";
+import traySettings from "./tray-settings.js";
+import unsaved from "./unsaved.js";
+import video from "./video.js";
+import watchdog from "./watchdog.js";
+
+export default Object.assign(
+  {},
+  actions,
+  addCard,
+  addSize,
+  appSettings,
+  apps,
+  banner,
+  cardDrag,
+  companionSettings,
+  companion,
+  config,
+  contextMenu,
+  dataBackups,
+  dataSeals,
+  deviceOptions,
+  dialog,
+  errorReport,
+  extensions,
+  focus,
+  frameCalls,
+  gallery,
+  importDrop,
+  importUi,
+  indexHtml,
+  itemMenu,
+  jumpList,
+  lab,
+  launcher,
+  layoutEdit,
+  main,
+  moreMenu,
+  assistant,
+  momentsSettings,
+  palette,
+  panel,
+  pin,
+  pluginsSettings,
+  refreshUi,
+  runCommand,
+  screenCalls,
+  screenWindow,
+  screen,
+  settings,
+  statusText,
+  syncAccount,
+  syncCodes,
+  syncLook,
+  syncSettings,
+  syncSpaces,
+  syncStrip,
+  tabMenu,
+  tableCsv,
+  tableEditor,
+  tabs,
+  themes,
+  traySettings,
+  unsaved,
+  video,
+  watchdog,
+);

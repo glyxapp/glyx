@@ -1,0 +1,296 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<link rel="stylesheet" href="/_sdk/glyx-sdk.css">
+<style>
+  /* Layout per size class (docs/widget-sizes.md §5.4); Claude and ChatGPT usage share it, so the
+     two side by side line up row for row. One line tall, the page is #glance: the windows as
+     bars on one strip (6×2, 12×2), or in a mini card under 236px, the fullest quota (3×2); a
+     block tall, such a card shows two rings (3×4).
+     Narrow and short (6×4): plan and the quota bars. Taller: each bar gets its reset countdown
+     and pace, and today's tokens split by kind. Half wide (12×4): the bars at the left, today at
+     the right. */
+  .mark{width:15px;height:15px;flex:none;display:block}
+  .prov{display:flex;flex-direction:column;gap:10px;padding:2px 0 6px}
+  .pv{display:flex;align-items:center;gap:7px;min-width:0}
+  .pv b{font-weight:600;white-space:nowrap}
+  .pv > span:not(.badge){margin-left:auto;padding-left:8px;font-size:11.5px;color:var(--faint);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+  .badge{flex:none;white-space:nowrap;font-size:10.5px;padding:1px 6px;border-radius:5px;background:var(--surface-2);color:var(--dim);font-weight:500;text-transform:capitalize}
+  /* A quota window: its name, reset time and % on one line, the bar under it, and taller, the
+     countdown and pace under the bar. */
+  .q{display:grid;grid-template-columns:auto minmax(0,1fr) auto;grid-template-areas:"k r v" "t t t";align-items:baseline;column-gap:8px;row-gap:6px}
+  .q .k{grid-area:k;color:var(--dim);font-size:12.5px;white-space:nowrap}
+  .q .r{grid-area:r;color:var(--faint);font-size:11.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .q .v{grid-area:v;font-size:17px;font-weight:600;line-height:1;font-variant-numeric:tabular-nums;letter-spacing:-.01em}
+  .q .v small,.g-num small,.g-ring b small{font-size:.62em;font-weight:500;color:var(--dim);margin-left:1px}
+  .q .track{grid-area:t}
+  .q .pace{grid-area:p;display:none;justify-content:space-between;gap:8px;font-size:11.5px;line-height:1.25;color:var(--faint);white-space:nowrap}
+  /* A longer language cuts the reset and countdown, not the pace (the row's tooltip has both). */
+  .q .pace > :first-child{min-width:0;overflow:hidden;text-overflow:ellipsis}
+  .q .pace .warn{color:var(--warn)}
+  .q .pace .ok{color:var(--ok)}
+  .q.plain{grid-template-areas:"k v";grid-template-columns:auto 1fr}
+  .q.plain .v{font-size:13px;font-weight:500;text-align:left}
+  :is(.q,.g-q,.g-one,.g-ring).warn :is(.v,.g-num,b){color:var(--warn)}
+  :is(.q,.g-q,.g-one,.g-ring).error :is(.v,.g-num,b){color:var(--err)}
+  /* The bar, with notches at the alert thresholds on the part not filled yet, and a tick where
+     the time in the window is: a fill past the tick (short of it, for what is left) runs out
+     before the reset. */
+  .track{position:relative;height:6px;border-radius:99px;background:color-mix(in srgb,var(--text) 11%,transparent)}
+  .track > i{position:absolute;left:0;top:0;bottom:0;border-radius:inherit;background:var(--accent);transition:width .3s ease-out}
+  .warn > .track > i,.warn .track > i{background:var(--warn)}
+  .error > .track > i,.error .track > i{background:var(--err)}
+  .track > s{position:absolute;top:0;bottom:0;width:2px;margin-left:-1px;background:var(--surface)}
+  .track > u{position:absolute;top:-3px;bottom:-3px;width:2px;margin-left:-1px;border-radius:1px;background:var(--text);opacity:.6}
+  .err{color:var(--err)}
+
+  /* The week so far: what is used (the line, filled under it) from the reset to now, the even
+     pace from 0 to 100% (dashed), where the pace so far leads (dotted), and the days. It takes the
+     height left between the bars and Today, so a tall card has no empty band, and is the first
+     to go when the card is too low for it. */
+  #burn{flex:1 1 0;min-height:72px;display:flex;flex-direction:column;gap:5px;padding:6px 0 12px}
+  .b-head{display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:11.5px;color:var(--dim);white-space:nowrap;min-width:0}
+  .b-head .lg{display:flex;align-items:center;gap:6px;color:var(--faint);font-size:11px;min-width:0;overflow:hidden}
+  .b-head .lg i{display:inline-block;width:12px;flex:none;border-top:1.5px dashed var(--faint)}
+  /* The switch between the charts, as over the Typing chart. */
+  .seg{display:inline-flex;gap:1px;padding:2px;border-radius:7px;background:var(--surface-2);flex:none}
+  .seg button{padding:1px 7px;border:0;border-radius:5px;background:none;color:var(--faint);font:500 10.5px/1.35 var(--font);cursor:pointer;white-space:nowrap}
+  .seg button:hover{color:var(--text)}
+  .seg button.on{background:var(--surface);color:var(--text);box-shadow:0 1px 2px rgb(0 0 0 / .18)}
+  /* ‹ › to the weeks before: a pill like the switch beside it, its arrows drawn (chevron()). */
+  .nav{display:inline-flex;gap:1px;padding:2px;border-radius:7px;background:var(--surface-2);flex:none;margin-right:auto}
+  .nav button{display:grid;place-items:center;width:26px;height:17px;padding:0;border:0;border-radius:5px;background:none;color:var(--dim);cursor:pointer}
+  .nav button svg{width:10px;height:10px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+  .nav button:hover:not(.off){background:var(--surface);color:var(--text);box-shadow:0 1px 2px rgb(0 0 0 / .18)}
+  .nav button.off{opacity:.4;cursor:default}
+  .b-plot{position:relative;flex:1 1 auto;min-height:36px;border-bottom:1px solid var(--grid-line)}
+  .b-plot svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
+  .b-plot :is(line,polyline){vector-effect:non-scaling-stroke;fill:none}
+  .b-area{fill:color-mix(in srgb,var(--accent) 16%,transparent)}
+  .b-line{stroke:var(--accent);stroke-width:2;stroke-linejoin:round}
+  .b-even{stroke:var(--faint);stroke-width:1;stroke-dasharray:4 3}
+  .b-proj{stroke:var(--accent);stroke-width:1.5;stroke-dasharray:1.5 3;opacity:.8}
+  .b-day{stroke:var(--grid-line);stroke-width:1}
+  .b-now{position:absolute;width:7px;height:7px;margin:-3.5px 0 0 -3.5px;border-radius:50%;background:var(--accent);box-shadow:0 0 0 3px color-mix(in srgb,var(--accent) 25%,transparent)}
+  #burn.warn :is(.b-line,.b-proj){stroke:var(--warn)} #burn.warn .b-area{fill:color-mix(in srgb,var(--warn) 16%,transparent)} #burn.warn .b-now{background:var(--warn)}
+  #burn.error :is(.b-line,.b-proj){stroke:var(--err)} #burn.error .b-area{fill:color-mix(in srgb,var(--err) 16%,transparent)} #burn.error .b-now{background:var(--err)}
+  #burn.stale :is(.b-line,.b-proj){stroke:var(--faint)} #burn.stale .b-now{background:var(--faint)}
+  .b-axis{position:relative;height:12px;font-size:10px;line-height:12px;color:var(--faint)}
+  .b-axis span{position:absolute;transform:translateX(-50%);white-space:nowrap}
+  .b-axis span.on{color:var(--text);font-weight:600}
+  #burn:empty{display:none}
+  /* % per day: a bar per part of a day in the week's window, today's in the accent, the even share
+     dashed across. Tokens per day: a column per day, split by kind. */
+  .b-bar{position:absolute;bottom:0;border-radius:3px 3px 0 0;background:color-mix(in srgb,var(--accent) 45%,transparent)}
+  .b-bar.on{background:var(--accent)}
+  #burn.warn .b-bar.on{background:var(--warn)} #burn.error .b-bar.on{background:var(--err)}
+  .b-bar span,.b-stack > span{position:absolute;bottom:100%;left:50%;transform:translateX(-50%);margin-bottom:1px;font-size:9.5px;line-height:1.1;color:var(--faint);white-space:nowrap;font-variant-numeric:tabular-nums}
+  .b-bar.on span,.b-col.on .b-stack > span{color:var(--text)}
+  .b-evenline{position:absolute;left:0;right:0;border-top:1px dashed var(--faint);opacity:.8}
+  .b-cols{position:absolute;inset:0;display:flex;gap:5px}
+  .b-col{position:relative;flex:1;display:flex;flex-direction:column;justify-content:flex-end;min-width:0}
+  .b-stack{position:relative}
+  .b-kinds{height:100%;display:flex;flex-direction:column-reverse;gap:1px;border-radius:3px 3px 0 0;overflow:hidden;opacity:.55}
+  .b-col.on .b-kinds{opacity:1}
+  .b-kinds i{min-height:1px}
+  .b-none{display:flex;align-items:center;justify-content:center;color:var(--faint);font-size:11.5px}
+  .b-axis.cols{display:flex;gap:5px}
+  .b-axis.cols span{position:static;transform:none;flex:1;text-align:center}
+  /* Two windows leave less room under them: a lower chart, with less around it, still fits a card
+     8 rows tall. */
+  #quota:has(.q ~ .q) + #burn{min-height:58px;gap:3px;padding:2px 0 8px}
+  #quota:has(.q ~ .q) + #burn .b-plot{min-height:24px}
+
+  /* Today: the total, a bar split by kind, and the kinds with their counts. */
+  #today{display:flex;flex-direction:column;gap:7px;padding-top:10px;border-top:1px solid var(--border)}
+  .th{display:flex;align-items:baseline;gap:6px;line-height:1.1}
+  .th b{font-size:22px;font-family:var(--display);font-weight:var(--display-weight);line-height:1;letter-spacing:var(--display-track);font-variant-numeric:tabular-nums}
+  .th span{color:var(--dim);font-size:12.5px}
+  .split{display:flex;gap:2px;height:6px;border-radius:99px;overflow:hidden}
+  .split i{min-width:3px}
+  /* The kinds as a table, two to a row; the columns share the width by what they hold, so the
+     longer names (Cache read) keep whole in a narrow card. A last kind alone takes the row. The
+     lines a little stronger than --border, which all but vanishes on a highlighted card. */
+  #today .kv{--line:color-mix(in srgb,var(--border) 65%,var(--faint));display:grid;grid-template-columns:minmax(0,auto) minmax(0,auto);border:1px solid var(--line);border-radius:6px}
+  #today .kv li{border:0;padding:3px 8px;gap:6px;font-size:12.5px}
+  #today .kv li:nth-child(even){border-left:1px solid var(--line)}
+  #today .kv li:nth-child(n+3){border-top:1px solid var(--line)}
+  #today .kv li:nth-child(odd):last-child{grid-column:1/-1}
+  /* The count always whole; a name too long for its box ends in an ellipsis. */
+  #today .kv li > span{display:flex;align-items:center;gap:6px;white-space:nowrap;min-width:0}
+  #today .kv li .n{min-width:0;overflow:hidden;text-overflow:ellipsis}
+  #today .kv li b{white-space:nowrap;flex:none}
+  .sw{width:8px;height:8px;border-radius:2px;flex:none}
+  /* Cache reads: far more than the rest and cheap, so not in the total or the bar; faint, with
+     a hollow swatch, after the kinds. */
+  #today .kv li.cr :is(span,b){color:var(--faint)}
+  #today .kv li.cr .sw{background:none;box-shadow:inset 0 0 0 1px var(--faint)}
+  #today{container-type:inline-size}
+  /* In a narrow column, the kinds a bit smaller so names and counts keep apart. */
+  @container (max-width:250px){
+    #today .kv li{padding:3px 6px;font-size:12px;gap:6px}
+    #today .kv li > span{gap:5px}
+  }
+  #today .empty{padding:0;font-size:12px}
+
+  /* Taller: bigger numbers, a thicker bar, and the countdown and pace in place of the reset. */
+  html:is([data-h="tall"],[data-h="screen"]) .prov{gap:11px;padding-bottom:2px}
+  html:is([data-h="tall"],[data-h="screen"]) .q:not(.plain){grid-template-areas:"k r v" "t t t" "p p p";row-gap:4px}
+  html:is([data-h="tall"],[data-h="screen"]) .q .v{font-size:22px;font-weight:400}
+  html:is([data-h="tall"],[data-h="screen"]) .q .k{font-size:13px;color:var(--text)}
+  html:is([data-h="tall"],[data-h="screen"]) .q .r{display:none}
+  html:is([data-h="tall"],[data-h="screen"]) .q .pace{display:flex}
+  html:is([data-h="tall"],[data-h="screen"]) .track{height:8px}
+  html:is([data-h="tall"],[data-h="screen"]) .q.plain .v{font-size:13px;font-weight:500}
+  html:is([data-h="tall"],[data-h="screen"]) .q.plain .k{font-size:12.5px;color:var(--dim)}
+  /* One window (a plan with no 5-hour limit, such as Ultra, or Claude reporting only one), from
+     a block tall: it has the room two would take. A larger number and bar, under it the
+     countdown and pace, then how much of the window has passed beside the other number (left or
+     used); the reset goes back beside the name when the pace is dropped. Narrow and taller,
+     Today comes right under them, not at the bottom edge. */
+  .q .pass{grid-area:e;display:none;justify-content:space-between;gap:8px;font-size:11.5px;line-height:1.25;color:var(--faint);white-space:nowrap}
+  html:not([data-h="line"]) .prov:not(:has(.q ~ .q)) .q:not(.plain){grid-template-areas:"k r v" "t t t" "p p p" "e e e";row-gap:5px}
+  html:not([data-h="line"]) .prov:not(:has(.q ~ .q)) .q :is(.pace,.pass){display:flex}
+  html:not([data-h="line"]) .prov:not(:has(.q ~ .q)) .q:has(.pace:not([data-dropped])) .r{display:none}
+  html:not([data-h="line"]) .prov:not(:has(.q ~ .q)) .q:not(.plain) .k{font-size:13px;color:var(--text)}
+  html:not([data-h="line"]) .prov:not(:has(.q ~ .q)) .q:not(.plain) .v{font-size:28px;font-family:var(--display);font-weight:var(--display-weight)}
+  html:not([data-h="line"]) .prov:not(:has(.q ~ .q)) .track{height:10px}
+  html:is([data-w="mini"],[data-w="narrow"]):is([data-h="tall"],[data-h="screen"]):not(:has(.q ~ .q)) #today{margin-top:12px}
+  /* With the chart under them (taller, and not dropped for room), the bars and Today give it the
+     height: smaller numbers, thinner bars, no line for how much of the window has passed (the
+     chart shows it), Today without its split bar, and with no tokens, its note beside the total. */
+  html:is([data-h="tall"],[data-h="screen"]) body:has(> #burn:not(:empty):not([data-dropped])){
+    & .prov{gap:9px}
+    & .q:not(.plain){row-gap:3px}
+    & .q:not(.plain) .k{font-size:12.5px}
+    & .q:not(.plain) .v{font-size:18px;font-weight:500}
+    & .prov:not(:has(.q ~ .q)) .q:not(.plain) .v{font-size:22px;font-family:var(--display);font-weight:var(--display-weight)}
+    & .track{height:6px}
+    & .prov:not(:has(.q ~ .q)) .track{height:8px}
+    & .q .pass{display:none}
+    & #burn{padding:4px 0 8px}
+    & #today{gap:5px;padding-top:8px}
+    & .th b{font-size:18px}
+    & #today .split{display:none}
+    & #today .kv li{padding:1px 6px}
+    & #today:has(.empty){flex-direction:row;align-items:baseline;gap:10px}
+    & #today .empty{flex:1;min-width:0;text-align:right;font-size:11.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  }
+  /* Numbers from a sign-in that expired: greyed until it is renewed. */
+  .stale .track > i{background:var(--faint)!important}
+  .stale .rf{stroke:var(--faint)!important}
+  .stale :is(.v,.g-num,.g-ring b,.g-q b){color:var(--dim)!important}
+  html[data-h="short"] .prov{gap:8px;padding:0}
+  html[data-h="short"] .q{row-gap:5px}
+  html:is([data-w="half"],[data-w="full"]):not([data-h="line"]) body{flex-direction:row;align-items:center;gap:20px}
+  html:is([data-w="half"],[data-w="full"]):not([data-h="line"]) #quota{flex:1;min-width:0}
+  html:is([data-w="half"],[data-w="full"]):not([data-h="line"]) #today{flex:1;min-width:0;margin:0;border-top:0;border-left:1px solid var(--border);padding:0 0 0 20px}
+  /* A block tall, the kind boxes slimmer: the rows do not fit. */
+  html[data-h="short"] #today .kv li{padding:1px 6px}
+  html[data-h="short"] #today{gap:6px}
+  /* Narrow or mini and a block tall, Today waits for a taller card. A frame 200px high or more
+     that is still short (6 or 7 rows) has room for it, one kind per row, and for the pace under
+     each bar (the first to go when it does not fit; the reset is then beside the name). Lower,
+     mini and wide enough for the page (below), the bars sit in the middle. */
+  html:is([data-w="mini"],[data-w="narrow"])[data-h="short"] #today{display:none}
+  @media (min-height:200px){
+    html:is([data-w="mini"],[data-w="narrow"])[data-h="short"] #today{display:flex}
+    html:is([data-w="mini"],[data-w="narrow"])[data-h="short"] #today .kv:not(:has(li:nth-child(3))){grid-template-columns:minmax(0,1fr)}
+    html:is([data-w="mini"],[data-w="narrow"])[data-h="short"] #today .kv:not(:has(li:nth-child(3))) li + li{border-left:0;border-top:1px solid var(--line)}
+    html:is([data-w="mini"],[data-w="narrow"])[data-h="short"] #today .kv li{padding:2px 8px}
+    html:is([data-w="mini"],[data-w="narrow"])[data-h="short"] .q:not(.plain){grid-template-areas:"k r v" "t t t" "p p p"}
+    html:is([data-w="mini"],[data-w="narrow"])[data-h="short"] .q .pace{display:flex;margin-top:-1px}
+    html:is([data-w="mini"],[data-w="narrow"])[data-h="short"] .q:has(.pace:not([data-dropped])) .r{display:none}
+  }
+  @media (max-height:199.9px){
+    html[data-w="mini"][data-h="short"] body{justify-content:center}
+  }
+
+  /* #glance, one line tall, or mini wide and a block tall. A mini card 236px wide or more (5
+     cells in a 1282 px window, 3 in a 1920 px one at the small text size) keeps the bars: the
+     strip one line tall, the page a block tall. Narrower, the fullest window one line tall, the
+     rings a block tall. Mini and taller has room for the page. The width is html's, so the body
+     padding, less one line tall, does not move the split. One line tall the other blocks are off
+     by their data-min-h; the split at 236px is inside the mini class, so it stays CSS. */
+  html{container:page/inline-size}
+  #glance{display:none}
+  html[data-h="line"] body{padding:0 12px;justify-content:center}
+  html[data-h="line"] #glance{display:block;min-width:0}
+  #glance > *{display:none}
+  html[data-h="line"] #glance .g-strip,
+  #glance .g-msg{display:flex}
+  @container page (max-width:235.9px){
+    html[data-w="mini"][data-h="line"] #glance .g-strip{display:none}
+    html[data-w="mini"][data-h="line"] #glance .g-one{display:flex}
+    html[data-w="mini"][data-h="short"] body > :not(#glance){display:none!important}
+    html[data-w="mini"][data-h="short"] #glance{display:flex;flex-direction:column;flex:1 0 auto;min-width:0;margin:-2px -2px -14px}
+    html[data-w="mini"][data-h="short"] #glance .g-sq{display:flex}
+  }
+  #glance .k{color:var(--dim);font-size:12px;white-space:nowrap}
+  #glance small{color:var(--faint);font-size:11px;white-space:nowrap}
+  /* 3×2: the fullest quota big, with its window and bar under it. */
+  .g-one{flex-direction:column;gap:7px}
+  .g-top{display:flex;align-items:center;gap:7px}
+  .g-top .mark{width:17px;height:17px}
+  .g-num{font-size:clamp(22px,var(--glance-size),28px);font-family:var(--display);font-weight:var(--display-weight);line-height:1;letter-spacing:var(--display-track);font-variant-numeric:tabular-nums}
+  .g-num small{margin-left:-1px}
+  /* One line, so a longer word ("đã dùng") does not push the bar under it out of the card. */
+  .g-top > span{color:var(--dim);font-size:11.5px;align-self:flex-end;margin-bottom:1px;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .g-bot{display:flex;align-items:center;gap:7px}
+  .g-bot .track{flex:1;height:5px}
+  /* 3×4: name, then a ring per window with its % inside, its name and reset under it. */
+  .g-sq{flex:1 0 auto;flex-direction:column;align-items:center;gap:8px;padding:12px 0 10px}
+  .g-name{display:flex;align-items:center;gap:6px;font-weight:600;font-size:12.5px}
+  .g-rings{flex:1;min-height:0;display:flex;justify-content:space-around;gap:6px;width:100%}
+  .g-ring{display:flex;flex-direction:column;align-items:center;gap:1px;min-width:0;flex:1}
+  /* The rings take the height left. */
+  .g-ring .rw{position:relative;flex:1 1 0;min-height:0;max-height:96px;max-width:100%;aspect-ratio:1;margin-bottom:4px;container-type:size}
+  /* One ring (a plan with no 5-hour limit) has the card's width to itself. */
+  .g-rings:not(:has(.g-ring ~ .g-ring)) .rw{max-height:124px}
+  .g-ring svg{display:block;width:100%;height:100%}
+  .g-ring circle{fill:none;stroke-width:3.4}
+  .g-ring .rt{stroke:color-mix(in srgb,var(--text) 11%,transparent)}
+  .g-ring .rf{stroke:var(--accent);stroke-linecap:round;transition:stroke-dasharray .3s ease-out}
+  .g-ring.warn .rf{stroke:var(--warn)}
+  .g-ring.error .rf{stroke:var(--err)}
+  .g-ring b{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;font-size:clamp(13px,24cqmin,22px);font-weight:600;line-height:1.05;font-variant-numeric:tabular-nums}
+  .g-ring b em{font-style:normal;font-size:clamp(8.5px,14cqmin,11px);font-weight:500;color:var(--faint);letter-spacing:.02em}
+  .g-ring .k{color:var(--text)!important;font-weight:500}
+  /* 6×2 and 12×2: the mark, at 12 the name and plan, then the windows as bars. Narrow they are
+     two rows; half wide, side by side, each with its name, reset and % over its bar. */
+  .g-strip{align-items:center;gap:12px}
+  .g-strip > .mark{width:20px;height:20px}
+  .g-id{display:none;flex-direction:column;line-height:1.25;min-width:0}
+  .g-id b{font-weight:600;font-size:13px}
+  .g-rows{flex:1;min-width:0;display:flex;flex-direction:column;gap:6px}
+  .g-q{display:grid;grid-template-columns:22px minmax(0,1fr) auto auto;align-items:center;column-gap:8px}
+  .g-q b{font-weight:600;font-size:12.5px;text-align:right;font-variant-numeric:tabular-nums}
+  .g-q b em{font-style:normal;font-weight:400;font-size:11px;color:var(--faint)}
+  .g-q small{min-width:52px;text-align:right}
+  /* Under 270px (6 cells at a large text size), the bars keep their length without the reset. */
+  @container (max-width:270px){ .g-q small{display:none} }
+  html:is([data-w="half"],[data-w="full"]) .g-q b em{display:none}
+  html:is([data-w="half"],[data-w="full"]) .g-id{display:flex}
+  html:is([data-w="half"],[data-w="full"]) .g-strip{gap:14px}
+  html:is([data-w="half"],[data-w="full"]) .g-rows{flex-direction:row;gap:26px}
+  html:is([data-w="half"],[data-w="full"]) .g-q{flex:1;grid-template-columns:auto minmax(0,1fr) auto;grid-template-areas:"k r v" "t t t";row-gap:6px;align-items:baseline}
+  html:is([data-w="half"],[data-w="full"]) .g-q .k{grid-area:k}
+  html:is([data-w="half"],[data-w="full"]) .g-q small{grid-area:r;text-align:left;min-width:0;overflow:hidden;text-overflow:ellipsis}
+  html:is([data-w="half"],[data-w="full"]) .g-q b{grid-area:v;font-size:15px}
+  html:is([data-w="half"],[data-w="full"]) .g-q .track{grid-area:t}
+  /* No numbers to show: the mark and why. */
+  .g-msg{align-items:center;gap:8px;color:var(--dim);font-size:12px;line-height:1.3}
+  html[data-w="mini"][data-h="short"] .g-msg{flex-direction:column;text-align:center}
+</style>
+</head>
+<body>
+<div id="glance" data-part="glance"></div>
+<div id="quota" data-part="hero" data-min-h="short"></div>
+<div id="burn" data-part="series" data-min-h="tall" data-keep="1"></div>
+<div id="today" data-part="collection" data-min-h="short" data-keep="3" data-bottom></div>
+<script src="/_sdk/glyx-sdk.js"></script>
+<script src="/_sdk/ai-usage.js"></script>
+<script src="main.js"></script>
+</body>
+</html>

@@ -1,0 +1,32 @@
+name: Idea
+description: A widget, mini app, skin or change you would like in Glyx
+labels: [idea]
+body:
+  - type: textarea
+    id: need
+    attributes:
+      label: What you want to do
+      description: The need, in your own words, before the solution. What do you look at or do today, and where?
+    validations:
+      required: true
+  - type: textarea
+    id: idea
+    attributes:
+      label: What Glyx could do
+      description: What it would show or do, at which size, and where its data would come from (an API, a file, your typing).
+  - type: dropdown
+    id: kind
+    attributes:
+      label: Kind
+      options:
+        - A widget
+        - A mini app
+        - A skin
+        - A change to Glyx itself
+        - Not sure
+  - type: checkboxes
+    id: help
+    attributes:
+      label: Helping
+      options:
+        - label: I could write it as a package (see Write a widget in the README)

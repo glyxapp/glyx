@@ -1,0 +1,37 @@
+# Weekly pull requests for what the build takes from outside: the actions the workflows run
+# (pinned to commits, which Dependabot moves along with their version comment), the Rust crates
+# and the one npm tool (the Tauri CLI). CI checks each one like any other pull request.
+version: 2
+updates:
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+    ignore:
+      # tauri-action 1 writes api.github.com asset addresses into latest.json, which a client not
+      # signed in may fetch 60 times an hour per IP: many computers behind one address could fail
+      # to update. Kept on 0.6 until that is settled.
+      - dependency-name: "tauri-apps/tauri-action"
+        update-types: ["version-update:semver-major"]
+  - package-ecosystem: cargo
+    directory: /src-tauri
+    schedule:
+      interval: weekly
+    groups:
+      # Tauri's crates are released together and want to move together.
+      tauri:
+        patterns: ["tauri", "tauri-*"]
+      windows:
+        patterns: ["windows", "windows-core", "webview2-com"]
+    ignore:
+      # webview2-com's types are built on one windows-core, so windows and windows-core take a
+      # new 0.x only by hand, in the same change as a webview2-com built on it. Alone, windows-core
+      # 0.100 did not compile against webview2-com 0.39, grouped or not. Their patches still come.
+      - dependency-name: "windows"
+        update-types: ["version-update:semver-minor", "version-update:semver-major"]
+      - dependency-name: "windows-core"
+        update-types: ["version-update:semver-minor", "version-update:semver-major"]
+  - package-ecosystem: npm
+    directory: /
+    schedule:
+      interval: weekly

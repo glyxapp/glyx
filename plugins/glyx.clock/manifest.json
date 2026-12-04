@@ -1,0 +1,130 @@
+{
+  "id": "glyx.clock",
+  "name": "Clock",
+  "version": "0.3.0",
+  "apiVersion": 2,
+  "description": "Local time, week number and other time zones with their offset",
+  "icon": "clock",
+  "category": "time",
+  "permissions": {},
+  "size": {
+    "priority": 3,
+    "defaultHeight": 170,
+    "shapes": ["3x2", "6x2", "12x2", "6x4", "6x8", "12x4", "12x8"],
+    "layouts": { "standard": "6x8", "medium": "6x4", "minimal": "3x2" },
+    "default": "6x4",
+    "adaptive": true
+  },
+  "config": {
+    "hour24": {
+      "type": "boolean",
+      "default": true,
+      "label": { "en": "24-hour clock", "vi": "Đồng hồ 24 giờ" }
+    },
+    "seconds": {
+      "type": "boolean",
+      "default": false,
+      "label": { "en": "Show seconds", "vi": "Hiện giây" }
+    },
+    "showWeek": {
+      "type": "boolean",
+      "default": true,
+      "label": { "en": "Show week number", "vi": "Hiện số tuần" }
+    },
+    "zones": {
+      "type": "list",
+      "label": { "en": "Other time zones", "vi": "Các múi giờ khác" },
+      "item": {
+        "label": {
+          "type": "string",
+          "label": { "en": "Name", "vi": "Tên" }
+        },
+        "tz": {
+          "type": "timezone",
+          "label": { "en": "Time zone", "vi": "Múi giờ" },
+          "required": true
+        }
+      },
+      "default": [
+        {
+          "label": "Tokyo",
+          "tz": "Asia/Tokyo"
+        },
+        {
+          "label": "London",
+          "tz": "Europe/London"
+        },
+        {
+          "label": "New York",
+          "tz": "America/New_York"
+        }
+      ]
+    }
+  },
+  "variants": {
+    "digital": {
+      "label": { "en": "Digital", "vi": "Đồng hồ số" },
+      "description": { "en": "Large time, date and other time zones", "vi": "Giờ lớn, ngày và các múi giờ khác" }
+    },
+    "analog": {
+      "label": { "en": "Analog", "vi": "Đồng hồ kim" },
+      "description": { "en": "Clock face with hands; other zones listed below", "vi": "Mặt đồng hồ có kim; các múi giờ khác ở bên dưới" },
+      "size": { "shapes": ["3x4", "6x4", "6x8", "12x8"], "layouts": { "standard": "6x8", "medium": "6x4", "minimal": "3x4" } }
+    },
+    "compact": {
+      "label": { "en": "Compact", "vi": "Gọn" },
+      "description": { "en": "Time and date on one line, zones in small text", "vi": "Giờ và ngày trên một dòng, múi giờ ở chữ nhỏ" },
+      "size": { "shapes": ["3x2", "6x2", "12x2", "12x4"], "layouts": { "standard": "12x4", "medium": "12x2", "minimal": "3x2" } }
+    }
+  },
+  "presets": [
+    {
+      "name": { "en": "World clock", "vi": "Giờ thế giới" },
+      "description": { "en": "Tokyo, London and New York", "vi": "Tokyo, London và New York" },
+      "config": {
+        "zones": [
+          {
+            "label": "Tokyo",
+            "tz": "Asia/Tokyo"
+          },
+          {
+            "label": "London",
+            "tz": "Europe/London"
+          },
+          {
+            "label": "New York",
+            "tz": "America/New_York"
+          }
+        ]
+      }
+    },
+    {
+      "name": { "en": "Asia offices", "vi": "Văn phòng châu Á" },
+      "description": { "en": "Singapore, Tokyo and Seoul", "vi": "Singapore, Tokyo và Seoul" },
+      "config": {
+        "zones": [
+          {
+            "label": "Singapore",
+            "tz": "Asia/Singapore"
+          },
+          {
+            "label": "Tokyo",
+            "tz": "Asia/Tokyo"
+          },
+          {
+            "label": "Seoul",
+            "tz": "Asia/Seoul"
+          }
+        ]
+      }
+    },
+    {
+      "name": { "en": "Desk clock", "vi": "Đồng hồ bàn" },
+      "description": { "en": "Analog face, local time only", "vi": "Mặt đồng hồ kim, chỉ giờ địa phương" },
+      "variant": "analog",
+      "config": {
+        "zones": []
+      }
+    }
+  ]
+}

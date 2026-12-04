@@ -1,0 +1,87 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<link rel="stylesheet" href="/_sdk/glyx-sdk.css">
+<style>
+  /* What is on now or next: whose calendar, its title, the countdown big beside its time, where,
+     how far it has gone, and a Join button. One line tall or mini wide the SDK draws the glance
+     instead (main.js glanceOf). */
+  .hero{padding:2px 0 10px;min-width:0}
+  .h-kick{display:flex;align-items:center;gap:6px;font-size:11px;font-weight:600;letter-spacing:.05em;text-transform:uppercase;color:var(--dim);white-space:nowrap;overflow:hidden}
+  .h-kick .h-cal{font-weight:400;letter-spacing:0;text-transform:none;color:var(--faint);overflow:hidden;text-overflow:ellipsis}
+  .hero.on .h-kick>span:first-of-type{color:var(--ok)}
+  .cdot,.cd{flex:none;display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--c,var(--accent))}
+  .h-title{margin-top:5px;font-size:15.5px;font-weight:600;line-height:1.3;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;overflow-wrap:anywhere}
+  .h-row{display:flex;align-items:baseline;flex-wrap:wrap;gap:2px 10px;margin-top:5px}
+  .h-count{font-family:var(--display);font-weight:var(--display-weight);letter-spacing:var(--display-track);font-size:min(var(--hero-size),28px);line-height:1.1;color:var(--hero-color,var(--text));font-variant-numeric:tabular-nums}
+  .hero.on .h-count{font-size:min(var(--hero-size),20px)}
+  .h-time{font-size:12.5px;color:var(--dim);font-variant-numeric:tabular-nums;white-space:nowrap}
+  .h-where{margin-top:3px;font-size:12px;color:var(--faint);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .h-bar{margin-top:8px;height:var(--bar-h);border-radius:var(--bar-r);background:var(--surface-2);overflow:hidden}
+  .h-bar i{display:block;height:100%;border-radius:inherit;background:var(--bar-fill,var(--ok))}
+  .h-break{flex-basis:100%;height:0}
+  .h-join{margin-top:6px}
+  .h-empty{color:var(--dim);font-size:13px;padding:4px 0}
+
+  /* The days ahead: a title per day, then each event's time, calendar dot, title and place, and
+     its meeting app as a small button. What goes on now has a plain fill. */
+  .days{list-style:none;margin:0;padding:0}
+  .days li.head{padding:8px 0 2px;font-size:10.5px;font-weight:600;letter-spacing:.05em;text-transform:uppercase;color:var(--faint)}
+  .days li.head:first-child{padding-top:0}
+  .days li.ev{display:grid;grid-template-columns:auto 8px minmax(0,1fr) auto;align-items:center;column-gap:9px;padding:5px 0;border-top:1px solid var(--border)}
+  .days li.head+li.ev{border-top:0}
+  .days li.ev.now{border-top-color:transparent;border-radius:7px;margin:0 -6px;padding:5px 6px;background:var(--accent-soft)}
+  .days li.ev.now+li.ev{border-top-color:transparent}
+  .ev .tm{min-width:46px;font-size:12px;line-height:1.25;color:var(--dim);font-variant-numeric:tabular-nums;white-space:nowrap}
+  .ev .tm small{display:block;font-size:11px;color:var(--faint)}
+  .ev.allday .tm{font-size:11.5px}
+  .ev .tt{min-width:0}
+  .ev .tt b{display:block;font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .ev .tt span{display:block;font-size:11.5px;color:var(--faint);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .jn{font:inherit;font-size:11px;padding:2px 9px;border-radius:99px;border:1px solid var(--border);background:var(--surface-2);color:var(--text);cursor:pointer;white-space:nowrap}
+  .jn:hover{background:var(--hover);color:var(--accent)}
+  /* A day title goes with the last event that fit under it. */
+  .days li.head:last-child,.days li.head:has(+ li[data-cut]),.days li.head:has(+ li.head){display:none}
+
+  /* What to set, or which calendars failed, above the rest. Short, there is room for the setup
+     line only: the card's error line says what failed. */
+  #notice{margin:0 0 6px}
+  html[data-h="short"] #notice.fail{display:none}
+
+  /* The calendars, when there are several. */
+  .foot{display:flex;flex-wrap:wrap;gap:2px 12px;margin-top:8px;font-size:11.5px;color:var(--faint)}
+  .foot span{display:inline-flex;align-items:center;gap:5px;min-width:0;max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .foot .cd{width:7px;height:7px}
+
+  /* Short (6×4): a smaller countdown, no place line. Half wide or more: the hero on the left,
+     the days on the right. */
+  html[data-h="short"] .hero{padding-bottom:6px}
+  html[data-h="short"] .h-title{margin-top:3px;-webkit-line-clamp:1}
+  html[data-h="short"] .h-row{margin-top:2px}
+  html[data-h="short"] .h-count,html[data-h="short"] .hero.on .h-count{font:600 14px/1.3 var(--font);letter-spacing:0}
+  html[data-h="short"] :is(.h-where,.h-bar){display:none}
+  html[data-h="short"] .h-break,html[data-h="short"] .h-count.abs+.h-time{display:none}
+  html[data-h="short"] .h-join{margin:0 0 0 auto;padding:2px 10px;font-size:12px}
+  html:is([data-w="half"],[data-w="full"]) body{display:grid;grid-template-columns:minmax(0,.9fr) minmax(0,1.1fr);grid-template-rows:auto minmax(0,1fr) auto;column-gap:24px}
+  html:is([data-w="half"],[data-w="full"]) .notice{grid-column:1/-1;grid-row:1;margin:0 0 8px}
+  /* A hero taller than the card is clipped in its column rather than cutting the days beside it. */
+  html:is([data-w="half"],[data-w="full"]) .hero{grid-column:1;grid-row:2;align-self:start;min-height:0;max-height:100%;overflow:hidden}
+  html:is([data-w="half"],[data-w="full"]) .days{grid-column:2;grid-row:2;align-self:start}
+  html:is([data-w="half"],[data-w="full"]) .foot{grid-column:1/-1;grid-row:3}
+  body.unset{display:flex!important}
+
+  /* In the panel: every event, scrolling. */
+  html[data-mode="panel"] body{padding:12px 18px 18px}
+</style>
+</head>
+<body>
+<div class="notice" id="notice" data-part="notice" data-min-w="narrow" data-min-h="short" hidden></div>
+<section class="hero" id="hero" data-part="hero"></section>
+<ul class="days" id="days" data-part="collection" data-fit data-min-w="narrow" data-min-h="short"></ul>
+<div class="foot" id="foot" data-part="footer" data-bottom hidden></div>
+<script src="/_sdk/glyx-sdk.js"></script>
+<script src="ics.js"></script>
+<script src="main.js"></script>
+</body>
+</html>

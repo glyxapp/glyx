@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<link rel="stylesheet" href="/_sdk/glyx-sdk.css">
+<style>
+  /* This month large with the budget's bar, yesterday, what is left and the pace; each provider's
+     share; 30 days as stacked bars (Anthropic over OpenAI); the models this month. */
+  :root{--an:#d97757;--oa:color-mix(in srgb,var(--text) 55%,transparent)}
+  body{display:flex;flex-direction:column}
+  .hero{padding:0 0 6px}
+  .lbl{font-size:12px;font-weight:600;letter-spacing:.04em;text-transform:uppercase;color:var(--dim)}
+  .row1{display:flex;align-items:baseline;gap:6px;margin-top:2px}
+  .row1 .hero-num{font-variant-numeric:tabular-nums;color:var(--hero-color,var(--text))}
+  .of{font-size:13px;color:var(--dim)}
+  .bud{height:var(--bar-h);margin-top:6px;border-radius:99px;background:var(--surface-2);overflow:hidden}
+  .bud i{display:block;height:100%;border-radius:inherit;background:var(--ok)}
+  .bud.ahead i{background:var(--warn)}
+  .bud.over i{background:var(--err)}
+  .facts{margin-top:5px;font-size:12px;color:var(--dim);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .prov{display:flex;gap:14px;margin-top:6px;font-size:12px;color:var(--dim)}
+  .pv{display:inline-flex;align-items:center;gap:5px;white-space:nowrap}
+  .pv i{width:8px;height:8px;border-radius:2px;background:var(--an)}
+  .pv.openai i{background:var(--oa)}
+  .pv b{color:var(--text);font-weight:600;font-variant-numeric:tabular-nums}
+  .pv.err b{color:var(--err)}
+
+  .chartbox{display:flex;flex-direction:column;flex:1 1 auto;min-height:56px;margin:8px 0 6px}
+  .chart{flex:1;display:flex;align-items:flex-end;gap:2px;min-height:40px}
+  .col{flex:1;height:100%;display:flex;flex-direction:column-reverse;border-radius:2px;overflow:hidden}
+  .col i{display:block;width:100%}
+  .col .a{background:var(--an)}
+  .col .o{background:var(--oa)}
+  .col:hover{outline:1px solid var(--border)}
+  .axis{margin-top:3px;font-size:10.5px;color:var(--faint)}
+
+  ul{list-style:none;margin:0;padding:0}
+  #models li{display:grid;grid-template-columns:8px minmax(0,1fr) auto;align-items:center;gap:8px;padding:4px 0;border-top:1px solid var(--border);font-size:12.5px}
+  #models li i{width:8px;height:8px;border-radius:2px;background:var(--an)}
+  #models li.openai i{background:var(--oa)}
+  .mn{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-family:var(--mono);font-size:11.5px}
+  #models b{font-weight:500;font-variant-numeric:tabular-nums}
+  .foot{margin-top:6px;font-size:11px;color:var(--faint)}
+  .nokey .hero,.nokey .chartbox,.nokey #models{display:none}
+
+  html[data-h="short"] .row1 .hero-num{font-size:min(var(--hero-size),30px)}
+  html[data-h="short"]:not([data-w="half"]):not([data-w="full"]) .prov{display:none}
+  /* Half wide or more: the month and the chart on the left, the models on the right. */
+  html:is([data-w="half"],[data-w="full"]) body{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);grid-template-rows:auto minmax(0,1fr) auto;column-gap:26px}
+  html:is([data-w="half"],[data-w="full"]) .hero{grid-column:1;grid-row:1}
+  html:is([data-w="half"],[data-w="full"]) .chartbox{grid-column:1;grid-row:2}
+  html:is([data-w="half"],[data-w="full"]) #models{grid-column:2;grid-row:1/3;align-self:start}
+  html:is([data-w="half"],[data-w="full"]) #models li:first-child{border-top-color:transparent;padding-top:0}
+  html:is([data-w="half"],[data-w="full"]) .foot,html:is([data-w="half"],[data-w="full"]) .empty{grid-column:1/-1}
+</style>
+</head>
+<body>
+<section class="hero" id="hero" data-part="hero">
+  <div class="lbl" id="lbl"></div>
+  <div class="row1"><span class="hero-num" id="tot"></span><span class="of" id="of"></span></div>
+  <div class="bud" id="bud" hidden><i></i></div>
+  <div class="facts" id="facts"></div>
+  <div class="prov" id="prov"></div>
+</section>
+<div class="chartbox" data-part="chart" data-min-h="short"><div class="chart" id="chart"></div><div class="axis" id="axis"></div></div>
+<ul id="models" data-part="collection" data-fit data-min-w="narrow" data-min-h="tall"></ul>
+<div class="empty" id="none" data-part="notice" hidden></div>
+<div class="foot" id="foot" data-part="footer" data-bottom data-min-h="tall"></div>
+<script src="/_sdk/glyx-sdk.js"></script>
+<script src="main.js"></script>
+</body>
+</html>

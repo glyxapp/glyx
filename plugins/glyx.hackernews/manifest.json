@@ -1,0 +1,66 @@
+{
+  "id": "glyx.hackernews",
+  "name": "Hacker News",
+  "version": "0.4.0",
+  "apiVersion": 2,
+  "description": "Top, new, best, Ask, Show and job stories from Hacker News",
+  "icon": "flame",
+  "category": "news",
+  "permissions": { "net": ["hacker-news.firebaseio.com"], "storage": true },
+  "refresh": { "default": "10m", "min": "2m" },
+  "state": {
+    "read": { "scope": "plugin", "kind": "state", "shape": "map", "maxAge": "7d", "max": 500, "label": { "en": "Opened stories", "vi": "Bài đã mở" }, "count": { "en": "{n} opened", "vi": "{n} bài đã mở" } },
+    "saved": { "scope": "plugin", "kind": "user", "shape": "map", "label": { "en": "Saved stories", "vi": "Bài đã lưu" }, "count": { "en": "{n} saved", "vi": "{n} bài đã lưu" } },
+    "seed": { "scope": "widget", "kind": "state", "label": { "en": "Shuffle", "vi": "Thứ tự xáo trộn" } }
+  },
+  "obsolete": ["@cache/*/stories"],
+  "size": { "priority": 1, "defaultHeight": 340, "shapes": ["6x2", "12x2", "6x4", "6x8", "6x16", "12x4", "12x8", "12x16"], "layouts": { "standard": "6x8", "medium": "6x4", "minimal": "6x2" }, "adaptive": true, "default": "6x8" },
+  "config": {
+    "feed": {
+      "type": "enum",
+      "values": ["top", "new", "best", "ask", "show", "job"],
+      "labels": {
+        "top": { "en": "Top", "vi": "Nổi bật" },
+        "new": { "en": "New", "vi": "Mới" },
+        "best": { "en": "Best", "vi": "Hay nhất" },
+        "ask": { "en": "Ask HN", "vi": "Ask HN" },
+        "show": { "en": "Show HN", "vi": "Show HN" },
+        "job": { "en": "Jobs", "vi": "Việc làm" }
+      },
+      "default": "top",
+      "label": { "en": "Feed", "vi": "Chuyên mục" }
+    },
+    "limit": { "type": "number", "default": 20, "min": 1, "max": 30, "label": { "en": "Stories", "vi": "Số bài" } },
+    "showTabs": { "type": "boolean", "default": true, "label": { "en": "Feed tabs", "vi": "Thẻ chuyên mục" } },
+    "hotScore": { "type": "number", "default": 300, "min": 1, "label": { "en": "Highlight stories above (points)", "vi": "Làm nổi bật bài trên (điểm)" } },
+    "order": {
+      "type": "enum",
+      "values": ["feed", "shuffle"],
+      "default": "feed",
+      "label": { "en": "Order", "vi": "Thứ tự" },
+      "labels": {
+        "feed": { "en": "As the feed ranks them", "vi": "Theo thứ hạng của chuyên mục" },
+        "shuffle": { "en": "Shuffled", "vi": "Ngẫu nhiên" }
+      },
+      "description": { "en": "Shuffled picks from the feed's first 30 stories and keeps its order across refreshes and restarts; Reshuffle in the title row deals a new one", "vi": "Ngẫu nhiên: chọn trong 30 bài đầu của chuyên mục và giữ nguyên thứ tự qua các lần làm mới và khởi động lại; nút Xáo lại trên hàng tiêu đề tạo thứ tự mới" }
+    }
+  },
+  "itemActions": {
+    "save": { "label": { "en": "Save", "vi": "Lưu bài" } },
+    "unsave": { "label": { "en": "Remove from saved", "vi": "Bỏ lưu" } },
+    "hn": { "label": { "en": "Open on Hacker News", "vi": "Mở trên Hacker News" } }
+  },
+  "actions": {
+    "saved": { "kind": "button", "label": { "en": "Saved stories", "vi": "Bài đã lưu" }, "hidden": true },
+    "reshuffle": { "kind": "button", "label": { "en": "Reshuffle", "vi": "Xáo lại" }, "icon": "⇄", "hidden": true },
+    "feed": { "kind": "tabs", "label": { "en": "Feed", "vi": "Chuyên mục" }, "config": "feed", "options": { "top": { "en": "Top", "vi": "Nổi bật" }, "new": { "en": "New", "vi": "Mới" }, "best": { "en": "Best", "vi": "Hay nhất" }, "ask": "Ask", "show": "Show", "job": { "en": "Jobs", "vi": "Việc làm" } } }
+  },
+  "variants": {
+    "list": { "label": { "en": "List", "vi": "Danh sách" }, "description": { "en": "Title, site, points, author and comments", "vi": "Tiêu đề, trang, điểm, tác giả và bình luận" } },
+    "compact": { "label": { "en": "Compact", "vi": "Gọn" }, "description": { "en": "Titles only, one line each", "vi": "Chỉ tiêu đề, mỗi bài một dòng" } }
+  },
+  "presets": [
+    { "name": "Show HN", "description": { "en": "What people are building", "vi": "Những gì mọi người đang làm" }, "title": "Show HN", "config": { "feed": "show", "showTabs": false } },
+    { "name": "Ask HN", "description": { "en": "Questions and discussions", "vi": "Câu hỏi và thảo luận" }, "title": "Ask HN", "config": { "feed": "ask", "showTabs": false } }
+  ]
+}

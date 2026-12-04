@@ -1,0 +1,6 @@
+{
+  "plugin": "glyx.timer",
+  "title": "Deep work",
+  "variant": "pomodoro",
+  "config": { "focus": 50, "shortBreak": 10, "longBreak": 20 }
+}

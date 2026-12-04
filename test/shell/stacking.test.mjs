@@ -1,0 +1,40 @@
+// node --test test/shell/stacking.test.mjs
+// The shell's dialogs stack above a screen shown as a page (actions.css): with #win.screen-open,
+// the size step and a widget panel (.wp-scrim/.wpanel) and the confirm and page dialogs
+// (.scrim.top/.modal) all sit over .wscreen, so the screen is dimmed and a click outside a dialog
+// closes it instead of landing in the screen.
+import test from "node:test";
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+
+const css = readFileSync(new URL("../../src/actions.css", import.meta.url), "utf8");
+
+// The z-index a rule with exactly this selector sets (the last one wins, as in the cascade).
+function z(selector) {
+  let found;
+  for (const m of css.matchAll(/([^{}]+)\{([^}]*)\}/g)) {
+    const sels = m[1].replace(/\/\*[\s\S]*?\*\//g, "").split(",").map((s) => s.trim());
+    const v = /z-index:\s*(-?\d+)/.exec(m[2]);
+    if (v && sels.includes(selector)) found = Number(v[1]);
+  }
+  assert.notEqual(found, undefined, `no z-index for ${selector}`);
+  return found;
+}
+
+test("with a screen open, the size step and panels dim it and draw over it", () => {
+  const screen = z(".wscreen");
+  const scrim = z(".window.screen-open .wp-scrim");
+  const box = z(".window.screen-open .wpanel");
+  assert.ok(scrim > screen, "the scrim covers the screen");
+  assert.ok(box > scrim, "the dialog is above its scrim");
+});
+
+test("with a screen open, the confirm and page dialogs dim it and draw over it", () => {
+  const screen = z(".wscreen");
+  assert.ok(z(".window.screen-open .scrim.top") > screen);
+  assert.ok(z(".window.screen-open .modal") > z(".window.screen-open .scrim.top"));
+});
+
+test("without a screen open, the size step keeps its own order", () => {
+  assert.ok(z(".wpanel") > z(".wp-scrim"));
+});

@@ -1,0 +1,58 @@
+{
+  "id": "glyx.linear",
+  "name": "Linear",
+  "version": "0.1.0",
+  "apiVersion": 2,
+  "description": "Linear issues assigned to you that are not done yet, by state, most urgent first, with due dates, cycle and project, with a personal API key",
+  "icon": "checklist",
+  "category": "productivity",
+  "share": { "summary": { "en": "Your open issues", "vi": "Các issue đang mở của bạn" } },
+  "permissions": {
+    "net": ["api.linear.app"],
+    "label": true
+  },
+  "refresh": { "default": "5m", "min": "2m" },
+  "size": {
+    "priority": 1,
+    "defaultHeight": 300,
+    "shapes": ["3x2", "6x2", "12x2", "6x4", "6x8", "6x16", "12x4", "12x8"],
+    "layouts": { "standard": "6x8", "medium": "6x4", "minimal": "3x2" },
+    "default": "6x8",
+    "adaptive": true
+  },
+  "config": {
+    "key": {
+      "type": "secret",
+      "required": true,
+      "label": { "en": "Personal API key (Linear › Settings › Security & access)", "vi": "Personal API key (Linear › Settings › Security & access)" }
+    },
+    "states": {
+      "type": "enum[]",
+      "values": ["started", "unstarted", "triage", "backlog"],
+      "default": ["started", "unstarted", "triage", "backlog"],
+      "label": { "en": "Show", "vi": "Hiện" },
+      "labels": {
+        "started": { "en": "In progress", "vi": "Đang làm" },
+        "unstarted": { "en": "To do", "vi": "Cần làm" },
+        "triage": { "en": "Triage", "vi": "Chờ phân loại" },
+        "backlog": { "en": "Backlog", "vi": "Backlog" }
+      }
+    },
+    "team": {
+      "type": "string",
+      "default": "",
+      "placeholder": "ENG",
+      "label": { "en": "Only this team (its key, e.g. ENG)", "vi": "Chỉ nhóm này (mã nhóm, ví dụ ENG)" }
+    },
+    "limit": {
+      "type": "number",
+      "default": 10,
+      "min": 1,
+      "max": 30,
+      "label": { "en": "Items per section", "vi": "Số mục mỗi nhóm" }
+    }
+  },
+  "labels": {
+    "": { "en": "Issues assigned to you", "vi": "Issue giao cho bạn" }
+  }
+}

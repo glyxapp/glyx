@@ -1,0 +1,224 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Glyx pills: phương án thiết kế</title>
+<style>
+  /* Same palette as overlay.rs so the mockup matches the native pill. */
+  :root {
+    --page: #f3f3f5; --page-text: #1b1b1f; --page-dim: #5c6070; --card: #ffffff; --card-border: #e2e4ea;
+    --desk: linear-gradient(135deg, #dfe6ee, #f6f7f9);
+    --bg: #1f2129; --fg: #ffffff; --dim: #a9aeba; --border: #3d404a;
+    --ok: #4cc2ff; --warn: #f2c94c; --error: #f85149;
+  }
+  :root[data-pill="light"] { --bg: #fafafb; --fg: #1b1b1f; --dim: #5c6070; --border: #d4d6dc; }
+  :root[data-desk="dark"] { --desk: linear-gradient(135deg, #15171c, #2a2e38); }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--page); color: var(--page-text); font: 14px/1.5 "Segoe UI", system-ui, sans-serif; }
+  header { padding: 20px 24px 8px; max-width: 1280px; margin: 0 auto; }
+  h1 { font-size: 20px; margin: 0 0 4px; }
+  header p { margin: 0; color: var(--page-dim); }
+  .controls { display: flex; flex-wrap: wrap; gap: 16px; align-items: center; margin-top: 12px; }
+  .controls label { display: inline-flex; gap: 6px; align-items: center; font-size: 13px; }
+  .controls input[type=range] { width: 120px; }
+  main { display: grid; grid-template-columns: repeat(auto-fill, minmax(560px, 1fr)); gap: 16px; padding: 12px 24px 32px; max-width: 1280px; margin: 0 auto; }
+  @media (max-width: 620px) { main { grid-template-columns: 1fr; padding: 12px 16px 24px; } header { padding: 16px 16px 4px; } }
+  .card { background: var(--card); border: 1px solid var(--card-border); border-radius: 12px; overflow: hidden; }
+  .card h2 { font-size: 15px; margin: 0; padding: 12px 16px 2px; display: flex; gap: 8px; align-items: center; }
+  .tag { font-size: 11px; font-weight: 600; background: #e7f5ff; color: #0b6aa2; border-radius: 99px; padding: 1px 8px; }
+  .card .why { margin: 0; padding: 0 16px 10px; color: var(--page-dim); font-size: 13px; }
+  .desk { background: var(--desk); padding: 18px 16px; display: flex; flex-direction: column; align-items: flex-end; gap: 8px; min-height: 250px; overflow-x: auto; }
+  .card ul { margin: 0; padding: 10px 16px 14px 32px; font-size: 12.5px; color: var(--page-dim); border-top: 1px solid var(--card-border); }
+  .card li b { color: var(--page-text); font-weight: 600; }
+
+  /* Pill */
+  .pill { display: inline-flex; align-items: center; gap: 8px; height: 46px; padding: 0 18px 0 13px; border-radius: 999px;
+    background: var(--bg); border: 1px solid var(--border); color: var(--fg); opacity: .96; white-space: nowrap; position: relative;
+    font-family: "Segoe UI", system-ui, sans-serif; box-shadow: 0 1px 2px rgba(0,0,0,.08); }
+  .pill.one { height: 38px; }
+  .pill .ico { width: 22px; height: 22px; flex: none; display: grid; place-items: center; font-size: 19px; line-height: 1; }
+  .pill .ico svg { width: 22px; height: 22px; }
+  .big { font-size: 22px; font-weight: 600; letter-spacing: -.2px; }
+  .sub { display: flex; flex-direction: column; font-size: 12px; line-height: 17px; color: var(--dim); margin-left: 2px; }
+  .sub span:first-child { color: var(--dim); }
+  .rows { display: grid; column-gap: 8px; align-items: center; font-size: 12px; line-height: 17px; }
+  .rows .n { color: var(--dim); }
+  .rows .v { font-weight: 600; text-align: right; font-variant-numeric: tabular-nums; }
+  .rows .note { color: var(--dim); font-variant-numeric: tabular-nums; }
+  .bar { height: 4px; background: var(--border); border-radius: 2px; overflow: hidden; }
+  .bar i { display: block; height: 100%; min-width: 2px; background: var(--ok); border-radius: 2px; }
+  .bar i.warn { background: var(--warn); } .bar i.error { background: var(--error); }
+  .spark { display: block; }
+  .spark polyline { fill: none; stroke: var(--ok); stroke-width: 1.5; stroke-linejoin: round; }
+  .spark polygon { fill: var(--ok); opacity: .18; }
+
+  /* Hover tooltip (variant C) */
+  .pill .tip { display: none; position: absolute; right: 0; bottom: calc(100% + 6px); background: #2b2b2b; color: #fff; font-size: 12px;
+    line-height: 1.45; padding: 6px 9px; border-radius: 6px; white-space: pre; box-shadow: 0 4px 12px rgba(0,0,0,.25); z-index: 2; }
+  .pill:hover .tip, .pill.show-tip .tip { display: block; }
+  .hint { font-size: 11px; color: var(--page-dim); align-self: flex-end; }
+  .compare { margin: 0 auto; max-width: 1280px; padding: 0 24px; }
+  .compare h2 { font-size: 15px; margin: 8px 0; }
+  .compare .desk { border-radius: 12px; border: 1px solid var(--card-border); min-height: 0; }
+</style>
+</head>
+<body>
+<header>
+  <h1>Pill nổi: các phương án thiết kế lại</h1>
+  <p>Mockup tĩnh, cùng màu và cỡ chữ với pill native (<code>overlay.rs</code>). Chưa có gì trong app bị sửa. Rê chuột lên pill ở phương án C để xem tooltip.</p>
+  <div class="controls">
+    <label>Pill <select id="pillTheme"><option value="dark">tối</option><option value="light">sáng</option></select></label>
+    <label>Nền màn hình <select id="deskTheme"><option value="light">sáng</option><option value="dark">tối</option></select></label>
+    <label>Claude 5h <input id="q5" type="range" min="0" max="100" value="8"><span id="q5v">8%</span></label>
+    <label>CPU <input id="cpu" type="range" min="0" max="100" value="14"><span id="cpuv">14%</span></label>
+  </div>
+</header>
+
+<section class="compare">
+  <h2>Hiện tại</h2>
+  <div class="desk" id="current"></div>
+</section>
+
+<main id="variants"></main>
+
+<script>
+const ICON = {
+  codex: `<svg viewBox="0 0 24 24" fill="none" stroke="#9aa4b2" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2.5" y="4" width="19" height="16" rx="3"/><path d="m7 10 3 2-3 2M12.5 15h4"/></svg>`,
+  claude: `<svg viewBox="0 0 24 24" stroke="#d97757" stroke-width="2.6" stroke-linecap="round"><path d="M12 3v18M3 12h18M5.6 5.6l12.8 12.8M18.4 5.6 5.6 18.4"/></svg>`,
+  cpu: `<svg viewBox="0 0 24 24" fill="none" stroke="#4cc2ff" stroke-width="2" stroke-linecap="round"><rect x="6" y="6" width="12" height="12" rx="2"/><rect x="9.5" y="9.5" width="5" height="5" rx="1" fill="#4cc2ff"/><path d="M9 2v3M15 2v3M9 19v3M15 19v3M2 9h3M2 15h3M19 9h3M19 15h3"/></svg>`,
+  weather: "☁️",
+};
+
+// Sample data, as the plugins report it today.
+const data = () => {
+  const q5 = +document.getElementById("q5").value;
+  const cpu = +document.getElementById("cpu").value;
+  return {
+    claude: { w5: q5, w7: 7, reset5: "19:39", reset7: "Tue 22:59", left5: "1h 12m", left7: "4d 4h" },
+    codex: { w5: 0, w7: 0 },
+    cpu, threads: 16, ghz: "3.4 GHz", ram: 76, ramUsed: "24.2", ramTotal: "31.7",
+    spark: [9, 12, 30, 18, 14, 22, 41, 26, 15, 12, 18, 14, 11, 16, cpu],
+  };
+};
+
+const level = (p, warn = 80, err = 95) => (p >= err ? "error" : p >= warn ? "warn" : "");
+const bar = (p, width, lv = level(p)) => `<div class="bar" style="width:${width}px"><i class="${lv}" style="width:${p}%"></i></div>`;
+const spark = (vals, w = 56, h = 14) => {
+  const max = 100, step = w / (vals.length - 1);
+  const pts = vals.map((v, i) => `${(i * step).toFixed(1)},${(h - (v / max) * h).toFixed(1)}`).join(" ");
+  return `<svg class="spark" width="${w}" height="${h}" viewBox="0 0 ${w} ${h}"><polygon points="0,${h} ${pts} ${w},${h}"/><polyline points="${pts}"/></svg>`;
+};
+
+/** rows: [{n, bar|spark, v, note}] — columns line up inside a pill. */
+function pill(icon, rows, { cols, tip } = {}) {
+  const cells = rows.map((r) => `<span class="n">${r.n}</span>${r.bar ?? ""}<span class="v">${r.v}</span>${cols.includes("note") ? `<span class="note">${r.note ?? ""}</span>` : ""}`).join("");
+  const template = cols.map(() => "auto").join(" ");
+  return `<div class="pill"><span class="ico">${icon}</span><div class="rows" style="grid-template-columns:${template}">${cells}</div>${tip ? `<div class="tip">${tip}</div>` : ""}</div>`;
+}
+const weatherPill = () =>
+  `<div class="pill"><span class="ico">${ICON.weather}</span><span class="big">27°</span><span class="sub"><span>Hanoi · Overcast</span><span>H 32° · L 24° · Humidity 75%</span></span></div>`;
+
+const VARIANTS = [
+  {
+    id: "A", title: "Gọn", tag: "đề xuất",
+    why: "5h / 7d thay cho Session / Weekly. Giờ reset rút gọn còn \"19:39\", \"T3 22:59\". CPU có thêm số luồng nên cân với dòng RAM.",
+    render: (d) => [
+      pill(ICON.codex, [{ n: "5h", bar: bar(d.codex.w5, 64), v: "0%", note: "" }, { n: "7d", bar: bar(d.codex.w7, 64), v: "0%", note: "" }], { cols: ["n", "bar", "v", "note"] }),
+      pill(ICON.claude, [
+        { n: "5h", bar: bar(d.claude.w5, 64), v: `${d.claude.w5}%`, note: d.claude.reset5 },
+        { n: "7d", bar: bar(d.claude.w7, 64), v: `${d.claude.w7}%`, note: "T3 22:59" },
+      ], { cols: ["n", "bar", "v", "note"] }),
+      pill(ICON.cpu, [
+        { n: "CPU", bar: bar(d.cpu, 64, level(d.cpu, 85)), v: `${d.cpu}%`, note: `${d.threads} luồng` },
+        { n: "RAM", bar: bar(d.ram, 64, level(d.ram, 85)), v: `${d.ram}%`, note: `${d.ramUsed}/${d.ramTotal} GB` },
+      ], { cols: ["n", "bar", "v", "note"] }),
+      weatherPill(),
+    ],
+    notes: ["<b>Cần thêm:</b> <code>host.system()</code> trả về số luồng CPU (sysinfo có sẵn, sửa nhỏ).", "Codex không có giờ reset thì cột ghi chú để trống; pill hẹp lại tự nhiên."],
+  },
+  {
+    id: "B", title: "Đếm ngược",
+    why: "Thay giờ reset bằng thời gian còn lại, kiểu \"còn 1h12\", vì người dùng hay hỏi \"bao lâu nữa\" hơn là \"mấy giờ\". CPU hiện xung nhịp.",
+    render: (d) => [
+      pill(ICON.codex, [{ n: "5h", bar: bar(0, 64), v: "0%" }, { n: "7d", bar: bar(0, 64), v: "0%" }], { cols: ["n", "bar", "v"] }),
+      pill(ICON.claude, [
+        { n: "5h", bar: bar(d.claude.w5, 64), v: `${d.claude.w5}%`, note: `còn ${d.claude.left5}` },
+        { n: "7d", bar: bar(d.claude.w7, 64), v: `${d.claude.w7}%`, note: `còn ${d.claude.left7}` },
+      ], { cols: ["n", "bar", "v", "note"] }),
+      pill(ICON.cpu, [
+        { n: "CPU", bar: bar(d.cpu, 64, level(d.cpu, 85)), v: `${d.cpu}%`, note: d.ghz },
+        { n: "RAM", bar: bar(d.ram, 64, level(d.ram, 85)), v: `${d.ram}%`, note: `${d.ramUsed}/${d.ramTotal} GB` },
+      ], { cols: ["n", "bar", "v", "note"] }),
+      weatherPill(),
+    ],
+    notes: ["<b>Cần thêm:</b> xung nhịp CPU trong <code>host.system()</code>.", "Đếm ngược thay đổi mỗi phút, nên pill phải vẽ lại theo phút dù số % không đổi."],
+  },
+  {
+    id: "C", title: "Tối giản",
+    why: "Bỏ hẳn cột ghi chú: chỉ còn tên, thanh dài hơn và %. Bốn pill cùng cấu trúc nên rất gọn và đều. Chi tiết (giờ reset, GB) xem khi rê chuột.",
+    render: (d) => [
+      pill(ICON.codex, [{ n: "5h", bar: bar(0, 84), v: "0%" }, { n: "7d", bar: bar(0, 84), v: "0%" }], { cols: ["n", "bar", "v"], tip: "Codex 5h 0%\nCodex 7d 0%" }),
+      pill(ICON.claude, [{ n: "5h", bar: bar(d.claude.w5, 84), v: `${d.claude.w5}%` }, { n: "7d", bar: bar(d.claude.w7, 84), v: `${d.claude.w7}%` }],
+        { cols: ["n", "bar", "v"], tip: `Claude 5h ${d.claude.w5}% · resets 19:39\nClaude 7d ${d.claude.w7}% · resets Tue 22:59` }),
+      pill(ICON.cpu, [{ n: "CPU", bar: bar(d.cpu, 84, level(d.cpu, 85)), v: `${d.cpu}%` }, { n: "RAM", bar: bar(d.ram, 84, level(d.ram, 85)), v: `${d.ram}%` }],
+        { cols: ["n", "bar", "v"], tip: `CPU ${d.cpu}% · ${d.threads} luồng\nRAM ${d.ram}% · ${d.ramUsed} / ${d.ramTotal} GB` }),
+      weatherPill(),
+    ],
+    notes: ["<b>Cần thêm:</b> tooltip cho pill native (tooltip control của Win32). Dữ liệu tooltip đã có sẵn.", "Rủi ro: muốn biết giờ reset thì phải rê chuột."],
+  },
+  {
+    id: "D", title: "CPU dạng sparkline",
+    why: "Như A, nhưng CPU vẽ đường biểu đồ 60 giây gần nhất thay cho thanh. CPU dao động liên tục nên đường biểu đồ có ích hơn một thanh nhảy qua nhảy lại.",
+    render: (d) => [
+      pill(ICON.codex, [{ n: "5h", bar: bar(0, 64), v: "0%", note: "" }, { n: "7d", bar: bar(0, 64), v: "0%", note: "" }], { cols: ["n", "bar", "v", "note"] }),
+      pill(ICON.claude, [
+        { n: "5h", bar: bar(d.claude.w5, 64), v: `${d.claude.w5}%`, note: d.claude.reset5 },
+        { n: "7d", bar: bar(d.claude.w7, 64), v: `${d.claude.w7}%`, note: "T3 22:59" },
+      ], { cols: ["n", "bar", "v", "note"] }),
+      pill(ICON.cpu, [
+        { n: "CPU", bar: spark(d.spark, 64), v: `${d.cpu}%`, note: `${d.threads} luồng` },
+        { n: "RAM", bar: bar(d.ram, 64, level(d.ram, 85)), v: `${d.ram}%`, note: `${d.ramUsed}/${d.ramTotal} GB` },
+      ], { cols: ["n", "bar", "v", "note"] }),
+      weatherPill(),
+    ],
+    notes: ["<b>Cần thêm:</b> trường <code>spark: number[]</code> cho mỗi dòng, host vẽ đường bằng GDI; plugin system giữ lịch sử khoảng 12 mẫu.", "Widget system refresh mỗi 5 s nên vẽ lại khá thường xuyên (vẫn rẻ)."],
+  },
+];
+
+function current(d) {
+  return [
+    pill(ICON.codex, [{ n: "Session", bar: bar(0, 56), v: "0%" }, { n: "Weekly", bar: bar(0, 56), v: "0%" }], { cols: ["n", "bar", "v"] }),
+    pill(ICON.claude, [
+      { n: "Session", bar: bar(d.claude.w5, 56), v: `${d.claude.w5}%`, note: "resets 19:39" },
+      { n: "Weekly", bar: bar(d.claude.w7, 56), v: `${d.claude.w7}%`, note: "resets Tue 22:59" },
+    ], { cols: ["n", "bar", "v", "note"] }),
+    pill(ICON.cpu, [
+      { n: "CPU", bar: bar(d.cpu, 56), v: `${d.cpu}%`, note: "" },
+      { n: "RAM", bar: bar(d.ram, 56), v: `${d.ram}%`, note: "24.2 GB / 31.7 GB" },
+    ], { cols: ["n", "bar", "v", "note"] }),
+    weatherPill(),
+  ].join("");
+}
+
+function render() {
+  const d = data();
+  document.getElementById("q5v").textContent = `${d.claude.w5}%`;
+  document.getElementById("cpuv").textContent = `${d.cpu}%`;
+  document.getElementById("current").innerHTML = current(d);
+  document.getElementById("variants").innerHTML = VARIANTS.map((v) => `
+    <section class="card">
+      <h2>${v.id}. ${v.title}${v.tag ? ` <span class="tag">${v.tag}</span>` : ""}</h2>
+      <p class="why">${v.why}</p>
+      <div class="desk">${v.render(d).join("")}${v.id === "C" ? `<span class="hint">rê chuột lên pill để xem tooltip</span>` : ""}</div>
+      <ul>${v.notes.map((n) => `<li>${n}</li>`).join("")}</ul>
+    </section>`).join("");
+}
+
+for (const id of ["q5", "cpu"]) document.getElementById(id).addEventListener("input", render);
+document.getElementById("pillTheme").addEventListener("change", (e) => (document.documentElement.dataset.pill = e.target.value));
+document.getElementById("deskTheme").addEventListener("change", (e) => (document.documentElement.dataset.desk = e.target.value));
+render();
+</script>
+</body>
+</html>

@@ -1,0 +1,90 @@
+{
+  "id": "glyx.calendar",
+  "name": "Calendar",
+  "version": "0.5.0",
+  "apiVersion": 3,
+  "description": "Month view with lunar dates, week numbers and a countdown to your own dates",
+  "icon": "calendar",
+  "category": "time",
+  "contributes": {
+    "apps": [{
+      "id": "lunar",
+      "name": { "en": "Lunar calendar", "vi": "Lịch âm" },
+      "widget": {},
+      "screen": { "entry": "index.html", "route": "month", "surfaces": ["page", "window"] }
+    }],
+    "commands": [{ "id": "add", "label": { "en": "Add date", "vi": "Thêm ngày" }, "input": { "placeholder": { "en": "2026-12-24 Noel, 12-24 every year, L 01-15 Rằm", "vi": "2026-12-24 Noel, 12-24 hằng năm, L 01-15 Rằm" } } }]
+  },
+  "share": { "summary": { "en": "The next events", "vi": "Các sự kiện sắp tới" } },
+  "permissions": { "label": true },
+  "labels": { "": { "en": "Today's date, the lunar date and the next of your dates", "vi": "Ngày hôm nay, ngày âm lịch và ngày sắp tới gần nhất của bạn" } },
+  "size": { "priority": 3, "defaultHeight": 300, "default": "6x8", "adaptive": true, "layouts": { "standard": "6x8", "medium": "6x4", "minimal": "3x2" } },
+  "config": {
+    "firstDay": {
+      "type": "enum",
+      "values": ["monday", "sunday"],
+      "default": "monday",
+      "label": { "en": "Week starts on", "vi": "Tuần bắt đầu từ" },
+      "labels": {
+        "monday": { "en": "Monday", "vi": "Thứ Hai" },
+        "sunday": { "en": "Sunday", "vi": "Chủ Nhật" }
+      }
+    },
+    "weekNumbers": { "type": "boolean", "default": false, "label": { "en": "Show week numbers", "vi": "Hiện số tuần" } },
+    "lunar": { "type": "boolean", "default": false, "label": { "en": "Show lunar dates (âm lịch)", "vi": "Hiện ngày âm lịch" } },
+    "events": {
+      "type": "list",
+      "label": { "en": "Dates to count down to", "vi": "Ngày cần đếm ngược" },
+      "item": {
+        "date": { "type": "string", "label": { "en": "Date (YYYY-MM-DD, MM-DD every year, or L MM-DD for a lunar date every year; L 01-01 is Tết)", "vi": "Ngày (YYYY-MM-DD, MM-DD hằng năm, hoặc L MM-DD cho ngày âm lịch hằng năm; L 01-01 là Tết)" }, "required": true },
+        "label": { "type": "string", "label": { "en": "Name", "vi": "Tên" } }
+      },
+      "default": [],
+      "quick": true
+    },
+    "upcoming": { "type": "number", "default": 3, "min": 0, "max": 10, "label": { "en": "Upcoming dates to list", "vi": "Số ngày sắp tới cần hiện" } },
+    "keys": { "type": "boolean", "default": true, "quick": true, "label": { "en": "Single-key shortcuts in the app (T, [ and ])", "vi": "Phím tắt một phím trong ứng dụng (T, [ và ])" } }
+  },
+  "variants": {
+    "month": { "label": { "en": "Month", "vi": "Tháng" }, "description": { "en": "The whole month, with your dates marked and listed", "vi": "Cả tháng, có đánh dấu và liệt kê các ngày của bạn" }, "size": { "shapes": ["3x2", "6x2", "12x2", "6x4", "6x8", "6x16", "12x8"], "layouts": { "standard": "6x8", "medium": "6x4", "minimal": "3x2" } } },
+    "week": { "label": { "en": "Week", "vi": "Tuần" }, "description": { "en": "This week in one row, with your dates listed", "vi": "Tuần này trên một hàng, có liệt kê các ngày của bạn" }, "size": { "shapes": ["6x2", "12x2", "12x4", "24x4"], "layouts": { "standard": "12x4", "medium": "12x2", "minimal": "6x2" } } },
+    "day": { "label": { "en": "Day sheet", "vi": "Tờ lịch" }, "description": { "en": "Today as a tear-off calendar page: lunar date, can chi, solar term and good hours", "vi": "Hôm nay như một tờ lịch xé: ngày âm lịch, can chi, tiết khí và giờ hoàng đạo" }, "size": { "shapes": ["3x2", "3x4", "6x2", "6x4", "6x8"], "layouts": { "standard": "6x8", "medium": "6x4", "minimal": "3x2" } } }
+  },
+  "actions": {
+    "month": { "kind": "pager", "label": { "en": "Month", "vi": "Tháng" }, "hidden": true },
+    "week": { "kind": "pager", "label": { "en": "Week", "vi": "Tuần" }, "hidden": true },
+    "day": { "kind": "pager", "label": { "en": "Day", "vi": "Ngày" }, "hidden": true },
+    "today": { "kind": "button", "label": { "en": "Today", "vi": "Hôm nay" }, "hidden": true }
+  },
+  "presets": [
+    {
+      "name": { "en": "Holidays (VN)", "vi": "Ngày lễ (VN)" },
+      "description": { "en": "Lunar dates, Tết, Giỗ Tổ, 30/4, 2/9, Trung thu", "vi": "Ngày âm lịch, Tết, Giỗ Tổ, 30/4, 2/9, Trung thu" },
+      "config": {
+        "lunar": true,
+        "events": [
+          { "date": "01-01", "label": "Tết Dương lịch" },
+          { "date": "L 12-23", "label": "Ông Công ông Táo" },
+          { "date": "L 01-01", "label": "Tết Nguyên Đán" },
+          { "date": "L 01-15", "label": "Rằm tháng Giêng" },
+          { "date": "L 03-10", "label": "Giỗ Tổ Hùng Vương" },
+          { "date": "04-30", "label": "Giải phóng miền Nam" },
+          { "date": "05-01", "label": "Quốc tế Lao động" },
+          { "date": "09-02", "label": "Quốc khánh" },
+          { "date": "L 07-15", "label": "Vu Lan" },
+          { "date": "L 08-15", "label": "Tết Trung thu" }
+        ]
+      }
+    },
+    {
+      "name": "Lịch âm hôm nay",
+      "description": { "en": "A tear-off page with the lunar date and the days left to Tết", "vi": "Tờ lịch xé có ngày âm lịch và số ngày còn lại đến Tết" },
+      "variant": "day",
+      "config": {
+        "lunar": true,
+        "upcoming": 1,
+        "events": [{ "date": "L 01-01", "label": "Tết Nguyên Đán" }]
+      }
+    }
+  ]
+}

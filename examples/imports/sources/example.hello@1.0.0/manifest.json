@@ -1,0 +1,8 @@
+{
+  "id": "example.hello",
+  "name": "Hello",
+  "version": "1.0.0",
+  "apiVersion": 2,
+  "description": "An example widget source: says hello and counts how often it was opened",
+  "permissions": { "storage": true }
+}

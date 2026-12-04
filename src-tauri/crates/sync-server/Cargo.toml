@@ -1,0 +1,38 @@
+# glyx-sync: the server Glyx syncs through (docs/sync.md §9). A crate of its own in Glyx's
+# workspace: it uses nothing of the app, the app uses nothing of it but in its tests, and it is
+# built and run apart (`cargo build -p glyx-sync-server --release`, then `glyx-sync`).
+#
+# It keeps blocks it cannot read: every block is sealed on the computer that wrote it. What it
+# knows is who may write (each device's public key), in what order (a number per write), and
+# the accounts' logins.
+[package]
+name = "glyx-sync-server"
+version = "0.1.0"
+description = "The sync server of Glyx: a store of sealed blocks, devices and accounts"
+authors = ["Cleon"]
+license = "MIT"
+edition = "2021"
+rust-version = "1.93"
+publish = false
+
+[lib]
+name = "glyx_sync_server"
+
+[[bin]]
+name = "glyx-sync"
+path = "src/main.rs"
+
+[dependencies]
+axum = { version = "0.8", default-features = false, features = ["http1", "json", "tokio", "query"] }
+tokio = { version = "1", features = ["rt-multi-thread", "net", "time", "sync", "signal", "macros"] }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+ring = "0.17"
+base64 = "0.23"
+log = "0.4"
+# Mail, when the server is given `--mail` (a code at sign-in, a note when a computer joins):
+# SMTP over rustls with the roots built in, so the container needs no certificate store.
+lettre = { version = "0.11.24", default-features = false, features = ["smtp-transport", "tokio1-rustls-tls", "builder"] }
+
+[lints]
+workspace = true

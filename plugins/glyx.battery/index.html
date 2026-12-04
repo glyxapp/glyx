@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<link rel="stylesheet" href="/_sdk/glyx-sdk.css">
+<style>
+  /* A battery drawn as a bar in the level's tone, the percent big beside it, what it is doing and
+     the time left; the last half hour as a line under them. */
+  :root{--tone:var(--ok)}
+  html[data-tone="warn"]{--tone:var(--warn)}
+  html[data-tone="err"]{--tone:var(--err)}
+  .main{display:flex;flex-direction:column;flex:1 1 auto;min-height:0}
+  .hero{display:flex;align-items:center;gap:14px;padding:4px 0 8px}
+  .cell{position:relative;flex:none;width:64px;height:30px;border:2px solid var(--dim);border-radius:7px;padding:3px}
+  .cell::after{content:"";position:absolute;right:-6px;top:8px;width:4px;height:10px;border-radius:0 2px 2px 0;background:var(--dim)}
+  .cell i{display:block;height:100%;border-radius:3px;background:var(--tone);transition:width .4s}
+  .bolt{position:absolute;inset:0;display:grid;place-items:center;font-size:15px;line-height:1;text-shadow:0 0 3px var(--surface)}
+  .txt{min-width:0}
+  .num{display:flex;align-items:baseline;gap:2px}
+  .num .hero-num{font-size:min(var(--hero-size),44px);color:var(--hero-color,var(--tone))}
+  .num small{font-size:16px;color:var(--dim)}
+  .state{font-size:13px;font-weight:500}
+  .left{font-size:12px;color:var(--dim);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .chart{position:relative;flex:1 1 auto;min-height:34px}
+  .chart svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
+  .chart .line{fill:none;stroke:var(--tone);stroke-width:1.6;stroke-linejoin:round}
+  .chart .area{fill:color-mix(in srgb,var(--tone) 14%,transparent)}
+  .past{font-size:10.5px;color:var(--faint);margin-top:3px}
+  html:is([data-w="half"],[data-w="full"]) .main{flex-direction:row;align-items:center;gap:22px}
+  html:is([data-w="half"],[data-w="full"]) .chart{align-self:stretch;margin:6px 0}
+</style>
+</head>
+<body>
+<div class="empty" id="none" data-part="notice" hidden></div>
+<div class="main" id="main" hidden>
+  <section class="hero" data-part="hero">
+    <div class="cell"><i id="fill"></i><span class="bolt" id="bolt" hidden>⚡</span></div>
+    <div class="txt"><div class="num"><b class="hero-num" id="pct">–</b><small>%</small></div><div class="state" id="state"></div><div class="left" id="left"></div></div>
+  </section>
+  <div class="chart-wrap" data-part="chart" data-min-w="narrow" data-min-h="short" style="display:flex;flex-direction:column;flex:1 1 auto;min-height:0;min-width:0">
+    <div class="chart" id="chart"></div>
+    <div class="past" id="past"></div>
+  </div>
+</div>
+<script src="/_sdk/glyx-sdk.js"></script>
+<script src="main.js"></script>
+</body>
+</html>

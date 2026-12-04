@@ -1,0 +1,11 @@
+# A template: a whole glyx.yml. Using it replaces the dashboard (glyx.yml is backed up first).
+theme:
+  preset: light
+pages:
+  - name: Today
+    widgets:
+      - { plugin: glyx.clock, title: Clock }
+      - { plugin: glyx.todo, title: To-do }
+  - name: Focus
+    widgets:
+      - { plugin: glyx.timer, title: Focus timer, variant: pomodoro, config: { focus: 50, shortBreak: 10 } }

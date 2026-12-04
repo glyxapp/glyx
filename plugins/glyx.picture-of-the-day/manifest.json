@@ -1,0 +1,100 @@
+{
+  "id": "glyx.picture-of-the-day",
+  "name": "Picture of the day",
+  "version": "0.1.0",
+  "apiVersion": 2,
+  "description": "A photo a day filling the card, from Bing, NASA's Astronomy Picture of the Day or Wikimedia Commons, with its title and credit; go back through the days before (no API key)",
+  "icon": "sparkle",
+  "category": "fun",
+  "permissions": {
+    "net": ["www.bing.com", "science.nasa.gov", "en.wikipedia.org", "vi.wikipedia.org"],
+    "images": ["assets.science.nasa.gov", "thumb.wikimedia.org", "upload.wikimedia.org"],
+    "label": true
+  },
+  "refresh": { "default": "3h", "min": "1h" },
+  "size": {
+    "priority": 2,
+    "defaultHeight": 300,
+    "shapes": ["3x2", "6x2", "12x2", "6x4", "12x4", "6x8", "12x8", "24x8"],
+    "layouts": { "standard": "12x8", "medium": "6x4", "minimal": "6x2" },
+    "default": "6x4",
+    "adaptive": true
+  },
+  "config": {
+    "source": {
+      "type": "enum",
+      "values": ["bing", "apod", "wikimedia"],
+      "default": "bing",
+      "label": { "en": "Pictures from", "vi": "Ảnh từ" },
+      "labels": {
+        "bing": { "en": "Bing (the last 8 days)", "vi": "Bing (8 ngày gần nhất)" },
+        "apod": { "en": "NASA Astronomy Picture of the Day (the last 30)", "vi": "Ảnh thiên văn trong ngày của NASA (30 ảnh gần nhất)" },
+        "wikimedia": { "en": "Wikimedia Commons (the last 30 days)", "vi": "Wikimedia Commons (30 ngày gần nhất)" }
+      }
+    },
+    "market": {
+      "type": "enum",
+      "values": ["auto", "en-US", "en-GB", "en-CA", "en-AU", "en-IN", "de-DE", "fr-FR", "es-ES", "it-IT", "pt-BR", "ja-JP", "zh-CN"],
+      "default": "auto",
+      "label": { "en": "Bing's edition", "vi": "Phiên bản Bing" },
+      "description": { "en": "Each edition has its own picture, title and caption, in its language", "vi": "Mỗi phiên bản có ảnh, tiêu đề và chú thích riêng, bằng ngôn ngữ của nó" },
+      "labels": {
+        "auto": { "en": "Your region's, else the United States'", "vi": "Theo khu vực của bạn, không có thì của Mỹ" },
+        "en-US": { "en": "United States", "vi": "Mỹ" },
+        "en-GB": { "en": "United Kingdom", "vi": "Anh" },
+        "en-CA": { "en": "Canada", "vi": "Canada" },
+        "en-AU": { "en": "Australia", "vi": "Úc" },
+        "en-IN": { "en": "India", "vi": "Ấn Độ" },
+        "de-DE": { "en": "Germany (German)", "vi": "Đức (tiếng Đức)" },
+        "fr-FR": { "en": "France (French)", "vi": "Pháp (tiếng Pháp)" },
+        "es-ES": { "en": "Spain (Spanish)", "vi": "Tây Ban Nha (tiếng Tây Ban Nha)" },
+        "it-IT": { "en": "Italy (Italian)", "vi": "Ý (tiếng Ý)" },
+        "pt-BR": { "en": "Brazil (Portuguese)", "vi": "Brazil (tiếng Bồ Đào Nha)" },
+        "ja-JP": { "en": "Japan (Japanese)", "vi": "Nhật Bản (tiếng Nhật)" },
+        "zh-CN": { "en": "China (Chinese)", "vi": "Trung Quốc (tiếng Trung)" }
+      }
+    },
+    "caption": {
+      "type": "enum",
+      "values": ["always", "hover"],
+      "default": "always",
+      "label": { "en": "Title and credit", "vi": "Tiêu đề và ghi công" },
+      "labels": {
+        "always": { "en": "Always at the bottom", "vi": "Luôn ở dưới ảnh" },
+        "hover": { "en": "Only when the pointer is over the picture", "vi": "Chỉ khi trỏ chuột vào ảnh" }
+      }
+    }
+  },
+  "actions": {
+    "day": { "kind": "pager", "label": { "en": "Day", "vi": "Ngày" } },
+    "open": { "kind": "button", "label": { "en": "Open the source page", "vi": "Mở trang nguồn" }, "icon": "↗" },
+    "source": {
+      "kind": "choice",
+      "menu": true,
+      "label": { "en": "Pictures from", "vi": "Ảnh từ" },
+      "config": "source",
+      "options": {
+        "bing": "Bing",
+        "apod": "NASA APOD",
+        "wikimedia": "Wikimedia Commons"
+      }
+    }
+  },
+  "presets": [
+    {
+      "name": { "en": "Astronomy picture", "vi": "Ảnh thiên văn" },
+      "description": { "en": "NASA's Astronomy Picture of the Day", "vi": "Ảnh thiên văn trong ngày của NASA" },
+      "title": { "en": "Astronomy picture", "vi": "Ảnh thiên văn" },
+      "config": { "source": "apod" }
+    },
+    {
+      "name": { "en": "Wikimedia picture", "vi": "Ảnh Wikimedia" },
+      "description": { "en": "Wikimedia Commons' picture of the day", "vi": "Ảnh trong ngày của Wikimedia Commons" },
+      "title": { "en": "Picture of the day", "vi": "Ảnh trong ngày" },
+      "config": { "source": "wikimedia" }
+    }
+  ],
+  "labels": {
+    "": { "en": "Picture of the day", "vi": "Ảnh trong ngày" }
+  }
+}

@@ -1,0 +1,85 @@
+{
+  "id": "glyx.markets",
+  "name": "Markets",
+  "version": "0.2.0",
+  "apiVersion": 2,
+  "description": "Stocks, indices, currencies and crypto with a price chart, from Yahoo Finance, plus Vietnamese stocks from DNSE (no API key)",
+  "icon": "chart",
+  "category": "data",
+  "share": { "summary": { "en": "Prices of the symbols you follow", "vi": "Giá các mã bạn theo dõi" } },
+  "permissions": {
+    "net": ["query1.finance.yahoo.com", "services.entrade.com.vn"],
+    "label": true
+  },
+  "refresh": { "default": "5m", "min": "1m" },
+  "obsolete": ["@cache/*/quotes"],
+  "size": { "priority": 1, "defaultHeight": 260, "shapes": ["3x2", "3x4", "6x2", "12x2", "6x4", "6x8", "6x16", "12x4", "12x8", "24x8"], "layouts": { "standard": "6x8", "medium": "6x4", "minimal": "3x2" }, "adaptive": true, "default": "6x8" },
+  "config": {
+    "symbols": {
+      "type": "list",
+      "label": { "en": "Symbols", "vi": "Danh sách mã" },
+      "required": true,
+      "item": {
+        "symbol": { "type": "string", "label": { "en": "Symbol (Yahoo: AAPL, ^GSPC, BTC-USD, USDVND=X · VN: VNINDEX, VN30, FPT, VN30F1M)", "vi": "Mã (Yahoo: AAPL, ^GSPC, BTC-USD, USDVND=X · VN: VNINDEX, VN30, FPT, VN30F1M)" }, "required": true },
+        "name": { "type": "string", "label": { "en": "Name", "vi": "Tên" } },
+        "source": { "type": "enum", "values": ["yahoo", "vn"], "labels": { "yahoo": "Yahoo", "vn": "VN" }, "default": "yahoo", "label": { "en": "Source", "vi": "Nguồn" } }
+      },
+      "quick": true,
+      "default": [
+        { "symbol": "^GSPC", "name": "S&P 500" },
+        { "symbol": "AAPL" },
+        { "symbol": "BTC-USD", "name": "Bitcoin" },
+        { "symbol": "USDVND=X", "name": "USD/VND" }
+      ]
+    },
+    "range": {
+      "type": "enum",
+      "values": ["1d", "5d", "1mo", "6mo", "1y"],
+      "labels": {
+        "1d": { "en": "1 day", "vi": "1 ngày" },
+        "5d": { "en": "5 days", "vi": "5 ngày" },
+        "1mo": { "en": "1 month", "vi": "1 tháng" },
+        "6mo": { "en": "6 months", "vi": "6 tháng" },
+        "1y": { "en": "1 year", "vi": "1 năm" }
+      },
+      "default": "1d",
+      "label": { "en": "Chart range", "vi": "Khung thời gian" }
+    }
+  },
+  "actions": {
+    "search": { "kind": "button", "label": { "en": "Find a symbol", "vi": "Tìm mã" }, "icon": "⌕", "panel": "search" },
+    "range": { "kind": "choice", "label": { "en": "Chart range", "vi": "Khung thời gian" }, "config": "range", "options": { "1d": "1D", "5d": "5D", "1mo": "1M", "6mo": "6M", "1y": "1Y" } },
+    "layout": { "kind": "choice", "label": { "en": "Layout", "vi": "Bố cục" }, "variant": true, "options": { "list": { "en": "List", "vi": "Danh sách" }, "cards": { "en": "Cards", "vi": "Thẻ" } }, "icons": { "list": "☰", "cards": "▦" } }
+  },
+  "variants": {
+    "list": { "label": { "en": "List", "vi": "Danh sách" }, "description": { "en": "One row per symbol with a small chart", "vi": "Mỗi mã một dòng, kèm biểu đồ nhỏ" } },
+    "cards": { "label": { "en": "Cards", "vi": "Thẻ" }, "description": { "en": "Tiles with a larger chart", "vi": "Các ô với biểu đồ lớn hơn" }, "size": { "shapes": ["12x2", "12x4", "12x8", "12x16", "24x8"], "layouts": { "standard": "12x8", "medium": "12x4", "minimal": "12x2" } } }
+  },
+  "presets": [
+    {
+      "name": { "en": "Crypto", "vi": "Tiền mã hoá" },
+      "description": "Bitcoin, Ethereum, Solana",
+      "title": { "en": "Crypto", "vi": "Tiền mã hoá" },
+      "config": { "symbols": [{ "symbol": "BTC-USD", "name": "Bitcoin" }, { "symbol": "ETH-USD", "name": "Ethereum" }, { "symbol": "SOL-USD", "name": "Solana" }] }
+    },
+    {
+      "name": { "en": "Big tech", "vi": "Cổ phiếu công nghệ lớn" },
+      "description": "Apple, Microsoft, Nvidia, Alphabet",
+      "title": { "en": "Big tech", "vi": "Công nghệ" },
+      "config": { "symbols": [{ "symbol": "AAPL" }, { "symbol": "MSFT" }, { "symbol": "NVDA" }, { "symbol": "GOOGL" }] }
+    },
+    {
+      "name": "Chứng khoán VN",
+      "description": "VN-Index, VN30, FPT, Vietcombank, Hòa Phát",
+      "title": "Chứng khoán",
+      "config": { "symbols": [{ "symbol": "VNINDEX", "name": "VN-Index", "source": "vn" }, { "symbol": "VN30", "source": "vn" }, { "symbol": "FPT", "source": "vn" }, { "symbol": "VCB", "source": "vn" }, { "symbol": "HPG", "source": "vn" }] }
+    },
+    {
+      "name": "Tỷ giá & vàng",
+      "description": { "en": "USD/VND, EUR/VND, gold", "vi": "USD/VND, EUR/VND, vàng" },
+      "title": "Tỷ giá",
+      "config": { "symbols": [{ "symbol": "USDVND=X", "name": "USD/VND" }, { "symbol": "EURVND=X", "name": "EUR/VND" }, { "symbol": "GC=F", "name": "Gold" }] }
+    }
+  ],
+  "labels": { "": { "en": "First symbol", "vi": "Mã đầu tiên" }, "$config.symbols[].symbol": { "en": "Symbol", "vi": "Mã" } }
+}

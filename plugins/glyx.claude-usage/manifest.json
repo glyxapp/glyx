@@ -1,0 +1,149 @@
+{
+  "id": "glyx.claude-usage",
+  "name": "Claude usage",
+  "version": "0.7.1",
+  "apiVersion": 2,
+  "description": "Claude Code quota (weekly, and 5-hour on plans that have one), and tokens used today",
+  "icon": "sparkle",
+  "category": "system",
+  "permissions": {
+    "ai.usage": [
+      "claude"
+    ],
+    "label": true,
+    "notify": true,
+    "storage": true
+  },
+  "refresh": {
+    "default": "1m",
+    "min": "15s"
+  },
+  "state": {
+    "alerts": { "scope": "plugin", "kind": "state", "shape": "map", "maxAge": "30d", "label": { "en": "Quota alerts sent", "vi": "Cảnh báo hạn mức đã gửi" } },
+    "history": { "scope": "plugin", "kind": "state", "shape": "map", "maxAge": "30d", "label": { "en": "Quota used over each window, for the week chart", "vi": "Mức đã dùng trong từng khung thời gian, cho biểu đồ tuần" } },
+    "weeks": { "scope": "plugin", "kind": "user", "shape": "map", "max": 520, "store": "compact", "sync": "device", "label": { "en": "Past weeks of the quota, for ‹ › on the chart", "vi": "Các tuần hạn mức đã qua, cho ‹ › trên biểu đồ" } },
+    "days": { "scope": "plugin", "kind": "user", "shape": "map", "max": 3660, "store": "compact", "sync": "device", "label": { "en": "Tokens of each day, for ‹ › on the chart", "vi": "Token mỗi ngày, cho ‹ › trên biểu đồ" } }
+  },
+  "obsolete": ["@cache/*/last"],
+  "formerly": ["glyx.ai-usage"],
+  "size": {
+    "defaultHeight": 150,
+    "shapes": ["3x2", "3x4", "6x2", "12x2", "6x4", "6x8", "12x4"],
+    "layouts": { "standard": "6x8", "medium": "6x4", "minimal": "3x2" },
+    "default": "6x4",
+    "adaptive": true
+  },
+  "actions": {
+    "show": { "kind": "choice", "menu": true, "label": { "en": "Numbers and bars", "vi": "Số và thanh" }, "config": "show", "options": { "used": { "en": "Used", "vi": "Đã dùng" }, "left": { "en": "Left", "vi": "Còn lại" } } },
+    "chart": { "kind": "choice", "menu": true, "label": { "en": "Chart", "vi": "Biểu đồ" }, "config": "chart", "options": { "week": { "en": "Week", "vi": "Tuần" }, "days": { "en": "% per day", "vi": "% mỗi ngày" }, "tokens": { "en": "Tokens per day", "vi": "Token mỗi ngày" } } },
+    "resetFormat": { "kind": "choice", "menu": true, "label": { "en": "Reset time", "vi": "Giờ đặt lại" }, "config": "resetFormat", "options": { "both": { "en": "Both", "vi": "Cả hai" }, "clock": { "en": "Clock time", "vi": "Giờ" }, "countdown": { "en": "Countdown", "vi": "Đếm ngược" } } },
+    "statusline": { "kind": "button", "label": { "en": "Remove status line", "vi": "Gỡ dòng trạng thái" }, "hidden": true }
+  },
+  "config": {
+    "chart": {
+      "type": "enum",
+      "values": [
+        "week",
+        "days",
+        "tokens"
+      ],
+      "default": "week",
+      "quick": true,
+      "label": {
+        "en": "Chart",
+        "vi": "Biểu đồ"
+      },
+      "description": { "en": "Under the bars: the week so far, the share of the week used each day, or tokens per day.", "vi": "Dưới các thanh: tuần này đến nay, phần của tuần đã dùng mỗi ngày, hay token mỗi ngày." },
+      "labels": {
+        "week": { "en": "Week", "vi": "Tuần" },
+        "days": { "en": "% per day", "vi": "% mỗi ngày" },
+        "tokens": { "en": "Tokens per day", "vi": "Token mỗi ngày" }
+      }
+    },
+    "show": {
+      "type": "enum",
+      "values": [
+        "used",
+        "left"
+      ],
+      "default": "used",
+      "label": {
+        "en": "Show",
+        "vi": "Hiện"
+      },
+      "description": { "en": "Whether numbers and bars show what is used of each quota or what is left.", "vi": "Số và thanh cho biết phần đã dùng của mỗi hạn mức hay phần còn lại." },
+      "labels": {
+        "used": { "en": "Used", "vi": "Đã dùng" },
+        "left": { "en": "Left", "vi": "Còn lại" }
+      }
+    },
+    "budget5h": {
+      "type": "number",
+      "label": {
+        "en": "5-hour budget",
+        "vi": "Ngân sách 5 giờ"
+      },
+      "description": { "en": "In weighted tokens. Optional.", "vi": "Tính bằng token quy đổi. Không bắt buộc." }
+    },
+    "budget7d": {
+      "type": "number",
+      "label": {
+        "en": "Weekly budget",
+        "vi": "Ngân sách tuần"
+      },
+      "description": { "en": "In weighted tokens. Optional.", "vi": "Tính bằng token quy đổi. Không bắt buộc." }
+    },
+    "resetFormat": {
+      "type": "enum",
+      "values": [
+        "both",
+        "clock",
+        "countdown"
+      ],
+      "default": "both",
+      "label": {
+        "en": "Reset time",
+        "vi": "Giờ đặt lại"
+      },
+      "description": { "en": "As Tue 23:00, as in 1d 7h, or both. The pill shows one.", "vi": "Dạng T3 23:00, dạng sau 1 ngày 7 giờ, hay cả hai. Pill chỉ hiện một." },
+      "labels": {
+        "both": { "en": "Both", "vi": "Cả hai" },
+        "clock": { "en": "Clock time", "vi": "Giờ" },
+        "countdown": { "en": "Countdown", "vi": "Đếm ngược" }
+      }
+    },
+    "autoRenew": {
+      "type": "boolean",
+      "default": true,
+      "quick": true,
+      "label": {
+        "en": "Renew sign-in automatically",
+        "vi": "Tự gia hạn đăng nhập"
+      },
+      "description": { "en": "When the Claude sign-in expires. Uses a few tokens of your quota, about every 8 hours.", "vi": "Khi đăng nhập Claude hết hạn. Tốn vài token hạn mức, khoảng 8 giờ một lần." }
+    },
+    "notify": {
+      "type": "boolean",
+      "group": { "en": "Alerts", "vi": "Thông báo" },
+      "default": true,
+      "label": {
+        "en": "Notify me",
+        "vi": "Báo cho tôi"
+      },
+      "description": { "en": "A Windows notification when a quota passes a threshold.", "vi": "Một thông báo Windows khi hạn mức vượt ngưỡng." }
+    },
+    "alertAt": {
+      "type": "string",
+      "group": { "en": "Alerts", "vi": "Thông báo" },
+      "default": "80, 95",
+      "label": {
+        "en": "Thresholds (% used)",
+        "vi": "Ngưỡng (% đã dùng)"
+      },
+      "description": { "en": "Comma separated, e.g. 80, 95.", "vi": "Cách nhau bằng dấu phẩy, ví dụ 80, 95." }
+    }
+  },
+  "labels": {
+    "": { "en": "Claude quota", "vi": "Hạn mức Claude" }
+  }
+}

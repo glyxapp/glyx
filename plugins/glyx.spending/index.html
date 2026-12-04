@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<link rel="stylesheet" href="/_sdk/glyx-sdk.css">
+<style>
+  /* A box to type what you spent, what it will be saved as under it; spent this month large with
+     the budget's bar, today and what is left; the categories as bars; the latest entries. */
+  .add{display:flex;flex-direction:column;gap:2px;margin-bottom:8px}
+  #input{width:100%;box-sizing:border-box;padding:6px 10px;border-radius:8px;border:1px solid var(--border);background:var(--surface-2);color:var(--text);font:inherit;font-size:13px}
+  #input:focus{outline:none;border-color:var(--accent)}
+  #input.bad{border-color:var(--err)}
+  .preview{min-height:14px;font-size:11px;color:var(--faint);padding-left:2px}
+
+  .hero{padding:0 0 6px}
+  .lbl{font-size:12px;font-weight:600;letter-spacing:.04em;text-transform:uppercase;color:var(--dim)}
+  .row1{display:flex;align-items:baseline;gap:6px;margin-top:2px}
+  .row1 .hero-num{font-variant-numeric:tabular-nums;color:var(--hero-color,var(--text))}
+  .of{font-size:13px;color:var(--dim)}
+  .bud{height:var(--bar-h);margin-top:6px;border-radius:99px;background:var(--surface-2);overflow:hidden}
+  .bud i{display:block;height:100%;border-radius:inherit;background:var(--ok)}
+  .bud.ahead i{background:var(--warn)}
+  .bud.over i{background:var(--err)}
+  .facts{margin-top:5px;font-size:12px;color:var(--dim);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+
+  ul{list-style:none;margin:0;padding:0}
+  .cats{margin:2px 0 8px}
+  .cats li{display:grid;grid-template-columns:18px 84px minmax(0,1fr) auto;align-items:center;gap:6px;padding:2px 0;font-size:12px}
+  .ce{text-align:center}
+  .cn{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:var(--dim)}
+  .cb{height:6px;border-radius:99px;background:var(--surface-2);overflow:hidden}
+  .cb i{display:block;height:100%;border-radius:inherit}
+  .cats b{font-weight:500;font-variant-numeric:tabular-nums;text-align:right;min-width:44px}
+
+  .rows li{display:grid;grid-template-columns:18px minmax(0,1fr) auto 16px;align-items:center;gap:8px;padding:5px 0;border-top:1px solid var(--border)}
+  .nt{display:flex;flex-direction:column;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .nt small{font-size:11px;color:var(--faint)}
+  .rows b{font-weight:600;font-variant-numeric:tabular-nums}
+  .rows li.in b{color:var(--ok)}
+  .del{opacity:0;border:0;background:none;color:var(--faint);cursor:pointer;font-size:15px;line-height:1;padding:0}
+  .rows li:hover .del,.del:focus{opacity:1}
+  .del:hover{color:var(--err)}
+  .rows:empty::before{content:attr(data-empty);display:block;padding:8px 0;font-size:12px;color:var(--faint)}
+  .none .cats,.none .hero{display:none}
+
+  html[data-h="short"] .row1 .hero-num{font-size:min(var(--hero-size),30px)}
+  html[data-density="compact"] .nt small{display:none}
+  /* Half wide or more: the box, the month and the categories on the left, the entries on the right. */
+  html:is([data-w="half"],[data-w="full"]) body{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);grid-template-rows:auto auto minmax(0,1fr);column-gap:26px}
+  html:is([data-w="half"],[data-w="full"]) .add{grid-column:1;grid-row:1}
+  html:is([data-w="half"],[data-w="full"]) .hero{grid-column:1;grid-row:2}
+  html:is([data-w="half"],[data-w="full"]) .cats{grid-column:1;grid-row:3;align-self:start}
+  html:is([data-w="half"],[data-w="full"]) .rows{grid-column:2;grid-row:1/4;align-self:start}
+  html:is([data-w="half"],[data-w="full"]) .rows li:first-child{border-top-color:transparent;padding-top:0}
+</style>
+</head>
+<body>
+<div class="add" data-part="controls" data-min-h="short">
+  <input id="input" type="text" autocomplete="off" spellcheck="false">
+  <div class="preview" id="preview"></div>
+</div>
+<section class="hero" id="hero" data-part="hero">
+  <div class="lbl" id="lbl"></div>
+  <div class="row1"><span class="hero-num" id="spent"></span><span class="of" id="of"></span></div>
+  <div class="bud" id="bud" hidden><i></i></div>
+  <div class="facts" id="facts"></div>
+</section>
+<ul class="cats" id="cats" data-part="detail" data-min-h="tall"></ul>
+<ul class="rows" id="rows" data-part="collection" data-fit data-min-w="narrow" data-min-h="short"></ul>
+<script src="/_sdk/glyx-sdk.js"></script>
+<script src="main.js"></script>
+</body>
+</html>

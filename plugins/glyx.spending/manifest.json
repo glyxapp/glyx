@@ -1,0 +1,69 @@
+{
+  "id": "glyx.spending",
+  "name": "Spending",
+  "version": "0.1.0",
+  "apiVersion": 3,
+  "description": "What you spend, typed the way you say it (35k phở, 1,2tr tiền điện, +15tr lương): this month against your budget, today, by category and the latest entries. Kept on this computer, no bank connected",
+  "icon": "coin",
+  "category": "productivity",
+  "share": { "summary": { "en": "Spent this month and by category", "vi": "Đã chi trong tháng và theo nhóm" } },
+  "contributes": {
+    "widgets": [{ "id": "card" }],
+    "commands": [
+      {
+        "id": "add",
+        "label": { "en": "Add spending", "vi": "Thêm khoản chi" },
+        "prefix": ["chi", "spend"],
+        "input": { "placeholder": { "en": "35k pho, 1.2m electricity, +15m salary", "vi": "35k phở, 1,2tr tiền điện, +15tr lương" } }
+      }
+    ]
+  },
+  "permissions": { "storage": true, "label": true },
+  "state": {
+    "entries": {
+      "scope": "plugin",
+      "kind": "user",
+      "shape": "list",
+      "key": "spend:*",
+      "max": 5000,
+      "label": { "en": "Spending and income", "vi": "Các khoản chi và thu" },
+      "count": { "en": "{n} entries", "vi": "{n} khoản" }
+    }
+  },
+  "size": {
+    "priority": 2,
+    "defaultHeight": 300,
+    "shapes": ["3x2", "6x2", "6x4", "6x8", "6x16", "12x4", "12x8"],
+    "layouts": { "standard": "6x8", "medium": "6x4", "minimal": "3x2" },
+    "default": "6x8",
+    "adaptive": true
+  },
+  "itemActions": {
+    "delete": { "label": { "en": "Delete", "vi": "Xoá" } }
+  },
+  "config": {
+    "book": {
+      "type": "string",
+      "default": "default",
+      "label": { "en": "Book name (widgets with the same name share their entries)", "vi": "Tên sổ (các widget cùng tên dùng chung các khoản)" }
+    },
+    "budget": {
+      "type": "number",
+      "min": 0,
+      "quick": true,
+      "label": { "en": "Monthly budget", "vi": "Ngân sách mỗi tháng" },
+      "description": { "en": "In đồng; empty for none", "vi": "Tính bằng đồng; để trống là không đặt" }
+    },
+    "monthStart": {
+      "type": "number",
+      "default": 1,
+      "min": 1,
+      "max": 28,
+      "label": { "en": "Month starts on day", "vi": "Tháng bắt đầu từ ngày" },
+      "description": { "en": "The day your pay comes, for instance", "vi": "Ví dụ ngày nhận lương" }
+    }
+  },
+  "labels": {
+    "": { "en": "Spent this month", "vi": "Đã chi trong tháng" }
+  }
+}

@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<link rel="stylesheet" href="/_sdk/glyx-sdk.css">
+<style>
+  /* The main kind: its name, its sell price big with the unit and today's change, its buy price
+     and spread under it. One line tall or mini wide the SDK draws the glance instead (main.js). */
+  .hero{padding:2px 0 8px}
+  .h-name{font-size:12px;font-weight:600;letter-spacing:.04em;text-transform:uppercase;color:var(--dim);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .h-row{display:flex;align-items:baseline;flex-wrap:wrap;gap:4px 8px;margin-top:4px}
+  .h-row .hero-num{color:var(--hero-color,var(--gold))}
+  .h-unit{font-size:12px;color:var(--dim)}
+  .chg{font-size:12px;font-weight:600;font-variant-numeric:tabular-nums;white-space:nowrap}
+  .chg.up{color:var(--up)}
+  .chg.down{color:var(--down)}
+  .h-row .chg{padding:1px 7px;border-radius:99px;background:color-mix(in srgb,currentColor 14%,transparent)}
+  .h-sub{display:flex;gap:12px;margin-top:5px;font-size:12px;color:var(--dim);font-variant-numeric:tabular-nums}
+  .h-sub b{color:var(--text);font-weight:500}
+  /* Gold, mixed with the text colour so it reads on light cards as on dark ones. */
+  :root{--gold:color-mix(in srgb,#e0a82e 70%,var(--text))}
+
+  /* 30 days of the main kind: a line over a soft area, highest and lowest at the left. */
+  .chart{display:flex;flex-direction:column;min-height:64px;margin:2px 0 8px}
+  .c-plot{position:relative;flex:1;min-height:0}
+  .c-plot svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
+  .c-plot .line{fill:none;stroke:var(--gold);stroke-width:1.6;stroke-linejoin:round}
+  .c-plot .area{fill:color-mix(in srgb,var(--gold) 14%,transparent)}
+  .c-hi,.c-lo{position:absolute;left:0;font-size:10.5px;color:var(--faint);font-variant-numeric:tabular-nums;background:color-mix(in srgb,var(--surface) 70%,transparent);padding:0 3px;border-radius:3px}
+  .c-hi{top:-2px}
+  .c-lo{bottom:-2px}
+  .c-axis{display:flex;justify-content:space-between;margin-top:4px;font-size:10.5px;color:var(--faint)}
+
+  /* Every kind listed: name, buy, sell and the change today. */
+  .rows{list-style:none;margin:0;padding:0}
+  .rows li{display:grid;grid-template-columns:minmax(0,1fr) 62px 62px 48px;align-items:baseline;gap:8px;padding:5px 0;border-top:1px solid var(--border);font-variant-numeric:tabular-nums}
+  .rows li.head{border-top:0;padding:0 0 3px;font-size:10.5px;font-weight:600;letter-spacing:.05em;text-transform:uppercase;color:var(--faint)}
+  .rows li.head span:not(:first-child){text-align:right}
+  .rows li.head span:nth-child(3){grid-column:3/5;text-align:center;padding-left:10px}
+  .rows .n{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .rows .v{text-align:right;color:var(--dim)}
+  .rows .sell{color:var(--text);font-weight:500}
+  .rows .sell small{color:var(--faint);font-weight:400;font-size:10.5px}
+  .rows .chg{text-align:right;font-size:11.5px;font-weight:500}
+  html[data-w="narrow"] .rows li{grid-template-columns:minmax(0,1fr) 54px 54px 42px;gap:6px}
+  .foot{margin-top:8px;font-size:11.5px;color:var(--faint);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+
+  /* Short (6×4, 12×4): no chart, a smaller hero. Half wide or more: the hero and chart on the
+     left, the kinds on the right. */
+  html[data-h="short"] .hero{padding-bottom:4px}
+  html[data-h="short"] .h-row .hero-num{font-size:min(var(--hero-size),32px)}
+  html[data-h="short"]:not([data-w="half"]):not([data-w="full"]) :is(.h-sub,.foot){display:none}
+  /* The column titles go with the last row that fit under them. */
+  .rows li.head:last-child,.rows li.head:has(+ li[data-cut]){display:none}
+  html:is([data-w="half"],[data-w="full"]) body{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.15fr);grid-template-rows:minmax(0,1fr) auto;column-gap:26px}
+  html:is([data-w="half"],[data-w="full"]) .main{display:flex;flex-direction:column;min-height:0}
+  html:is([data-w="half"],[data-w="full"]) .rows{grid-column:2;grid-row:1;align-self:start}
+  html:is([data-w="half"],[data-w="full"]) .foot{grid-column:1/-1}
+  .main{display:flex;flex-direction:column;flex:none}
+  html[data-fixed]:is([data-h="tall"],[data-h="screen"]):not([data-w="half"]):not([data-w="full"]) .main{flex:1 1 auto;min-height:0;max-height:62%}
+</style>
+</head>
+<body>
+<div class="main">
+  <section class="hero" id="hero" data-part="hero">
+    <div id="hMain">
+      <div class="h-name" id="hName"></div>
+      <div class="h-row"><span class="hero-num" id="hSell"></span><span class="h-unit" id="hUnit"></span><span class="chg" id="hChg" hidden></span></div>
+      <div class="h-sub" id="hSub"></div>
+    </div>
+    <div class="empty" id="hNone" hidden></div>
+  </section>
+  <div class="chart" id="chart" data-part="chart" data-min-h="tall"></div>
+</div>
+<ul class="rows" id="rows" data-part="collection" data-fit data-min-w="narrow" data-min-h="short"></ul>
+<div class="foot" id="foot" data-part="footer" data-bottom></div>
+<script src="/_sdk/glyx-sdk.js"></script>
+<script src="main.js"></script>
+</body>
+</html>

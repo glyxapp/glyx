@@ -1,0 +1,108 @@
+{
+  "id": "glyx.bank-rates",
+  "name": "Bank exchange rates",
+  "version": "0.1.0",
+  "apiVersion": 2,
+  "description": "Vietcombank's exchange rates for the currencies you pick: cash buy, transfer buy and sell, in đồng, with the change since the day before and the time of the bank's list (no API key)",
+  "icon": "coin",
+  "category": "data",
+  "permissions": {
+    "net": ["portal.vietcombank.com.vn"],
+    "label": true
+  },
+  "refresh": { "default": "30m", "min": "10m" },
+  "size": {
+    "priority": 1,
+    "defaultHeight": 260,
+    "shapes": ["3x2", "6x2", "12x2", "6x4", "6x8", "12x4", "12x8"],
+    "layouts": { "standard": "6x8", "medium": "6x4", "minimal": "3x2" },
+    "default": "6x8",
+    "adaptive": true
+  },
+  "config": {
+    "main": {
+      "type": "enum",
+      "values": ["USD", "EUR", "JPY", "GBP", "CNY", "KRW", "AUD", "SGD", "CAD", "CHF", "HKD", "THB", "MYR", "INR", "DKK", "NOK", "SEK", "RUB", "SAR", "KWD"],
+      "default": "USD",
+      "label": { "en": "Main currency (big number)", "vi": "Ngoại tệ chính (số lớn)" },
+      "labels": {
+        "USD": { "en": "US dollar (USD)", "vi": "Đô la Mỹ (USD)" },
+        "EUR": { "en": "Euro (EUR)", "vi": "Euro (EUR)" },
+        "JPY": { "en": "Japanese yen (JPY)", "vi": "Yên Nhật (JPY)" },
+        "GBP": { "en": "Pound sterling (GBP)", "vi": "Bảng Anh (GBP)" },
+        "CNY": { "en": "Chinese yuan (CNY)", "vi": "Nhân dân tệ (CNY)" },
+        "KRW": { "en": "Korean won (KRW)", "vi": "Won Hàn Quốc (KRW)" },
+        "AUD": { "en": "Australian dollar (AUD)", "vi": "Đô la Úc (AUD)" },
+        "SGD": { "en": "Singapore dollar (SGD)", "vi": "Đô la Singapore (SGD)" },
+        "CAD": { "en": "Canadian dollar (CAD)", "vi": "Đô la Canada (CAD)" },
+        "CHF": { "en": "Swiss franc (CHF)", "vi": "Franc Thuỵ Sĩ (CHF)" },
+        "HKD": { "en": "Hong Kong dollar (HKD)", "vi": "Đô la Hồng Kông (HKD)" },
+        "THB": { "en": "Thai baht (THB)", "vi": "Baht Thái (THB)" },
+        "MYR": { "en": "Malaysian ringgit (MYR)", "vi": "Ringgit Malaysia (MYR)" },
+        "INR": { "en": "Indian rupee (INR)", "vi": "Rupee Ấn Độ (INR)" },
+        "DKK": { "en": "Danish krone (DKK)", "vi": "Krone Đan Mạch (DKK)" },
+        "NOK": { "en": "Norwegian krone (NOK)", "vi": "Krone Na Uy (NOK)" },
+        "SEK": { "en": "Swedish krona (SEK)", "vi": "Krona Thuỵ Điển (SEK)" },
+        "RUB": { "en": "Russian ruble (RUB)", "vi": "Rúp Nga (RUB)" },
+        "SAR": { "en": "Saudi riyal (SAR)", "vi": "Riyal Ả Rập Xê Út (SAR)" },
+        "KWD": { "en": "Kuwaiti dinar (KWD)", "vi": "Dinar Kuwait (KWD)" }
+      }
+    },
+    "rate": {
+      "type": "enum",
+      "values": ["sell", "transfer", "cash"],
+      "default": "sell",
+      "label": { "en": "Rate in the big number", "vi": "Tỷ giá ở số lớn" },
+      "labels": {
+        "sell": { "en": "Sell", "vi": "Bán" },
+        "transfer": { "en": "Buy, transfer", "vi": "Mua chuyển khoản" },
+        "cash": { "en": "Buy, cash", "vi": "Mua tiền mặt" }
+      }
+    },
+    "currencies": {
+      "type": "enum[]",
+      "values": ["USD", "EUR", "JPY", "GBP", "CNY", "KRW", "AUD", "SGD", "CAD", "CHF", "HKD", "THB", "MYR", "INR", "DKK", "NOK", "SEK", "RUB", "SAR", "KWD"],
+      "default": ["USD", "EUR", "JPY", "GBP", "CNY", "KRW", "AUD", "SGD"],
+      "label": { "en": "Also list", "vi": "Liệt kê thêm" },
+      "labels": {
+        "USD": { "en": "US dollar (USD)", "vi": "Đô la Mỹ (USD)" },
+        "EUR": { "en": "Euro (EUR)", "vi": "Euro (EUR)" },
+        "JPY": { "en": "Japanese yen (JPY)", "vi": "Yên Nhật (JPY)" },
+        "GBP": { "en": "Pound sterling (GBP)", "vi": "Bảng Anh (GBP)" },
+        "CNY": { "en": "Chinese yuan (CNY)", "vi": "Nhân dân tệ (CNY)" },
+        "KRW": { "en": "Korean won (KRW)", "vi": "Won Hàn Quốc (KRW)" },
+        "AUD": { "en": "Australian dollar (AUD)", "vi": "Đô la Úc (AUD)" },
+        "SGD": { "en": "Singapore dollar (SGD)", "vi": "Đô la Singapore (SGD)" },
+        "CAD": { "en": "Canadian dollar (CAD)", "vi": "Đô la Canada (CAD)" },
+        "CHF": { "en": "Swiss franc (CHF)", "vi": "Franc Thuỵ Sĩ (CHF)" },
+        "HKD": { "en": "Hong Kong dollar (HKD)", "vi": "Đô la Hồng Kông (HKD)" },
+        "THB": { "en": "Thai baht (THB)", "vi": "Baht Thái (THB)" },
+        "MYR": { "en": "Malaysian ringgit (MYR)", "vi": "Ringgit Malaysia (MYR)" },
+        "INR": { "en": "Indian rupee (INR)", "vi": "Rupee Ấn Độ (INR)" },
+        "DKK": { "en": "Danish krone (DKK)", "vi": "Krone Đan Mạch (DKK)" },
+        "NOK": { "en": "Norwegian krone (NOK)", "vi": "Krone Na Uy (NOK)" },
+        "SEK": { "en": "Swedish krona (SEK)", "vi": "Krona Thuỵ Điển (SEK)" },
+        "RUB": { "en": "Russian ruble (RUB)", "vi": "Rúp Nga (RUB)" },
+        "SAR": { "en": "Saudi riyal (SAR)", "vi": "Riyal Ả Rập Xê Út (SAR)" },
+        "KWD": { "en": "Kuwaiti dinar (KWD)", "vi": "Dinar Kuwait (KWD)" }
+      }
+    }
+  },
+  "presets": [
+    {
+      "name": { "en": "US dollar", "vi": "Đô la Mỹ" },
+      "description": { "en": "USD sell, with the main currencies", "vi": "Giá bán USD, kèm các ngoại tệ chính" },
+      "title": { "en": "Exchange rates", "vi": "Tỷ giá" },
+      "config": { "main": "USD" }
+    },
+    {
+      "name": { "en": "Travel in Asia", "vi": "Du lịch châu Á" },
+      "description": { "en": "Yen, won, yuan, baht and Singapore dollar", "vi": "Yên, won, nhân dân tệ, baht và đô la Singapore" },
+      "title": { "en": "Asian currencies", "vi": "Ngoại tệ châu Á" },
+      "config": { "main": "JPY", "currencies": ["JPY", "KRW", "CNY", "THB", "SGD", "HKD", "MYR"] }
+    }
+  ],
+  "labels": {
+    "": { "en": "Main exchange rate", "vi": "Tỷ giá chính" }
+  }
+}

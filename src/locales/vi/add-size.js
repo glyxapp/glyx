@@ -1,0 +1,16 @@
+export default {
+  "Standard": "Chuẩn",
+  "Medium": "Vừa",
+  "Minimal": "Tối giản",
+  "Size": "Kích thước",
+  "{cols} of 24 cells × {rows} rows": "{cols}/24 ô × {rows} hàng",
+  "Fills the {n} rows left on this page's screen.": "Lấp đầy {n} hàng còn trống trên màn hình của trang này.",
+  "Its default size.": "Kích thước mặc định của nó.",
+  "The preview shows this widget with the options of one you already have, or its defaults.": "Bản xem trước hiện widget này với tuỳ chọn của một widget bạn đã có, hoặc tuỳ chọn mặc định.",
+  "Size of {name}": "Kích thước của {name}",
+  "· Size": "· Kích thước",
+  "on a page 24 cells across": "trên trang rộng 24 ô",
+  "Back (Esc)": "Quay lại (Esc)",
+  "Back": "Quay lại",
+  "Add widget": "Thêm widget",
+};
