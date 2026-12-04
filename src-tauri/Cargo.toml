@@ -1,0 +1,181 @@
+[package]
+name = "glyx"
+version = "1.0.0"
+description = "Ultra-light desktop dashboard with sandboxed plugins"
+authors = ["Cleon"]
+license = "MIT"
+homepage = "https://glyx.org"
+repository = "https://github.com/glyxapp/glyx"
+edition = "2021"
+# The oldest compiler the host is known to build with; rust-toolchain.toml names the one used.
+rust-version = "1.93"
+
+# The app, and the native pet as a crate of its own (crates/beagle). `cargo build` and `tauri
+# build` here build the app; tests and clippy take `--workspace` to cover both (ci.yml).
+# pet-brain-wasm is a workspace of its own (wasm32 only).
+[workspace]
+members = ["crates/beagle", "crates/sync-server"]
+
+[build-dependencies]
+tauri-build = { version = "2", features = [] }
+
+[dependencies]
+tauri = { version = "2", features = ["tray-icon"] }
+tauri-plugin-single-instance = "2"
+tauri-plugin-opener = "2"
+tauri-plugin-global-shortcut = "2"
+tauri-plugin-autostart = "2"
+tauri-plugin-dialog = "2"
+# Without its `zip` feature: the updater's artifact is the NSIS setup.exe as it is
+# (tauri.release.conf.json createUpdaterArtifacts), never a zipped one, and the feature brought a
+# second copy of `zip` and `tar` into the build.
+tauri-plugin-updater = { version = "2", default-features = false, features = ["rustls-tls", "system-proxy"] }
+tauri-plugin-deep-link = "2"
+tauri-plugin-notification = "2"
+# The host's own warnings and errors, to <log dir>\glyx.log (docs/code-structure.md §1.3).
+tauri-plugin-log = "2"
+log = "0.4"
+serde = { version = "1", features = ["derive"] }
+# preserve_order: rewriting Claude Code's settings.json must not reorder the user's keys.
+serde_json = { version = "1", features = ["preserve_order"] }
+yaml_serde = "0.10"
+notify = "9"
+# The version the updater builds with, so the app has one HTTP client in it, not two. Certificates
+# are checked against the Windows store (rustls-platform-verifier), as a browser does: a GitLab,
+# Jira or Home Assistant with a certificate of the company's own authority works in a widget, as
+# the updater already did, where the roots bundled before refused it. `rustls-no-provider`: the
+# crypto is `ring` (below), set once in svc/net.rs `client_builder`, not the default aws-lc-rs,
+# which needs a C toolchain of its own.
+reqwest = { version = "0.13", default-features = false, features = ["rustls-no-provider", "gzip", "brotli"] }
+rustls = { version = "0.23", default-features = false, features = ["ring"] }
+tokio = { version = "1", features = ["time", "sync", "net"] }
+sysinfo = { version = "0.40", default-features = false, features = ["system", "disk", "network"] }
+url = "2"
+base64 = "0.23"
+zstd = { version = "0.14", default-features = false }
+# Imports: glyx:// links carry deflated configs; widget sources come as .zip packages.
+flate2 = "1"
+zip = { version = "9", default-features = false, features = ["deflate-flate2"] }
+# The SHA-256 of a widget source package, shown so it can be checked against its publisher's.
+sha2 = "0.11"
+# Sync (docs/sync.md §4.5): ring is in the tree already (rustls); x25519-dalek for a key a device
+# keeps (ring only agrees with keys used once); argon2 for the account password, the one secret
+# of the design that can be guessed offline.
+ring = "0.17"
+x25519-dalek = { version = "3", features = ["static_secrets"] }
+argon2 = { version = "0.5", default-features = false, features = ["alloc"] }
+# Authenticator (svc/otp.rs): TOTP codes are HMAC-SHA1 for most sites (RFC 6238), and the QR code
+# of a new account is read from a picture or the screen. rqrr without `img`: it is handed grey
+# pixels, never an image file, so the `image` crate stays out of the build.
+sha1 = { version = "0.11", default-features = false }
+rqrr = { version = "0.11", default-features = false }
+# The nonces of an app lock's sealed data (svc/lock/vault.rs); already in the tree.
+getrandom = "0.3"
+# The network watch's handshake abroad, closed with a reset (svc/netwatch/probe.rs); already in the tree.
+socket2 = "0.6"
+# The gallery catalog's signature (catalog.rs); already in the tree with the updater.
+minisign-verify = "0.3"
+# The system's UTC offset at a past moment, so AI usage days start at local midnight across
+# summer-time changes (svc/ai_usage); already in the tree with tauri-plugin-log.
+time = { version = "0.3", default-features = false, features = ["std", "local-offset"] }
+
+# The sync server, run inside the tests of svc/sync against real calls (it is no part of the app).
+[dev-dependencies]
+glyx-sync-server = { path = "crates/sync-server" }
+
+[target.'cfg(windows)'.dependencies]
+# Same versions as wry uses, so we can reach the WebView2 controller.
+webview2-com = "0.39"
+windows-core = "0.62"
+# Tray icon text and the overlay pill (GDI, a layered window), theme from the registry,
+# keystroke counts (Raw Input), widget secrets (Credential Manager), Copy (the clipboard), an app
+# lock's Windows Hello key (Security_Credentials), the network watch's routes, echoes and connection
+# cost (IpHelper, Networking_Connectivity), its link (Ndis, WiFi) and the processes that hold its ports
+# (Threading, Diagnostics_Debug for their command lines).
+windows = { version = "0.62", features = [
+    "Media_Control", "Networking_Connectivity", "Security_Credentials", "Storage_Streams", "Win32_Devices_HumanInterfaceDevice", "Win32_Foundation", "Win32_Globalization", "Win32_Graphics_Dwm", "Win32_Graphics_Gdi", "Win32_Graphics_Imaging", "Win32_NetworkManagement_IpHelper", "Win32_NetworkManagement_Ndis", "Win32_NetworkManagement_WiFi", "Win32_Networking_WinSock", "Win32_Security_Credentials", "Win32_Security_Cryptography", "Win32_System_Com", "Win32_System_DataExchange", "Win32_System_Diagnostics_Debug", "Win32_System_LibraryLoader", "Win32_System_Memory", "Win32_System_Ole", "Win32_System_Power", "Win32_System_Shutdown", "Win32_System_Registry", "Win32_System_Threading",
+    "Win32_UI_Controls", "Win32_UI_HiDpi", "Win32_UI_Input", "Win32_UI_Input_KeyboardAndMouse", "Win32_UI_Shell", "Win32_UI_Shell_Common", "Win32_UI_Shell_PropertiesSystem", "Win32_Storage_EnhancedStorage", "Win32_Storage_FileSystem", "Win32_System_Com_StructuredStorage", "Win32_System_Variant", "Win32_UI_WindowsAndMessaging",
+] }
+# The native Beage pup, an experiment (src/pet_host.rs, glyx.yml `pet`): its brain, renderer,
+# windows and the WASM sandbox for a pet folder's brain.wasm (wasmi, postcard) are its own.
+glyx-beagle = { path = "crates/beagle" }
+
+[features]
+# Advanced is the released edition; build Minimal with `--no-default-features --features edition-minimal`.
+default = ["edition-advanced"]
+# Minimal: built-in plugins only, config edited on the web configurator.
+edition-minimal = []
+# Advanced: adds user-installed plugins (Phase 2).
+edition-advanced = []
+
+[lints]
+workspace = true
+
+# The host logs through `log` (docs/code-structure.md §1.3): a release build has no console, so
+# what goes to stdout or stderr is lost. Tests may print (clippy.toml).
+[workspace.lints.clippy]
+print_stdout = "deny"
+print_stderr = "deny"
+dbg_macro = "deny"
+# Every `unsafe` block says, in a `// SAFETY:` comment over it, why what it does is sound: the
+# Win32 and COM calls of the tray, the overlay, the key counter, the pet and Credential Manager.
+undocumented_unsafe_blocks = "deny"
+
+# Dev builds keep line numbers for backtraces, and no debug info for dependencies: full debug info
+# made each build of target/debug several GB (docs/code-structure.md §1.4).
+[profile.dev]
+debug = "line-tables-only"
+
+[profile.dev.package."*"]
+debug = false
+
+[profile.release]
+opt-level = "s"
+lto = true
+codegen-units = 1
+strip = true
+panic = "abort"
+
+# wasmi (a pet folder's brain.wasm, crates/beagle/src/wasm) unoptimized is slow: the beagle
+# example's parity test (crates/beagle/examples/beagle-wasm) runs ~23 000 ticks in it, which at opt-level 0 takes many
+# minutes. Not 2 or 3: wasmi then picks its tail-call dispatch, whose generic handlers are
+# instantiated in the opt-level-0 crate and recurse until the stack overflows; at 1 it keeps its
+# loop dispatch. Even so a WASM brain costs a debug build (`tauri dev`) about 2.5 ms per tick,
+# some 15 % of a core, against ~0.13 ms in release.
+[profile.dev.package.wasmi]
+opt-level = 1
+
+[profile.dev.package.wasmi_core]
+opt-level = 1
+
+[profile.dev.package.wasmi_ir]
+opt-level = 1
+
+[profile.dev.package.wasmi_collections]
+opt-level = 1
+
+[profile.dev.package.wasmparser]
+opt-level = 1
+
+# Reading QR codes (svc/otp.rs) goes over every pixel of every screen: unoptimized it took over a
+# second for one screen of 1536 x 864, so several for a 4K one.
+[profile.dev.package.rqrr]
+opt-level = 3
+
+[profile.release.package.rqrr]
+opt-level = 3
+
+# A Glyx PIN goes through 600 000 rounds of SHA-256 (svc/lock/vault.rs pbkdf2): unoptimized that
+# is seconds a try, which a debug build would wait at every unlock.
+[profile.dev.package.sha2]
+opt-level = 3
+
+# The interpreter at full speed in release builds (the rest of the app is "s").
+[profile.release.package.wasmi]
+opt-level = 3
+
+[profile.release.package.wasmi_core]
+opt-level = 3
+
+[profile.release.package.wasmi_ir]
+opt-level = 3

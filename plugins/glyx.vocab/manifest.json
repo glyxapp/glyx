@@ -1,0 +1,287 @@
+{
+  "id": "glyx.vocab",
+  "name": "Vocabulary",
+  "version": "0.12.0",
+  "apiVersion": 3,
+  "description": "Words to learn by level in English (CEFR), Chinese (HSK) or Japanese (JLPT): how to say it, the meaning in your language and an example, and study sessions with spaced review and varied exercises: pick, listen, build, fill the gap; a daily goal, quests, streaks and badges; games: speed round and match pairs; Listen, words, meanings and examples read aloud hands-free; a word map of the level; difficult words; a quick quiz card. Keywords: vocab, flashcards, word of the day, quiz.",
+  "icon": "📖",
+  "category": "productivity",
+  "contributes": {
+    "apps": [{
+      "id": "vocab",
+      "name": { "en": "Vocabulary", "vi": "Từ vựng" },
+      "widget": {},
+      "screen": { "entry": "index.html", "route": "study", "surfaces": ["page", "window"] }
+    }]
+  },
+  "permissions": { "storage": true, "label": true },
+  "state": {
+    "known": { "scope": "plugin", "kind": "user", "shape": "set", "key": "known:*", "label": { "en": "Known words", "vi": "Từ đã thuộc" }, "count": { "en": "{n} words known", "vi": "{n} từ đã thuộc" } },
+    "learning": { "scope": "plugin", "kind": "user", "shape": "set", "key": "learning:*", "label": { "en": "Learning", "vi": "Đang học" }, "count": { "en": "{n} learning", "vi": "{n} từ đang học" } },
+    "daily": { "scope": "plugin", "kind": "state", "key": "daily:*", "label": { "en": "Word of the day", "vi": "Từ hôm nay" } },
+    "voiceHint": { "scope": "plugin", "kind": "state", "key": "voiceHint:*", "label": { "en": "Voice notice dismissed", "vi": "Đã ẩn gợi ý giọng đọc" } },
+    "at": { "scope": "widget", "kind": "state", "key": "at:*", "label": { "en": "Word on the card", "vi": "Từ đang hiện" } },
+    "seed": { "scope": "widget", "kind": "state", "label": { "en": "Shuffle", "vi": "Thứ tự xáo trộn" } },
+    "srs": { "scope": "plugin", "kind": "user", "shape": "map", "key": "srs:*", "label": { "en": "Study progress", "vi": "Tiến độ học" }, "count": { "en": "{n} words studied", "vi": "{n} từ đã học" } },
+    "days": { "scope": "plugin", "kind": "user", "shape": "map", "key": "days:*", "label": { "en": "Days studied", "vi": "Các ngày đã học" } },
+    "studyPrefs": { "scope": "plugin", "kind": "state", "label": { "en": "Study screen settings", "vi": "Cài đặt màn hình học" } },
+    "trophies": { "scope": "plugin", "kind": "user", "key": "trophies:*", "label": { "en": "Badges and records", "vi": "Huy hiệu và thành tích" } },
+    "misses": { "scope": "plugin", "kind": "state", "shape": "map", "key": "misses:*", "maxAge": "120d", "max": 400, "label": { "en": "Difficult words", "vi": "Từ hay sai" }, "count": { "en": "{n} difficult words", "vi": "{n} từ hay sai" } },
+    "best": { "scope": "plugin", "kind": "user", "shape": "map", "key": "best:*", "label": { "en": "Game records", "vi": "Kỷ lục trò chơi" }, "count": { "en": "{n} records", "vi": "{n} kỷ lục" } },
+    "quiz": { "scope": "widget", "kind": "state", "key": "quiz:*", "label": { "en": "Quiz on the card", "vi": "Câu đố trên thẻ" } }
+  },
+  "size": {
+    "priority": 2,
+    "defaultHeight": 220,
+    "shapes": ["3x2", "3x4", "6x2", "12x2", "6x4", "6x8", "12x4", "12x8"],
+    "layouts": { "standard": "6x8", "medium": "6x4", "minimal": "3x2" },
+    "default": "6x4",
+    "adaptive": true
+  },
+  "labels": { "": { "en": "Word", "vi": "Từ" } },
+  "config": {
+    "language": {
+      "type": "enum",
+      "values": ["en", "zh", "ja"],
+      "default": "en",
+      "quick": true,
+      "packs": true,
+      "label": { "en": "Language to learn", "vi": "Ngôn ngữ muốn học" },
+      "description": { "en": "The first level comes with Glyx; the others download once you choose the language", "vi": "Cấp đầu có sẵn trong Glyx; các cấp sau được tải về khi bạn chọn ngôn ngữ" },
+      "labels": {
+        "en": { "en": "English", "vi": "Tiếng Anh" },
+        "zh": { "en": "Chinese (Mandarin)", "vi": "Tiếng Trung (phổ thông)" },
+        "ja": { "en": "Japanese", "vi": "Tiếng Nhật" }
+      }
+    },
+    "cefr": {
+      "type": "enum",
+      "values": ["a1", "a2", "b1", "b2", "c1", "c2"],
+      "default": "a1",
+      "quick": true,
+      "when": { "language": "en" },
+      "label": { "en": "Level (CEFR)", "vi": "Trình độ (CEFR)" },
+      "labels": {
+        "a1": { "en": "A1 Beginner", "vi": "A1 Mới bắt đầu" },
+        "a2": { "en": "A2 Elementary", "vi": "A2 Sơ cấp" },
+        "b1": { "en": "B1 Intermediate", "vi": "B1 Trung cấp" },
+        "b2": { "en": "B2 Upper intermediate", "vi": "B2 Trung cao cấp" },
+        "c1": { "en": "C1 Advanced", "vi": "C1 Cao cấp" },
+        "c2": { "en": "C2 Proficient", "vi": "C2 Thành thạo" }
+      }
+    },
+    "hsk": {
+      "type": "enum",
+      "values": ["1", "2", "3", "4", "5", "6", "7-9"],
+      "default": "1",
+      "quick": true,
+      "when": { "language": "zh" },
+      "label": { "en": "Level (HSK 3.0)", "vi": "Cấp (HSK 3.0)" },
+      "labels": { "1": "HSK 1", "2": "HSK 2", "3": "HSK 3", "4": "HSK 4", "5": "HSK 5", "6": "HSK 6", "7-9": "HSK 7–9" }
+    },
+    "jlpt": {
+      "type": "enum",
+      "values": ["n5", "n4", "n3", "n2", "n1"],
+      "default": "n5",
+      "quick": true,
+      "when": { "language": "ja" },
+      "label": { "en": "Level (JLPT)", "vi": "Cấp (JLPT)" },
+      "labels": { "n5": "N5", "n4": "N4", "n3": "N3", "n2": "N2", "n1": "N1" },
+      "description": { "en": "JLPT has no official word list; the levels follow the widely used unofficial ones", "vi": "JLPT không có danh sách từ chính thức; cấp độ theo các danh sách không chính thức thường dùng" }
+    },
+    "meaning": {
+      "type": "enum",
+      "values": ["auto", "vi", "en"],
+      "default": "auto",
+      "label": { "en": "Meanings in", "vi": "Nghĩa bằng" },
+      "labels": {
+        "auto": { "en": "The app's language", "vi": "Ngôn ngữ của ứng dụng" },
+        "vi": "Tiếng Việt",
+        "en": "English"
+      },
+      "description": { "en": "A word with no meaning in that language shows the English one", "vi": "Từ chưa có nghĩa bằng ngôn ngữ này sẽ hiện nghĩa tiếng Anh" }
+    },
+    "reading": {
+      "type": "enum",
+      "values": ["shown", "click", "off"],
+      "default": "shown",
+      "label": { "en": "Pronunciation", "vi": "Phiên âm" },
+      "labels": {
+        "shown": { "en": "Shown", "vi": "Hiện" },
+        "click": { "en": "Hidden until clicked", "vi": "Ẩn đến khi bấm" },
+        "off": { "en": "Off", "vi": "Tắt" }
+      },
+      "description": { "en": "IPA for English, pinyin for Chinese, kana for Japanese: above the word when there is room, else on a line of its own", "vi": "IPA cho tiếng Anh, pinyin cho tiếng Trung, kana cho tiếng Nhật: trên chữ khi đủ chỗ, không thì ở dòng riêng" }
+    },
+    "romanization": {
+      "type": "boolean",
+      "default": false,
+      "when": { "language": "ja" },
+      "label": { "en": "Also show romaji", "vi": "Hiện thêm romaji" }
+    },
+    "hanViet": {
+      "type": "boolean",
+      "default": true,
+      "when": { "language": ["zh", "ja"] },
+      "label": { "en": "Sino-Vietnamese reading (Hán Việt)", "vi": "Âm Hán Việt" },
+      "description": { "en": "Shown when meanings are in Vietnamese", "vi": "Hiện khi nghĩa là tiếng Việt" }
+    },
+    "toneColors": {
+      "type": "boolean",
+      "default": true,
+      "when": { "language": "zh" },
+      "label": { "en": "Color the tones", "vi": "Tô màu thanh điệu" }
+    },
+    "script": {
+      "type": "enum",
+      "values": ["simplified", "traditional"],
+      "default": "simplified",
+      "when": { "language": "zh" },
+      "label": { "en": "Characters", "vi": "Kiểu chữ" },
+      "labels": {
+        "simplified": { "en": "Simplified (简体)", "vi": "Giản thể (简体)" },
+        "traditional": { "en": "Traditional (繁體)", "vi": "Phồn thể (繁體)" }
+      }
+    },
+    "accent": {
+      "type": "enum",
+      "values": ["en-US", "en-GB"],
+      "default": "en-US",
+      "when": { "language": "en" },
+      "label": { "en": "Voice", "vi": "Giọng đọc" },
+      "labels": {
+        "en-US": { "en": "American", "vi": "Anh – Mỹ" },
+        "en-GB": { "en": "British", "vi": "Anh – Anh" }
+      }
+    },
+    "picture": {
+      "type": "boolean",
+      "default": true,
+      "label": { "en": "Show a picture (emoji) when the word has one", "vi": "Hiện hình (emoji) khi từ có hình" }
+    },
+    "art": {
+      "type": "enum",
+      "values": ["emoji", "flat", "color"],
+      "default": "emoji",
+      "packs": true,
+      "when": { "picture": true },
+      "label": { "en": "Pictures", "vi": "Kiểu hình" },
+      "labels": {
+        "emoji": { "en": "Emoji", "vi": "Emoji" },
+        "flat": { "en": "Drawn, flat", "vi": "Hình vẽ phẳng" },
+        "color": { "en": "Drawn, in color", "vi": "Hình vẽ màu" }
+      },
+      "description": { "en": "Emoji look different on every computer; the drawn ones (Fluent Emoji) are the same everywhere and download once chosen", "vi": "Emoji mỗi máy một kiểu; hình vẽ (Fluent Emoji) giống nhau ở mọi máy và được tải về khi chọn" }
+    },
+    "hideMeaning": {
+      "type": "boolean",
+      "default": false,
+      "label": { "en": "Hide the meaning until clicked", "vi": "Ẩn nghĩa đến khi bấm" }
+    },
+    "mode": {
+      "type": "enum",
+      "values": ["learn", "review"],
+      "default": "learn",
+      "quick": true,
+      "label": { "en": "Mode", "vi": "Chế độ" },
+      "labels": {
+        "learn": { "en": "Learning: the words not known yet", "vi": "Đang học: các từ chưa thuộc" },
+        "review": { "en": "Review: the words known, meaning hidden", "vi": "Ôn lại: các từ đã thuộc, ẩn nghĩa" }
+      },
+      "description": { "en": "Card only. Also the ⋯ menu and the first button under the card", "vi": "Chỉ ở kiểu Thẻ. Cũng có trong menu ⋯ và nút đầu tiên dưới thẻ" }
+    },
+    "skipKnown": {
+      "type": "boolean",
+      "default": true,
+      "label": { "en": "Learn skips words I know", "vi": "Khi học, bỏ qua từ đã thuộc" }
+    },
+    "order": {
+      "type": "enum",
+      "values": ["list", "shuffle"],
+      "default": "list",
+      "label": { "en": "Order", "vi": "Thứ tự" },
+      "labels": {
+        "list": { "en": "As listed, common words first", "vi": "Theo danh sách, từ thông dụng trước" },
+        "shuffle": { "en": "Shuffled", "vi": "Ngẫu nhiên" }
+      },
+      "description": { "en": "Shuffled keeps its order until you reshuffle (the card's title row)", "vi": "Thứ tự ngẫu nhiên giữ nguyên đến khi bạn xáo lại (thanh tiêu đề của thẻ)" }
+    },
+    "rotate": {
+      "type": "enum",
+      "values": ["off", "5m", "15m", "1h"],
+      "default": "off",
+      "label": { "en": "Next word every", "vi": "Tự sang từ mới sau" },
+      "labels": {
+        "off": { "en": "Never", "vi": "Không tự chuyển" },
+        "5m": { "en": "5 minutes", "vi": "5 phút" },
+        "15m": { "en": "15 minutes", "vi": "15 phút" },
+        "1h": { "en": "1 hour", "vi": "1 giờ" }
+      },
+      "description": { "en": "Card only", "vi": "Chỉ ở kiểu Thẻ" }
+    },
+    "examples": {
+      "type": "boolean",
+      "default": true,
+      "advanced": true,
+      "label": { "en": "Show an example sentence", "vi": "Hiện câu ví dụ" }
+    },
+    "rate": {
+      "type": "number",
+      "default": 0.9,
+      "min": 0.5,
+      "max": 1.2,
+      "step": 0.1,
+      "advanced": true,
+      "label": { "en": "Speaking speed", "vi": "Tốc độ đọc" }
+    }
+  },
+  "variants": {
+    "card": { "label": { "en": "Card", "vi": "Thẻ" }, "description": { "en": "One word at a time: pronunciation, meaning and an example", "vi": "Mỗi lần một từ: phiên âm, nghĩa và câu ví dụ" } },
+    "daily": { "label": { "en": "Word of the day", "vi": "Từ hôm nay" }, "description": { "en": "A new word each day, the same on every widget of that level and in the tray", "vi": "Mỗi ngày một từ mới, giống nhau trên mọi widget cùng cấp và trên khay hệ thống" } },
+    "grid": {
+      "label": { "en": "Grid", "vi": "Lưới" },
+      "description": { "en": "The level's words as tiles, the ones you know faded; click one to see its meaning", "vi": "Các từ của cấp dạng ô, từ đã thuộc hiện mờ; bấm một từ để xem nghĩa" },
+      "size": {
+        "shapes": ["6x4", "6x8", "6x16", "12x4", "12x8", "12x16", "24x8"],
+        "layouts": { "standard": "12x8", "medium": "6x8", "minimal": "6x4" }
+      }
+    },
+    "quiz": {
+      "label": { "en": "Quick quiz", "vi": "Đố nhanh" },
+      "description": { "en": "A word and three meanings: click the right one, or press 1–3", "vi": "Một từ và ba nghĩa: bấm vào nghĩa đúng, hoặc nhấn 1–3" },
+      "size": {
+        "shapes": ["6x4", "6x8", "12x4", "12x8"],
+        "layouts": { "standard": "6x8", "medium": "6x4", "minimal": "6x4" }
+      }
+    }
+  },
+  "actions": {
+    "word": { "kind": "pager", "label": { "en": "Word", "vi": "Từ" } },
+    "mode": { "kind": "choice", "menu": true, "label": { "en": "Mode", "vi": "Chế độ" }, "config": "mode", "options": { "learn": { "en": "Learning", "vi": "Đang học" }, "review": { "en": "Review", "vi": "Ôn lại" } } },
+    "known": { "kind": "toggle", "label": { "en": "Known", "vi": "Đã thuộc" }, "icon": "✓" },
+    "learning": { "kind": "toggle", "label": { "en": "Learning", "vi": "Đang học" }, "icon": "◐" },
+    "cefr": { "kind": "tabs", "label": { "en": "Level", "vi": "Cấp" }, "config": "cefr", "hidden": true, "options": { "a1": "A1", "a2": "A2", "b1": "B1", "b2": "B2", "c1": "C1", "c2": "C2" } },
+    "hsk": { "kind": "tabs", "label": { "en": "Level", "vi": "Cấp" }, "config": "hsk", "hidden": true, "options": { "1": "HSK 1", "2": "HSK 2", "3": "HSK 3", "4": "HSK 4", "5": "HSK 5", "6": "HSK 6", "7-9": "HSK 7–9" } },
+    "jlpt": { "kind": "tabs", "label": { "en": "Level", "vi": "Cấp" }, "config": "jlpt", "hidden": true, "options": { "n5": "N5", "n4": "N4", "n3": "N3", "n2": "N2", "n1": "N1" } },
+    "page": { "kind": "pager", "label": { "en": "Page", "vi": "Trang" }, "hidden": true },
+    "all": { "kind": "button", "label": { "en": "All words", "vi": "Tất cả từ" }, "icon": "☰", "panel": "all" },
+    "reshuffle": { "kind": "button", "label": { "en": "Reshuffle", "vi": "Xáo lại" }, "icon": "⇄", "hidden": true }
+  },
+  "itemActions": {
+    "known": { "label": { "en": "Mark as known", "vi": "Đánh dấu đã thuộc" } },
+    "unknown": { "label": { "en": "Mark as not known", "vi": "Đánh dấu chưa thuộc" } },
+    "learning": { "label": { "en": "Mark as learning", "vi": "Đánh dấu đang học" } },
+    "unlearning": { "label": { "en": "Mark as not learning", "vi": "Bỏ đánh dấu đang học" } },
+    "detail": { "label": { "en": "Show details", "vi": "Xem chi tiết" } }
+  },
+  "presets": [
+    { "name": { "en": "English A1", "vi": "Tiếng Anh A1" }, "description": { "en": "Everyday words with pictures and Vietnamese meanings", "vi": "Từ thường ngày, có hình và nghĩa tiếng Việt" }, "title": "English", "variant": "card", "config": { "language": "en", "cefr": "a1" } },
+    { "name": { "en": "English word of the day", "vi": "Từ tiếng Anh mỗi ngày" }, "description": { "en": "One B1 word a day, also for the tray and pills", "vi": "Mỗi ngày một từ B1, hiện được cả trên khay hệ thống và thẻ nhỏ (pill)" }, "title": { "en": "Word of the day", "vi": "Từ hôm nay" }, "variant": "daily", "config": { "language": "en", "cefr": "b1" } },
+    { "name": { "en": "English A2 grid", "vi": "Lưới tiếng Anh A2" }, "description": { "en": "Every A2 word as a tile; right-click one to mark it known", "vi": "Mọi từ A2 dạng ô; bấm chuột phải vào một từ để đánh dấu đã thuộc" }, "title": "English A2", "variant": "grid", "config": { "language": "en", "cefr": "a2" } },
+    { "name": { "en": "Chinese HSK 1", "vi": "Tiếng Trung HSK 1" }, "description": { "en": "First Mandarin words with pinyin, tones and Hán Việt", "vi": "Những từ tiếng Trung đầu tiên, có pinyin, thanh điệu và Hán Việt" }, "title": "汉语 HSK 1", "variant": "card", "config": { "language": "zh", "hsk": "1" } },
+    { "name": { "en": "Chinese HSK 1, traditional", "vi": "Tiếng Trung HSK 1, phồn thể" }, "description": { "en": "HSK 1 in traditional characters with a Taiwan voice", "vi": "HSK 1 bằng chữ phồn thể, giọng đọc Đài Loan" }, "title": "華語 HSK 1", "variant": "card", "config": { "language": "zh", "hsk": "1", "script": "traditional" } },
+    { "name": { "en": "Japanese N5", "vi": "Tiếng Nhật N5" }, "description": { "en": "Beginner Japanese with furigana and Hán Việt", "vi": "Tiếng Nhật cho người mới học, có furigana và Hán Việt" }, "title": "日本語 N5", "variant": "card", "config": { "language": "ja", "jlpt": "n5" } },
+    { "name": { "en": "Japanese N5 self-test", "vi": "Tự kiểm tra tiếng Nhật N5" }, "description": { "en": "Pronunciation and meaning hidden until you click", "vi": "Ẩn phiên âm và nghĩa đến khi bấm" }, "title": { "en": "N5 self-test", "vi": "Tự kiểm tra N5" }, "variant": "card", "config": { "language": "ja", "jlpt": "n5", "reading": "click", "hideMeaning": true } },
+    { "name": { "en": "English quick quiz", "vi": "Đố nhanh tiếng Anh" }, "description": { "en": "A word and three meanings: one click, a run of right answers to beat", "vi": "Một từ và ba nghĩa: một lần bấm, phá kỷ lục chuỗi câu đúng" }, "title": { "en": "Quick quiz", "vi": "Đố nhanh" }, "variant": "quiz", "config": { "language": "en", "cefr": "a1" } }
+  ]
+}

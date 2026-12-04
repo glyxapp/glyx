@@ -1,0 +1,70 @@
+{
+  "id": "glyx.agenda",
+  "name": "Agenda",
+  "version": "0.1.0",
+  "apiVersion": 2,
+  "description": "Your meetings from calendar subscription links (iCal / ICS) such as Google Calendar's secret address or Outlook's published calendar, with a countdown, a Join button for Teams, Meet, Zoom and Webex, and reminders (no sign-in)",
+  "icon": "calendar",
+  "category": "productivity",
+  "share": { "summary": { "en": "What is on now or next", "vi": "Việc đang diễn ra hoặc sắp tới" } },
+  "permissions": {
+    "net": ["$config.calendars.url"],
+    "notify": true,
+    "label": true
+  },
+  "refresh": { "default": "15m", "min": "5m" },
+  "size": {
+    "priority": 2,
+    "defaultHeight": 300,
+    "shapes": ["3x2", "6x2", "12x2", "6x4", "6x8", "6x16", "12x4", "12x8"],
+    "layouts": { "standard": "6x8", "medium": "6x4", "minimal": "3x2" },
+    "default": "6x8",
+    "adaptive": true
+  },
+  "actions": {
+    "join": { "kind": "button", "label": { "en": "Join the meeting", "vi": "Vào cuộc họp" }, "icon": "▶", "hidden": true },
+    "all": { "kind": "button", "label": { "en": "All events", "vi": "Tất cả sự kiện" }, "icon": "☰", "panel": "all", "menu": true }
+  },
+  "config": {
+    "calendars": {
+      "type": "list",
+      "label": { "en": "Calendars", "vi": "Lịch" },
+      "description": {
+        "en": "Google Calendar: Settings › your calendar › Integrate calendar › Secret address in iCal format. Outlook: Settings › Calendar › Shared calendars › Publish a calendar › ICS. Anyone with the link can read the calendar, so it is kept in Windows Credential Manager, not in glyx.yml",
+        "vi": "Google Calendar: Cài đặt › lịch của bạn › Tích hợp lịch › Địa chỉ bí mật ở định dạng iCal. Outlook: Cài đặt › Lịch › Lịch được chia sẻ › Xuất bản lịch › ICS. Ai có liên kết đều đọc được lịch, nên liên kết được giữ trong Windows Credential Manager, không nằm trong glyx.yml"
+      },
+      "item": {
+        "url": {
+          "type": "secret",
+          "required": true,
+          "label": { "en": "iCal / ICS link", "vi": "Liên kết iCal / ICS" }
+        },
+        "name": { "type": "string", "label": { "en": "Name", "vi": "Tên" } },
+        "color": { "type": "color", "label": { "en": "Colour", "vi": "Màu" } }
+      }
+    },
+    "days": {
+      "type": "number",
+      "default": 7,
+      "min": 1,
+      "max": 30,
+      "label": { "en": "Days ahead", "vi": "Số ngày tới" }
+    },
+    "allDay": {
+      "type": "boolean",
+      "default": true,
+      "label": { "en": "Show all-day events", "vi": "Hiện sự kiện cả ngày" }
+    },
+    "remind": {
+      "type": "number",
+      "group": { "en": "Alerts", "vi": "Thông báo" },
+      "default": 10,
+      "min": 0,
+      "max": 120,
+      "label": { "en": "Remind me this many minutes before a meeting (0 turns it off)", "vi": "Nhắc trước cuộc họp bao nhiêu phút (0 để tắt)" }
+    }
+  },
+  "labels": {
+    "": { "en": "Next meeting", "vi": "Cuộc họp tới" }
+  }
+}

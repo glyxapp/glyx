@@ -1,0 +1,59 @@
+{
+  "id": "glyx.github",
+  "name": "GitHub",
+  "version": "0.1.0",
+  "apiVersion": 2,
+  "description": "Pull requests waiting for your review, your own with their checks and reviews, and issues assigned to you, with a personal access token",
+  "icon": "git",
+  "category": "productivity",
+  "share": { "summary": { "en": "Your pull requests, issues or CI", "vi": "Pull request, issue hoặc CI của bạn" } },
+  "permissions": {
+    "net": ["api.github.com"],
+    "images": ["avatars.githubusercontent.com"],
+    "label": true
+  },
+  "refresh": { "default": "5m", "min": "2m" },
+  "size": {
+    "priority": 1,
+    "defaultHeight": 300,
+    "shapes": ["3x2", "6x2", "12x2", "6x4", "6x8", "6x16", "12x4", "12x8"],
+    "layouts": { "standard": "6x8", "medium": "6x4", "minimal": "3x2" },
+    "default": "6x8",
+    "adaptive": true
+  },
+  "config": {
+    "token": {
+      "type": "secret",
+      "required": true,
+      "label": { "en": "Personal access token (classic with repo, or fine-grained with Pull requests, Issues and Commit statuses read)", "vi": "Personal access token (classic có quyền repo, hoặc fine-grained có quyền đọc Pull requests, Issues và Commit statuses)" }
+    },
+    "sections": {
+      "type": "enum[]",
+      "values": ["review", "mine", "assigned", "mentioned"],
+      "default": ["review", "mine", "assigned"],
+      "label": { "en": "Show", "vi": "Hiện" },
+      "labels": {
+        "review": { "en": "Review requested from you", "vi": "Cần bạn review" },
+        "mine": { "en": "Your pull requests", "vi": "PR của bạn" },
+        "assigned": { "en": "Issues assigned to you", "vi": "Issue giao cho bạn" },
+        "mentioned": { "en": "Where you are mentioned", "vi": "Nơi nhắc tới bạn" }
+      }
+    },
+    "filter": {
+      "type": "string",
+      "default": "",
+      "placeholder": "org:glyxapp",
+      "label": { "en": "Only these (GitHub search qualifiers, e.g. org:name or repo:owner/name)", "vi": "Chỉ lấy (bộ lọc tìm kiếm của GitHub, ví dụ org:tên hay repo:owner/tên)" }
+    },
+    "limit": {
+      "type": "number",
+      "default": 10,
+      "min": 1,
+      "max": 30,
+      "label": { "en": "Items per section", "vi": "Số mục mỗi nhóm" }
+    }
+  },
+  "labels": {
+    "": { "en": "Reviews waiting", "vi": "PR chờ review" }
+  }
+}

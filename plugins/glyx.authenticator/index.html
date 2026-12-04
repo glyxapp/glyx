@@ -1,0 +1,257 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<link rel="stylesheet" href="/_sdk/glyx-sdk.css">
+<style>
+  /* An account: its badge (the issuer's initials in a color of its own), the issuer over the
+     account's name, the code, and a ring of the seconds it has left. The code turns amber in its
+     last seconds, the next one under it. Shared by the card and the app's screen. */
+  .acct{position:relative;display:grid;grid-template-columns:auto minmax(0,1fr) auto auto;align-items:center;column-gap:10px;width:100%;padding:7px 4px;border:0;border-top:1px solid var(--border);background:none;color:inherit;font:inherit;text-align:left;cursor:pointer;border-radius:0}
+  .acct:first-child{border-top-color:transparent}
+  .acct:hover{background:var(--hover)}
+  .acct:focus-visible{outline:2px solid var(--accent);outline-offset:-2px}
+  .av{display:grid;place-items:center;width:30px;height:30px;border-radius:50%;font-size:12px;font-weight:700;letter-spacing:.02em;color:var(--av);background:color-mix(in srgb,var(--av) 16%,transparent);flex:none}
+  .who{min-width:0;line-height:1.25}
+  .who b{display:block;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .who small{display:block;font-size:11.5px;color:var(--dim);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .codes{display:flex;flex-direction:column;align-items:flex-end;line-height:1.1}
+  .code{font-family:var(--mono);font-size:20px;font-weight:600;letter-spacing:.04em;color:var(--accent);font-variant-numeric:tabular-nums;white-space:nowrap;transition:color .3s}
+  .code-line{display:flex;align-items:center;gap:6px}
+  .lk{display:none;color:var(--faint)}
+  .lk svg{width:15px;height:15px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+  .acct.locked .lk{display:inline-flex}
+  .acct.locked .code{color:var(--faint);letter-spacing:.12em}
+  .acct.locked .ring{opacity:.35}
+  .copied.bad{color:var(--err);font-size:12px;padding:0 8px;text-align:center}
+  .nxt{font-family:var(--mono);font-size:11.5px;color:var(--dim);white-space:nowrap;font-variant-numeric:tabular-nums}
+  .nxt[hidden]{display:none}
+  /* Amber, darkened toward the text so it reads on a light theme too. */
+  .acct{--soon:color-mix(in srgb,var(--warn) 60%,var(--text))}
+  .acct.soon .code{color:var(--soon)}
+  .ring{position:relative;width:26px;height:26px;flex:none}
+  .ring svg{width:100%;height:100%;transform:rotate(-90deg)}
+  .ring circle{fill:none;stroke-width:3}
+  .ring .bg{stroke:var(--surface-2)}
+  .ring .fg{stroke:var(--accent);stroke-linecap:round;transition:stroke-dashoffset 1s linear}
+  .ring.jump .fg{transition:none}
+  .acct.soon .ring .fg{stroke:var(--soon)}
+  .ring span{position:absolute;inset:0;display:grid;place-items:center;font-size:10px;font-weight:600;color:var(--dim);font-variant-numeric:tabular-nums}
+  .copied{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;gap:6px;background:color-mix(in srgb,var(--surface) 90%,transparent);color:var(--ok);font-weight:600;font-size:13px;pointer-events:none;animation:fade 1.4s ease forwards}
+  .copied svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+  @keyframes fade{0%,70%{opacity:1}100%{opacity:0}}
+  @media (prefers-reduced-motion:reduce){.ring .fg{transition:none}.copied{animation:none}}
+  /* Hidden until pointed at (option `hide`), for a screen others see. */
+  .hide .acct:not(:hover):not(:focus-visible) .code,.hide .acct:not(:hover):not(:focus-visible) .nxt:not(.tap){filter:blur(6px)}
+
+  /* The card: the accounts, two columns from half wide; a filter over them when tall and many. */
+  .card .accts{list-style:none;margin:0;padding:0}
+  .card .accts li{min-width:0}
+  html:is([data-w="half"],[data-w="full"]) .card .accts{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);column-gap:18px}
+  html:is([data-w="half"],[data-w="full"]) .card .accts li:nth-child(2) .acct{border-top-color:transparent}
+  html[data-w="narrow"] .card .code{font-size:18px;letter-spacing:.02em}
+  html[data-w="narrow"] .card .acct{column-gap:8px}
+  /* Mini: a small badge and the code; the name in the tooltip. */
+  html[data-w="mini"] .card :is(.who,.ring){display:none}
+  html[data-w="mini"] .card .acct{grid-template-columns:auto auto;justify-content:center;column-gap:7px;padding:3px 2px}
+  html[data-w="mini"] .card .av{width:18px;height:18px;font-size:8.5px}
+  html[data-w="mini"] .card .code{font-size:17px;letter-spacing:.02em}
+  html[data-w="mini"] .card .nxt{display:none}
+  html[data-h="line"] .card .acct{padding:2px 4px}
+  .filter{margin-bottom:6px}
+  .filter input{width:100%;height:30px;padding:3px 9px;border:1px solid var(--field-border);border-radius:7px;background:var(--surface);color:var(--text);font:inherit;font-size:13px;box-sizing:border-box}
+  .filter input:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
+  .first{display:flex;flex-direction:column;align-items:flex-start;gap:8px;color:var(--dim);font-size:13px;padding:4px 0}
+  .first b{color:var(--text);font-size:14px}
+  html:is([data-w="mini"],[data-h="line"]) .first :is(b,span){display:none}
+
+  /* The app's screen: the kit's header (.g-apphead: the app, its count and lock, the actions; then
+     find and the countdown the codes share), the sheets (add an account, settings), then the
+     accounts as a list, one row each, its codes in one column. The page is the kit's narrow one
+     (.g-page.narrow), the header inside it so the two line up. */
+  .screen{display:flex;flex-direction:column;gap:14px;width:100%;box-sizing:border-box;--soon:color-mix(in srgb,var(--warn) 60%,var(--text))}
+  .screen svg{fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;flex:none}
+  .screen .grow{flex:1}
+  .screen .g-apphead{padding:14px 0 0}
+  .count{font-size:var(--fs-meta);color:var(--dim);font-variant-numeric:tabular-nums}
+  .count:empty{display:none}
+  .lock-state{font-size:var(--fs-meta);color:var(--dim);white-space:nowrap;font-variant-numeric:tabular-nums}
+  .screen [hidden]{display:none!important}
+  .lock-setup svg{width:14px;height:14px}
+  .top .add-btn{padding:0 14px 0 11px}
+
+  .tools{display:flex;align-items:center;flex-wrap:wrap;gap:10px 22px;padding-bottom:14px;border-bottom:1px solid var(--border)}
+  .find{position:relative;display:flex;align-items:center;width:340px;max-width:100%}
+  .find-ico{position:absolute;left:11px;display:grid;color:var(--dim);pointer-events:none}
+  .find input{width:100%;height:32px;padding:3px 64px 3px 34px;border:1px solid var(--field-border);border-radius:7px;background:var(--surface);color:var(--text);font:inherit;font-size:var(--fs-label);box-sizing:border-box}
+  .find input:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
+  .find kbd{position:absolute;right:8px;pointer-events:none}
+  .find input:focus~kbd,.find input:not(:placeholder-shown)~kbd{display:none}
+  .copy-hint{font-size:var(--fs-desc);color:var(--dim)}
+  .clock{display:flex;flex-direction:column;gap:7px;width:240px;font-size:var(--fs-label);color:var(--dim);font-variant-numeric:tabular-nums}
+  .clock-bar{height:3px;border-radius:99px;background:var(--surface-2);overflow:hidden}
+  .clock-bar i{display:block;height:100%;border-radius:inherit;background:var(--accent);transition:width 1s linear,background .3s}
+  .clock-bar.jump i{transition:none}
+  .clock.soon{color:var(--soon)}
+  .clock.soon .clock-bar i{background:var(--soon)}
+
+  /* The accounts: a row each, the code in a column of its own so the codes line up. The seconds
+     column is always there: a code in its last seconds says them in words, not by color only. */
+  .book{--c-code:190px;--c-ok:100px;--c-nxt:170px;--c-secs:44px;--c-gap:16px}
+  .list{display:flex;flex-direction:column}
+  .list.empty{display:block}
+  .row,.cols{position:relative;display:grid;grid-template-columns:20px minmax(0,1fr) 32px;align-items:center;column-gap:6px;padding:0 6px}
+  .row{border-radius:10px;transition:background .12s}
+  .row+.row::before{content:"";position:absolute;left:10px;right:10px;top:0;height:1px;background:var(--border)}
+  .row:is(:hover,:focus-within,:has(.menu))::before,.row:is(:hover,:focus-within,:has(.menu))+.row::before{opacity:0}
+  .row:is(:hover,:focus-within,:has(.menu)){background:color-mix(in srgb,var(--hover) 75%,transparent)}
+  .row:has(.copied.ok){background:var(--sel-bg)}
+  .cols-in,.acct.line{display:grid;grid-template-columns:38px minmax(0,1fr) var(--c-code) var(--c-ok) var(--c-nxt) var(--c-secs);grid-template-areas:"av who code ok nxt secs";column-gap:var(--c-gap)}
+  .cols-in{padding:0 4px 8px}
+  .cols .c-acct{grid-column:1/3}
+  .cols .c-code{grid-area:code;text-align:right}
+  .cols .c-next{grid-area:nxt}
+  .acct.line{align-items:center;padding:12px 4px;border:0;border-radius:8px;background:none}
+  .acct.line:hover{background:none}
+  .line .av{grid-area:av;width:38px;height:38px;border-radius:10px;font-size:var(--fs-label)}
+  .line .who{grid-area:who}
+  .line .who b{font-size:var(--fs-text)}
+  .line .who small{font-size:var(--fs-meta);margin-top:2px}
+  .line .code-line{grid-area:code;justify-content:flex-end;gap:8px}
+  .line .code{font-size:28px;font-weight:600;letter-spacing:.05em;line-height:1.1;color:var(--text)}
+  .acct.line:is(:hover,:focus-visible) .code,.row:has(.copied.ok) .code{color:var(--accent)}
+  .acct.line.soon .code{color:var(--soon)}
+  .acct.line.locked .code{font-size:24px;color:var(--faint)}
+  .line .nxt{grid-area:nxt;font-family:inherit;font-size:var(--fs-label);color:var(--dim);overflow:hidden;text-overflow:ellipsis}
+  .line .nxt.tap{color:var(--accent)}
+  .line .nxt.stale{opacity:.5}
+  .line .secs{grid-area:secs;display:none;justify-self:end;font-size:var(--fs-meta);color:var(--dim);font-variant-numeric:tabular-nums}
+  .line:is(.own,.soon) .secs{display:block}
+  .line.soon .secs{color:var(--soon)}
+  /* "Copied" beside the code; "Unlocking…" or an error over the next code. */
+  .line .copied{position:static;inset:auto;grid-area:ok;justify-content:flex-start;background:none;font-size:var(--fs-label);white-space:nowrap}
+  .line .copied svg{width:16px;height:16px}
+  .line .copied:not(.ok){grid-column:ok-start/secs-end;overflow:hidden;text-overflow:ellipsis;color:var(--dim)}
+  .line .copied.bad{color:var(--err);padding:0;text-align:left}
+  .acct.line:has(.copied:not(.ok)) :is(.nxt,.secs){visibility:hidden}
+  .grip{display:grid;place-items:center;height:34px;color:var(--faint);cursor:grab;opacity:.6;border-radius:6px}
+  .grip svg circle{fill:currentColor;stroke:none}
+  .row:hover .grip{opacity:1}
+  .grip.off{visibility:hidden}
+  .row.dragging{opacity:.4}
+  .row.drop-before{box-shadow:inset 0 2px 0 var(--accent)}
+  .row.drop-after{box-shadow:inset 0 -2px 0 var(--accent)}
+  .row.guarded .av{box-shadow:0 0 0 2px var(--surface),0 0 0 3.5px color-mix(in srgb,var(--accent) 60%,transparent)}
+  .row.editing{display:block;background:color-mix(in srgb,var(--hover) 75%,transparent)}
+  @media (prefers-reduced-motion:reduce){.row,.clock-bar i{transition:none}}
+  /* The ⋯ menu: the kit's (.g-menu), placed under its row's button. */
+  .row .menu{right:8px;top:calc(100% - 6px);display:flex;flex-direction:column}
+  .row .menu.up{top:auto;bottom:calc(100% - 6px)}
+  .edit{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr) auto auto;gap:8px;align-items:end;width:100%;padding:14px 16px;box-sizing:border-box}
+
+  /* No account yet: the kit's empty state, its ways in as a grid of five (2 + 2 + 1). No box: the
+     page is its ground. */
+  .none .g-empty-icon{background:var(--accent-soft);color:var(--accent)}
+  .g-empty .starts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;width:100%;max-width:560px;margin-top:22px}
+  .starts .start:last-child:nth-child(odd){grid-column:1/-1;justify-self:center;width:calc(50% - 5px)}
+  .start{display:flex;align-items:center;gap:12px;height:48px;padding:0 14px;border:0;border-radius:10px;background:var(--surface-2);color:var(--text);font:inherit;font-size:var(--fs-label);text-align:left;cursor:pointer;transition:background .15s}
+  .start:hover{background:var(--hover)}
+  .start:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+  .start span{flex:1}
+  .start svg:first-child{color:var(--accent)}
+  .start svg:last-child{color:var(--dim)}
+  .store{display:flex;align-items:flex-start;gap:12px;padding:10px 12px;border-radius:10px;background:var(--surface-2)}
+  .store svg{color:var(--accent);margin-top:2px}
+  .store p{font-size:var(--fs-meta)}
+  .hint{font-size:var(--fs-meta);color:var(--dim);line-height:1.45}
+  p.hint{margin:0}
+
+  /* A sheet: its title and close, then what it is for. Part of the page (no shadow: only a dialog
+     has one). Adding an account: the ways down the left (the kit's side nav look), the chosen one's
+     pane beside them, each pane the same height, so changing the way moves nothing below it. */
+  .sheet{border:1px solid var(--border);border-radius:12px;background:var(--surface);padding:16px 18px 18px;display:flex;flex-direction:column;gap:12px}
+  .sheet-head{display:flex;align-items:center;gap:10px;margin:-2px -6px -4px 0}
+  .sheet-head h2{margin:0;font-size:15px;font-weight:600;flex:1}
+  .sheet-body{display:grid;grid-template-columns:224px minmax(0,1fr);gap:20px}
+  .sheet-main{display:flex;flex-direction:column;gap:12px;min-width:0}
+  .ways{padding-right:16px;border-right:1px solid var(--border)}
+  .ways .way{height:36px;overflow:hidden}
+  .ways .way span{overflow:hidden;text-overflow:ellipsis}
+  .panes{display:grid;min-height:216px}
+  .pane{display:flex;flex-direction:column;gap:10px}
+  .pane p{margin:0;color:var(--dim);font-size:var(--fs-label);line-height:1.5}
+  .pane.center{align-items:center;justify-content:center;text-align:center;gap:8px;padding:10px 12px}
+  .pane.center p{max-width:520px}
+  .pane.center b{font-size:var(--fs-text)}
+  .big-ico{display:grid;place-items:center;width:52px;height:52px;border-radius:50%;background:var(--accent-soft);color:var(--accent);margin-bottom:4px;flex:none}
+  .drop{border:1.5px dashed var(--field-border);border-radius:var(--r)}
+  .drop.over{border-color:var(--accent);background:var(--accent-soft)}
+  .grid2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px}
+  .grid3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+  .g-field textarea{font-family:var(--mono);font-size:var(--fs-meta);resize:vertical}
+  .g-field [aria-invalid=true]{border-color:var(--err)}
+  .secret input{font-family:var(--mono);letter-spacing:.04em}
+  details summary{cursor:pointer;color:var(--dim);font-size:var(--fs-desc)}
+  details[open] summary{margin-bottom:10px}
+  .acts{display:flex;gap:8px;align-items:center;flex-wrap:wrap;justify-content:center;margin-top:4px}
+  .acts.end{justify-content:flex-end}
+  .btn svg{width:15px;height:15px}
+  .bi{display:inline-flex}
+  .result{font-size:var(--fs-desc);line-height:1.5;text-align:center}
+  .result:empty{display:none}
+  .result.ok{color:var(--ok)}
+  .result.warn{color:var(--soon)}
+  .result.err{color:var(--err)}
+
+  /* The lock: a switch with what it does, when it locks again, and a banner while it is locked. */
+  .set-row{display:flex;align-items:center;gap:14px;flex-wrap:wrap}
+  .set-row .grow{flex:1}
+  .set-row>span{font-size:var(--fs-label);color:var(--dim)}
+  .set-row select{height:32px;padding:2px 8px;border:1px solid var(--field-border);border-radius:7px;background:var(--surface);color:var(--text);font:inherit;font-size:var(--fs-label)}
+  .set-row select:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
+  .set-text{flex:1;min-width:240px;display:flex;flex-direction:column;gap:4px}
+  .set-text b{font-size:var(--fs-label)}
+  .set-text p{margin:0;font-size:var(--fs-desc);color:var(--dim);line-height:1.5}
+  .screen p.warn{margin:0;font-size:var(--fs-desc);color:var(--soon)}
+  .banner{display:flex;align-items:center;gap:14px;flex-wrap:wrap;padding:14px 16px;border-radius:12px;background:var(--accent-soft)}
+  .banner .acts{margin:0}
+  .set-group{display:flex;flex-direction:column;gap:10px;padding-bottom:12px;border-bottom:1px solid var(--border)}
+  .keys-group{padding:12px 0 0;border-bottom:0;border-top:1px solid var(--border)}
+  .keys{display:grid;grid-template-columns:max-content minmax(0,1fr);gap:8px 14px;align-items:center;margin:0;font-size:var(--fs-desc)}
+  .keys dt{display:flex;align-items:center;gap:3px;color:var(--dim)}
+  .keys dd{margin:0;color:var(--dim)}
+  .way-row{display:flex;align-items:center;gap:12px;padding:8px 10px;border-radius:9px;background:var(--surface-2)}
+  .way-row .set-text{min-width:0}
+  .way-row .set-text p{font-size:var(--fs-meta)}
+  .way-ico{display:grid;place-items:center;width:32px;height:32px;border-radius:50%;background:var(--accent-soft);color:var(--accent);flex:none}
+  .banner .big-ico{width:42px;height:42px;margin:0}
+  @media (max-width:900px){.book{--c-code:160px;--c-ok:84px;--c-nxt:140px;--c-gap:12px}.line .code{font-size:24px}.copy-hint{display:none!important}}
+  @media (max-width:640px){
+    .screen{--page-px:16px}
+    .find,.clock{width:100%}
+    .tools .grow{display:none}
+    .cols{display:none!important}
+    .acct.line{grid-template-columns:32px minmax(0,1fr) auto auto;grid-template-areas:"av who code secs" "av who nxt nxt";column-gap:10px;row-gap:2px;padding:10px 2px}
+    .line .av{width:32px;height:32px;font-size:var(--fs-meta)}
+    .line .code{font-size:22px}
+    .acct.line.locked .code{font-size:20px}
+    .line .nxt{justify-self:end;font-size:var(--fs-meta)}
+    .line .copied,.line .copied:not(.ok){position:absolute;inset:0;grid-area:auto;justify-content:center;background:color-mix(in srgb,var(--surface) 92%,transparent);border-radius:inherit}
+    .acct.line:has(.copied:not(.ok)) :is(.nxt,.secs){visibility:visible}
+    .sheet-body{grid-template-columns:1fr;gap:12px}
+    .ways{flex-direction:row;padding:0 0 10px;border-right:0;border-bottom:1px solid var(--border)}
+    .ways .way{flex:1;justify-content:center;padding:0}
+    .ways .way span{display:none}
+    .g-empty .starts,.grid2,.grid3,.edit{grid-template-columns:1fr}
+    .starts .start:last-child:nth-child(odd){width:100%}
+  }
+</style>
+</head>
+<body>
+<main id="root"></main>
+<script src="/_sdk/glyx-sdk.js"></script>
+<script src="shared.js"></script>
+<script src="screen.js"></script>
+<script src="main.js"></script>
+</body>
+</html>

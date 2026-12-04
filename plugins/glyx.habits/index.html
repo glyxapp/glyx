@@ -1,0 +1,96 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<link rel="stylesheet" href="/_sdk/glyx-sdk.css">
+<style>
+  :root{--cell:11px;--gap:3px}
+  .add{display:flex;align-items:center;gap:8px;padding:5px 10px;margin-bottom:6px;border:1px solid var(--border);border-radius:8px;background:var(--surface-2)}
+  .add:focus-within{border-color:var(--accent)}
+  .add>span{color:var(--faint);font-size:16px;line-height:1}
+  .add input{flex:1;min-width:0;border:0;outline:0;background:none;color:var(--text);font:inherit}
+  .add input::placeholder{color:var(--faint)}
+
+  /* A habit a row: its emoji as the button that ticks today, its name over its target (or this
+     week's progress), its last days as cells (as many as fit, newest at the right), its streak. */
+  .habits{list-style:none;margin:0;padding:0}
+  .habits:empty::before{content:attr(data-empty);display:block;padding:10px 0;color:var(--faint);font-size:12.5px}
+  .habits li{display:flex;align-items:center;gap:10px;padding:5px 0;border-top:1px solid var(--border)}
+  .habits li:first-child{border-top:0}
+  .tick{flex:none;display:grid;place-items:center;width:30px;height:30px;padding:0;border:1.5px solid var(--border);border-radius:50%;background:none;font-size:15px;line-height:1;cursor:pointer;filter:grayscale(.7);opacity:.75}
+  .tick:hover{border-color:var(--accent);opacity:1}
+  li.done .tick,.tick.done{background:color-mix(in srgb,var(--ok) 20%,transparent);border-color:var(--ok);filter:none;opacity:1}
+  .what{flex:1 1 90px;min-width:64px;display:flex;flex-direction:column}
+  .name{font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .meta{display:flex;align-items:center;gap:6px;font-size:11.5px;color:var(--faint);white-space:nowrap;overflow:hidden}
+  .meta>span:last-child{min-width:0;overflow:hidden;text-overflow:ellipsis}
+  .meta .met{color:var(--ok)}
+  .dots{display:inline-flex;gap:3px}
+  .dots i{width:6px;height:6px;border-radius:50%;background:var(--surface-2);box-shadow:inset 0 0 0 1px var(--border)}
+  .dots i.on{background:var(--ok);box-shadow:none}
+  .streak{flex:none;font-size:12px;font-variant-numeric:tabular-nums;white-space:nowrap;color:var(--dim)}
+  .streak.zero{opacity:.45}
+  /* Newest first, laid right to left; the days that do not fit wrap onto a second line that the
+     height hides, so whole days drop from the old end, never half a cell. */
+  .strip{flex:0 1 46%;min-width:0;display:flex;flex-direction:row-reverse;flex-wrap:wrap;align-content:flex-start;gap:var(--gap);height:var(--cell);overflow:hidden}
+  .strip i{flex:none;width:var(--cell);height:var(--cell);border-radius:var(--check-r,3px);background:var(--surface-2);cursor:pointer}
+  .strip i:hover{outline:1px solid var(--accent)}
+  .strip i.on{background:var(--ok)}
+  .strip i.pre:not(.on){background:transparent;box-shadow:inset 0 0 0 1px var(--border)}
+  .strip i.now:not(.on){box-shadow:inset 0 0 0 1.5px var(--ok)}
+  /* A little more room before the first day of each week (the cell is drawn right to left). */
+  .strip i.ws{margin-left:3px}
+  /* One column: the name keeps most of the row. */
+  html:is([data-w="narrow"],[data-w="mini"]) .strip{flex-basis:34%}
+
+  /* Every habit, the last weeks: a column a week, newest at the right, as many as fit. */
+  .heat{display:flex;gap:6px;margin-top:10px}
+  .heat .days{display:flex;flex-direction:column;gap:var(--gap);font-size:9.5px;line-height:var(--cell);color:var(--faint)}
+  .heat .days span{height:var(--cell)}
+  .weeks{flex:1;min-width:0;display:flex;flex-direction:row-reverse;flex-wrap:wrap;align-content:flex-start;gap:var(--gap);height:calc(7 * var(--cell) + 6 * var(--gap));overflow:hidden}
+  .wk{display:flex;flex-direction:column;gap:var(--gap)}
+  .wk i{width:var(--cell);height:var(--cell);border-radius:var(--check-r,3px);background:var(--surface-2)}
+  .wk i.l1{background:color-mix(in srgb,var(--ok) 30%,var(--surface-2))}
+  .wk i.l2{background:color-mix(in srgb,var(--ok) 55%,var(--surface-2))}
+  .wk i.l3{background:color-mix(in srgb,var(--ok) 78%,var(--surface-2))}
+  .wk i.l4{background:var(--ok)}
+  .wk i.fut{background:transparent}
+
+  .foot{margin-top:8px;font-size:11.5px;color:var(--faint);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+
+  /* Short (6×4, 12×4): one line a habit, no target line, smaller buttons. */
+  html[data-h="short"] .habits li{padding:3px 0}
+  html[data-h="short"] .tick{width:24px;height:24px;font-size:12.5px}
+  html[data-h="short"] .meta{display:none}
+  /* Half wide or wider and tall (12×8): the habits on the left, the heatmap on the right. */
+  html:is([data-w="half"],[data-w="full"]):is([data-h="tall"],[data-h="screen"]) body{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr);grid-template-rows:auto minmax(0,1fr) auto;column-gap:24px}
+  html:is([data-w="half"],[data-w="full"]):is([data-h="tall"],[data-h="screen"]) .add{grid-column:1}
+  html:is([data-w="half"],[data-w="full"]):is([data-h="tall"],[data-h="screen"]) .habits{grid-column:1;grid-row:2}
+  html:is([data-w="half"],[data-w="full"]):is([data-h="tall"],[data-h="screen"]) .heat{grid-column:2;grid-row:1/3;margin-top:4px;align-self:start}
+  html:is([data-w="half"],[data-w="full"]):is([data-h="tall"],[data-h="screen"]) .foot{grid-column:1/-1}
+
+  /* One line tall or mini wide: today's count big, and (6×2) a button per habit to tick it.
+     The glance shows at a line OR mini, which the SDK's size attributes (both must hold) cannot
+     say, so it is CSS, as in To-do. */
+  .gl{display:none}
+  html:is([data-h="line"],[data-w="mini"]) body{padding:0 12px;justify-content:center}
+  html:is([data-h="line"],[data-w="mini"]) .gl{display:flex;align-items:center;gap:11px;min-width:0}
+  .gl-n{flex:none;font-size:min(var(--glance-size),32px);font-family:var(--display);font-weight:var(--display-weight);line-height:1;letter-spacing:var(--display-track);font-variant-numeric:tabular-nums}
+  .gl-what{font-size:12.5px;color:var(--dim);white-space:nowrap}
+  .gl-ticks{flex:1;min-width:0;display:flex;flex-wrap:wrap;gap:6px;height:28px;overflow:hidden}
+  .gl-ticks .tick{width:28px;height:28px;font-size:14px}
+  html[data-w="mini"] .gl{flex-direction:column;align-items:flex-start;gap:4px}
+  html[data-w="mini"] .gl-ticks{display:none}
+  html[data-h="line"]:not([data-w="mini"]) .gl:has(.gl-ticks:not(:empty)) .gl-what{display:none}
+</style>
+</head>
+<body>
+<div class="gl" id="gl" data-part="glance"><b class="gl-n" id="glN"></b><span class="gl-what" id="glWhat"></span><span class="gl-ticks" id="glTicks"></span></div>
+<label class="add" data-part="controls" data-min-w="narrow" data-min-h="short"><span>+</span><input id="input" maxlength="100" autocomplete="off"></label>
+<ul class="habits" id="items" data-part="collection" data-min-w="narrow" data-min-h="short" data-fit data-drop="text"></ul>
+<div class="heat" id="heat" data-part="series" data-min-w="narrow" data-min-h="tall" hidden></div>
+<div class="foot" id="foot" data-part="footer" data-bottom data-min-w="narrow" data-min-h="tall" hidden></div>
+<script src="/_sdk/glyx-sdk.js"></script>
+<script src="main.js"></script>
+</body>
+</html>

@@ -1,0 +1,89 @@
+{
+ "packs": [
+  {
+   "id": "glyx.vocab-en",
+   "for": "glyx.vocab",
+   "version": "b650b4312f21",
+   "file": "glyx.vocab-en-b650b4312f21.zip",
+   "size": 449269,
+   "sha256": "0c799d486e684c52b1e6074c49f12eebe036c375fe64209f2da2d96c8f990f5f",
+   "name": {
+    "en": "English",
+    "vi": "Tiếng Anh"
+   },
+   "provides": {
+    "language": [
+     "en"
+    ]
+   }
+  },
+  {
+   "id": "glyx.vocab-zh",
+   "for": "glyx.vocab",
+   "version": "cbd3ccb7e262",
+   "file": "glyx.vocab-zh-cbd3ccb7e262.zip",
+   "size": 704220,
+   "sha256": "3b4c202d4da0a3f28bd2fca6d27178734004d012edb9b3a1b3ac4342cf2750ab",
+   "name": {
+    "en": "Chinese",
+    "vi": "Tiếng Trung"
+   },
+   "provides": {
+    "language": [
+     "zh"
+    ]
+   }
+  },
+  {
+   "id": "glyx.vocab-ja",
+   "for": "glyx.vocab",
+   "version": "70dbea06743e",
+   "file": "glyx.vocab-ja-70dbea06743e.zip",
+   "size": 411253,
+   "sha256": "cc1f687c38dfbc2a9ea688fe59b23425ba397d47d735aef8b0d16315fc3adcba",
+   "name": {
+    "en": "Japanese",
+    "vi": "Tiếng Nhật"
+   },
+   "provides": {
+    "language": [
+     "ja"
+    ]
+   }
+  },
+  {
+   "id": "glyx.vocab-art-flat",
+   "for": "glyx.vocab",
+   "version": "6df7df16480e",
+   "file": "glyx.vocab-art-flat-6df7df16480e.zip",
+   "size": 172350,
+   "sha256": "7ba013e27bc3d42c205d329e4134ac37ea60be05b46c66144a1b91e3b39fd748",
+   "name": {
+    "en": "Pictures, flat",
+    "vi": "Hình minh hoạ, phẳng"
+   },
+   "provides": {
+    "art": [
+     "flat"
+    ]
+   }
+  },
+  {
+   "id": "glyx.vocab-art-color",
+   "for": "glyx.vocab",
+   "version": "c32d85b14ce1",
+   "file": "glyx.vocab-art-color-c32d85b14ce1.zip",
+   "size": 481148,
+   "sha256": "6d42f1a812f306bd6f5b44c9db7c5d87ab6a7a7c31709a52b280ff82393bd5f0",
+   "name": {
+    "en": "Pictures, in colour",
+    "vi": "Hình minh hoạ, màu"
+   },
+   "provides": {
+    "art": [
+     "color"
+    ]
+   }
+  }
+ ]
+}

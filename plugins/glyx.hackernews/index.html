@@ -1,0 +1,116 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<link rel="stylesheet" href="/_sdk/glyx-sdk.css">
+<style>
+  /* A story: its rank, title and site, and a meta line of points, comments, age and author.
+     Points are a pill, amber above the "hot" score; comments a speech bubble. */
+  .list li{display:grid;grid-template-columns:20px minmax(0,1fr);gap:2px 8px;align-items:baseline;align-content:center}
+  /* A fixed card: the stories that fit share the height left under them, so it has no gap at its foot. */
+  html[data-fixed] .list{flex:1 1 auto;display:grid;grid-template-columns:minmax(0,1fr);align-content:stretch}
+  html[data-fixed] .list.view{align-content:start}
+  .n{color:var(--faint);font-size:12px;font-variant-numeric:tabular-nums;text-align:right}
+  li.hot .n{color:var(--warn)}
+  .t{min-width:0}
+  .t a.title{display:inline;margin-right:6px}
+  .site{font-size:11.5px;color:var(--faint);white-space:nowrap}
+  .list .m{display:flex;align-items:center;gap:10px;min-width:0;white-space:nowrap;overflow:hidden;font-size:11.5px}
+  .pts{display:inline-flex;align-items:center;gap:3px;padding:0 6px;border-radius:99px;background:var(--surface-2);color:var(--dim);font-weight:600;font-variant-numeric:tabular-nums;line-height:17px}
+  .pts::before{content:"";width:0;height:0;border:3.5px solid transparent;border-bottom:5px solid currentColor;margin-top:-4px;opacity:.85}
+  :is(li,.gl-top).hot .pts{background:color-mix(in srgb,var(--warn) 16%,transparent);color:var(--warn)}
+  .cm{display:inline-flex;align-items:center;gap:4px;color:var(--dim);font-variant-numeric:tabular-nums}
+  .cm svg{width:12px;height:12px;flex:none}
+  .cm:hover{color:var(--accent)}
+  .age{color:var(--faint);font-variant-numeric:tabular-nums}
+  .by{color:var(--faint);min-width:0;overflow:hidden;text-overflow:ellipsis}
+  .by::before{content:attr(data-by) " ";opacity:.8}
+  /* Opened here or in another widget: the title greys, as a visited link. */
+  li.read a.title,.read .gl-t{color:var(--dim)}
+  /* Save, at the end of the meta line: shown when the row is pointed at or reached by Tab, and
+     filled in the accent once saved (main.js story). */
+  .sv{flex:none;display:inline-grid;place-items:center;width:20px;height:18px;margin-left:-4px;padding:0;border:0;border-radius:5px;background:none;color:var(--faint);cursor:pointer;opacity:0;transition:opacity .15s}
+  .sv svg{width:12px;height:12px;fill:none}
+  li:hover .sv,.sv:focus-visible,.sv[aria-pressed=true]{opacity:1}
+  .sv:hover{background:var(--hover);color:var(--text)}
+  .sv[aria-pressed=true]{color:var(--accent)}
+  .sv[aria-pressed=true] svg{fill:currentColor}
+
+  /* Narrow (docs/widget-sizes.md §5.14): the title on up to two lines with its site; a short
+     card, one line, so two stories still fit. */
+  html:not([data-variant="compact"]):not([data-w="half"]):not([data-w="full"]) .t{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden}
+  html[data-h="short"] .list li{padding:6px 0}
+  html[data-h="short"] .list li:first-child{padding-top:2px}
+  html[data-h="short"]:not([data-w="half"]):not([data-w="full"]) .t{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  html[data-h="short"]:not([data-w="half"]):not([data-w="full"]) .site{display:none}
+  /* A story main.js gave one line, so more stories fit a tall card. */
+  html:not([data-variant="compact"]) li.one .t{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  html:not([data-variant="compact"]) li.one .site{display:none}
+
+  /* Half wide or more: one line a story, the meta on the right of its title. */
+  html:is([data-w="half"],[data-w="full"]) .list li{grid-template-columns:20px minmax(0,1fr) auto;align-items:center;padding:6px 0}
+  html:is([data-w="half"],[data-w="full"]) .list li:first-child{padding-top:2px}
+  html:is([data-w="half"],[data-w="full"]) .story{display:contents}
+  html:is([data-w="half"],[data-w="full"]) .t{display:flex;align-items:baseline;min-width:0;white-space:nowrap}
+  html:is([data-w="half"],[data-w="full"]) .t a.title{min-width:0;overflow:hidden;text-overflow:ellipsis}
+  html:is([data-w="half"],[data-w="full"]) .site{flex:none;max-width:110px;overflow:hidden;text-overflow:ellipsis}
+  html:is([data-w="half"],[data-w="full"]) .list .m{margin:0;justify-content:flex-end}
+  html:is([data-w="half"],[data-w="full"]) .by{display:none}
+  html:is([data-w="half"],[data-w="full"]) .cm{min-width:44px}
+  html:is([data-w="half"],[data-w="full"]) .age{min-width:24px;text-align:right}
+  html:is([data-w="half"],[data-w="full"]):is([data-h="tall"],[data-h="screen"]) .list li{padding:8px 0}
+
+  /* compact: titles only, one line each; half wide or more, the points on the right. */
+  html[data-variant="compact"] .list li{padding:5px 0;align-items:center}
+  html[data-variant="compact"] .list li:first-child{padding-top:2px}
+  html[data-variant="compact"]:is([data-h="tall"],[data-h="screen"]) .list li{padding:6px 0}
+  html[data-variant="compact"] .t{display:flex;align-items:baseline;white-space:nowrap;-webkit-line-clamp:none}
+  html[data-variant="compact"] .t a.title{min-width:0;overflow:hidden;text-overflow:ellipsis;font-weight:450}
+  html[data-variant="compact"] .site{flex:none;max-width:110px;overflow:hidden;text-overflow:ellipsis}
+  html[data-variant="compact"]:not([data-w="half"]):not([data-w="full"]) .site{display:none}
+  html[data-variant="compact"] .m{display:none}
+  html[data-variant="compact"]:is([data-w="half"],[data-w="full"]) .m{display:flex}
+  html[data-variant="compact"] :is(.cm,.age,.by){display:none}
+
+  /* The site gives way to the title (110px at most), unless the row is wide enough for both. */
+  @container (min-width:760px){html:is([data-w="half"],[data-w="full"]) .site,html[data-variant="compact"] .site{max-width:180px}}
+
+  /* One line tall or mini wide (main.js glance): the top story, its points and title. Half wide
+     or more, one line tall, a ticker: its comments and age too, then the next titles, as many as
+     the width has room for. Each opens its story. The list steps aside by its data-min-w/-h; the
+     glance shows at line height OR mini width, which those attributes (one range each) cannot say. */
+  .gl{display:none}
+  html:is([data-h="line"],[data-w="mini"]) body{padding:0 12px;justify-content:center}
+  html:is([data-h="line"],[data-w="mini"]) .gl{display:flex;align-items:center;gap:16px;min-width:0}
+  .gl-top{flex:1 1 auto;min-width:0;display:flex;align-items:center;gap:8px;white-space:nowrap}
+  .gl-top .pts{flex:none}
+  .gl-t{min-width:0;overflow:hidden;text-overflow:ellipsis;font-weight:500}
+  .gl-cm,.gl-age{display:none;flex:none;font-size:11.5px;color:var(--faint);font-variant-numeric:tabular-nums}
+  .gl-cm{align-items:center;gap:4px;color:var(--dim)}
+  .gl-cm svg{width:12px;height:12px;flex:none}
+  .gl-next{display:none;flex:1 1 0;min-width:0;align-items:baseline;gap:7px;padding-left:16px;border-left:1px solid var(--border);white-space:nowrap}
+  .gl-next .gl-t{font-weight:400;color:var(--dim)}
+  .gl-next:hover .gl-t{color:var(--accent)}
+  html[data-h="line"]:is([data-w="half"],[data-w="full"]) .gl-cm{display:inline-flex}
+  html[data-h="line"]:is([data-w="half"],[data-w="full"]) .gl-age{display:inline}
+  @container (min-width:460px){
+    html[data-h="line"]:is([data-w="half"],[data-w="full"]) .gl-top{flex:0 1 auto;max-width:62%}
+    html[data-h="line"]:is([data-w="half"],[data-w="full"]) .gl-next:nth-child(2){display:flex}
+  }
+  @container (min-width:820px){
+    html[data-h="line"]:is([data-w="half"],[data-w="full"]) .gl-top{max-width:48%}
+    html[data-h="line"]:is([data-w="half"],[data-w="full"]) .gl-next:nth-child(3){display:flex}
+  }
+  @container (min-width:1100px){
+    html[data-h="line"]:is([data-w="half"],[data-w="full"]) .gl-top{max-width:40%}
+    html[data-h="line"]:is([data-w="half"],[data-w="full"]) .gl-next:nth-child(4){display:flex}
+  }
+</style>
+</head>
+<body>
+<div class="gl" id="gl" data-part="glance"></div>
+<ul class="list" id="items" data-part="collection" data-min-w="narrow" data-min-h="short" data-fit></ul>
+<script src="/_sdk/glyx-sdk.js"></script>
+<script src="main.js"></script>
+</body>
+</html>

@@ -1,0 +1,124 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<!-- The page of every data widget (manifest "kind": "data", docs/widget-architecture.md §13.20).
+     The host serves it as the plugin's index.html with the declaration below filled in. -->
+<link rel="stylesheet" href="/_sdk/glyx-sdk.css">
+<style>
+  #hero{display:flex;flex-direction:column;gap:4px;min-width:0}
+  #hero .lbl{display:flex;align-items:center;gap:6px;font-size:12px;color:var(--dim);min-width:0}
+  #hero .lbl span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  #hero #icon{flex:none;font-size:14px;line-height:1}
+  #hero .num{display:flex;align-items:baseline;flex-wrap:wrap;gap:4px 10px;min-width:0}
+  #hero .num b{font-weight:300;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:100%}
+  #hero .unit{font-size:max(13px,calc(var(--hero-size) * .4));color:var(--dim);font-weight:400}
+  #hero .num b.warn{color:var(--warn)}
+  #hero .num b.error{color:var(--err)}
+  #hero .trend{font-size:13px;font-weight:500;font-variant-numeric:tabular-nums;white-space:nowrap}
+  #hero .trend.up{color:var(--up)}
+  #hero .trend.down{color:var(--down)}
+  #hero .sub{font-size:12px;color:var(--faint);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  #items li{min-width:0;align-items:center}
+  #items li span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  #items li span a{color:inherit}
+  #items li span small{display:block;font-size:11.5px;color:var(--faint);overflow:hidden;text-overflow:ellipsis}
+  #items li b{flex:none}
+  /* A short code for a title (a currency, a ticker) is a tag in a series colour. */
+  #items li span.code{flex:none;font-size:11.5px;font-weight:600;letter-spacing:.03em;padding:1px 7px;border-radius:5px;color:var(--series-1);background:color-mix(in srgb,var(--series-1) 14%,transparent)}
+  #items li:nth-child(6n+2) span.code{color:var(--series-2);background:color-mix(in srgb,var(--series-2) 14%,transparent)}
+  #items li:nth-child(6n+3) span.code{color:var(--series-3);background:color-mix(in srgb,var(--series-3) 14%,transparent)}
+  #items li:nth-child(6n+4) span.code{color:var(--series-4);background:color-mix(in srgb,var(--series-4) 14%,transparent)}
+  #items li:nth-child(6n+5) span.code{color:var(--series-5);background:color-mix(in srgb,var(--series-5) 14%,transparent)}
+  #items li:nth-child(6n) span.code{color:var(--series-6);background:color-mix(in srgb,var(--series-6) 14%,transparent)}
+  #hero:not([hidden]) + #items{border-top:1px solid var(--border);margin-top:8px;padding-top:2px}
+  /* A fixed widget spreads the list's rows over the height it has. */
+  html[data-fixed]:not([data-h="line"]) #items{flex:1;display:grid;grid-auto-rows:minmax(min-content,1fr);align-content:stretch}
+  /* Half wide and wider, the glance at the left and the list at the right, the credit under
+     both. */
+  html:is([data-w="half"],[data-w="full"]):not([data-h="line"]) body.both{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.2fr);grid-template-rows:minmax(0,1fr) auto;column-gap:28px}
+  html:is([data-w="half"],[data-w="full"]):not([data-h="line"]) body.both #hero{align-self:center}
+  html:is([data-w="half"],[data-w="full"]):not([data-h="line"]) body.both #hero .num{flex-wrap:nowrap}
+  html:is([data-w="half"],[data-w="full"]):not([data-h="line"]) body.both #hero + #items{margin:0;padding:0;border:0}
+  html:is([data-w="half"],[data-w="full"]):not([data-h="line"]) body.both #credit{grid-column:1 / -1}
+  /* A block tall with a list too: the number smaller and the list in two columns, so the list
+     keeps a few rows. Full wide, two columns at any height. */
+  html[data-h="short"] body.both #hero .num b{font-size:min(var(--hero-size),30px)}
+  html[data-h="short"] body.both #hero .sub{display:none}
+  html[data-h="short"] body.both #items,html[data-w="full"]:not([data-h="line"]) body.both #items{grid-template-columns:repeat(2,minmax(0,1fr));column-gap:18px}
+  html[data-h="short"] body.both #items li:nth-child(2),html[data-w="full"]:not([data-h="line"]) body.both #items li:nth-child(2){border-top:0}
+  html[data-h="short"] body.both #items li{padding:4px 0}
+  /* One line tall (docs/widget-sizes.md §3.2): the page is its own glance, the label over the
+     number and, where there is room, the list beside it as a row of name-over-value cells (the
+     ones that do not fit wrap into rows of no height, cut off). */
+  html[data-h="line"] body{flex-direction:row;align-items:center;gap:18px;padding:0 14px}
+  html[data-h="line"] #hero{flex:none;gap:1px;max-width:100%}
+  html[data-h="line"] #hero .lbl{font-size:11.5px}
+  html[data-h="line"] #hero .num{flex-wrap:nowrap;gap:6px}
+  html[data-h="line"] #hero .num b{font-size:min(var(--glance-size),28px)}
+  html[data-h="line"] #hero .unit{font-size:12px}
+  html[data-h="line"] #hero :is(.sub,.trend:empty){display:none}
+  html[data-h="line"] #items{flex:1;min-width:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(78px,1fr));grid-template-rows:auto;grid-auto-rows:0;overflow:hidden;margin:0;padding:0;border:0}
+  html[data-h="line"] #items li{flex-direction:column;align-items:flex-start;align-self:start;gap:3px;padding:0 0 0 12px;border:0;border-left:1px solid var(--border)}
+  html[data-h="line"] #items li span small{display:none}
+  html[data-h="line"] #items li b{font-size:14px}
+  /* Mini wide and one line tall, the glance alone, without a unit its label names. */
+  html[data-w="mini"][data-h="line"] body.both #items{display:none}
+  html[data-w="mini"][data-h="line"] #hero .unit.named{display:none}
+
+  /* Codes beside a glance (currencies, tickers; body.cells, data-widget.js): cells of the code
+     over its value instead of rows, in the --cells columns that make the best cells (none under
+     --cell-min wide), as tall as the room allows and the value growing with them (--cell-font). */
+  html[data-h="line"] body.both.cells #items{grid-template-columns:repeat(auto-fill,minmax(62px,1fr))}
+  html:not([data-h="line"]) body.both.cells #items{--cell-min:54px;display:grid;grid-template-columns:repeat(var(--cells,2),minmax(0,1fr));grid-auto-rows:minmax(min-content,1fr);align-content:stretch;gap:6px}
+  body.both.cells #hero:not([hidden]) + #items{margin-top:12px;padding-top:0;border-top:0}
+  html:not([data-h="line"]) body.both.cells #items li{flex-direction:column;align-items:flex-start;justify-content:center;gap:4px;padding:6px 10px 7px;border:0;border-radius:8px;background:var(--surface-2)}
+  html:not([data-h="line"]) body.both.cells #items li b{font-size:var(--cell-font,14px);font-weight:500;line-height:1.15;max-width:100%;overflow:hidden;text-overflow:ellipsis}
+  /* Taller, wider cells for a value worth a larger size. */
+  html:is([data-h="tall"],[data-h="screen"]) body.both.cells #items{gap:8px}
+  html:is([data-h="tall"],[data-h="screen"]) body.both.cells #items li{gap:6px;padding:10px 12px;border-radius:10px}
+  /* A block tall and narrow: a smaller number over one row of cells, as many as fit (data-fit
+     drops the rest); the credit is the tooltip, as at one line. */
+  html:is([data-w="mini"],[data-w="narrow"])[data-h="short"] body.both.cells{padding-bottom:8px}
+  html:is([data-w="mini"],[data-w="narrow"])[data-h="short"] body.both.cells #hero{gap:2px}
+  html:is([data-w="mini"],[data-w="narrow"])[data-h="short"] body.both.cells #hero .lbl{font-size:11.5px;line-height:1.3}
+  html:is([data-w="mini"],[data-w="narrow"])[data-h="short"] body.both.cells #hero .num b{font-size:min(var(--hero-size),26px)}
+  html:is([data-w="mini"],[data-w="narrow"])[data-h="short"] body.both.cells #items{grid-template-columns:repeat(auto-fill,minmax(60px,1fr))}
+  html:is([data-w="mini"],[data-w="narrow"])[data-h="short"] body.both.cells #hero:not([hidden]) + #items{margin-top:5px}
+  html:is([data-w="mini"],[data-w="narrow"])[data-h="short"] body.both.cells #items li{padding:3px 8px;gap:1px}
+  html:is([data-w="mini"],[data-w="narrow"])[data-h="short"] body.both.cells #items li span.code{line-height:1.3}
+  html:is([data-w="mini"],[data-w="narrow"])[data-h="short"] body.both.cells #items li b{line-height:1.1}
+  html:is([data-w="mini"],[data-w="narrow"])[data-h="short"] body.both.cells #credit{display:none}
+  /* Half wide and taller: the number over the cells, which fill the card. Full wide, or a block
+     tall: the number at its full size at the left of them, the credit under it. */
+  html[data-w="half"]:is([data-h="tall"],[data-h="screen"]) body.both.cells{display:flex}
+  html[data-w="half"]:is([data-h="tall"],[data-h="screen"]) body.both.cells #hero{align-self:stretch}
+  html[data-w="half"]:is([data-h="tall"],[data-h="screen"]) body.both.cells #hero:not([hidden]) + #items{margin-top:14px}
+  html[data-w="full"]:not([data-h="line"]) body.both.cells{grid-template-columns:minmax(0,1fr) minmax(0,2.4fr)}
+  html:is([data-w="half"],[data-w="full"])[data-h="short"] body.both.cells #hero .num b{font-size:var(--hero-size)}
+  html:is([data-w="half"],[data-w="full"]):not([data-h="line"]) body.both.cells #hero{container-type:inline-size}
+  html:is([data-w="half"],[data-w="full"]):not([data-h="line"]) body.both.cells #hero .num b{font-size:min(var(--hero-size),21cqi)}
+  html:is([data-w="half"],[data-w="full"])[data-h="short"] body.both.cells #items li{padding:4px 10px 5px;gap:2px}
+  html:is([data-w="half"],[data-w="full"])[data-h="short"] body.both.cells #items,html[data-w="full"]:is([data-h="tall"],[data-h="screen"]) body.both.cells #items{grid-column:2;grid-row:1 / span 2}
+  html:is([data-w="half"],[data-w="full"])[data-h="short"] body.both.cells #credit,html[data-w="full"]:is([data-h="tall"],[data-h="screen"]) body.both.cells #credit{grid-column:1;text-align:left}
+  /* The credit under both, beside each other or not. */
+  #credit{padding-top:8px;font-size:10.5px;color:var(--faint);text-align:right}
+  #credit a{color:inherit}
+  #credit a:hover{color:var(--accent)}
+</style>
+</head>
+<body>
+<!-- The glance; one line tall or mini wide it is the widget (a glance part of the page's own). -->
+<div id="hero" data-part="glance" hidden>
+  <div class="lbl" id="lbl"><span id="icon"></span><span id="label"></span></div>
+  <div class="num"><b class="hero-num" id="value"></b><span class="trend" id="trend"></span></div>
+  <div class="sub" id="sub"></div>
+</div>
+<ul class="kv" id="items" data-part="collection" data-fit hidden></ul>
+<p class="empty" id="empty" hidden></p>
+<div id="credit" data-part="footer" hidden></div>
+<script type="application/json" id="spec">/*SPEC*/null</script>
+<script src="/_sdk/glyx-sdk.js"></script>
+<script src="/_sdk/data-widget.js"></script>
+</body>
+</html>

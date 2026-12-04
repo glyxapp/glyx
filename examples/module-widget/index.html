@@ -1,0 +1,22 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<link rel="stylesheet" href="/_sdk/glyx-sdk.css">
+<style>
+  /* Only what is this widget's own: the rest is the SDK's g- styles (docs/sdk-kit.md §2). */
+  .g-kpis{margin:2px 0 10px}
+  #chart{flex:1;min-height:120px}
+</style>
+</head>
+<body>
+<div class="g-kpis">
+  <div class="g-kpi"><span id="booksL"></span><b id="books"></b><small id="booksS"></small></div>
+  <div class="g-kpi"><span id="pagesL"></span><b id="pages"></b><small id="pagesS"></small></div>
+</div>
+<div id="chart" data-part="hero"></div>
+<!-- The charts are a classic script (they set GlyxCharts); the widget itself is a module. -->
+<script src="/_sdk/glyx-charts.js"></script>
+<script type="module" src="main.js"></script>
+</body>
+</html>

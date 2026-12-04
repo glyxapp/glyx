@@ -1,0 +1,139 @@
+{
+  "id": "glyx.keys",
+  "name": "Typing",
+  "version": "0.6.0",
+  "apiVersion": 2,
+  "description": "Key count and word count: how many keys you press and words you type in any app, by hour and by day. Only counts are kept, never which keys",
+  "icon": "keyboard",
+  "category": "system",
+  "permissions": {
+    "keys": true,
+    "label": true
+  },
+  "refresh": {
+    "default": "5s",
+    "min": "2s"
+  },
+  "size": {
+    "priority": 1,
+    "defaultHeight": 200,
+    "shapes": ["3x2", "3x4", "6x2", "12x2", "6x4", "6x8", "12x4", "12x8"],
+    "layouts": { "standard": "6x8", "medium": "6x4", "minimal": "3x2" },
+    "default": "6x4",
+    "adaptive": true
+  },
+  "config": {
+    "metric": {
+      "type": "enum",
+      "values": [
+        "keys",
+        "words",
+        "both"
+      ],
+      "default": "both",
+      "quick": true,
+      "label": { "en": "Chart counts", "vi": "Biểu đồ đếm" },
+      "labels": {
+        "keys": { "en": "Keys", "vi": "Phím" },
+        "words": { "en": "Words", "vi": "Từ" },
+        "both": { "en": "Both", "vi": "Cả hai" }
+      }
+    },
+    "range": {
+      "type": "enum",
+      "values": ["1d", "1w", "1m", "1y", "all"],
+      "quick": true,
+      "label": { "en": "Range", "vi": "Khoảng thời gian" },
+      "labels": {
+        "1d": { "en": "Today (1D)", "vi": "Hôm nay (1D)" },
+        "1w": { "en": "7 days (1W)", "vi": "7 ngày (1W)" },
+        "1m": { "en": "30 days (1M)", "vi": "30 ngày (1M)" },
+        "1y": { "en": "12 months (1Y)", "vi": "12 tháng (1Y)" },
+        "all": { "en": "All", "vi": "Tất cả" }
+      },
+      "description": { "en": "Also the buttons over the chart and the ⋯ menu. Left unset, the variant's: Today or Week", "vi": "Cũng là các nút trên biểu đồ và menu ⋯. Để trống thì theo biến thể: Hôm nay hoặc Tuần" }
+    },
+    "dailyGoal": {
+      "type": "number",
+      "default": 0,
+      "min": 0,
+      "max": 1000000,
+      "when": { "metric": ["keys", "words"] },
+      "label": { "en": "Goal per day (0 hides it)", "vi": "Mục tiêu mỗi ngày (0 để ẩn)" }
+    },
+    "keyGoal": {
+      "type": "number",
+      "default": 0,
+      "min": 0,
+      "max": 1000000,
+      "when": { "metric": "both" },
+      "label": { "en": "Keys per day goal (0 hides it)", "vi": "Mục tiêu phím mỗi ngày (0 để ẩn)" }
+    },
+    "wordGoal": {
+      "type": "number",
+      "default": 0,
+      "min": 0,
+      "max": 1000000,
+      "when": { "metric": "both" },
+      "label": { "en": "Words per day goal (0 hides it)", "vi": "Mục tiêu từ mỗi ngày (0 để ẩn)" }
+    }
+  },
+  "actions": {
+    "detail": { "kind": "button", "label": { "en": "Details", "vi": "Chi tiết" }, "icon": "⤢", "panel": "detail" },
+    "period": { "kind": "pager", "label": { "en": "Period", "vi": "Kỳ" } },
+    "range": { "kind": "choice", "menu": true, "label": { "en": "Range", "vi": "Khoảng thời gian" }, "config": "range", "options": { "1d": "1D", "1w": "1W", "1m": "1M", "1y": "1Y", "all": { "en": "All", "vi": "Tất cả" } } },
+    "metric": { "kind": "choice", "menu": true, "label": { "en": "Chart counts", "vi": "Biểu đồ đếm" }, "config": "metric", "options": { "keys": { "en": "Keys", "vi": "Phím" }, "words": { "en": "Words", "vi": "Từ" }, "both": { "en": "Both", "vi": "Cả hai" } } }
+  },
+  "variants": {
+    "today": {
+      "label": { "en": "Today", "vi": "Hôm nay" },
+      "description": { "en": "Today by hour, compared with yesterday", "vi": "Hôm nay theo giờ, so với hôm qua" }
+    },
+    "week": {
+      "label": { "en": "Week", "vi": "Tuần" },
+      "description": { "en": "The last 7 days, one bar per day", "vi": "7 ngày qua, mỗi ngày một cột" }
+    }
+  },
+  "labels": {
+    "": { "en": "Keys and words today, with wpm", "vi": "Số phím và số từ hôm nay, kèm từ/phút" }
+  },
+  "presets": [
+    {
+      "name": { "en": "Key count", "vi": "Đếm phím" },
+      "description": { "en": "Keys today by hour", "vi": "Số phím hôm nay theo giờ" },
+      "variant": "today",
+      "config": {
+        "metric": "keys"
+      }
+    },
+    {
+      "name": { "en": "Word count", "vi": "Đếm từ" },
+      "description": { "en": "Words today with a 2,000-word goal", "vi": "Số từ hôm nay, mục tiêu 2.000 từ" },
+      "title": { "en": "Words", "vi": "Số từ" },
+      "variant": "today",
+      "config": {
+        "metric": "words",
+        "dailyGoal": 2000
+      }
+    },
+    {
+      "name": { "en": "Week of writing", "vi": "Viết trong tuần" },
+      "description": { "en": "Words per day for the last 7 days", "vi": "Số từ mỗi ngày trong 7 ngày qua" },
+      "title": { "en": "Writing", "vi": "Viết" },
+      "variant": "week",
+      "config": {
+        "metric": "words"
+      }
+    },
+    {
+      "name": { "en": "Keys and words", "vi": "Phím và từ" },
+      "description": { "en": "Both by hour, each with its own goal", "vi": "Cả hai theo giờ, mỗi loại một mục tiêu" },
+      "variant": "today",
+      "config": {
+        "metric": "both",
+        "keyGoal": 10000,
+        "wordGoal": 1500
+      }
+    }
+  ]
+}

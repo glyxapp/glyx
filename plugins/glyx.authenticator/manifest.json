@@ -1,0 +1,51 @@
+{
+  "id": "glyx.authenticator",
+  "name": "Authenticator",
+  "version": "0.2.0",
+  "apiVersion": 3,
+  "description": "Two-step sign-in codes (TOTP), like the authenticator app on your phone, for GitHub, Google, Microsoft, AWS, banks and any site that shows a QR code. Add an account from a QR code on screen, a picture, an otpauth:// link, a Google Authenticator export, or by typing the key. Click a code to copy it. Keys stay in Windows Credential Manager on this PC, never in glyx.yml or a backup.",
+  "icon": "lock",
+  "category": "productivity",
+  "contributes": {
+    "apps": [
+      {
+        "id": "authenticator",
+        "name": { "en": "Authenticator", "vi": "Authenticator" },
+        "widget": {},
+        "screen": { "entry": "index.html", "route": "accounts", "surfaces": ["page", "window"] }
+      }
+    ]
+  },
+  "permissions": {
+    "otp": true,
+    "lock": true,
+    "clipboard": true
+  },
+  "size": {
+    "priority": 2,
+    "defaultHeight": 260,
+    "shapes": ["3x2", "6x2", "3x4", "6x4", "12x4", "6x8", "12x8"],
+    "layouts": { "standard": "6x8", "medium": "6x4", "minimal": "3x2" },
+    "default": "6x4",
+    "adaptive": true
+  },
+  "actions": {
+    "add": { "kind": "button", "label": { "en": "Add account", "vi": "Thêm tài khoản" } }
+  },
+  "config": {
+    "hide": {
+      "type": "boolean",
+      "default": false,
+      "quick": true,
+      "label": { "en": "Hide codes until pointed at", "vi": "Che mã cho tới khi rê chuột vào" },
+      "description": { "en": "For a screen others can see. A click still copies the code.", "vi": "Dành cho màn hình người khác có thể nhìn thấy. Bấm vào vẫn sao chép được mã." }
+    },
+    "next": {
+      "type": "boolean",
+      "default": true,
+      "quick": true,
+      "label": { "en": "Show the next code", "vi": "Hiện mã kế tiếp" },
+      "description": { "en": "On the card: in a code's last few seconds. On the app's page: always.", "vi": "Trên thẻ: trong vài giây cuối của mã. Trên trang ứng dụng: luôn hiện." }
+    }
+  }
+}

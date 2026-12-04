@@ -1,0 +1,63 @@
+{
+  "id": "glyx.gplx",
+  "name": "Driving theory",
+  "version": "0.2.0",
+  "apiVersion": 3,
+  "description": "Study for Vietnam's driving license theory test (GPLX) with the official 600-question set of the Traffic Police Department, in use since June 2025: by chapter, the 60 critical questions (điểm liệt), the ones you got wrong, the ones you marked. Mock tests are made as the real one is for your license (A1, A, B1, B, C1, C, D, E), timed, passed or failed as it would be, then gone through answer by answer. A card asks one question at a time. Keywords: Ôn thi lý thuyết lái xe. 600 câu. Thi thử. Câu điểm liệt.",
+  "icon": "🚗",
+  "category": "productivity",
+  "contributes": {
+    "apps": [
+      {
+        "id": "gplx",
+        "name": { "en": "Driving theory", "vi": "Ôn thi GPLX" },
+        "widget": {},
+        "screen": { "entry": "index.html", "route": "home", "surfaces": ["page", "window"] }
+      }
+    ]
+  },
+  "share": { "summary": { "en": "Driving theory: how much is learned, the last mock test", "vi": "Ôn thi GPLX: đã thuộc bao nhiêu, lần thi thử gần nhất" } },
+  "permissions": { "storage": true, "label": true },
+  "state": {
+    "answers": {
+      "scope": "plugin", "kind": "user", "shape": "map",
+      "label": { "en": "Questions answered", "vi": "Câu đã làm" },
+      "count": { "en": "{n} questions answered", "vi": "{n} câu đã làm" }
+    },
+    "marked": {
+      "scope": "plugin", "kind": "user", "shape": "set",
+      "label": { "en": "Marked questions", "vi": "Câu đánh dấu" },
+      "count": { "en": "{n} marked", "vi": "{n} câu đánh dấu" }
+    },
+    "exams": {
+      "scope": "plugin", "kind": "user", "shape": "list", "max": 50,
+      "label": { "en": "Mock tests", "vi": "Bài thi thử" },
+      "count": { "en": "{n} mock tests", "vi": "{n} bài thi thử" }
+    },
+    "exam": {
+      "scope": "plugin", "kind": "state",
+      "label": { "en": "Mock test under way", "vi": "Bài thi thử đang làm" }
+    },
+    "prefs": {
+      "scope": "plugin", "kind": "state",
+      "label": { "en": "License, how questions show, shortcuts", "vi": "Hạng bằng, cách hiện câu hỏi, phím tắt" }
+    },
+    "card": {
+      "scope": "widget", "kind": "state",
+      "label": { "en": "Question on the card", "vi": "Câu hỏi trên thẻ" }
+    }
+  },
+  "size": {
+    "priority": 2,
+    "defaultHeight": 300,
+    "shapes": ["3x2", "6x2", "6x4", "12x4", "6x8", "12x8"],
+    "layouts": { "standard": "6x8", "medium": "6x4", "minimal": "3x2" },
+    "default": "6x8",
+    "adaptive": true
+  },
+  "actions": {
+    "next": { "kind": "button", "label": { "en": "Another question", "vi": "Câu khác" }, "icon": "⇄" },
+    "open": { "kind": "button", "label": { "en": "Mock test", "vi": "Thi thử" }, "icon": "▶", "menu": true }
+  },
+  "labels": { "": { "en": "Questions learned", "vi": "Số câu đã thuộc" } }
+}

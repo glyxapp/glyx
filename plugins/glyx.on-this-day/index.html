@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<link rel="stylesheet" href="/_sdk/glyx-sdk.css">
+<style>
+  /* One entry big: its year, how long ago, its text and its picture at the right; the day's other
+     entries under it, or beside it when half wide. One line tall or mini wide the SDK draws the
+     glance instead (main.js): the year and the entry. */
+  .hero{padding:2px 0 8px}
+  .feat{display:grid;grid-template-columns:minmax(0,1fr) auto;column-gap:12px;align-items:start;color:inherit}
+  .feat:hover{color:inherit}
+  .feat:hover .f-text{text-decoration:underline;text-decoration-color:color-mix(in srgb,currentColor 35%,transparent);text-underline-offset:3px}
+  .f-main{min-width:0}
+  .f-when{margin-bottom:3px;font-size:11.5px;font-weight:600;letter-spacing:.04em;text-transform:uppercase;color:var(--dim);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .f-head{display:flex;align-items:baseline;flex-wrap:wrap;gap:2px 8px}
+  .f-year{font-size:min(var(--hero-size),34px);color:var(--hero-color,var(--accent))}
+  /* A holiday has no year: the day in its place, smaller. */
+  html[data-noyear] .f-year{font-size:min(var(--hero-size),22px)}
+  .f-ago{font-size:12px;color:var(--dim);white-space:nowrap}
+  .f-text{margin-top:4px;line-height:1.4;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:var(--lines,3);overflow:hidden;overflow-wrap:anywhere}
+  .f-pic{width:var(--pic,72px);aspect-ratio:1;margin-top:2px;background:var(--surface-2)}
+
+  /* The day's other entries: the year, then the text in two lines at most. */
+  .rows{list-style:none;margin:0;padding:0}
+  .rows li{border-top:1px solid var(--border)}
+  .rows .row{display:grid;grid-template-columns:minmax(3.1em,max-content) minmax(0,1fr);column-gap:10px;align-items:baseline;padding:5px 0;color:inherit}
+  .rows .y{font-size:12px;font-weight:600;color:var(--dim);font-variant-numeric:tabular-nums;white-space:nowrap}
+  .rows .y.dot{color:var(--faint);text-align:center}
+  .rows .t{font-size:13px;line-height:1.35;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;overflow-wrap:anywhere}
+  .rows .row:hover .t{color:var(--accent)}
+  .foot{margin-top:6px;font-size:11.5px;color:var(--faint);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .foot a:hover{color:var(--accent)}
+
+  /* Short and narrow (6×4): the entry alone. Tall (6×8): more of its text, a bigger picture, the
+     list under it. Half wide or more: the entry on the left, the list on the right. */
+  html[data-w="narrow"][data-h="short"] .rows{display:none}
+  html:is([data-h="tall"],[data-h="screen"]){--lines:5;--pic:92px}
+  html:is([data-w="half"],[data-w="full"]) body{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);grid-template-rows:minmax(0,1fr) auto;column-gap:24px}
+  html:is([data-w="half"],[data-w="full"]) .hero{grid-column:1;grid-row:1;min-height:0}
+  html:is([data-w="half"],[data-w="full"]) .rows{grid-column:2;grid-row:1;align-self:start;min-height:0}
+  html:is([data-w="half"],[data-w="full"]) .rows li:first-child{border-top:0}
+  html:is([data-w="half"],[data-w="full"]) .rows li:first-child .row{padding-top:2px}
+  html:is([data-w="half"],[data-w="full"]) .foot{grid-column:1/-1}
+  /* A day with one entry (Vietnamese holidays often): it takes the whole width. */
+  html:is([data-w="half"],[data-w="full"]) .hero:has(+ .rows:empty){grid-column:1/-1}
+  html:is([data-w="half"],[data-w="full"])[data-h="short"]{--pic:84px}
+  html:is([data-w="half"],[data-w="full"]):is([data-h="tall"],[data-h="screen"]){--lines:7;--pic:112px}
+  /* Short, the frame is 116 px at 1282: the entry has it all, with no padding under it. */
+  html[data-h="short"] .hero{padding-bottom:0}
+</style>
+</head>
+<body>
+<section class="hero" id="hero" data-part="hero">
+  <a class="feat" id="feat" hidden>
+    <div class="f-main">
+      <div class="f-when" id="fWhen" data-min-h="tall"></div>
+      <div class="f-head"><span class="f-year hero-num" id="fYear"></span><span class="f-ago" id="fAgo"></span></div>
+      <div class="f-text" id="fText"></div>
+    </div>
+    <div class="f-pic" id="fPic" data-part="media" hidden></div>
+  </a>
+  <div class="empty" id="none" hidden></div>
+</section>
+<ul class="rows" id="rows" data-part="collection" data-fit data-min-h="short"></ul>
+<div class="foot" id="foot" data-part="footer" data-bottom data-min-h="tall"></div>
+<script src="/_sdk/glyx-sdk.js"></script>
+<script src="main.js"></script>
+</body>
+</html>

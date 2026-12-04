@@ -1,0 +1,93 @@
+simplified	traditional	pinyin	pos	hsk	mw	emoji	hanviet	vi	en	example	example_trad	example_pinyin	example_vi	example_en
+我		wǒ	pron	1			ngã	tôi	I; me	我是学生。	我是學生。	Wǒ shì xuésheng.	Tôi là học sinh.	I am a student.
+你		nǐ	pron	1			nễ	bạn; anh, chị (ngôi thứ hai)	you	你好吗？	你好嗎？	Nǐ hǎo ma?	Bạn khỏe không?	How are you?
+他		tā	pron	1			tha	anh ấy; ông ấy	he; him	他是我朋友。	他是我朋友。	Tā shì wǒ péngyou.	Anh ấy là bạn tôi.	He is my friend.
+她		tā	pron	1			tha	cô ấy; bà ấy	she; her	她是医生。	她是醫生。	Tā shì yīshēng.	Cô ấy là bác sĩ.	She is a doctor.
+我们	我們	wǒ men	pron	1			ngã môn	chúng tôi; chúng ta	we; us	我们是中国人。	我們是中國人。	Wǒmen shì Zhōngguó rén.	Chúng tôi là người Trung Quốc.	We are Chinese.
+你们	你們	nǐ men	pron	1			nễ môn	các bạn	you (plural)	你们好！	你們好！	Nǐmen hǎo!	Chào các bạn!	Hello, everyone!
+他们	他們	tā men	pron	1			tha môn	họ	they; them	他们是学生。	他們是學生。	Tāmen shì xuésheng.	Họ là học sinh.	They are students.
+这	這	zhè	pron	1			giá	này; đây	this	这是我的书。	這是我的書。	Zhè shì wǒ de shū.	Đây là sách của tôi.	This is my book.
+那		nà	pron	1			na	kia; đó	that	那是什么？	那是什麼？	Nà shì shénme?	Kia là cái gì?	What is that?
+哪		nǎ	pron	1			na	nào	which	你是哪国人？	你是哪國人？	Nǐ shì nǎ guó rén?	Bạn là người nước nào?	Which country are you from?
+谁	誰	shéi	pron	1			thùy	ai	who	他是谁？	他是誰？	Tā shì shéi?	Anh ấy là ai?	Who is he?
+什么	什麼	shén me	pron	1			thập ma	gì; cái gì	what	你叫什么名字？	你叫什麼名字？	Nǐ jiào shénme míngzi?	Bạn tên là gì?	What is your name?
+妈妈	媽媽	mā ma	n	1	个		ma ma	mẹ	mom; mother	我妈妈是老师。	我媽媽是老師。	Wǒ māma shì lǎoshī.	Mẹ tôi là giáo viên.	My mother is a teacher.
+爸爸		bà ba	n	1	个		ba ba	bố; ba	dad; father	我爸爸是医生。	我爸爸是醫生。	Wǒ bàba shì yīshēng.	Bố tôi là bác sĩ.	My father is a doctor.
+儿子	兒子	ér zi	n	1	个		nhi tử	con trai	son	我儿子今年五岁。	我兒子今年五歲。	Wǒ érzi jīnnián wǔ suì.	Con trai tôi năm nay năm tuổi.	My son is five this year.
+女儿	女兒	nǚ ér	n	1	个		nữ nhi	con gái	daughter	我有一个女儿。	我有一個女兒。	Wǒ yǒu yí ge nǚ'ér.	Tôi có một con gái.	I have a daughter.
+朋友		péng you	n	1	个		bằng hữu	bạn; bạn bè	friend	他是我的好朋友。	他是我的好朋友。	Tā shì wǒ de hǎo péngyou.	Cậu ấy là bạn thân của tôi.	He is my good friend.
+老师	老師	lǎo shī	n	1	位	🧑‍🏫	lão sư	giáo viên; thầy giáo, cô giáo	teacher	王老师很好。	王老師很好。	Wáng lǎoshī hěn hǎo.	Thầy Vương rất tốt.	Teacher Wang is very nice.
+学生	學生	xué sheng	n	1	个	🧑‍🎓	học sinh	học sinh; sinh viên	student	我们学校有很多学生。	我們學校有很多學生。	Wǒmen xuéxiào yǒu hěn duō xuésheng.	Trường chúng tôi có rất nhiều học sinh.	Our school has a lot of students.
+医生	醫生	yī shēng	n	1	位	🧑‍⚕️	y sinh	bác sĩ	doctor	她妈妈是医生。	她媽媽是醫生。	Tā māma shì yīshēng.	Mẹ cô ấy là bác sĩ.	Her mother is a doctor.
+人		rén	n	1	个		nhân	người	person; people	我家有三个人。	我家有三個人。	Wǒ jiā yǒu sān ge rén.	Nhà tôi có ba người.	There are three people in my family.
+一		yī	num	1		1️⃣	nhất	một	one	我有一本书。	我有一本書。	Wǒ yǒu yì běn shū.	Tôi có một quyển sách.	I have a book.
+二		èr	num	1		2️⃣	nhị	hai	two	他二十岁。	他二十歲。	Tā èrshí suì.	Anh ấy hai mươi tuổi.	He is twenty years old.
+三		sān	num	1		3️⃣	tam	ba	three	现在三点。	現在三點。	Xiànzài sān diǎn.	Bây giờ là ba giờ.	It's three o'clock now.
+四		sì	num	1		4️⃣	tứ	bốn	four	我买了四个苹果。	我買了四個蘋果。	Wǒ mǎile sì ge píngguǒ.	Tôi đã mua bốn quả táo.	I bought four apples.
+五		wǔ	num	1		5️⃣	ngũ	năm (số 5)	five	他有五本书。	他有五本書。	Tā yǒu wǔ běn shū.	Anh ấy có năm quyển sách.	He has five books.
+六		liù	num	1		6️⃣	lục	sáu	six	今天是六月一日。	今天是六月一日。	Jīntiān shì liù yuè yī rì.	Hôm nay là ngày 1 tháng 6.	Today is June 1st.
+七		qī	num	1		7️⃣	thất	bảy	seven	一个星期有七天。	一個星期有七天。	Yí ge xīngqī yǒu qī tiān.	Một tuần có bảy ngày.	A week has seven days.
+八		bā	num	1		8️⃣	bát	tám	eight	我八点去学校。	我八點去學校。	Wǒ bā diǎn qù xuéxiào.	Tôi đến trường lúc tám giờ.	I go to school at eight.
+九		jiǔ	num	1		9️⃣	cửu	chín	nine	他九点来。	他九點來。	Tā jiǔ diǎn lái.	Anh ấy đến lúc chín giờ.	He's coming at nine.
+十		shí	num	1		🔟	thập	mười	ten	我有十块钱。	我有十塊錢。	Wǒ yǒu shí kuài qián.	Tôi có mười tệ.	I have ten yuan.
+两	兩	liǎng	num	1			lưỡng	hai (dùng trước lượng từ)	two (before a measure word)	我有两个孩子。	我有兩個孩子。	Wǒ yǒu liǎng ge háizi.	Tôi có hai đứa con.	I have two children.
+今天		jīn tiān	n	1			kim thiên	hôm nay	today	今天是星期一。	今天是星期一。	Jīntiān shì xīngqīyī.	Hôm nay là thứ Hai.	Today is Monday.
+明天		míng tiān	n	1			minh thiên	ngày mai	tomorrow	明天我去北京。	明天我去北京。	Míngtiān wǒ qù Běijīng.	Ngày mai tôi đi Bắc Kinh.	I'm going to Beijing tomorrow.
+昨天		zuó tiān	n	1			tạc thiên	hôm qua	yesterday	我昨天去商店了。	我昨天去商店了。	Wǒ zuótiān qù shāngdiàn le.	Hôm qua tôi đi cửa hàng.	I went to the shop yesterday.
+年		nián	n	1			niên	năm	year	我在中国住了三年。	我在中國住了三年。	Wǒ zài Zhōngguó zhùle sān nián.	Tôi đã sống ở Trung Quốc ba năm.	I've lived in China for three years.
+月		yuè	n	1	个		nguyệt	tháng; mặt trăng	month; moon	我下个月去中国。	我下個月去中國。	Wǒ xià ge yuè qù Zhōngguó.	Tháng sau tôi đi Trung Quốc.	I'm going to China next month.
+日		rì	n	1			nhật	ngày; mặt trời	day; date; sun	今天是五月十日。	今天是五月十日。	Jīntiān shì wǔ yuè shí rì.	Hôm nay là ngày 10 tháng 5.	Today is May 10th.
+点	點	diǎn	mw	1			điểm	giờ (giờ đồng hồ)	o'clock	现在几点？	現在幾點？	Xiànzài jǐ diǎn?	Bây giờ là mấy giờ?	What time is it now?
+现在	現在	xiàn zài	n	1			hiện tại	bây giờ; hiện tại	now	我现在在家。	我現在在家。	Wǒ xiànzài zài jiā.	Bây giờ tôi đang ở nhà.	I'm at home now.
+中国	中國	zhōng guó	n	1		🇨🇳	trung quốc	Trung Quốc	China	我想去中国。	我想去中國。	Wǒ xiǎng qù Zhōngguó.	Tôi muốn đi Trung Quốc.	I want to go to China.
+学校	學校	xué xiào	n	1	所	🏫	học hiệu	trường học	school	我们的学校很大。	我們的學校很大。	Wǒmen de xuéxiào hěn dà.	Trường của chúng tôi rất lớn.	Our school is very big.
+家		jiā	n	1		🏠	gia	nhà; gia đình	home; family	我家在北京。	我家在北京。	Wǒ jiā zài Běijīng.	Nhà tôi ở Bắc Kinh.	My home is in Beijing.
+商店		shāng diàn	n	1	家	🏪	thương điếm	cửa hàng	shop; store	这个商店很大。	這個商店很大。	Zhège shāngdiàn hěn dà.	Cửa hàng này rất lớn.	This shop is very big.
+医院	醫院	yī yuàn	n	1	家	🏥	y viện	bệnh viện	hospital	我妈妈在医院工作。	我媽媽在醫院工作。	Wǒ māma zài yīyuàn gōngzuò.	Mẹ tôi làm việc ở bệnh viện.	My mother works at a hospital.
+饭店	飯店	fàn diàn	n	1	家		phạn điếm	nhà hàng; khách sạn	restaurant; hotel	我们去饭店吃饭吧。	我們去飯店吃飯吧。	Wǒmen qù fàndiàn chīfàn ba.	Chúng ta đi nhà hàng ăn cơm nhé.	Let's go eat at a restaurant.
+米饭	米飯	mǐ fàn	n	1	碗	🍚	mễ phạn	cơm	cooked rice	我想吃米饭。	我想吃米飯。	Wǒ xiǎng chī mǐfàn.	Tôi muốn ăn cơm.	I want to eat rice.
+苹果	蘋果	píng guǒ	n	1	个	🍎	bình quả	quả táo	apple	我喜欢吃苹果。	我喜歡吃蘋果。	Wǒ xǐhuan chī píngguǒ.	Tôi thích ăn táo.	I like eating apples.
+茶		chá	n	1	杯	🍵	trà	trà	tea	你喝茶吗？	你喝茶嗎？	Nǐ hē chá ma?	Bạn có uống trà không?	Would you like some tea?
+水		shuǐ	n	1	杯	💧	thủy	nước	water	我想喝水。	我想喝水。	Wǒ xiǎng hē shuǐ.	Tôi muốn uống nước.	I want to drink some water.
+菜		cài	n	1	道		thái	món ăn; rau	dish; vegetable	这个菜很好吃。	這個菜很好吃。	Zhège cài hěn hǎochī.	Món này rất ngon.	This dish is delicious.
+书	書	shū	n	1	本	📖	thư	sách	book	这本书很好。	這本書很好。	Zhè běn shū hěn hǎo.	Quyển sách này rất hay.	This book is very good.
+电脑	電腦	diàn nǎo	n	1	台	💻	điện não	máy tính	computer	我的电脑很小。	我的電腦很小。	Wǒ de diànnǎo hěn xiǎo.	Máy tính của tôi rất nhỏ.	My computer is very small.
+电视	電視	diàn shì	n	1	台	📺	điện thị	tivi; truyền hình	TV; television	爸爸在看电视。	爸爸在看電視。	Bàba zài kàn diànshì.	Bố đang xem tivi.	Dad is watching TV.
+桌子		zhuō zi	n	1	张		trác tử	cái bàn	table; desk	书在桌子上。	書在桌子上。	Shū zài zhuōzi shang.	Sách ở trên bàn.	The book is on the table.
+椅子		yǐ zi	n	1	把	🪑	ỷ tử	cái ghế	chair	这把椅子很小。	這把椅子很小。	Zhè bǎ yǐzi hěn xiǎo.	Cái ghế này rất nhỏ.	This chair is very small.
+衣服		yī fu	n	1	件	👕	y phục	quần áo	clothes	我想买衣服。	我想買衣服。	Wǒ xiǎng mǎi yīfu.	Tôi muốn mua quần áo.	I want to buy some clothes.
+车	車	chē	n	1	辆	🚗	xa	xe	car; vehicle	我坐车去学校。	我坐車去學校。	Wǒ zuò chē qù xuéxiào.	Tôi đi xe đến trường.	I go to school by car.
+钱	錢	qián	n	1		💰	tiền	tiền	money	这个多少钱？	這個多少錢？	Zhège duōshao qián?	Cái này bao nhiêu tiền?	How much is this?
+是		shì	v	1			thị	là; vâng, đúng	to be; yes	我是越南人。	我是越南人。	Wǒ shì Yuènán rén.	Tôi là người Việt Nam.	I am Vietnamese.
+有		yǒu	v	1			hữu	có	to have; there is	我有一个哥哥。	我有一個哥哥。	Wǒ yǒu yí ge gēge.	Tôi có một anh trai.	I have an older brother.
+去		qù	v	1			khứ	đi	to go	你去哪儿？	你去哪兒？	Nǐ qù nǎr?	Bạn đi đâu?	Where are you going?
+来	來	lái	v	1			lai	đến; tới	to come	他明天来我家。	他明天來我家。	Tā míngtiān lái wǒ jiā.	Ngày mai anh ấy đến nhà tôi.	He's coming to my house tomorrow.
+吃		chī	v	1			ngật	ăn	to eat	你吃饭了吗？	你吃飯了嗎？	Nǐ chīfàn le ma?	Bạn ăn cơm chưa?	Have you eaten?
+喝		hē	v	1			hát	uống	to drink	你想喝什么？	你想喝什麼？	Nǐ xiǎng hē shénme?	Bạn muốn uống gì?	What would you like to drink?
+看		kàn	v	1		👀	khán	nhìn; xem; đọc	to look; to watch; to read	我喜欢看书。	我喜歡看書。	Wǒ xǐhuan kàn shū.	Tôi thích đọc sách.	I like reading books.
+听	聽	tīng	v	1		👂	thính	nghe	to listen; to hear	请听我说。	請聽我說。	Qǐng tīng wǒ shuō.	Hãy nghe tôi nói.	Please listen to me.
+说	說	shuō	v	1		🗣️	thuyết	nói	to speak; to say	你会说汉语吗？	你會說漢語嗎？	Nǐ huì shuō Hànyǔ ma?	Bạn biết nói tiếng Trung không?	Can you speak Chinese?
+买	買	mǎi	v	1		🛒	mãi	mua	to buy	我去商店买东西。	我去商店買東西。	Wǒ qù shāngdiàn mǎi dōngxi.	Tôi đi cửa hàng mua đồ.	I'm going to the shop to buy things.
+学习	學習	xué xí	v	1		📚	học tập	học; học tập	to study; to learn	我在学习汉语。	我在學習漢語。	Wǒ zài xuéxí Hànyǔ.	Tôi đang học tiếng Trung.	I'm studying Chinese.
+工作		gōng zuò	v	1		💼	công tác	làm việc; công việc	to work; job	你在哪儿工作？	你在哪兒工作？	Nǐ zài nǎr gōngzuò?	Bạn làm việc ở đâu?	Where do you work?
+喜欢	喜歡	xǐ huan	v	1			hỉ hoan	thích	to like	我很喜欢你。	我很喜歡你。	Wǒ hěn xǐhuan nǐ.	Tôi rất thích bạn.	I like you a lot.
+爱	愛	ài	v	1		❤️	ái	yêu	to love	我爱我的家。	我愛我的家。	Wǒ ài wǒ de jiā.	Tôi yêu gia đình tôi.	I love my family.
+想		xiǎng	v	1		🤔	tưởng	muốn; nghĩ; nhớ	to want; to think; to miss	我想你。	我想你。	Wǒ xiǎng nǐ.	Tôi nhớ bạn.	I miss you.
+做		zuò	v	1			tố	làm	to do; to make	你在做什么？	你在做什麼？	Nǐ zài zuò shénme?	Bạn đang làm gì?	What are you doing?
+住		zhù	v	1			trú	sống; ở	to live; to stay	你住在哪儿？	你住在哪兒？	Nǐ zhù zài nǎr?	Bạn sống ở đâu?	Where do you live?
+坐		zuò	v	1			tọa	ngồi; đi (xe)	to sit; to take (a vehicle)	请坐！	請坐！	Qǐng zuò!	Mời ngồi!	Please sit down!
+开	開	kāi	v	1			khai	mở; lái (xe)	to open; to drive	请开门。	請開門。	Qǐng kāi mén.	Làm ơn mở cửa.	Please open the door.
+叫		jiào	v	1			khiếu	gọi; tên là	to call; to be called	我叫小明。	我叫小明。	Wǒ jiào Xiǎomíng.	Tôi tên là Tiểu Minh.	My name is Xiaoming.
+大		dà	adj	1			đại	to; lớn	big; large	这个苹果很大。	這個蘋果很大。	Zhège píngguǒ hěn dà.	Quả táo này rất to.	This apple is very big.
+小		xiǎo	adj	1			tiểu	nhỏ; bé	small; little	我的家很小。	我的家很小。	Wǒ de jiā hěn xiǎo.	Nhà tôi rất nhỏ.	My home is very small.
+多		duō	adj	1			đa	nhiều	many; much	这里人很多。	這裡人很多。	Zhèlǐ rén hěn duō.	Ở đây rất đông người.	There are a lot of people here.
+少		shǎo	adj	1			thiểu	ít	few; little	今天学生很少。	今天學生很少。	Jīntiān xuésheng hěn shǎo.	Hôm nay có rất ít học sinh.	There are very few students today.
+好		hǎo	adj	1		👍	hảo	tốt; hay; khỏe	good; well	今天天气很好。	今天天氣很好。	Jīntiān tiānqì hěn hǎo.	Hôm nay thời tiết rất đẹp.	The weather is nice today.
+冷		lěng	adj	1		🥶	lãnh	lạnh	cold	今天很冷。	今天很冷。	Jīntiān hěn lěng.	Hôm nay rất lạnh.	It's very cold today.
+热	熱	rè	adj	1		🥵	nhiệt	nóng	hot	这杯茶很热。	這杯茶很熱。	Zhè bēi chá hěn rè.	Tách trà này rất nóng.	This tea is very hot.
+高兴	高興	gāo xìng	adj	1		😊	cao hứng	vui; vui vẻ	happy; glad	认识你很高兴。	認識你很高興。	Rènshi nǐ hěn gāoxìng.	Rất vui được làm quen với bạn.	Nice to meet you.
+漂亮		piào liang	adj	1			phiêu lượng	đẹp; xinh	pretty; beautiful	你的衣服很漂亮。	你的衣服很漂亮。	Nǐ de yīfu hěn piàoliang.	Quần áo của bạn rất đẹp.	Your clothes are very pretty.
+不		bù	adv	1			bất	không	not; no	我不是老师。	我不是老師。	Wǒ bú shì lǎoshī.	Tôi không phải là giáo viên.	I'm not a teacher.
+很		hěn	adv	1			ngận	rất	very	我很好。	我很好。	Wǒ hěn hǎo.	Tôi rất khỏe.	I'm very well.
+谢谢	謝謝	xiè xie	v	1		🙏	tạ tạ	cảm ơn	to thank; thank you	谢谢你！	謝謝你！	Xièxie nǐ!	Cảm ơn bạn!	Thank you!
+再见	再見	zài jiàn	intj	1		👋	tái kiến	tạm biệt	goodbye	老师，再见！	老師，再見！	Lǎoshī, zàijiàn!	Tạm biệt thầy!	Goodbye, teacher!

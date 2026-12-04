@@ -1,0 +1,37 @@
+{
+  "id": "glyx.todo",
+  "name": "To-do",
+  "version": "0.2.1",
+  "apiVersion": 3,
+  "description": "A small checklist kept on this computer",
+  "icon": "checklist",
+  "category": "productivity",
+
+  "share": { "summary": { "en": "Tasks left and the next ones", "vi": "Số việc còn lại và các việc kế tiếp" } },
+  "contributes": { "widgets": [{ "id": "card" }], "commands": [{ "id": "add", "label": { "en": "Add a task", "vi": "Thêm việc" }, "prefix": ["todo", "viec"], "input": { "placeholder": { "en": "The task", "vi": "Việc cần làm" } } }] },
+  "permissions": { "storage": true },
+  "state": {
+    "items": {
+      "scope": "plugin", "kind": "user", "shape": "list", "key": "todo:*", "collection": "key",
+      "label": { "en": "Tasks", "vi": "Việc" },
+      "count": { "en": "{n} tasks", "vi": "{n} việc" }
+    }
+  },
+  "size": { "priority": 1, "defaultHeight": 220, "shapes": ["3x2", "6x2", "6x4", "6x8", "6x16", "12x4", "12x8"], "layouts": { "standard": "6x8", "medium": "6x4", "minimal": "6x2" }, "adaptive": true, "default": "6x8" },
+  "actions": {
+    "clear": { "kind": "button", "label": { "en": "Clear finished", "vi": "Dọn việc đã xong" }, "hidden": true }
+  },
+  "itemActions": {
+    "toggle": { "label": { "en": "Done / not done", "vi": "Xong / chưa xong" } },
+    "edit": { "label": { "en": "Edit", "vi": "Sửa" } },
+    "delete": { "label": { "en": "Delete", "vi": "Xoá" } }
+  },
+  "config": {
+    "list": {
+      "type": "string",
+      "default": "default",
+      "label": { "en": "List name (widgets with the same name share their items)", "vi": "Tên danh sách (các widget cùng tên dùng chung việc)" }
+    },
+    "doneLast": { "type": "boolean", "default": true, "label": { "en": "Move finished items to the bottom", "vi": "Đưa việc đã xong xuống cuối" } }
+  }
+}

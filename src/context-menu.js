@@ -1,0 +1,199 @@
+// Right-click menus of the main window (docs/widget-architecture.md §13.2b). Glyx draws its own:
+// a widget's (its actions, Refresh, Focus, Widget settings: actions.js openMenu, the same as its ⋯
+// and a long press), the page's on the dashboard's free space and the title bar (Add widget, Edit
+// layout, Refresh all, Settings), a tab's (tab-menu.js), an item's (item-menu.js), a launcher
+// tile's. Where text is typed or selected the webview's own stays, cut down to Cut, Copy and Paste
+// (webview_menu.rs); anywhere else a right-click shows nothing: never the browser's Back, Reload,
+// Save as, Print. One of these menus is open at a time, whichever module drew it (holdMenu), and
+// all of them but the companion's are put up by `popMenu`: one copy of where a menu goes, its
+// keys, its focus and where the focus goes back.
+
+import { h, icon, menuKeys } from "./dom.js";
+import { t } from "./i18n.js";
+
+/** Where text is typed: the webview's own editing menu. */
+export const EDITABLE = "input, textarea, select, [contenteditable]:not([contenteditable=false])";
+
+/**
+ * What a right-click on element `el` of the main window is for: "native" (where text is typed, or
+ * `selected` text: the webview's Cut, Copy, Paste), "card" (a widget on the dashboard: its menu),
+ * "page" (the dashboard's free space, the title bar: the page's menu) or "none" (a button, a
+ * dialog, a menu: nothing). A right-click inside a widget's frame is the widget's page's
+ * (glyx-sdk.js asks for its menu with "cardMenu").
+ */
+export function menuTarget(el, selected = false) {
+  if (!el?.closest) return "none";
+  if (selected || el.closest(EDITABLE)) return "native";
+  if (el.closest(".act-menu")) return "none";
+  if (el.closest("#dash .widget[data-id]")) return "card";
+  if (el.closest("button, a, [role=button], [role=tab], [role=menuitem]")) return "none";
+  if (el.closest("#dash, .titlebar")) return "page";
+  return "none";
+}
+
+/**
+ * Listens for the right-clicks of the main window: on a widget its menu, on the dashboard's free
+ * space and the title bar the page's, where text is typed or selected the webview's own, elsewhere
+ * nothing. Those with a menu of their own (a tab, a launcher tile) took it already. `env`:
+ * { actionsOf(id) (a widget's actions.js, its menu), widgetSettings(id) (a widget that does not
+ * run: its only row), pageOff() (no page menu now: the layout editor), addWidget(), editLayout(),
+ * refreshAll(), settings() }.
+ */
+export function watchRightClicks(env) {
+  document.addEventListener("contextmenu", (e) => {
+    if (e.defaultPrevented) return;
+    const el = e.target instanceof Element ? e.target : null;
+    const where = menuTarget(el, String(getSelection() ?? "").trim() !== "");
+    if (where === "native") return;
+    e.preventDefault();
+    const [x, y] = [e.clientX, e.clientY];
+    if (where === "card") {
+      const id = el.closest(".widget[data-id]").dataset.id;
+      const actions = env.actionsOf(id);
+      if (actions) actions.openMenu(true, { x, y });
+      else showMenu([[t("Widget settings"), () => env.widgetSettings(id), "", "gear"]], x, y, el);
+    } else if (where === "page" && !env.pageOff()) {
+      showMenu([
+        [t("Add widget…"), env.addWidget, "", "plus"], [t("Edit layout"), env.editLayout, "", "layout"], [t("Refresh all"), env.refreshAll, "", "refresh"],
+        null, [t("Settings"), env.settings, "", "gear"],
+      ], x, y, el);
+    }
+  });
+}
+
+/**
+ * Where a widget's right-click menu shows for its page's "cardMenu" { x, y, copy } (glyx-sdk.js):
+ * its x and y in `frame`, in the window; `copy` the text selected there, or null.
+ */
+export function cardMenuAt(frame, m) {
+  const box = frame.getBoundingClientRect();
+  return { x: box.left + (Number(m.x) || 0), y: box.top + (Number(m.y) || 0), copy: typeof m.copy === "string" && m.copy ? m.copy : null };
+}
+
+/**
+ * Shows menu `list` at (x, y) for `owner` (focus goes back to it): rows [label, run, cls, icon] (cls
+ * true: "main", the row Enter would pick; a string: its class, "danger"; icon, the id of a symbol of
+ * the sprite), null between groups.
+ * `rightAlign`: its right edge at x; `cls`: a class of the menu. Arrows move in it; Esc, a click
+ * away or the window losing focus close it.
+ */
+export function showMenu(list, x, y, owner, { rightAlign = false, cls = "" } = {}) {
+  closeMenu();
+  // Separators only between groups that are there.
+  const rows = [];
+  for (const it of list) {
+    if (!it) { if (rows.length && rows[rows.length - 1]) rows.push(null); continue; }
+    rows.push(it);
+  }
+  if (!rows[rows.length - 1]) rows.pop();
+  if (!rows.length) return;
+  const rowClass = (c) => (c === true ? " main" : c ? ` ${c}` : "");
+  const items = rows.map((it) => it
+    ? h("button", { class: `am-item${rowClass(it[2])}`, role: "menuitem", onclick: (e) => { e.stopPropagation(); closeMenu(); it[1](); } }, ...(it[3] ? [icon(it[3])] : []), it[0])
+    : h("div", { class: "am-sep" }));
+  if (owner?.hasAttribute?.("aria-haspopup")) owner.setAttribute("aria-expanded", "true");
+  // Esc closes the menu only, not what is behind it.
+  popMenu(items, { at: { x, y }, align: rightAlign ? "right" : "left", cls, returnTo: owner, stopEsc: true, onClose: () => owner?.removeAttribute?.("aria-expanded") });
+}
+
+/**
+ * A row of a menu for `popMenu`: choosing it closes the menu, then runs `run`. `extra`: its role,
+ * class, state, and `icon`, the id of a symbol of the sprite in index.html drawn before its name.
+ */
+export function menuItem(name, run, { icon: ico = null, ...extra } = {}) {
+  return h("button", { class: "am-item", role: "menuitem", ...extra, onclick: () => { closeMenu(); run(); } }, ...(ico ? [icon(ico)] : []), name);
+}
+
+/**
+ * Where a menu of `size` [w, h] goes in a window of `win` [w, h], kept 8px inside it. `at` { x, y }:
+ * at that point, above it when there is no room below. `box` (its anchor's): under it (`gap` px),
+ * above when there is no room below; with `flip` false it stays under and is given the room left
+ * there (`maxHeight`: it scrolls). `align` "right": its right edge at x, or at the anchor's.
+ */
+export function menuPlace([mw, mh], [ww, wh], { at = null, box = null, align = "left", gap = 4, flip = true }) {
+  const x = at ? (align === "right" ? at.x - mw : at.x) : align === "right" ? box.right - mw : box.left;
+  const left = Math.max(8, Math.min(ww - mw - 8, x));
+  if (at) return { left, top: at.y + mh + 8 > wh ? Math.max(8, at.y - mh) : at.y };
+  if (!flip) return { left, top: box.bottom + gap, maxHeight: wh - box.bottom - gap - 8 };
+  return { left, top: box.bottom + mh + 8 > wh ? Math.max(8, box.top - mh - gap) : box.bottom + gap };
+}
+
+/**
+ * Puts up a menu of `items` (menuItem rows, .am-sep and .am-head elements) and returns its close.
+ * The menu open before closes first. `opts`: `at` { x, y } (a point of the window) or `anchor` (an
+ * element it opens under), `align`, `flip` (menuPlace); `cls`, a class of the menu; `first`, the
+ * selector of the row focused when it opens (the first one); `returnTo`, the element (or a
+ * function giving it when the menu closes) the focus goes back to when the menu had it: closed
+ * from the keyboard, not by a click elsewhere; `stopEsc`, as holdMenu's; `onClose()`.
+ */
+export function popMenu(items, { at = null, anchor = null, align = "left", flip = true, cls = "", first = "button", returnTo = null, stopEsc = false, onClose = null } = {}) {
+  closeMenu();
+  const menu = h("div", { class: `act-menu${cls ? ` ${cls}` : ""}`, role: "menu" }, ...items);
+  // With an icon on any row, the rows without one keep its column, so the names line up.
+  menu.classList.toggle("has-icons", !!menu.querySelector(".am-item > .i"));
+  document.body.append(menu);
+  const { left, top, maxHeight } = menuPlace([menu.offsetWidth, menu.offsetHeight], [innerWidth, innerHeight], { at, box: anchor?.getBoundingClientRect(), align, flip });
+  Object.assign(menu.style, { left: `${left}px`, top: `${top}px` }, maxHeight ? { maxHeight: `${maxHeight}px` } : null);
+  menuKeys(menu);
+  (menu.querySelector(first) || menu.querySelector("button"))?.focus();
+  return holdMenu(menu, () => {
+    const inside = menu.contains(document.activeElement);
+    menu.remove();
+    onClose?.();
+    const back = inside ? (typeof returnTo === "function" ? returnTo() : returnTo) : null;
+    if (back?.isConnected) back.focus();
+  }, { stopEsc });
+}
+
+/** The close of the menu open now, whichever module drew it (holdMenu). */
+let menuClose = null;
+/** Closes the menu open now, if one is. */
+export function closeMenu() {
+  const f = menuClose;
+  menuClose = null;
+  f?.();
+}
+
+/**
+ * Keeps `menu` open until a pointer goes down outside it, Esc, or the window loses focus, then
+ * calls `done()`, which takes it away. One menu is open at a time in the window, whichever module
+ * drew it (this one's, a widget's ⋯ in actions.js, an item's in item-menu.js, the companion's): the
+ * one before is closed first, and its window listeners go with it, not at the next click.
+ * `stopEsc`: the Esc that closes it goes no further. Returns its close, which closeMenu calls too
+ * until another menu opens; called again, or once the menu is closed, it does nothing.
+ */
+export function holdMenu(menu, done, { stopEsc = false } = {}) {
+  closeMenu();
+  let open = true;
+  let listening = false;
+  const away = (e) => {
+    if (e.type === "keydown" ? e.key !== "Escape" : menu.contains(e.target)) return;
+    if (e.type === "keydown" && stopEsc) (e.preventDefault(), e.stopPropagation());
+    close();
+  };
+  function close() {
+    if (!open) return;
+    open = false;
+    if (menuClose === close) menuClose = null;
+    removeEventListener("keydown", away, true);
+    if (listening) {
+      removeEventListener("pointerdown", away, true);
+      removeEventListener("blur", close);
+    }
+    done();
+  }
+  // Esc from the first moment: one pressed before the next turn came (the page busy laying out,
+  // keys being handled ahead of timers) was lost, and the menu stayed open with the focus in it.
+  // The key that opened a menu is never Esc, and is past the window by now.
+  addEventListener("keydown", away, true);
+  // A press elsewhere and the window losing focus from the next turn, so the click that opened
+  // it is not one away from it; not at all for a menu closed before then.
+  setTimeout(() => {
+    if (!open) return;
+    listening = true;
+    addEventListener("pointerdown", away, true);
+    addEventListener("blur", close);
+  });
+  menuClose = close;
+  return close;
+}

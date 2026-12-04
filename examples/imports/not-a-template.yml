@@ -1,0 +1,3 @@
+# No `pages`: not a template. Glyx refuses it, since using it would remove every page.
+theme:
+  preset: light

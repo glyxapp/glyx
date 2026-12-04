@@ -1,0 +1,60 @@
+/* The panel of the two AI usage widgets, Claude usage and ChatGPT usage (sdk/ai-usage.js,
+   drawPanel): their pages load it after their own card styles, whose bars, charts, ‹ › and
+   swatches it reuses at panel size. Like ai-usage.js, not part of the SDK promised to others.
+   Laid out as Markets' panel: a head with the name, then blocks on the page's surface, the
+   kit's figures (.g-kpi), tables (.g-table) and headings (.g-eyebrow). */
+html:not([data-mode="panel"]) #panel{display:none}
+html[data-mode="panel"] body > :not(#panel){display:none!important}
+html[data-mode="panel"] body{display:block;padding:14px 18px 18px}
+#panel{display:flex;flex-direction:column;gap:16px}
+
+.pn-head{display:flex;align-items:center;gap:9px;flex-wrap:wrap;min-width:0}
+.pn-head .mark{width:20px;height:20px}
+.pn-head h2{margin:0;font-size:20px;font-weight:650}
+.pn-head > .faint{margin-left:auto;font-size:12.5px;white-space:nowrap}
+
+/* The windows side by side, each at full size. */
+.pn-quota{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:10px}
+.pn-q{display:flex;flex-direction:column;gap:8px}
+.pn-k{display:flex;align-items:baseline;justify-content:space-between;gap:8px;font-size:13px;font-weight:600}
+.pn-k small{font-size:11.5px;font-weight:400;color:var(--faint)}
+.pn-v{font-size:38px;line-height:1;font-family:var(--display);font-weight:var(--display-weight);letter-spacing:var(--display-track);font-variant-numeric:tabular-nums}
+.pn-v small{font-size:.5em;color:var(--dim);margin-left:2px}
+.pn-v.plain{font-size:18px;font-family:var(--font);font-weight:500}
+.pn-q.warn .pn-v{color:var(--warn)}
+.pn-q.error .pn-v{color:var(--err)}
+.pn-q.stale .pn-v{color:var(--dim)}
+.pn-q .track{height:10px}
+.pn-facts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px 14px;margin:2px 0 0}
+.pn-facts > div{min-width:0}
+.pn-facts dt{font-size:11px;color:var(--faint)}
+.pn-facts dd{margin:0;font-size:13px;font-variant-numeric:tabular-nums;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pn-facts dd.ok{color:var(--ok)}
+.pn-facts dd.warn{color:var(--warn)}
+.pn-facts dd.err{color:var(--err)}
+.pn-note{font-size:12px;color:var(--faint)}
+
+/* A section: its heading, ‹ › and what it shows on one line, then its chart or figures. */
+.pn-sec{display:flex;flex-direction:column;gap:6px;min-width:0}
+.pn-sh{display:flex;align-items:center;gap:10px;min-width:0}
+.pn-sh .nav{margin-right:0}
+.pn-lg{display:flex;align-items:center;gap:6px;margin-left:auto;font-size:12px;color:var(--faint);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+.pn-lg i{display:inline-block;width:12px;flex:none;border-top:1.5px dashed var(--faint)}
+.pn-sub{display:flex;align-items:center;gap:10px;margin-top:6px;font-size:12px;color:var(--dim)}
+.pn-chart{display:flex;flex-direction:column;gap:5px}
+.pn-chart .b-plot{flex:none}
+.pn-chart .b-bar span{font-size:10.5px}
+.pn-chart.warn :is(.b-line,.b-proj){stroke:var(--warn)} .pn-chart.warn .b-area{fill:color-mix(in srgb,var(--warn) 16%,transparent)} .pn-chart.warn :is(.b-now,.b-bar.on){background:var(--warn)}
+.pn-chart.error :is(.b-line,.b-proj){stroke:var(--err)} .pn-chart.error .b-area{fill:color-mix(in srgb,var(--err) 16%,transparent)} .pn-chart.error :is(.b-now,.b-bar.on){background:var(--err)}
+.pn-chart.stale :is(.b-line,.b-proj){stroke:var(--faint)} .pn-chart.stale .b-now{background:var(--faint)}
+.pn-axis{display:flex;justify-content:space-between;padding:0 12px 0 44px;font-size:10.5px;color:var(--faint)}
+.pn-split{display:flex;gap:2px;height:8px;border-radius:99px;overflow:hidden}
+.pn-kinds .g-kpi > span{display:flex;align-items:center;gap:6px}
+.pn-kinds .g-kpi > span .sw{width:8px;height:8px;border-radius:2px}
+.pn-kinds .g-kpi:last-child > span .sw{background:none;box-shadow:inset 0 0 0 1px var(--faint)}
+.pn-kinds .g-kpi:last-child > b{color:var(--dim)}
+.pn-weeks td:first-child{width:45%}
+.pn-wbar{width:35%}
+.pn-wbar .track{height:6px}
+.pn-weeks tr.warn .track > i{background:var(--warn)}
+.pn-weeks tr.error .track > i{background:var(--err)}

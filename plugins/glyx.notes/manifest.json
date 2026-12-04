@@ -1,0 +1,82 @@
+{
+  "id": "glyx.notes",
+  "name": "Notes",
+  "version": "0.8.0",
+  "apiVersion": 3,
+  "description": "Notes kept on this computer, saved as you type: a card for the pinned or latest one, a screen to write in, and from any app (Ctrl+Shift+G) note: to add a line to the Inbox, today: for the day's note; a task line sent to To-do, a dated line to the Lunar calendar (Ctrl+Shift+T, Ctrl+Shift+L); any note added to the dashboard as a card of its own; the notes you mark read by the Assistant, when you allow it in Settings › Assistant",
+  "icon": "note",
+  "category": "productivity",
+  "contributes": {
+    "apps": [{
+      "id": "notes",
+      "name": { "en": "Notes", "vi": "Ghi chú" },
+      "widget": {},
+      "screen": { "entry": "index.html", "route": "notes", "surfaces": ["page", "window"] }
+    }],
+    "commands": [
+      {
+        "id": "capture", "label": { "en": "Add to Notes inbox", "vi": "Thêm vào Ghi nhanh" }, "prefix": ["note", "ghi"],
+        "input": { "placeholder": { "en": "What to note down", "vi": "Nội dung cần ghi" } }
+      },
+      {
+        "id": "today", "label": { "en": "Today's note", "vi": "Ghi chú hôm nay" }, "prefix": ["today", "homnay"],
+        "input": { "optional": true, "placeholder": { "en": "A line to add, or empty to open it", "vi": "Một dòng để thêm, hoặc để trống để mở" } }
+      }
+    ]
+  },
+  "share": {
+    "summary": { "en": "How many notes you let the Assistant read", "vi": "Số ghi chú bạn cho trợ lý đọc" },
+    "text": { "en": "The notes you mark “Assistant can read”, in full (the first 10)", "vi": "Các ghi chú bạn đánh dấu “Cho trợ lý đọc”, cả nội dung (10 ghi chú đầu)" }
+  },
+  "permissions": { "storage": true, "clipboard": true, "label": true, "commands": ["glyx.todo/add", "glyx.calendar/add"] },
+  "state": {
+    "note": {
+      "scope": "plugin", "kind": "user", "key": "note:*",
+      "label": { "en": "Note text", "vi": "Nội dung ghi chú" }
+    },
+    "notes": {
+      "scope": "plugin", "kind": "user", "shape": "map",
+      "label": { "en": "Notes", "vi": "Ghi chú" },
+      "count": { "en": "{n} notes", "vi": "{n} ghi chú" }
+    },
+    "prefs": {
+      "scope": "plugin", "kind": "state",
+      "label": { "en": "Notes screen settings", "vi": "Cài đặt màn hình ghi chú" }
+    }
+  },
+  "size": {
+    "priority": 1,
+    "defaultHeight": 220,
+    "shapes": ["3x2", "6x2", "12x2", "6x4", "6x8", "6x16", "12x4", "12x8"],
+    "layouts": { "standard": "6x8", "medium": "6x4", "minimal": "6x2" },
+    "adaptive": true,
+    "default": "6x8"
+  },
+  "actions": {
+    "copy": { "kind": "button", "label": { "en": "Copy the note", "vi": "Sao chép ghi chú" }, "icon": "⧉" },
+    "clear": { "kind": "button", "label": { "en": "Clear the note", "vi": "Xoá trắng ghi chú" }, "menu": true }
+  },
+  "config": {
+    "name": {
+      "type": "string",
+      "default": "",
+      "label": { "en": "Note on this card (empty: the pinned note, else your first note, else the latest)", "vi": "Ghi chú trên thẻ này (để trống: ghi chú đã ghim, nếu không thì ghi chú đầu tiên của bạn, nếu không thì ghi chú mới nhất)" }
+    },
+    "mono": {
+      "type": "boolean",
+      "default": false,
+      "label": { "en": "Monospaced font, for code and tables", "vi": "Phông chữ đơn cách (monospace), cho code và bảng" }
+    }
+  },
+  "presets": [
+    {
+      "name": { "en": "Scratchpad", "vi": "Nháp" },
+      "description": { "en": "Monospaced, for snippets and commands", "vi": "Phông chữ đơn cách (monospace), cho đoạn code và lệnh" },
+      "title": { "en": "Scratchpad", "vi": "Nháp" },
+      "config": { "name": "scratch", "mono": true }
+    }
+  ],
+  "labels": {
+    "": { "en": "Note", "vi": "Ghi chú" }
+  }
+}

@@ -1,0 +1,30 @@
+# The beagle pup's brain (crates/beagle/src/brain) built as a WASM module, which Glyx runs in a sandbox
+# from a pet folder's brain.wasm (README.md). Not part of the Glyx build (its own empty workspace).
+# Build:
+#   cargo build --release --target wasm32-unknown-unknown
+# -> target/wasm32-unknown-unknown/release/pet_brain_wasm.wasm
+[package]
+name = "pet-brain-wasm"
+version = "0.0.0"
+edition = "2021"
+publish = false
+
+[lib]
+crate-type = ["cdylib"]
+
+[dependencies]
+serde = { version = "1", features = ["derive"] }
+# The meta (beagle.json) arrives as JSON. float_roundtrip: every f64 parsed back exactly (the
+# default parser may be 1 ulp off).
+serde_json = { version = "1", features = ["float_roundtrip"] }
+libm = "0.2"
+postcard = { version = "1", default-features = false, features = ["alloc"] }
+
+[profile.release]
+opt-level = "s"
+lto = true
+codegen-units = 1
+panic = "abort"
+strip = true
+
+[workspace]

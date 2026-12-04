@@ -1,0 +1,161 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<link rel="stylesheet" href="/_sdk/glyx-sdk.css">
+<style>
+  /* Overall state: green all up, amber something slow, red something down. */
+  body{--state:var(--ok)}
+  body.slow{--state:var(--warn)}
+  body.down{--state:var(--err)}
+  .sdot{flex:none;width:10px;height:10px;border-radius:50%;background:var(--state);box-shadow:0 0 0 3px color-mix(in srgb,var(--state) 22%,transparent)}
+  body.down .sdot{animation:pulse 1.6s ease-in-out infinite}
+  @keyframes pulse{50%{box-shadow:0 0 0 6px color-mix(in srgb,var(--state) 8%,transparent)}}
+  .count{display:flex;align-items:baseline;gap:5px;white-space:nowrap}
+  .count b{font-family:var(--display);font-weight:var(--display-weight);letter-spacing:var(--display-track);font-variant-numeric:tabular-nums}
+  body.down .count b{color:var(--err)}
+  .count small{font-size:12.5px;color:var(--dim)}
+
+  /* The summary on top when the widget is tall: up count, what is wrong, average and uptime. */
+  .sum{display:flex;align-items:center;gap:12px;padding:4px 0 12px;margin-bottom:4px;border-bottom:1px solid var(--border)}
+  .sum .count b{font-size:min(var(--hero-size),40px)}
+  .sum .what{font-size:12px;color:var(--dim);margin-top:3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .sum .lead{min-width:0;flex:1}
+  .sum .stats{display:flex;gap:16px;text-align:right}
+  .sum .stats span{display:block;font-size:11.5px;color:var(--faint)}
+  .sum .stats b{font-size:15px;font-weight:500;font-variant-numeric:tabular-nums;white-space:nowrap}
+  .sum .stats .wide{display:none}
+  .sum .stats .bad b{color:var(--err)}
+  /* Half wide: what is wrong beside the count, and two more figures. */
+  html:is([data-w="half"],[data-w="full"]) .sum .lead{display:flex;align-items:baseline;gap:14px}
+  html:is([data-w="half"],[data-w="full"]) .sum .stats{gap:22px}
+  html:is([data-w="half"],[data-w="full"]) .sum .stats .wide{display:block}
+
+  /* Targets. Few of them in a tall widget get room to spare (html[data-room], main.js room):
+     the history becomes a latency chart with a time axis and per-target figures; many get one
+     compact line each. */
+  .srv{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));column-gap:28px;align-content:stretch}
+  /* A fixed widget's targets share its height; one that grows to its content keeps theirs. */
+  html[data-fixed] .srv{flex:1 1 auto}
+  .srv li{display:grid;grid-template-columns:auto minmax(0,1fr) auto;grid-template-rows:auto minmax(12px,1fr);align-items:center;gap:5px 10px;padding:8px 0;border-top:1px solid var(--border);min-height:0}
+  .srv li.first{border-top:0;padding-top:4px}
+  .dot{align-self:center}
+  li.slow .dot,.dot.slow{background:var(--warn)}
+  .nm{min-width:0;display:flex;align-items:baseline;gap:8px}
+  .nm b{font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;flex:none;max-width:100%}
+  .nm span{min-width:0;font-size:11.5px;color:var(--faint);font-family:var(--mono);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .side{display:flex;align-items:center;gap:8px}
+  .up{font-size:11.5px;color:var(--faint);font-variant-numeric:tabular-nums}
+  .pill.slow{background:color-mix(in srgb,var(--warn) 14%,transparent);color:var(--warn)}
+
+  /* Last 30 checks: height is latency, colour is the outcome. */
+  .strip{grid-column:2/4;align-self:stretch;position:relative;display:flex;align-items:flex-end;gap:2px;min-height:12px;--f:30%}
+  .strip i{flex:1;min-width:2px;border-radius:2px;height:calc(var(--f) + (100% - var(--f)) * var(--v,1));--c:color-mix(in srgb,var(--ok) 72%,transparent);background:var(--c)}
+  .strip i.slow{--c:var(--warn)}
+  /* A failed check has no latency: a faint band the height of the chart, solid at its foot. */
+  .strip i.down,.spark i.down{height:100%;background:linear-gradient(to top,var(--err) 0 max(3px,var(--f,25%)),color-mix(in srgb,var(--err) 22%,transparent) 0)}
+  /* A check slower than the chart's scale (main.js strip): cut, with a break near its top. */
+  .strip i.cap{background:linear-gradient(to bottom,var(--c) 0 3px,transparent 0 6px,var(--c) 0)}
+  .strip i.none{height:var(--f);background:var(--surface-2)}
+  .strip .th{display:none;position:absolute;left:0;right:0;border-top:1px dashed color-mix(in srgb,var(--warn) 45%,transparent)}
+  .ax,.figs{display:none;grid-column:2/4}
+  .ax{justify-content:space-between;font-size:11.5px;color:var(--faint);margin-top:-2px;font-variant-numeric:tabular-nums}
+  .figs{gap:6px}
+  .figs div{flex:1;min-width:0;padding:4px 8px;border-radius:7px;background:var(--surface-2)}
+  .figs span{display:block;font-size:11.5px;color:var(--faint)}
+  .figs b{font-size:13px;font-weight:500;font-variant-numeric:tabular-nums;white-space:nowrap}
+  .figs .bad b{color:var(--err)}
+
+  .foot{display:flex;justify-content:space-between;gap:10px;margin-top:8px;font-size:12px;color:var(--faint);white-space:nowrap}
+  .foot span:first-child{overflow:hidden;text-overflow:ellipsis}
+  html[data-density="compact"] .strip{min-height:10px}
+
+  /* Room per target. Tight: one line each, the strip between the name and the latency. */
+  html[data-room="tight"] .nm span,html[data-room="tight"]:is([data-w="mini"],[data-w="narrow"],[data-squeezed]) .up{display:none}
+  /* Short of width (columns at a larger text size), the uptime gives way (main.js room), then
+     the name, so the latency stays whole. */
+  html[data-room="tight"] .srv li{grid-template-columns:auto minmax(0,92px) minmax(48px,1fr) auto;grid-template-rows:auto;padding:6px 0}
+  html[data-room="tight"] .srv li.first{padding-top:2px}
+  html[data-room="tight"] .strip{grid-column:3;grid-row:1;align-self:center;height:16px;min-height:0;gap:1px}
+  html[data-room="tight"] .strip i{min-width:0}
+  html[data-room="tight"] .strip i:nth-child(-n+10){display:none}
+  html[data-room="tight"] .side{grid-column:4;grid-row:1}
+  html[data-room="normal"] .strip{--f:18%}
+  /* Roomy: a chart of the last checks with the slow line, its time span, and the figures. */
+  html[data-room="roomy"] .srv li{grid-template-rows:auto minmax(40px,1fr) auto auto;padding:10px 0 12px;gap:6px 10px}
+  html[data-room="roomy"] .strip{--f:6%;gap:3px}
+  html[data-room="roomy"] .strip i{border-radius:3px 3px 1px 1px}
+  html[data-room="roomy"] .strip .th{display:block}
+  html[data-room="roomy"] :is(.ax,.figs){display:flex}
+  html[data-room="roomy"] .nm b{font-size:14.5px}
+
+  /* Tall: the summary on top (data-min-h), so the footer keeps the time of the check alone.
+     With more targets than fit, they come first and the footer has the summary. */
+  html[data-crowded] .sum{display:none}
+  html:is([data-h="tall"],[data-h="screen"]):not([data-crowded]) #sumL{display:none}
+  html:is([data-h="tall"],[data-h="screen"]):not([data-crowded]) .foot{justify-content:flex-end}
+
+  /* One line tall, or a card three cells wide (the rest of the page is narrow and short at
+     least, data-min-w and data-min-h): the count and a mark per target. One line and mini
+     (3×2): the count alone. One line (6×2, 12×2): the count, a square per target in the
+     middle, or a pill each with its last checks when there is room, and the average at the
+     right edge. Mini and taller (3×4): count, average and squares stacked. */
+  .gl{display:none}
+  html:is([data-h="line"],[data-w="mini"]) body{padding:0 12px;justify-content:center}
+  html:is([data-h="line"],[data-w="mini"]) .gl{display:flex;align-items:center;gap:12px;min-width:0}
+  .gl .count b{font-size:min(var(--glance-size),34px);line-height:1}
+  .gl .avg{font-size:12.5px;color:var(--dim);white-space:nowrap;font-variant-numeric:tabular-nums}
+  .marks{display:flex;align-items:center;min-width:0}
+  /* Squares, up to 6 a row in rows of even length (--c, main.js). */
+  .dots{display:grid;grid-template-columns:repeat(var(--c,6),auto);gap:4px}
+  .dots i{width:12px;height:12px;border-radius:3px;background:var(--ok)}
+  .dots i.slow{background:var(--warn)}
+  .dots i.down{background:var(--err)}
+  /* Pills, the worst first; those that do not fit on the line are counted in "+N" (main.js). */
+  .pills{display:none;flex:1;min-width:0;flex-wrap:wrap;gap:6px;height:26px;overflow:hidden}
+  .pills>span{flex:1 1 auto;max-width:320px;min-width:0;display:inline-flex;align-items:center;gap:7px;height:26px;padding:0 11px;border-radius:99px;background:var(--surface-2);font-size:12.5px;white-space:nowrap}
+  .pills b{margin-left:auto;font-weight:500;color:var(--dim);font-variant-numeric:tabular-nums}
+  .pills .slow b{color:var(--warn)}
+  .pills .down{background:var(--err-soft)}
+  .pills .down b{color:var(--err)}
+  .pills .more{flex:none;padding:0 9px;color:var(--dim);font-variant-numeric:tabular-nums}
+  /* A pill's last checks, as small bars. */
+  .spark{display:none;flex:1 1 0;min-width:0;max-width:150px;height:13px;align-items:flex-end;gap:1px;margin:0 2px 0 auto}
+  .spark i{flex:1;min-width:0;border-radius:1px;height:calc(25% + 75% * var(--v,0));background:color-mix(in srgb,var(--ok) 65%,transparent)}
+  .spark i.slow{background:var(--warn)}
+  html[data-h="line"][data-w="mini"] .gl{justify-content:center;gap:10px}
+  html[data-h="line"][data-w="mini"] :is(.marks,.avg){display:none}
+  html[data-h="line"]:not([data-w="mini"]){
+    & .gl{align-items:baseline}
+    & :is(.sdot,.marks){align-self:center}
+    & .marks{flex:1;justify-content:center}
+  }
+  @container (min-width:400px){
+    html[data-h="line"]:not([data-w="mini"]) .dots{display:none}
+    html[data-h="line"]:not([data-w="mini"]) .pills{display:flex}
+  }
+  @container (min-width:500px){
+    html[data-h="line"]:not([data-w="mini"]){
+      & .spark{display:flex}
+      & .pills b{margin-left:0}
+      & .pills.bare .spark{display:none}
+      & .pills.bare b{margin-left:auto}
+    }
+  }
+  html[data-w="mini"]:not([data-h="line"]){
+    & .gl{flex-direction:column;gap:9px;text-align:center}
+    & .gl .count b{font-size:var(--glance-size)}
+    & .sdot{display:none}
+    & .marks{order:3}
+  }
+</style>
+</head>
+<body>
+<div class="gl" id="gl" data-part="glance"></div>
+<div class="sum" id="sum" data-part="hero" data-min-w="narrow" data-min-h="tall"></div>
+<ul class="srv" id="targets" data-part="collection" data-min-w="narrow" data-min-h="short" data-fit></ul>
+<div class="foot" id="summary" data-part="footer" data-min-w="narrow"><span id="sumL"></span><span id="sumR"></span></div>
+<script src="/_sdk/glyx-sdk.js"></script>
+<script src="main.js"></script>
+</body>
+</html>

@@ -1,0 +1,126 @@
+{
+  "id": "glyx.countdown",
+  "name": "Countdown",
+  "version": "0.1.0",
+  "apiVersion": 2,
+  "description": "Days, or hours and minutes, to the dates you care about: an exam, Tết, a death anniversary by the lunar calendar, payday, the end of the work day. Repeats every year, lunar year, month, week or day, and reminds you days before",
+  "icon": "hourglass",
+  "category": "time",
+  "share": { "summary": { "en": "Countdowns", "vi": "Đếm ngược" } },
+  "permissions": {
+    "notify": true,
+    "label": true
+  },
+  "size": {
+    "priority": 2,
+    "defaultHeight": 220,
+    "shapes": ["3x2", "6x2", "12x2", "6x4", "12x4", "6x8", "12x8"],
+    "layouts": { "standard": "6x8", "medium": "6x4", "minimal": "3x2" },
+    "default": "6x4",
+    "adaptive": true
+  },
+  "config": {
+    "events": {
+      "type": "list",
+      "quick": true,
+      "label": { "en": "Dates", "vi": "Các mốc" },
+      "description": {
+        "en": "2027-06-11 once · 2026-12-31 23:59 at a time · 12-24 every year · L 03-10 lunar, every year · L *-15 the 15th of every lunar month · *-05 every month · fri 17:30 or mon-fri 17:30 every week · 17:30 every day",
+        "vi": "2027-06-11 một lần · 2026-12-31 23:59 kèm giờ · 12-24 hằng năm · L 03-10 âm lịch hằng năm · L *-15 rằm mỗi tháng âm · *-05 hằng tháng · t6 17:30 hoặc t2-t6 17:30 hằng tuần · 17:30 hằng ngày"
+      },
+      "item": {
+        "date": {
+          "type": "string",
+          "required": true,
+          "placeholder": "L 03-10",
+          "label": { "en": "When", "vi": "Khi nào" }
+        },
+        "label": {
+          "type": "string",
+          "label": { "en": "Name", "vi": "Tên" }
+        },
+        "remind": {
+          "type": "number",
+          "min": 0,
+          "max": 60,
+          "label": { "en": "Remind, days before", "vi": "Nhắc trước (ngày)" },
+          "description": { "en": "0 on the day; empty for no reminder", "vi": "0 là nhắc đúng ngày; để trống là không nhắc" }
+        }
+      },
+      "default": [
+        { "date": "L 01-01", "label": "Tết Nguyên Đán" },
+        { "date": "01-01", "label": "Năm mới" }
+      ]
+    },
+    "upcoming": {
+      "type": "number",
+      "default": 4,
+      "min": 0,
+      "max": 12,
+      "label": { "en": "Other dates to list", "vi": "Số mốc khác hiện bên dưới" }
+    },
+    "remindAt": {
+      "type": "string",
+      "default": "08:00",
+      "placeholder": "08:00",
+      "label": { "en": "Reminders for a whole day at", "vi": "Giờ nhắc cho mốc cả ngày" },
+      "description": { "en": "HH:MM, for dates without a time", "vi": "HH:MM, cho các mốc không có giờ" }
+    }
+  },
+  "presets": [
+    {
+      "name": { "en": "Tết and holidays (VN)", "vi": "Tết và ngày lễ" },
+      "description": { "en": "Tết, the new year, 30/4, 2/9 and Trung thu", "vi": "Tết, năm mới, 30/4, 2/9 và Trung thu" },
+      "title": { "en": "Countdown", "vi": "Đếm ngược" },
+      "config": {
+        "events": [
+          { "date": "L 01-01", "label": "Tết Nguyên Đán", "remind": 7 },
+          { "date": "01-01", "label": "Tết Dương lịch" },
+          { "date": "04-30", "label": "Giải phóng miền Nam" },
+          { "date": "09-02", "label": "Quốc khánh" },
+          { "date": "L 08-15", "label": "Tết Trung thu" }
+        ]
+      }
+    },
+    {
+      "name": { "en": "Family dates (lunar)", "vi": "Ngày giỗ, mùng 1, rằm" },
+      "description": { "en": "Mùng 1 and rằm every lunar month, and your family's death anniversaries, reminded days before", "vi": "Mùng 1 và rằm mỗi tháng, cùng ngày giỗ trong nhà, có nhắc trước" },
+      "title": { "en": "Family dates", "vi": "Ngày giỗ, lễ" },
+      "config": {
+        "events": [
+          { "date": "L *-01", "label": "Mùng 1", "remind": 1 },
+          { "date": "L *-15", "label": "Rằm", "remind": 1 },
+          { "date": "L 07-15", "label": "Rằm tháng Bảy", "remind": 3 },
+          { "date": "L 12-23", "label": "Ông Công ông Táo", "remind": 2 }
+        ],
+        "upcoming": 5
+      }
+    },
+    {
+      "name": { "en": "Work week", "vi": "Giờ về, cuối tuần, ngày lương" },
+      "description": { "en": "The end of the work day, the weekend and payday", "vi": "Giờ tan làm, cuối tuần và ngày lương" },
+      "title": { "en": "Almost there", "vi": "Sắp tới rồi" },
+      "config": {
+        "events": [
+          { "date": "mon-fri 17:30", "label": "Giờ về" },
+          { "date": "sat", "label": "Cuối tuần" },
+          { "date": "*-05", "label": "Ngày lương" }
+        ]
+      }
+    },
+    {
+      "name": { "en": "Exam day", "vi": "Ngày thi" },
+      "description": { "en": "Change the date to your exam's; a reminder a week before", "vi": "Đổi ngày thành ngày thi của bạn; nhắc trước một tuần" },
+      "title": { "en": "Exam", "vi": "Ngày thi" },
+      "config": {
+        "events": [
+          { "date": "2027-06-01", "label": "Ngày thi (đổi ngày)", "remind": 7 }
+        ],
+        "upcoming": 0
+      }
+    }
+  ],
+  "labels": {
+    "": { "en": "The next date and how long until it", "vi": "Mốc gần nhất và thời gian còn lại" }
+  }
+}

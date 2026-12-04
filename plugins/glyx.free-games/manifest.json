@@ -1,0 +1,270 @@
+{
+  "id": "glyx.free-games",
+  "name": "Free games",
+  "version": "0.1.0",
+  "apiVersion": 2,
+  "description": "Games you can keep for free right now on Epic Games Store, Steam, GOG and other stores, with what they usually cost and when the offer ends, from GamerPower (no API key)",
+  "icon": "sparkle",
+  "category": "fun",
+  "share": {
+    "summary": {
+      "en": "Free games",
+      "vi": "Game miễn phí"
+    }
+  },
+  "permissions": {
+    "net": [
+      "www.gamerpower.com"
+    ],
+    "images": [
+      "www.gamerpower.com"
+    ],
+    "label": true
+  },
+  "refresh": {
+    "default": "3h",
+    "min": "30m"
+  },
+  "size": {
+    "priority": 2,
+    "defaultHeight": 300,
+    "shapes": [
+      "3x2",
+      "6x2",
+      "12x2",
+      "6x4",
+      "12x4",
+      "6x8",
+      "12x8"
+    ],
+    "layouts": {
+      "standard": "6x8",
+      "medium": "6x4",
+      "minimal": "3x2"
+    },
+    "default": "6x8",
+    "adaptive": true
+  },
+  "config": {
+    "platforms": {
+      "type": "enum[]",
+      "values": [
+        "epic-games-store",
+        "steam",
+        "gog",
+        "itchio",
+        "ubisoft",
+        "battlenet",
+        "origin",
+        "drm-free",
+        "ps4",
+        "ps5",
+        "xbox-one",
+        "xbox-series-xs",
+        "switch",
+        "android",
+        "ios"
+      ],
+      "default": [
+        "epic-games-store",
+        "steam",
+        "gog"
+      ],
+      "label": {
+        "en": "Stores",
+        "vi": "Cửa hàng"
+      },
+      "labels": {
+        "epic-games-store": {
+          "en": "Epic Games Store",
+          "vi": "Epic Games Store"
+        },
+        "steam": {
+          "en": "Steam",
+          "vi": "Steam"
+        },
+        "gog": {
+          "en": "GOG",
+          "vi": "GOG"
+        },
+        "itchio": {
+          "en": "itch.io",
+          "vi": "itch.io"
+        },
+        "ubisoft": {
+          "en": "Ubisoft",
+          "vi": "Ubisoft"
+        },
+        "battlenet": {
+          "en": "Battle.net",
+          "vi": "Battle.net"
+        },
+        "origin": {
+          "en": "EA app (Origin)",
+          "vi": "EA app (Origin)"
+        },
+        "drm-free": {
+          "en": "DRM-free (IndieGala…)",
+          "vi": "Không DRM (IndieGala…)"
+        },
+        "ps4": {
+          "en": "PlayStation 4",
+          "vi": "PlayStation 4"
+        },
+        "ps5": {
+          "en": "PlayStation 5",
+          "vi": "PlayStation 5"
+        },
+        "xbox-one": {
+          "en": "Xbox One",
+          "vi": "Xbox One"
+        },
+        "xbox-series-xs": {
+          "en": "Xbox Series X|S",
+          "vi": "Xbox Series X|S"
+        },
+        "switch": {
+          "en": "Nintendo Switch",
+          "vi": "Nintendo Switch"
+        },
+        "android": {
+          "en": "Android",
+          "vi": "Android"
+        },
+        "ios": {
+          "en": "iOS",
+          "vi": "iOS"
+        }
+      }
+    },
+    "type": {
+      "type": "enum",
+      "values": [
+        "game",
+        "loot",
+        "beta"
+      ],
+      "default": "game",
+      "label": {
+        "en": "Show",
+        "vi": "Hiện"
+      },
+      "labels": {
+        "game": {
+          "en": "Full games",
+          "vi": "Game đầy đủ"
+        },
+        "loot": {
+          "en": "In-game items (DLC, skins)",
+          "vi": "Vật phẩm trong game (DLC, skin)"
+        },
+        "beta": {
+          "en": "Betas and early access",
+          "vi": "Bản beta, truy cập sớm"
+        }
+      }
+    },
+    "sort": {
+      "type": "enum",
+      "values": [
+        "date",
+        "value",
+        "popularity"
+      ],
+      "default": "date",
+      "label": {
+        "en": "Order",
+        "vi": "Sắp xếp"
+      },
+      "labels": {
+        "date": {
+          "en": "Newest",
+          "vi": "Mới nhất"
+        },
+        "value": {
+          "en": "Worth the most",
+          "vi": "Giá gốc cao nhất"
+        },
+        "popularity": {
+          "en": "Most claimed",
+          "vi": "Nhiều người nhận nhất"
+        }
+      }
+    },
+    "pictures": {
+      "type": "boolean",
+      "default": true,
+      "label": {
+        "en": "Pictures",
+        "vi": "Hình ảnh"
+      }
+    }
+  },
+  "presets": [
+    {
+      "name": {
+        "en": "PC games",
+        "vi": "Game PC"
+      },
+      "description": {
+        "en": "Epic, Steam and GOG",
+        "vi": "Epic, Steam và GOG"
+      },
+      "title": {
+        "en": "Free games",
+        "vi": "Game miễn phí"
+      },
+      "config": {
+        "platforms": [
+          "epic-games-store",
+          "steam",
+          "gog"
+        ],
+        "type": "game"
+      }
+    },
+    {
+      "name": {
+        "en": "Every store",
+        "vi": "Mọi cửa hàng"
+      },
+      "description": {
+        "en": "PC, consoles and phones",
+        "vi": "PC, máy chơi game và điện thoại"
+      },
+      "title": {
+        "en": "Free games",
+        "vi": "Game miễn phí"
+      },
+      "config": {
+        "platforms": [],
+        "type": "game"
+      }
+    },
+    {
+      "name": {
+        "en": "Free loot",
+        "vi": "Quà trong game"
+      },
+      "description": {
+        "en": "DLC, skins and in-game items",
+        "vi": "DLC, skin và vật phẩm"
+      },
+      "title": {
+        "en": "Free loot",
+        "vi": "Quà trong game"
+      },
+      "config": {
+        "platforms": [],
+        "type": "loot",
+        "sort": "popularity"
+      }
+    }
+  ],
+  "labels": {
+    "": {
+      "en": "How many games are free now, and the newest",
+      "vi": "Số game đang miễn phí và game mới nhất"
+    }
+  }
+}

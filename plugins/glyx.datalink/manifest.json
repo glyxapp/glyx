@@ -1,0 +1,115 @@
+{
+  "id": "glyx.datalink",
+  "name": "Data link",
+  "version": "0.1.0",
+  "apiVersion": 2,
+  "description": "A number, a chart and a list from any JSON or CSV link: a Google Sheet published as CSV, your shop's or team's API, a server's status endpoint. Pick what to show by its path or column; no code",
+  "icon": "chart",
+  "category": "data",
+  "share": { "summary": { "en": "Data", "vi": "Số liệu" } },
+  "permissions": {
+    "net": ["$config.url", "*.googleusercontent.com"],
+    "net.lan": true,
+    "label": true
+  },
+  "refresh": { "default": "15m", "min": "1m" },
+  "size": {
+    "priority": 2,
+    "defaultHeight": 240,
+    "shapes": ["3x2", "6x2", "12x2", "6x4", "12x4", "6x8", "12x8"],
+    "layouts": { "standard": "6x8", "medium": "6x4", "minimal": "3x2" },
+    "default": "6x4",
+    "adaptive": true
+  },
+  "config": {
+    "url": {
+      "type": "url",
+      "required": true,
+      "label": { "en": "Link", "vi": "Liên kết" },
+      "placeholder": "https://docs.google.com/spreadsheets/d/e/…/pub?output=csv",
+      "description": {
+        "en": "A JSON or CSV address. For a Google Sheet: File › Share › Publish to web › CSV",
+        "vi": "Địa chỉ JSON hoặc CSV. Với Google Sheets: Tệp › Chia sẻ › Công bố lên web › CSV"
+      }
+    },
+    "format": {
+      "type": "enum",
+      "values": ["auto", "json", "csv"],
+      "default": "auto",
+      "label": { "en": "Format", "vi": "Định dạng" },
+      "labels": {
+        "auto": { "en": "Detect", "vi": "Tự nhận dạng" },
+        "json": { "en": "JSON", "vi": "JSON" },
+        "csv": { "en": "CSV", "vi": "CSV" }
+      }
+    },
+    "value": {
+      "type": "string",
+      "quick": true,
+      "label": { "en": "Main number", "vi": "Số chính" },
+      "placeholder": "data.total · B2 · Doanh thu",
+      "description": {
+        "en": "JSON: a path such as data.total or items[0].price. CSV: a cell such as B2, or a column's name for its last value (and a chart of the column)",
+        "vi": "JSON: đường dẫn như data.total hoặc items[0].price. CSV: ô như B2, hoặc tên cột để lấy giá trị cuối (kèm biểu đồ của cột)"
+      }
+    },
+    "label": {
+      "type": "string",
+      "quick": true,
+      "label": { "en": "Name of the number", "vi": "Tên của số" },
+      "placeholder": "Doanh thu hôm nay"
+    },
+    "unit": {
+      "type": "string",
+      "label": { "en": "Unit", "vi": "Đơn vị" },
+      "placeholder": "₫ · % · đơn"
+    },
+    "decimals": {
+      "type": "number",
+      "min": 0,
+      "max": 6,
+      "label": { "en": "Decimals", "vi": "Số chữ số thập phân" },
+      "description": { "en": "Empty: as the data has it", "vi": "Để trống: giữ như dữ liệu" }
+    },
+    "items": {
+      "type": "string",
+      "label": { "en": "List", "vi": "Danh sách" },
+      "placeholder": "data.orders · rows",
+      "description": {
+        "en": "JSON: the path of a list (or of an object, one row per key). CSV: rows, for every row of the sheet",
+        "vi": "JSON: đường dẫn tới một mảng (hoặc object, mỗi khoá một dòng). CSV: rows, để lấy mọi dòng"
+      }
+    },
+    "itemTitle": {
+      "type": "string",
+      "label": { "en": "Row name", "vi": "Tên mỗi dòng" },
+      "placeholder": "name · Tên",
+      "description": { "en": "A field (JSON) or column (CSV); empty: the first", "vi": "Trường (JSON) hoặc cột (CSV); để trống: cột đầu" }
+    },
+    "itemValue": {
+      "type": "string",
+      "label": { "en": "Row value", "vi": "Giá trị mỗi dòng" },
+      "placeholder": "price · Số lượng",
+      "description": { "en": "A field (JSON) or column (CSV); empty: the second", "vi": "Trường (JSON) hoặc cột (CSV); để trống: cột thứ hai" }
+    },
+    "newest": {
+      "type": "enum",
+      "values": ["last", "first"],
+      "default": "last",
+      "label": { "en": "Newest rows", "vi": "Dòng mới nhất" },
+      "labels": {
+        "last": { "en": "At the bottom", "vi": "Ở cuối" },
+        "first": { "en": "At the top", "vi": "Ở đầu" }
+      },
+      "description": { "en": "Where the sheet adds new rows; the list shows the newest first", "vi": "Chỗ bảng tính thêm dòng mới; danh sách hiện dòng mới nhất trước" }
+    },
+    "token": {
+      "type": "secret",
+      "label": { "en": "Bearer token (optional)", "vi": "Bearer token (không bắt buộc)" },
+      "description": { "en": "Sent as Authorization: Bearer … to the link's host only", "vi": "Gửi dạng Authorization: Bearer …, chỉ tới host của liên kết" }
+    }
+  },
+  "labels": {
+    "": { "en": "The main number", "vi": "Số chính" }
+  }
+}

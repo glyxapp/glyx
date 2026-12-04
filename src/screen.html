@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Glyx</title>
+<style>
+  html, body { height: 100%; margin: 0; background: #11141c; }
+  iframe { display: block; width: 100%; height: 100%; border: 0; background: transparent; }
+  /* The loader: the mark as a solid, rolling from face to face and turning (loader-mark.js). It
+     shows only once loading takes a moment, so a quick load does not flash it. */
+  .wait { position: fixed; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center;
+    gap: 14px; font: 13px system-ui, sans-serif; color: #8a93a6; animation: wait-in .3s ease-out .25s both; }
+  .wait svg { width: 56px; height: 56px; }
+  .wait p { margin: 0; }
+  .wait.lost svg { display: none; }
+  @keyframes wait-in { from { opacity: 0; } }
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><symbol id="logo" viewBox="0 0 512 512"><path d="M355.1,333.0Q359.8,333.0 362.1,328.9L370.5,314.5Q372.8,310.5 370.5,306.4L271.3,134.7Q269.0,130.7 264.3,130.7L247.7,130.7Q243.0,130.7 240.7,134.7L141.5,306.4Q139.2,310.5 141.5,314.5L149.9,328.9Q152.2,333.0 156.9,333.0Z" fill="#9A54FE"/><path d="M112.8,297.7Q114.1,301.0 117.6,300.5L130.1,298.8Q133.6,298.4 135.3,295.3L227.9,134.9Q229.7,131.9 228.3,128.6L223.6,117.0Q222.3,113.7 218.8,114.2L71.0,134.3Q66.7,134.9 64.6,138.6L56.9,152.0Q54.7,155.7 56.4,159.7Z" fill="#379DFE"/><path d="M455.6,159.7Q457.3,155.7 455.1,152.0L447.4,138.6Q445.3,134.9 441.0,134.3L293.2,114.2Q289.7,113.7 288.4,117.0L283.7,128.6Q282.3,131.9 284.1,134.9L376.7,295.3Q378.4,298.4 381.9,298.8L394.4,300.5Q397.9,301.0 399.2,297.7Z" fill="#B034C9"/><path d="M287.3,24.9Q284.3,23.2 280.8,22.7L268.3,21.0Q264.8,20.5 264.8,24.1L264.8,85.1Q264.8,89.1 268.3,91.1L280.8,98.3Q284.3,100.3 288.3,100.9L438.3,121.3Q439.8,121.5 439.8,120.0L439.8,114.5Q439.8,113.0 438.5,112.2Z" fill="#3957F4"/><path d="M73.5,112.2Q72.2,113.0 72.2,114.5L72.2,120.0Q72.2,121.5 73.7,121.3L223.7,100.9Q227.7,100.3 231.2,98.3L243.7,91.1Q247.2,89.1 247.2,85.1L247.2,24.1Q247.2,20.5 243.7,21.0L231.2,22.7Q227.7,23.2 224.7,24.9Z" fill="#1CC9FD"/><path d="M362.0,362.2Q364.1,359.4 362.0,356.6L354.3,346.7Q352.1,343.9 348.6,343.9L163.4,343.9Q159.9,343.9 157.7,346.7L150.0,356.6Q147.9,359.4 150.0,362.2L241.3,480.1Q244.0,483.5 248.3,483.5L263.7,483.5Q268.0,483.5 270.7,480.1Z" fill="#E43675"/><path d="M38.5,347.5Q38.5,351.0 39.8,354.3L44.5,365.9Q45.9,369.2 48.9,367.4L101.8,336.9Q105.3,334.9 105.3,330.8L105.3,316.5Q105.3,312.4 103.8,308.7L46.5,168.5Q45.9,167.1 44.5,167.9L39.8,170.6Q38.5,171.4 38.5,172.9Z" fill="#1C77F4"/><path d="M220.9,489.0Q222.3,489.8 223.6,489.0L228.3,486.3Q229.7,485.5 228.7,484.3L136.0,364.6Q133.6,361.4 130.1,359.4L117.6,352.2Q114.1,350.2 110.6,352.2L57.8,382.7Q54.7,384.5 56.9,387.3L64.6,397.2Q66.7,400.0 69.8,401.7Z" fill="#9A34CC"/><path d="M473.5,172.9Q473.5,171.4 472.2,170.6L467.5,167.9Q466.1,167.1 465.5,168.5L408.2,308.7Q406.7,312.4 406.7,316.5L406.7,330.8Q406.7,334.9 410.2,336.9L463.1,367.4Q466.1,369.2 467.5,365.9L472.2,354.3Q473.5,351.0 473.5,347.5Z" fill="#E27405"/><path d="M442.2,401.7Q445.3,400.0 447.4,397.2L455.1,387.3Q457.3,384.5 454.2,382.7L401.4,352.2Q397.9,350.2 394.4,352.2L381.9,359.4Q378.4,361.4 376.0,364.6L283.3,484.3Q282.3,485.5 283.7,486.3L288.4,489.0Q289.7,489.8 291.1,489.0Z" fill="#E2A005"/></symbol></svg>
+<div class="wait" id="wait" role="status"><svg id="wait-mark" viewBox="0 0 512 512" aria-hidden="true"><use href="#logo"/></svg><p id="wait-text" data-t="text">Loading…</p></div>
+<script type="module" src="loader-mark.js"></script>
+<script type="module" src="screen-window.js"></script>
+</body>
+</html>

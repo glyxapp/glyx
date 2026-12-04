@@ -1,0 +1,112 @@
+# Glyx configuration. Changes are applied as soon as you save this file.
+# Reference: docs/DESIGN.md, section 5.
+
+theme:
+  preset: dark          # dark | light | system | time
+  accent: "#7aa2f7"
+
+window:
+  mode: normal          # normal | top | widget | tray
+  opacity: 0.95         # background opacity, 0.2 - 1.0
+  backdrop: auto        # behind a see-through window: auto (clear) | none | blur | mica | acrylic
+
+# Widgets can show themselves outside the dashboard: one in the tray icon, and any number
+# as small pills floating over other apps. A source is a widget `id` or a plugin id (its
+# first widget), plus an optional #channel for widgets that publish several labels:
+#   glyx.system#cpu, glyx.system#ram, glyx.claude-usage, glyx.chatgpt-usage
+# Drag a pill to move it; right-click it for options. Tray menu > Show overlay brings them back.
+label:
+  tray: glyx.weather
+  pills:
+    - glyx.weather
+    - glyx.system#cpu
+    - glyx.claude-usage
+  overlay:
+    corner: bottom-right      # top-left | top-right | bottom-left | bottom-right
+    opacity: 0.92
+    hideFullscreen: true      # hide during full-screen apps, games and presentations
+    hideFromCapture: false    # true keeps it out of screenshots and screen sharing
+    detail: full              # minimal (value only) | compact (no notes) | full | hover (full on hover)
+                              # per pill: - { source: glyx.claude-usage, detail: minimal }
+
+# Each page is a grid 24 cells across. A widget's place and size: x (first cell, 0-23), y (row),
+# cols (cells across, 3-24) and rows (2-60, 29 px each). Leave them out and the widget goes where
+# it fits; Edit layout > Smart layout sizes every widget to its content. fixed: true keeps a size
+# you chose. A page's mode: dynamic (as tall as it needs) | fit (one screen).
+pages:
+  - name: Home
+    widgets:
+      - plugin: glyx.clock
+        x: 0
+        cols: 6
+      - plugin: glyx.weather
+        x: 0
+        cols: 6
+        config:
+          location: Hanoi
+      - plugin: glyx.system
+        x: 0
+        cols: 6
+      - plugin: glyx.rss
+        title: Tech news
+        x: 6
+        cols: 12
+        config:
+          limit: 12
+          feeds:
+            - https://hnrss.org/frontpage
+            - https://www.theverge.com/rss/index.xml
+            - https://vnexpress.net/rss/tin-moi-nhat.rss
+      - plugin: glyx.hackernews
+        x: 6
+        cols: 12
+        config:
+          limit: 8
+      - plugin: glyx.claude-usage
+        x: 18
+        cols: 6
+      - plugin: glyx.chatgpt-usage
+        x: 18
+        cols: 6
+      - plugin: glyx.monitor
+        title: Servers
+        x: 18
+        cols: 6
+        config:
+          targets:
+            - { name: GitHub, url: "https://github.com" }
+            - { name: Open-Meteo, url: "https://api.open-meteo.com/v1/forecast" }
+
+  - name: Desk
+    widgets:
+      - plugin: glyx.calendar
+        x: 0
+        cols: 6
+        config:
+          events:
+            - { date: "01-01", label: New Year }
+      - plugin: glyx.todo
+        x: 0
+        cols: 6
+      - plugin: glyx.markets
+        variant: cards
+        x: 6
+        cols: 12
+      - plugin: glyx.releases
+        x: 6
+        cols: 12
+        config:
+          repos:
+            - tauri-apps/tauri
+            - anthropics/claude-code
+            - nodejs/node
+      - plugin: glyx.bookmarks
+        variant: grid
+        x: 18
+        cols: 6
+      - plugin: glyx.weather
+        variant: week
+        x: 18
+        cols: 6
+        config:
+          location: Hanoi

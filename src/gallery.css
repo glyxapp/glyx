@@ -1,0 +1,123 @@
+/* Gallery (gallery.js): fills the window under the title bar; import dialogs open over it. The
+   kinds down a sidebar dressed as Settings' (.as-nav, .as-link in shell.css), the kind shown at the
+   right: its name and tag chips over its cards. */
+.gal{position:absolute;inset:44px 0 0;z-index:15;display:flex;background:var(--surface);border-top:1px solid var(--border);animation:gal-in .16s ease-out;user-select:text}
+@keyframes gal-in{from{opacity:0;transform:translateY(8px)}}
+.gal-nav{width:200px}
+.gal-title{margin:0 10px 12px;font-size:15px;font-weight:600}
+.gal-links{display:contents}
+.gal-nav .as-link .gal-link-name{flex:1;overflow:hidden;text-overflow:ellipsis}
+.gal-nav .as-link .i{width:17px;height:17px}
+/* A kind no catalog has yet: quieter, still there to open. */
+.gal-nav .as-link.gal-none{color:var(--faint)}
+.gal-nav .as-link.gal-none .as-ico{color:var(--faint)}
+.gal-nav .as-link.gal-none[aria-current]{color:var(--text)}
+.gal-import{margin-top:auto;align-self:stretch}
+.gal-pane{flex:1;min-width:0;display:flex;flex-direction:column}
+.gal-head{position:relative;display:flex;align-items:center;gap:6px;padding:12px 12px 10px 20px;flex-wrap:wrap}
+.gal-head .ibtn{margin-left:auto;align-self:flex-start}
+.gal-kind{margin:0 8px 0 0;font-size:15px;font-weight:600;display:flex;align-items:baseline;gap:7px}
+.gal-count{font-size:11px;color:var(--faint);font-weight:500;font-variant-numeric:tabular-nums}
+.gal-nav .gal-count{margin-left:auto}
+.gal-chips{display:contents}
+.gal-chip{height:26px;padding:0 11px;border-radius:99px;border:1px solid var(--border);font-size:12px;color:var(--dim);white-space:nowrap}
+.gal-more{display:inline-flex;align-items:center;gap:4px}
+.gal-more[aria-expanded="true"]{color:var(--text);border-color:var(--border-strong,var(--dim))}
+.gal-chev{font-size:10px;color:var(--faint)}
+/* The tags past the first few: a menu under "+n" that narrows as you type. */
+.gal-tagmenu{position:absolute;z-index:3;top:calc(100% - 4px);left:20px;width:240px;display:flex;flex-direction:column;gap:6px;padding:8px;border-radius:10px;border:1px solid var(--border);background:var(--card,var(--surface-2));box-shadow:0 14px 36px rgb(0 0 0 / .35);animation:gal-in .1s ease-out}
+.gal-tagmenu .f-input{height:30px}
+.gal-tagmenu-list{display:flex;flex-direction:column;max-height:240px;overflow:auto}
+.gal-tagopt{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:6px 8px;border-radius:var(--ui-r,7px);font-size:12.5px;color:var(--text);text-align:left}
+.gal-tagopt:hover,.gal-tagopt:focus-visible{background:var(--hover);outline:0}
+.gal-tagopt[aria-selected="true"]{background:color-mix(in srgb,var(--text) 10%,transparent);font-weight:500}
+.gal-tagmenu-none{padding:8px;font-size:12px;color:var(--faint)}
+.gal-chip .facet-ico{display:inline-block;width:16px;height:16px;margin:0 5px 0 -3px;vertical-align:-3px}
+.gal-chip .facet-ico .facet{display:block;width:100%;height:100%}
+.gal-chip:hover{color:var(--text)}
+.gal-chip[aria-pressed="true"]{background:var(--accent-soft);border-color:transparent;color:var(--accent);font-weight:600}
+/* The catalog filter, before the tags, when catalogs besides glyx.org's were read (docs/catalogs.md §7). */
+.gal-chip-cap{align-self:center;font-size:11.5px;color:var(--faint)}
+.gal-chip-sep{width:1px;align-self:stretch;margin:2px 4px;background:var(--border)}
+.gal-grid{flex:1;overflow:auto;display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));align-content:start;grid-auto-rows:max-content;gap:14px;padding:6px 20px 20px}
+.gal-card{display:flex;flex-direction:column;border:1px solid var(--border);border-radius:12px;background:var(--surface-2);overflow:hidden;min-width:0}
+.gal-card:hover{border-color:color-mix(in srgb,var(--accent) 45%,var(--border))}
+.gal-shot{flex:none;aspect-ratio:16/10;display:grid;place-items:center;background:var(--bg,var(--surface));border-bottom:1px solid var(--border);overflow:hidden}
+.gal-shot img{width:100%;height:100%;object-fit:cover;object-position:top left;cursor:zoom-in}
+.gal:not([data-tab="templates"]) .gal-shot img{object-position:top left}
+.gal-shot span{font-size:40px;font-weight:300;color:var(--faint)}
+.gal-body{flex:none;display:flex;flex-direction:column;gap:7px;flex:1;padding:12px 14px 14px}
+.gal-body h3{margin:0;font-size:14.5px;font-weight:650;display:flex;align-items:baseline;gap:7px;flex-wrap:wrap}
+.gal-body h3 small{font-size:11.5px;font-weight:500;color:var(--faint)}
+.gal-body p{margin:0;font-size:12.5px;color:var(--dim);line-height:1.45}
+/* Two lines of a description in the gallery, so the cards of a row are as tall (not in Add widget). */
+.gal .gal-body p{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;min-height:2.9em}
+.gal-meta{font-size:12px;color:var(--dim)}
+.gal-from{font-size:11.5px;color:var(--faint)}
+.gal-perms{margin:0;padding:7px 10px 7px 24px;border-radius:8px;background:var(--surface);font-size:12px;color:var(--dim);line-height:1.55}
+.gal-actions{display:flex;align-items:center;gap:10px;margin-top:auto;padding-top:4px}
+.gal-actions .btn{display:inline-flex;align-items:center;gap:5px}
+/* One quiet button a card; the card under the pointer (or with the focus) shows its own in the accent. */
+.gal-card:is(:hover,:focus-within) .gal-go:not(:disabled){background:var(--accent);border-color:var(--accent);color:var(--on-accent);font-weight:600}
+.gal-actions .gal-done:disabled{opacity:1;padding:0 2px;border-color:transparent;background:none;color:var(--ok,var(--dim))}
+.gal-actions .gal-done .i{width:14px;height:14px}
+.gal-note{font-size:12px;color:var(--warn)}
+.gal-empty{grid-column:1/-1;display:flex;flex-direction:column;align-items:center;gap:10px;padding:56px 16px;color:var(--dim);font-size:13px;text-align:center}
+.gal-elsewhere{display:flex;align-items:center;flex-wrap:wrap;justify-content:center;gap:8px;font-size:12.5px}
+.gal-elsewhere .btn{display:inline-flex;align-items:center;gap:6px}
+.gal-empty-ico{display:grid;place-items:center;width:44px;height:44px;border-radius:12px;background:var(--surface-2);color:var(--faint)}
+.gal-empty-ico .i{width:22px;height:22px}
+.gal-foot{display:flex;align-items:center;gap:12px;padding:8px 20px;border-top:1px solid var(--border);font-size:12px;color:var(--faint)}
+.gal-zoom{position:absolute;inset:0;z-index:2;display:grid;place-items:center;padding:24px;background:rgb(0 0 0 / .6);cursor:zoom-out}
+.gal-zoom img{max-width:100%;max-height:100%;border-radius:10px;box-shadow:0 20px 60px rgb(0 0 0 / .5)}
+/* A narrow window: the sidebar becomes a row over the cards, as Settings' does (shell.css). */
+@media (max-width:760px){
+  .gal{flex-direction:column}
+  .gal-nav{width:auto}
+  .gal-title,.gal-nav .as-cap{display:none}
+  .gal-import{margin:0 0 0 auto;align-self:center}
+}
+@media (max-width:640px){
+  .gal-grid{grid-template-columns:1fr}
+}
+
+/* Widget lab (lab.js): a plugin at every size it declares, over the dashboard like the gallery. */
+.lab{position:absolute;inset:44px 0 0;z-index:15;display:flex;flex-direction:column;background:var(--surface);border-top:1px solid var(--border);animation:gal-in .16s ease-out}
+.lab-named{margin-right:6px;padding:0 6px;border-radius:99px;background:var(--accent-soft);color:var(--accent);font-size:11px;font-weight:600;text-transform:capitalize}
+.lab-head{display:flex;align-items:center;gap:10px;padding:12px 12px 10px 20px;flex-wrap:wrap;border-bottom:1px solid var(--border)}
+.lab-head h2{margin:0 6px 0 0;font-size:17px;font-weight:650}
+.lab-sel{width:auto;min-width:150px;height:30px}
+.lab-close{margin-left:auto}
+.lab-note{margin:10px 20px 0;padding:8px 12px;border-radius:8px;background:var(--surface-2);font-size:12.5px;color:var(--dim)}
+.lab-stage{flex:1;overflow:auto;padding:16px 20px 24px;background:var(--bg)}
+.lab-stage[data-theme]{color:var(--text)}
+.lab-sizer{overflow:hidden}
+.lab-shelf{display:flex;flex-wrap:wrap;align-items:flex-start;gap:22px 18px;transform-origin:0 0}
+.lab-slot{display:flex;flex-direction:column;gap:6px}
+.lab-cap{font-size:12px;color:var(--dim);font-variant-numeric:tabular-nums}
+.lab-cap b{color:var(--text);font-weight:600}
+/* A render over 50 ms, said on the card's title (docs/widget-data.md §10.1). */
+.lab-card .w-head .t.lab-slow{color:var(--warn)}
+.lab-card{display:flex;flex-direction:column;flex:none}
+.lab-card>*{flex:none}
+.lab-card>iframe{flex:1 1 0;min-height:0}
+.lab-card[data-status="error"]{border-color:color-mix(in srgb,var(--err) 50%,var(--border))}
+/* The lab's Data view (docs/widget-data.md §11.3): the widget's frames at the left, what it
+   keeps at the right. A pressed toggle is a plain fill, as an active item elsewhere. */
+.lab-data{display:flex;align-items:flex-start;gap:24px;flex-wrap:wrap}
+.lab-data[hidden]{display:none}
+.lab-data-cards{display:flex;flex-direction:column;gap:18px;flex:none}
+.lab-data-panel{flex:1;min-width:340px;display:flex;flex-direction:column;gap:18px}
+.lab-data-bar{display:flex;flex-wrap:wrap;gap:8px}
+.lab-data-bar .btn[aria-pressed="true"]{background:color-mix(in srgb,var(--text) 10%,transparent);color:var(--text);font-weight:500}
+.lab-data h3{margin:0 0 6px;font-size:13px;font-weight:650}
+.lab-data-empty{margin:0;font-size:12.5px;color:var(--faint)}
+.lab-tbl{width:100%;border-collapse:collapse;font-size:12px;font-variant-numeric:tabular-nums}
+.lab-tbl th{text-align:left;font-weight:500;color:var(--dim);padding:4px 8px;border-bottom:1px solid var(--border);white-space:nowrap}
+.lab-tbl td{padding:5px 8px;border-bottom:1px solid var(--border);vertical-align:top}
+.lab-tbl .mono{font-family:var(--mono);font-size:11.5px}
+.lab-tbl .part{max-width:220px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.lab-tbl .num{white-space:nowrap}
+.lab-tbl .err,.lab-data .err{color:var(--err)}
+.lab-tbl summary{cursor:pointer;max-width:420px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-family:var(--mono);font-size:11.5px}
+.lab-tbl pre{margin:4px 0 0;max-height:200px;max-width:520px;overflow:auto;white-space:pre-wrap;word-break:break-all;font:11px/1.45 var(--mono);color:var(--dim)}

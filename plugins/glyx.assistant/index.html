@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<link rel="stylesheet" href="/_sdk/glyx-sdk.css">
+<style>
+  /* The page fills Glyx's assistant drawer (assistant.js), under the drawer's own header: the AI
+     and its model on a line, the chat, and the question box. */
+  html, body { margin: 0; padding: 0; height: 100%; overflow: hidden; background: transparent; }
+  #chat { height: 100%; display: flex; flex-direction: column; }
+  #bar { display: flex; align-items: center; gap: 8px; padding: 8px 12px; border-bottom: 1px solid var(--border); font-size: 12px; color: var(--dim); }
+  #bar:has(#via:empty):has(#model[hidden]) { display: none; }
+  #bar select { margin-left: auto; max-width: 200px; font: inherit; background: var(--surface-2); color: var(--text); border: 1px solid var(--border); border-radius: 6px; padding: 3px 6px; }
+  #log { flex: 1; overflow: auto; padding: 12px; display: flex; flex-direction: column; gap: 8px; font-size: 13px; line-height: 1.45; }
+  .msg { max-width: 88%; padding: 7px 10px; border-radius: 10px; white-space: pre-wrap; overflow-wrap: anywhere; }
+  .msg.you { align-self: flex-end; background: var(--accent-soft); }
+  .msg.ai { align-self: flex-start; background: var(--surface-2); }
+  .msg.note { align-self: center; background: none; color: var(--faint); font-size: 12px; text-align: center; }
+  footer { border-top: 1px solid var(--border); padding: 10px; display: flex; flex-direction: column; gap: 6px; }
+  footer label { font-size: 12px; color: var(--dim); display: flex; gap: 6px; align-items: center; }
+  #ask { display: flex; gap: 6px; }
+  #q { flex: 1; resize: none; height: 54px; font: inherit; font-size: 13px; padding: 7px 9px; border-radius: 8px; border: 1px solid var(--border); background: var(--surface-2); color: var(--text); }
+  button.b { font: inherit; font-size: 12.5px; padding: 5px 12px; border-radius: 7px; border: 1px solid var(--border); background: var(--surface-2); color: var(--text); cursor: pointer; }
+  button.b.p { background: var(--accent); color: var(--on-accent, #fff); border-color: transparent; }
+  button.b:disabled { opacity: .5; cursor: default; }
+</style>
+</head>
+<body>
+<section id="chat" aria-label="Assistant">
+  <div id="bar"><span id="via"></span><select id="model" aria-label="Model" hidden></select></div>
+  <div id="log" aria-live="polite"></div>
+  <footer>
+    <label id="withLabel" hidden><input type="checkbox" id="with"> <span id="withText">Include what my dashboard shows and the notes I allow</span></label>
+    <div id="ask"><textarea id="q" placeholder="Ask something…" aria-label="Your question"></textarea><button class="b p" id="send" type="button">Send</button></div>
+  </footer>
+</section>
+<script src="/_sdk/glyx-sdk.js"></script>
+<script src="main.js"></script>
+</body>
+</html>

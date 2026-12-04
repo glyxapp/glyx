@@ -1,0 +1,59 @@
+{
+  "id": "glyx.habits",
+  "name": "Habits",
+  "version": "0.1.0",
+  "apiVersion": 2,
+  "description": "Daily habits to tick off, every day or a few times a week, with streaks, this week's progress and a heatmap of the last weeks. Kept on this computer and in its backups",
+  "icon": "flame",
+  "category": "productivity",
+  "share": { "summary": { "en": "Today's habits and streaks", "vi": "Thói quen hôm nay và chuỗi ngày" } },
+  "permissions": { "storage": true, "label": true },
+  "state": {
+    "habits": {
+      "scope": "plugin", "kind": "user", "shape": "list", "key": "habits:*", "max": 100,
+      "label": { "en": "Habits and the days they were done", "vi": "Thói quen và những ngày đã làm" },
+      "count": { "en": "{n} habits", "vi": "{n} thói quen" }
+    }
+  },
+  "size": {
+    "priority": 1,
+    "defaultHeight": 240,
+    "shapes": ["3x2", "6x2", "6x4", "6x8", "12x4", "12x8"],
+    "layouts": { "standard": "6x8", "medium": "6x4", "minimal": "3x2" },
+    "default": "6x8",
+    "adaptive": true
+  },
+  "itemActions": {
+    "today": { "label": { "en": "Done today / not done", "vi": "Hôm nay đã làm / chưa làm" } },
+    "edit": { "label": { "en": "Edit", "vi": "Sửa" } },
+    "delete": { "label": { "en": "Delete", "vi": "Xoá" } }
+  },
+  "config": {
+    "list": {
+      "type": "string",
+      "default": "default",
+      "label": { "en": "List name (widgets with the same name share their habits)", "vi": "Tên danh sách (các widget cùng tên dùng chung thói quen)" }
+    },
+    "weekStart": {
+      "type": "enum",
+      "values": ["auto", "mon", "sun", "sat"],
+      "default": "auto",
+      "label": { "en": "Weeks start on", "vi": "Tuần bắt đầu vào" },
+      "labels": {
+        "auto": { "en": "As in my language and region", "vi": "Theo ngôn ngữ và vùng" },
+        "mon": { "en": "Monday", "vi": "Thứ Hai" },
+        "sun": { "en": "Sunday", "vi": "Chủ Nhật" },
+        "sat": { "en": "Saturday", "vi": "Thứ Bảy" }
+      },
+      "description": { "en": "For habits done a few times a week, and the heatmap's rows", "vi": "Cho thói quen làm vài lần mỗi tuần, và các hàng của bản đồ nhiệt" }
+    },
+    "heatmap": {
+      "type": "boolean",
+      "default": true,
+      "label": { "en": "Show the heatmap of every habit when there is room", "vi": "Hiện bản đồ nhiệt của mọi thói quen khi đủ chỗ" }
+    }
+  },
+  "labels": {
+    "": { "en": "Habits done today", "vi": "Thói quen đã làm hôm nay" }
+  }
+}

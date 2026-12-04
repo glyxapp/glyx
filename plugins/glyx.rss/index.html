@@ -1,0 +1,388 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<link rel="stylesheet" href="/_sdk/glyx-sdk.css">
+<style>
+  /* A paper's colour (--src, main.js colorOf) is a pale tint in the light theme: text in it
+     leans toward the theme's text colour, bars and dots keep the full tint. */
+  .list li,.grid .card,.briefs li,.slide,.upnext .nx{--ink:color-mix(in oklab,var(--src,var(--dim)) 72%,var(--text))}
+
+  /* Titles stop at two lines (three when narrow and tall) so every page of a list is about as
+     tall as the next. */
+  .list li{position:relative;padding-right:22px}
+  .list li.empty{padding-right:0}
+  .list a.title{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+  html[data-w=narrow]:not([data-h=short]) .list:not(.headlines) a.title{-webkit-line-clamp:3}
+  .list li.has-thumb{display:grid;grid-template-columns:72px minmax(0,1fr);gap:0 10px;align-items:start}
+  .list li.has-thumb .thumb{grid-row:span 2;width:72px;height:48px;object-fit:cover;border-radius:6px}
+  /* Narrow, a square picture leaves the headline more of the row. */
+  html[data-w=narrow] .list li.has-thumb{grid-template-columns:56px minmax(0,1fr)}
+  html[data-w=narrow] .list li.has-thumb .thumb{width:56px;height:56px;border-radius:8px}
+  /* Half wide and wider the pictures grow; the line under the headline still fits beside them. */
+  html:is([data-w=half],[data-w=full]) .list li.has-thumb{grid-template-columns:88px minmax(0,1fr);column-gap:12px}
+  html:is([data-w=half],[data-w=full]) .list li.has-thumb .thumb{width:88px;height:55px}
+  /* A picture still loading, or slow, is a tint of its paper's colour rather than a grey hole. */
+  .thumb,.slide img{background:linear-gradient(135deg,color-mix(in srgb,var(--src,var(--accent)) 38%,var(--surface-2)),var(--surface-2))}
+  /* Points at the right of a row, half wide and wider (main.js scoreBox): the line under the
+     headline then keeps the label and the time. */
+  .score{display:none}
+  html:is([data-w=half],[data-w=full]) .list:not(.headlines) li.has-score{display:grid;grid-template-columns:minmax(0,1fr) auto;column-gap:14px;align-items:center}
+  html:is([data-w=half],[data-w=full]) .list:not(.headlines) li.has-score.has-thumb{grid-template-columns:88px minmax(0,1fr) auto}
+  html:is([data-w=half],[data-w=full]) .list:not(.headlines) li.has-score :is(a.title,.m){grid-column:-3}
+  html:is([data-w=half],[data-w=full]) .list:not(.headlines) li.has-score .score{display:flex;grid-column:-2;grid-row:1/span 2}
+  html:is([data-w=half],[data-w=full]) .list:not(.headlines) li.has-score .m :is(.pts,.cm){display:none}
+  .score{flex-direction:column;align-items:flex-end;gap:1px;white-space:nowrap;font-variant-numeric:tabular-nums}
+  .score b{font-size:14px;font-weight:600;color:var(--dim)}
+  .score.warm b{color:color-mix(in oklab,var(--series-3) 72%,var(--text))}
+  .score.hot b{color:color-mix(in oklab,var(--series-5) 72%,var(--text))}
+  .score small{font-size:11.5px;color:var(--faint)}
+  /* A fixed list pages by what fits with little room between stories (main.js fitPages), then
+     the stories share what is left, so the last one ends at the widget's bottom edge. */
+  html[data-fixed] .list{display:flex;flex-direction:column}
+  html[data-fixed] .list li{flex:1 0 auto;align-content:center;padding:5px 22px 5px 0}
+  html[data-fixed] .list li:first-child{padding-top:0}
+  html[data-fixed] .list.view li{flex:none}
+  html[data-fixed] .list li.has-thumb{align-items:center}
+  html[data-fixed] .list li.has-thumb .thumb{align-self:center}
+  html[data-fixed] .list li :is(.x,.acts){top:50%;margin-top:-10px}
+  /* When only one story fits (a short widget), the list tightens, then keeps one line a
+     headline, until two do (main.js fitPages). */
+  html[data-fixed] .list.tight li{padding-block:2px}
+  .list.tight a.title{line-height:1.3}
+  .list.tighter a.title{-webkit-line-clamp:1}
+  /* Short: two lines a story, the source leading the headline in place of the line under it;
+     a small picture only when half wide. */
+  html[data-h=short] .list:not(.headlines) .m{display:none}
+  html[data-h=short] .list:not(.headlines) a.title .src{display:inline;margin-right:7px;font-size:12px;font-weight:400;color:var(--faint)}
+  html[data-h=short] .list:not(.headlines) a.title .src b{font-weight:600}
+  html[data-h=short]:not([data-w=half]):not([data-w=full]) .list li.has-thumb{display:block}
+  html[data-h=short]:not([data-w=half]):not([data-w=full]) .list li.has-thumb .thumb{display:none}
+  html[data-h=short] .list li.has-thumb{grid-template-columns:56px minmax(0,1fr)}
+  html[data-h=short] .list li.has-score.has-thumb{grid-template-columns:56px minmax(0,1fr) auto}
+  html[data-h=short] .list li.has-thumb .thumb{grid-row:1/-1;width:56px;height:36px}
+  html[data-h=short] .list li.has-thumb > :is(a.title,.score){grid-row:1/-1}
+
+  .grid{list-style:none;margin:0;padding:2px 0 0;display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:10px}
+  .grid .card{border-radius:10px;overflow:hidden;background:var(--surface-2);border:1px solid var(--border);transition:border-color .15s}
+  .grid .card:hover{border-color:var(--accent)}
+  .grid .card a{display:flex;flex-direction:column;height:100%;position:relative}
+  .grid .thumb{display:block;width:100%;aspect-ratio:16/10;object-fit:cover}
+  .grid .body{padding:10px 12px 12px;display:flex;flex-direction:column;gap:6px;flex:1}
+  .grid .title{font-weight:600;line-height:1.35;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+  .grid .m{font-size:12px;color:var(--faint)}
+  .grid .m b{font-weight:500}
+  .grid .sum{display:none;color:var(--dim);line-height:1.45;-webkit-box-orient:vertical;overflow:hidden}
+  .grid .stats{font-size:12px;color:var(--dim);font-variant-numeric:tabular-nums}
+  /* A card with a picture: headline under it, its label and time under that. Every card keeps
+     room for three lines, so the pictures and headlines of a row line up. */
+  .grid .card.has-thumb .m{order:1;margin-top:auto}
+  .grid .card.has-thumb .stats{order:2}
+  .grid .card.has-thumb .title{min-height:3lh}
+  /* A story without a picture: a band of its paper's colour on top, the label and its points on
+     one line, the headline under them; the card is no taller than that needs, so more fit. */
+  .grid .card:not(.has-thumb){container-type:inline-size;background:linear-gradient(180deg,color-mix(in srgb,var(--src,var(--accent)) 14%,var(--surface-2)),var(--surface-2) 75%);box-shadow:inset 0 3px 0 var(--src,var(--accent))}
+  .grid .card:not(.has-thumb) .body{display:grid;grid-template-columns:minmax(0,1fr) auto;align-content:start;padding:11px 14px 9px;gap:4px 8px}
+  .grid .card:not(.has-thumb) .m{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .grid .card:not(.has-thumb) .stats{grid-row:1;grid-column:2}
+  .grid .card:not(.has-thumb) .stats .cm{display:none}
+  .grid .card:not(.has-thumb) :is(.title,.sum){grid-column:1/-1}
+  .grid .card:not(.has-thumb) .title{font-size:clamp(14.5px,5.4cqi,16.5px);line-height:1.3;-webkit-line-clamp:4}
+  /* The lead story without a picture: the headline large on a deeper tint, the story's own
+     text under it when the feed has some; main.js fitText drops lines that do not fit. */
+  .grid.lead .card:first-child:not(.has-thumb){background:linear-gradient(150deg,color-mix(in srgb,var(--src,var(--accent)) 32%,var(--surface-2)),color-mix(in srgb,var(--src,var(--accent)) 7%,var(--surface-2)) 80%)}
+  .grid.lead .card:first-child:not(.has-thumb) .body{display:flex;padding:18px 20px 16px;gap:8px}
+  .grid.lead .card:first-child:not(.has-thumb) .stats{margin-top:auto}
+  .grid.lead .card:first-child:not(.has-thumb) .stats .cm{display:inline}
+  .grid.lead .card:first-child:not(.has-thumb) .m{font-size:13px}
+  .grid.lead .card:first-child:not(.has-thumb) .title{font-size:clamp(20px,6.5cqi,36px);line-height:1.2;-webkit-line-clamp:5;letter-spacing:-.01em}
+  .grid.lead .card:first-child:not(.has-thumb) .sum{display:-webkit-box;-webkit-line-clamp:5;font-size:clamp(13.5px,2.4cqi,15.5px)}
+  .grid.lead .card:first-child:not(.has-thumb) .stats{font-size:13.5px}
+  /* Meta parts (main.js metaParts, statParts): label, +N other papers, how long ago, points,
+     comments. */
+  :is(.m,.src,.stats)>:is(.when,.pts,.cm)::before{content:" · "}
+  :is(.m,.src,.stats)>:is(.when,.pts,.cm):first-child::before{content:none}
+  .m .more,.src .more{color:var(--accent)}
+  :is(.m,.src,.stats)>:is(.when,.pts,.cm){white-space:nowrap}
+  .list .m b,.grid .m b,a.title .src b{color:var(--ink)}
+  /* A story's label line stays on one line inside its row or card: the label gives way first,
+     then the comments, so how long ago and the points stay readable. */
+  :is(.list:not(.headlines),.briefs,.grid .card) .m{display:flex;min-width:0}
+  :is(.list:not(.headlines),.briefs,.grid .card) .m>*{flex:none;white-space:pre}
+  :is(.list:not(.headlines),.briefs,.grid .card) .m>:is(b,.cm){overflow:hidden;text-overflow:ellipsis}
+  :is(.list:not(.headlines),.briefs,.grid .card) .m>b{flex-shrink:1000;min-width:2ch}
+  :is(.list:not(.headlines),.briefs,.grid .card) .m>.cm{flex-shrink:1;min-width:0}
+  /* The source leading a headline, for short widgets (below). */
+  a.title .src{display:none}
+  .grid .card{position:relative}
+  /* Opened and hidden stories. The lead card keeps its white headline over the image. */
+  .list li.read a.title,.grid .card.read .title{color:var(--dim)}
+  li.is-hidden{opacity:.5}
+  .x{position:absolute;top:6px;right:0;display:grid;place-items:center;width:20px;height:20px;padding:0;border:0;border-radius:6px;background:none;color:var(--faint);font:15px/1 var(--font);cursor:pointer;opacity:0;transition:opacity .15s}
+  .list li:first-child :is(.x,.acts){top:0}
+  li:hover .x,.x:focus-visible,li.is-hidden .x,.acts:focus-within .x{opacity:1}
+  .x:hover{background:var(--hover);color:var(--text)}
+  .grid .x{top:6px;right:6px;background:rgb(0 0 0 / .55);color:#fff}
+  .grid .x:hover{background:rgb(0 0 0 / .75);color:#fff}
+  /* A story's actions (main.js item): Read later, Save, Hide, over its right edge when pointed
+     at or reached by Tab. Over a list's headline they lie on the card's colour, so the text
+     under them does not show through. One that is on (aria-pressed) takes the accent. */
+  .acts{position:absolute;top:6px;right:0;display:flex;gap:1px;border-radius:6px}
+  .acts>.x{position:static!important;margin:0!important}
+  :is(.list,.briefs) li:is(:hover,:focus-within)>.acts{background:var(--surface);box-shadow:-10px 0 8px -2px var(--surface)}
+  .grid .acts{top:6px;right:6px;gap:4px}
+  .x svg{width:13px;height:13px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+  .x[aria-pressed=true]{color:var(--accent)}
+  .x.sv[aria-pressed=true] svg{fill:currentColor}
+  .grid .x[aria-pressed=true]{color:#fff;background:color-mix(in srgb,var(--accent) 70%,rgb(0 0 0 / .55))}
+  /* Short or tightened, Save and Read later are in the story's menu (right-click) only. */
+  html[data-h=short] .acts .ab,.list.tighter .acts .ab{display:none}
+  /* Saved, in Read later, read there: small marks before the label (main.js flagsOf). */
+  .flags{display:inline-flex;align-items:center;gap:3px;margin-right:6px;color:var(--accent);vertical-align:-1px}
+  .flags svg{width:11px;height:11px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+  .flags .i-saved{fill:currentColor}
+  .flags+.when::before{content:none!important}
+  /* Lead story: two columns (a fixed grid sets its span, main.js gridPages). With a picture, the
+     image fills the card and the headline lies over it like a news tile. render() sets .lead
+     only when the widget is wide enough (440 px). */
+  .grid.lead .card:first-child{grid-column:span var(--lead-cols,2);grid-row:span var(--lead-rows,2)}
+  .grid.lead .card.has-thumb:first-child .thumb{position:absolute;inset:0;height:100%;aspect-ratio:auto}
+  .grid.lead .card:first-child a{min-height:260px}
+  .grid.lead .card.has-thumb:first-child .body{position:relative;margin-top:auto;flex:0;padding:56px 16px 14px;background:linear-gradient(transparent,rgb(0 0 0 / .5) 40%,rgb(0 0 0 / .85))}
+  .grid.lead .card.has-thumb:first-child .title{min-height:0;color:#fff;font-size:clamp(17px,2.6vw,26px);line-height:1.25;-webkit-line-clamp:3;text-shadow:0 1px 3px rgb(0 0 0 / .5)}
+  .grid.lead .card.has-thumb:first-child :is(.m,.m b,.stats){color:rgba(255,255,255,.85)}
+  /* slides: one story at a time, its image filling the widget, headline over it; next and
+     previous at the bottom right, a bar per story at the bottom left. It fills a fixed-height
+     widget and is 16:9 otherwise. main.js fitText drops lines that do not fit. */
+  body.is-slides{padding:0 10px 10px}
+  body.is-slides .tools,body.is-slides #items{display:none!important}
+  .slides{position:relative;border-radius:10px;overflow:hidden;background:var(--surface-2);aspect-ratio:16/9;min-height:200px;outline:none}
+  html[data-fixed] .slides{flex:1 1 0!important;aspect-ratio:auto;min-height:0}
+  .slide{position:absolute;inset:0;display:block;color:#fff;opacity:0;visibility:hidden;transition:opacity .45s,visibility .45s}
+  .slide.on{opacity:1;visibility:visible}
+  .slide img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+  /* The caption sits over the bottom of the picture, on a scrim dark enough for any photo. */
+  .slide .cap{position:absolute;left:0;right:0;bottom:0;max-height:100%;overflow:hidden;display:flex;flex-direction:column;gap:5px;padding:80px 18px 52px;background:linear-gradient(transparent,rgb(0 0 0 / .55) 38%,rgb(0 0 0 / .88))}
+  .slide .src{font-size:clamp(12.5px,2.2vh,15px);color:rgb(255 255 255 / .85);text-shadow:0 1px 2px rgb(0 0 0 / .5)}
+  .slide .src b{font-weight:600;color:#fff}
+  .slide .t{flex:none;font-size:clamp(17px,min(6.5vh,3.4vw),38px);font-weight:600;line-height:1.25;text-shadow:0 1px 3px rgb(0 0 0 / .5);display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+  .slide .sum{display:none;flex:none;max-width:72ch;font-size:clamp(13.5px,min(2.6vh,1.4vw),17px);line-height:1.45;color:rgb(255 255 255 / .82);-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+  html[data-h=screen] .slide .sum{display:-webkit-box}
+  html[data-h=screen] .slide.text .t{font-size:clamp(19px,min(8.5vh,4.4vw),58px)}
+  .slide .stats{flex:none;font-size:clamp(12.5px,2vh,14.5px);color:rgb(255 255 255 / .8);font-variant-numeric:tabular-nums}
+  .slide:hover .t{text-decoration:underline;text-underline-offset:3px}
+  .slide.read .t{color:rgb(255 255 255 / .75)}
+  .slides .x{top:10px;right:10px;width:26px;height:26px;background:rgb(0 0 0 / .45);color:#fff;z-index:3}
+  .slides:hover .x{opacity:1}
+  .slides .x:hover{background:rgb(0 0 0 / .7);color:#fff}
+  .bars{position:absolute;left:18px;right:104px;bottom:20px;display:flex;gap:5px;z-index:2}
+  .bars button{flex:1;max-width:30px;height:4px;padding:0;border:0;border-radius:99px;background:rgb(255 255 255 / .35);cursor:pointer;overflow:hidden}
+  .bars button.done{background:rgb(255 255 255 / .9)}
+  .bars button.on i{display:block;height:100%;background:#fff;animation:fill var(--slide-ms,8000ms) linear forwards}
+  .slides.paused .bars button.on i{animation-play-state:paused}
+  @keyframes fill{from{width:0}to{width:100%}}
+  .nav{position:absolute;right:12px;bottom:10px;display:flex;gap:6px;z-index:2}
+  .nav button{display:grid;place-items:center;width:36px;height:32px;padding:0;border:0;border-radius:9px;background:rgb(255 255 255 / .85);color:#111;cursor:pointer}
+  .nav button:hover{background:#fff}
+  .nav svg{fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+  /* A story without a picture: on a tint of its paper's colour, the headline large, the story's
+     own text and points under it, and the next few headlines along the bottom (#upnext). The
+     theme's own text colours read on the tint in both themes. */
+  .slide.text{color:var(--text);background:linear-gradient(150deg,color-mix(in srgb,var(--src,var(--accent)) 34%,var(--surface-2)),color-mix(in srgb,var(--src,var(--accent)) 8%,var(--surface-2)) 75%)}
+  .slide.text .cap{top:0;justify-content:center;gap:8px;padding:24px 28px calc(var(--next-h,0px) + 56px);background:none}
+  .slide.text .src{color:var(--dim);text-shadow:none}
+  .slide.text .src b{color:var(--ink)}
+  .slide.text .t{font-size:clamp(19px,min(8vh,4.2vw),46px);line-height:1.2;letter-spacing:-.01em;-webkit-line-clamp:4;text-shadow:none}
+  .slide.text .sum{display:-webkit-box;-webkit-line-clamp:3;color:var(--dim)}
+  .slide.text .stats{color:var(--dim)}
+  .slide.text.read .t{color:var(--dim)}
+  .slide.on.text ~ .bars button{background:color-mix(in srgb,var(--text) 22%,transparent)}
+  .slide.on.text ~ .bars button.done,.slide.on.text ~ .bars button.on i{background:var(--accent)}
+  .upnext{display:none;position:absolute;left:18px;right:18px;bottom:48px;z-index:2;grid-template-columns:repeat(var(--next-n,3),minmax(0,1fr));gap:8px 10px;padding-top:10px;border-top:1px solid color-mix(in srgb,var(--text) 14%,transparent)}
+  .slides.text-on.roomy .upnext:has(.nx){display:grid}
+  .upnext .uh{grid-column:1/-1;font-size:11.5px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:var(--faint)}
+  .upnext .nx{display:flex;flex-direction:column;gap:3px;min-width:0;padding:8px 10px;border:0;border-radius:8px;background:color-mix(in srgb,var(--surface) 55%,transparent);color:var(--text);font:inherit;text-align:left;cursor:pointer}
+  .upnext .nx:hover{background:var(--hover)}
+  .upnext .nx .t{font-size:13px;font-weight:500;line-height:1.35;min-height:2lh;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+  .upnext .nx .m{font-size:11.5px;color:var(--faint);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .upnext .nx .m b{font-weight:600;color:var(--ink)}
+  .upnext .nx .m::before{content:"";display:inline-block;width:6px;height:6px;margin:0 6px 1px 0;border-radius:50%;background:var(--src,var(--accent));vertical-align:middle}
+  /* split (main.js, a slide far wider than tall): the picture on the left 40 %, label,
+     headline, the story's text and points beside it on the card's own colour; the bars and
+     buttons under them. A story without a picture gives the right of the slide to the next
+     headlines, one line each. */
+  .slides.split .slide img{right:auto;width:40%}
+  .slides.split .slide .cap{left:40%;top:0;max-height:none;justify-content:center;gap:6px;padding:16px 24px 50px;background:none;color:var(--text)}
+  .slides.split .slide .src{color:var(--dim);text-shadow:none}
+  .slides.split .slide .src b{color:var(--ink)}
+  .slides.split .slide .t{font-size:clamp(15.5px,min(11vh,2.8vw),36px);line-height:1.22;text-shadow:none}
+  .slides.split .slide .sum{display:-webkit-box;-webkit-line-clamp:3;color:var(--dim)}
+  .slides.split .slide .stats{color:var(--dim)}
+  .slides.split .slide.read .t{color:var(--dim)}
+  .slides.split .slide.text .cap{left:0;padding:16px 28px 50px}
+  .slides.split.text-on.roomy .slide.text .cap{right:calc(38% + 14px)}
+  .slides.split .slide.on:not(.text) ~ .bars{left:calc(40% + 24px)}
+  .slides.split .bars{left:28px;transition:left .3s}
+  .slides.split .bars button{background:color-mix(in srgb,var(--text) 22%,transparent)}
+  .slides.split .bars button.done,.slides.split .bars button.on i{background:var(--accent)}
+  .slides.split .nav button{background:var(--hover);color:var(--text)}
+  .slides.split .nav button:hover{background:var(--border)}
+  .slides.split .upnext{left:auto;right:14px;top:14px;bottom:52px;width:38%;grid-template-columns:minmax(0,1fr);align-content:center;gap:2px;padding:0 0 0 16px;border-top:0;border-left:1px solid color-mix(in srgb,var(--text) 14%,transparent)}
+  .slides.split .upnext .uh{margin-bottom:4px}
+  .slides.split .upnext .nx{padding:6px 8px;background:none}
+  .slides.split .upnext .nx:hover{background:var(--hover)}
+  .slides.split .upnext .nx .t{min-height:0;-webkit-line-clamp:1}
+  /* Short: smaller type, the bars and buttons tucked into the corner. The next headlines need
+     a slide at least 220 px tall (main.js .roomy), whatever its class. */
+  html[data-h=short] .slides .slide .cap{gap:2px;padding:8px 16px calc(var(--next-h,0px) + 34px)}
+  html[data-h=short] .slides.split .slide.text .cap{gap:2px;padding:8px 16px 34px}
+  html[data-h=short] .slides:not(.split) .slide:not(.text) .cap{padding-top:56px}
+  html[data-h=short] .slide .src{font-size:12px}
+  html[data-h=short] .slide .t{font-size:15.5px;line-height:1.25;-webkit-line-clamp:2}
+  html[data-h=short] .slide .sum{-webkit-line-clamp:1;font-size:12.5px}
+  html[data-h=short] .bars{left:16px;bottom:17px}
+  html[data-h=short] .slides.split .slide.on:not(.text) ~ .bars{left:calc(40% + 16px)}
+  html[data-h=short] .nav{bottom:8px;right:8px}
+  html[data-h=short] .nav button{width:30px;height:26px;border-radius:8px}
+
+  /* ticker (main.js renderTicker): one line tall (6x2, 12x2) every variant shows one story at a
+     time, its label and how long ago over the headline, and moves on like slides; a bar along
+     the bottom fills until the next. Half wide there is room for its picture (not in headlines)
+     and which story of how many it is. The headline is the lower line: the title bar shown on
+     hover covers the top of a widget this short. The other parts need a short widget
+     (data-min-h); the ticker is the widget's own glance view, so the SDK draws none. */
+  body.is-ticker{padding:6px 12px;justify-content:center}
+  .ticker{display:flex;align-items:center;min-width:0;outline:none}
+  .ticker .empty{padding:0}
+  .tk{--ink:color-mix(in oklab,var(--src,var(--dim)) 72%,var(--text));display:flex;align-items:center;gap:8px;flex:1;min-width:0;animation:tk-in .35s ease-out}
+  @keyframes tk-in{from{opacity:0;transform:translateY(4px)}}
+  .tk a{display:flex;align-items:center;gap:10px;flex:1;min-width:0}
+  .tk .thumb{display:none;flex:none;width:64px;height:40px;object-fit:cover;border-radius:6px}
+  html:is([data-w=half],[data-w=full]) .tk .thumb{display:block}
+  .tk .tx{display:flex;flex-direction:column;gap:1px;min-width:0}
+  .tk :is(.src,.t){white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .tk .src{font-size:12px;color:var(--faint)}
+  .tk .src b{font-weight:600;color:var(--ink)}
+  .tk .t{font-weight:500;line-height:1.35}
+  html:is([data-w=half],[data-w=full]) .tk .t{font-size:14.5px;font-weight:600}
+  .tk.read .t{color:var(--dim)}
+  .tk .at{flex:none;align-self:flex-end;padding:1px 4px;border:0;border-radius:5px;background:none;color:var(--faint);font:11.5px/1.35 var(--font);font-variant-numeric:tabular-nums;cursor:pointer}
+  .tk .at:hover{background:var(--hover);color:var(--text)}
+  html[data-w=mini] .tk .at{display:none}
+  .tk .x{position:static;flex:none;align-self:flex-end;margin-left:-4px}
+  .tk:hover .x{opacity:1}
+  .tk-bar{position:fixed;left:12px;right:12px;bottom:0;height:2px;border-radius:99px;overflow:hidden;pointer-events:none}
+  .tk-bar i{display:block;width:0;height:100%;background:color-mix(in srgb,var(--src,var(--accent)) 70%,transparent);animation:fill var(--slide-ms,8000ms) linear forwards}
+  .ticker.paused .tk-bar i{animation-play-state:paused}
+
+  /* A fixed-height grid (docs/grid.md §4.1): rows of cards share the frame's height and the
+     images give or take the difference, so every page fills the widget exactly. */
+  html[data-fixed] #items{flex:1;min-height:0}
+  html[data-fixed] .grid{grid-template-rows:repeat(var(--card-rows,1),minmax(0,1fr));align-content:stretch}
+  html[data-fixed] .grid .card{min-height:0}
+  html[data-fixed] .grid .thumb{flex:1 1 0;min-height:0;aspect-ratio:auto;height:auto}
+  html[data-fixed] .grid.lead .card:first-child a{min-height:0}
+  html[data-fixed] .grid .card.has-thumb .body{flex:none}
+  html[data-fixed] .grid .card:not(.has-thumb) .body{min-height:0;overflow:hidden}
+  /* A fixed card has a height of its own, so the lead's headline follows it too. */
+  html[data-fixed] .grid .card:not(.has-thumb){container-type:size}
+  html[data-fixed] .grid.lead .card:first-child:not(.has-thumb) .title{font-size:clamp(20px,min(6.5cqi,15cqh),36px)}
+  /* Its parts keep their height, so the card overflows (and main.js fitText sees it) rather
+     than squeezing the headline into a cut line. */
+  html[data-fixed] .grid .card:not(.has-thumb) .body>*{flex:none;min-height:min-content}
+  /* Short (12x4, main.js gridPages): one row of cards, three at 12x4 and four at 24x4. A picture
+     fills its card with the headline over it, like the lead's; text cards are as above. */
+  html[data-fixed][data-h=short] .grid{grid-template-columns:repeat(auto-fill,minmax(max(170px,22%),1fr))}
+  html[data-fixed][data-h=short] .grid .card.has-thumb .thumb{position:absolute;inset:0;height:100%;aspect-ratio:auto}
+  html[data-fixed][data-h=short] .grid .card.has-thumb .body{position:relative;margin-top:auto;gap:3px;padding:22px 10px 8px;background:linear-gradient(transparent,rgb(0 0 0 / .55) 35%,rgb(0 0 0 / .85))}
+  html[data-fixed][data-h=short] .grid .card.has-thumb .title{min-height:0;color:#fff;font-size:13.5px;line-height:1.3;-webkit-line-clamp:2;text-shadow:0 1px 2px rgb(0 0 0 / .5)}
+  html[data-fixed][data-h=short] .grid .card.has-thumb.read .title{color:rgb(255 255 255 / .75)}
+  html[data-fixed][data-h=short] .grid .card.has-thumb :is(.m,.m b){color:rgb(255 255 255 / .85)}
+  html[data-fixed][data-h=short] .grid .card.has-thumb .stats{display:none}
+  html[data-fixed][data-h=short] .grid .card.has-thumb a:hover .title{color:#fff;text-decoration:underline}
+  /* Headlines in the grid's last column (main.js gridPages), sharing its height. The column
+     takes the rows' height and never sets it: its list is placed over it. */
+  .grid .aside{position:relative;grid-column:-2/-1;grid-row:1/-1;min-height:0;border-radius:10px;background:var(--surface-2);border:1px solid var(--border)}
+  .briefs{position:absolute;inset:4px 14px;list-style:none;margin:0;padding:0;overflow:hidden;display:flex;flex-direction:column}
+  .briefs li{position:relative;flex:1 0 auto;align-content:center;padding:8px 20px 8px 0;border-top:1px solid var(--border)}
+  .briefs li:first-child{border-top:0}
+  .briefs a.title{display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden;font-weight:500;line-height:1.35}
+  .briefs .m{font-size:12px;color:var(--faint);margin-top:3px}
+  .briefs .m b{color:var(--ink);font-weight:500}
+  .briefs .m .cm{display:none}
+  .briefs li.read a.title{color:var(--dim)}
+  .grid .briefs .x{top:50%;right:-6px;margin-top:-10px;background:none;color:var(--faint)}
+  .grid .briefs .acts{top:50%;right:-6px;margin-top:-10px;gap:1px}
+  .grid .briefs .x:hover{background:var(--hover);color:var(--text)}
+  .grid .card a:hover .title{color:var(--accent)}
+  .grid.lead .card.has-thumb:first-child a:hover .title{color:#fff;text-decoration:underline}
+
+  /* headlines: titles only, packed, each after a dot of its paper's colour; how long ago at the
+     right, and the label too when half wide. Hide lies over the time when pointed at. */
+  .list.headlines li{display:flex;align-items:baseline;gap:8px;padding:5px 0}
+  html[data-fixed] .list.headlines li{display:flex;align-items:center;padding:4px 0}
+  html[data-fixed] .list.headlines li:first-child{padding-top:0}
+  .list.headlines li::before{content:"";flex:none;align-self:center;width:6px;height:6px;border-radius:50%;background:var(--src,var(--faint))}
+  .list.headlines li.empty::before{content:none}
+  .list.headlines a.title{display:block;flex:1;min-width:0;font-weight:450;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .list.headlines .m{flex:none;margin:0;font-size:11.5px;color:var(--faint);white-space:nowrap;font-variant-numeric:tabular-nums}
+  .list.headlines .m :is(.pts,.cm){display:none}
+  html:not([data-w=half]):not([data-w=full]) .list.headlines .m :is(b,.more){display:none}
+  html:not([data-w=half]):not([data-w=full]) .list.headlines .m .when::before{content:none}
+  /* Half wide: the time in a column of its own, so the labels end on one edge. */
+  html:is([data-w=half],[data-w=full]) .list.headlines .m{display:flex;align-items:baseline}
+  html:is([data-w=half],[data-w=full]) .list.headlines .m .when{min-width:3.4ch;margin-left:10px;text-align:right}
+  html:is([data-w=half],[data-w=full]) .list.headlines .m .when::before{content:none}
+  .list.headlines .x,.list.headlines li:first-child .x{top:50%;margin-top:-10px;background:var(--surface)}
+  .list.headlines .acts,.list.headlines li:first-child .acts{top:50%;margin-top:-10px}
+  .list.headlines .x:hover{background:var(--hover)}
+
+  /* New stories, the pages, Read later, saved and hidden stories, Undo, Reshuffle and List /
+     Grid are actions in the widget's title row (manifest.actions). Below the list: the pages again, so the next page is in reach
+     after reading to the end, and More stories. */
+  .tools{display:flex;align-items:center;gap:6px;min-height:24px;font-size:12px;color:var(--faint)}
+  .tools.bottom{margin-top:8px}
+  .tools.bottom:not(:has(.pager:not([hidden]),#more:not([hidden]))){display:none}
+  /* A fixed-height widget pages by what fits; the pager in the title row is enough. */
+  html[data-fixed] .tools.bottom{display:none}
+  .tools .fresh{color:var(--accent);font-weight:600}
+  .tools .fresh:hover{color:var(--accent)}
+  /* New since the last load: a dot before the headline. */
+  li.new a.title::before,.grid .card.new .title::before{content:"";display:inline-block;width:6px;height:6px;margin:0 6px 2px 0;border-radius:50%;background:var(--accent);vertical-align:middle}
+  .tools .spacer{flex:1}
+  .tools .txt{padding:2px 4px;border:0;border-radius:5px;background:none;color:var(--dim);font:inherit;cursor:pointer}
+  .tools .txt:hover{background:var(--hover);color:var(--text)}
+  .pager{display:inline-flex;align-items:center;gap:2px;font-variant-numeric:tabular-nums}
+  .pager .ibtn:disabled{opacity:.35;cursor:default;background:none}
+  .ibtn{display:grid;place-items:center;width:24px;height:24px;padding:0;border:0;border-radius:7px;background:none;color:var(--faint);cursor:pointer}
+  .ibtn:hover{background:var(--hover);color:var(--text)}
+  .ibtn svg{fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+</style>
+</head>
+<body>
+<ul class="list" id="items" data-part="collection" data-min-h="short"></ul>
+<!-- The stories too, one at a time: a collection rather than media, which the SDK may drop. -->
+<div class="slides" id="slides" data-part="collection" data-min-h="short" hidden>
+  <div class="upnext" id="upnext"></div>
+  <div class="bars" id="bars"></div>
+  <div class="nav">
+    <button type="button" id="slidePrev" title="Previous story" aria-label="Previous story"><svg width="16" height="16" viewBox="0 0 24 24"><path d="M15 6l-6 6 6 6"/></svg></button>
+    <button type="button" id="slideNext" title="Next story" aria-label="Next story"><svg width="16" height="16" viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></svg></button>
+  </div>
+</div>
+<div class="ticker" id="ticker" data-part="glance" hidden></div>
+<div class="tools bottom" data-part="footer" data-bottom>
+  <button type="button" class="txt" id="more" title="Show one more page of stories" hidden>More stories</button>
+  <span class="spacer"></span>
+  <span class="pager" hidden>
+    <button type="button" class="ibtn prev" title="Previous page" aria-label="Previous page"><svg width="14" height="14" viewBox="0 0 24 24"><path d="M15 6l-6 6 6 6"/></svg></button>
+    <span class="pageNo"></span>
+    <button type="button" class="ibtn next" title="Next page" aria-label="Next page"><svg width="14" height="14" viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></svg></button>
+  </span>
+</div>
+<div class="notice" id="notice" data-part="notice" data-min-h="short" hidden></div>
+<script src="/_sdk/glyx-sdk.js"></script>
+<script src="catalog.js"></script>
+<script src="main.js"></script>
+</body>
+</html>

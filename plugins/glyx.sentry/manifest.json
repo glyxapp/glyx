@@ -1,0 +1,77 @@
+{
+  "id": "glyx.sentry",
+  "name": "Sentry",
+  "version": "0.1.0",
+  "apiVersion": 2,
+  "description": "Unresolved Sentry issues of your organization or the projects you pick: the ones seen most in the last day or week, how many events and users, which are new, on sentry.io or your own Sentry, with an auth token",
+  "icon": "pulse",
+  "category": "productivity",
+  "share": { "summary": { "en": "Sentry issues", "vi": "Lỗi trên Sentry" } },
+  "permissions": {
+    "net": ["$config.base"],
+    "net.lan": true,
+    "label": true
+  },
+  "refresh": { "default": "10m", "min": "2m" },
+  "size": {
+    "priority": 2,
+    "defaultHeight": 300,
+    "shapes": ["3x2", "6x2", "12x2", "6x4", "12x4", "6x8", "12x8"],
+    "layouts": { "standard": "6x8", "medium": "6x4", "minimal": "3x2" },
+    "default": "6x8",
+    "adaptive": true
+  },
+  "config": {
+    "base": {
+      "type": "url",
+      "default": "https://sentry.io",
+      "label": { "en": "Sentry address", "vi": "Địa chỉ Sentry" },
+      "description": { "en": "https://sentry.io, https://de.sentry.io for the EU, or your own Sentry", "vi": "https://sentry.io, https://de.sentry.io cho EU, hoặc Sentry của bạn" }
+    },
+    "org": {
+      "type": "string",
+      "required": true,
+      "quick": true,
+      "label": { "en": "Organization slug", "vi": "Slug của tổ chức" },
+      "placeholder": "my-company"
+    },
+    "projects": {
+      "type": "string[]",
+      "label": { "en": "Projects (slugs; empty for all)", "vi": "Dự án (slug; để trống là tất cả)" }
+    },
+    "token": {
+      "type": "secret",
+      "required": true,
+      "label": { "en": "Auth token", "vi": "Auth token" },
+      "description": { "en": "Settings › Auth Tokens (or an internal integration) with event:read. Kept in Windows Credential Manager", "vi": "Settings › Auth Tokens (hoặc internal integration) có quyền event:read. Giữ trong Windows Credential Manager" }
+    },
+    "period": {
+      "type": "enum",
+      "values": ["24h", "7d", "14d"],
+      "default": "24h",
+      "label": { "en": "Seen in the last", "vi": "Xảy ra trong vòng" },
+      "labels": { "24h": { "en": "24 hours", "vi": "24 giờ" }, "7d": { "en": "7 days", "vi": "7 ngày" }, "14d": { "en": "14 days", "vi": "14 ngày" } }
+    },
+    "sort": {
+      "type": "enum",
+      "values": ["freq", "date", "new", "user"],
+      "default": "freq",
+      "label": { "en": "Order", "vi": "Sắp xếp" },
+      "labels": {
+        "freq": { "en": "Most events", "vi": "Nhiều sự kiện nhất" },
+        "date": { "en": "Last seen", "vi": "Xảy ra gần nhất" },
+        "new": { "en": "First seen", "vi": "Mới xuất hiện" },
+        "user": { "en": "Most users", "vi": "Nhiều người dùng nhất" }
+      }
+    },
+    "query": {
+      "type": "string",
+      "default": "is:unresolved",
+      "label": { "en": "Search", "vi": "Tìm kiếm" },
+      "description": { "en": "Sentry's search, such as is:unresolved level:error", "vi": "Cú pháp tìm của Sentry, ví dụ is:unresolved level:error" }
+    }
+  },
+  "labels": {
+    "": { "en": "Unresolved issues, and the new ones", "vi": "Số lỗi chưa xử lý và lỗi mới" }
+  }
+}

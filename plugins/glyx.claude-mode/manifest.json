@@ -1,0 +1,52 @@
+{
+  "id": "glyx.claude-mode",
+  "name": "Claude mode",
+  "version": "0.1.0",
+  "apiVersion": 3,
+  "description": "Whether Claude Code bills your subscription or an API key, switched in one click. Claude Code uses ANTHROPIC_API_KEY whenever it finds one, even while you are signed in with a plan; this puts the key in Claude Code's settings.json or your Windows variables, or takes it out. The key is kept in Windows Credential Manager while it is off.",
+  "icon": "sparkle",
+  "category": "system",
+  "contributes": {
+    "apps": [
+      {
+        "id": "claude-mode",
+        "name": { "en": "Claude mode", "vi": "Chế độ Claude" },
+        "widget": {},
+        "screen": { "entry": "index.html", "route": "mode", "surfaces": ["page", "window"] }
+      }
+    ]
+  },
+  "permissions": {
+    "ai.usage": ["claude"],
+    "clipboard": true
+  },
+  "refresh": { "default": "30s", "min": "10s" },
+  "size": {
+    "priority": 3,
+    "defaultHeight": 120,
+    "shapes": ["3x2", "6x2", "3x4", "6x4"],
+    "layouts": { "standard": "6x2", "medium": "6x2", "minimal": "3x2" },
+    "default": "6x2",
+    "adaptive": true
+  },
+  "actions": {
+    "open": { "kind": "button", "label": { "en": "API key and settings", "vi": "API key và cài đặt" } }
+  },
+  "config": {
+    "place": {
+      "type": "enum",
+      "values": ["settings", "user"],
+      "default": "settings",
+      "quick": true,
+      "label": { "en": "Where the API key goes", "vi": "Đặt API key ở đâu" },
+      "description": {
+        "en": "Claude Code's settings.json: only Claude Code sees the key, and a new session has it at once. Windows variables: every program sees it, after it is started again.",
+        "vi": "settings.json của Claude Code: chỉ Claude Code thấy key, phiên mới có ngay. Biến môi trường Windows: mọi chương trình đều thấy, sau khi mở lại."
+      },
+      "labels": {
+        "settings": { "en": "Claude Code's settings.json", "vi": "settings.json của Claude Code" },
+        "user": { "en": "Windows variables (your user)", "vi": "Biến môi trường Windows (người dùng)" }
+      }
+    }
+  }
+}

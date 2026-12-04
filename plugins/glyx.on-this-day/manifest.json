@@ -1,0 +1,88 @@
+{
+  "id": "glyx.on-this-day",
+  "name": "On this day",
+  "version": "0.1.0",
+  "apiVersion": 2,
+  "description": "What happened on today's date in history, from Wikipedia: selected events, events, births, deaths or holidays, in English or Vietnamese, with a picture of each (no API key)",
+  "icon": "calendar",
+  "category": "fun",
+  "permissions": {
+    "net": ["en.wikipedia.org", "vi.wikipedia.org"],
+    "images": ["thumb.wikimedia.org", "upload.wikimedia.org"],
+    "label": true
+  },
+  "refresh": { "default": "6h", "min": "1h" },
+  "size": {
+    "priority": 2,
+    "defaultHeight": 300,
+    "shapes": ["3x2", "6x2", "12x2", "6x4", "12x4", "6x8", "12x8"],
+    "layouts": { "standard": "6x8", "medium": "6x4", "minimal": "6x2" },
+    "default": "6x8",
+    "adaptive": true
+  },
+  "config": {
+    "type": {
+      "type": "enum",
+      "values": ["selected", "events", "births", "deaths", "holidays"],
+      "default": "selected",
+      "label": { "en": "Show", "vi": "Hiện" },
+      "labels": {
+        "selected": { "en": "Selected events", "vi": "Sự kiện chọn lọc" },
+        "events": { "en": "All events", "vi": "Mọi sự kiện" },
+        "births": { "en": "Births", "vi": "Ngày sinh" },
+        "deaths": { "en": "Deaths", "vi": "Ngày mất" },
+        "holidays": { "en": "Holidays and observances", "vi": "Ngày lễ và kỷ niệm" }
+      }
+    },
+    "language": {
+      "type": "enum",
+      "values": ["auto", "en", "vi"],
+      "default": "auto",
+      "label": { "en": "Wikipedia in", "vi": "Wikipedia tiếng" },
+      "labels": {
+        "auto": { "en": "The app's language", "vi": "Theo ngôn ngữ của ứng dụng" },
+        "en": { "en": "English", "vi": "Tiếng Anh" },
+        "vi": { "en": "Vietnamese", "vi": "Tiếng Việt" }
+      },
+      "description": { "en": "Vietnamese Wikipedia lists fewer entries, many of them about Việt Nam", "vi": "Wikipedia tiếng Việt có ít mục hơn, nhiều mục về Việt Nam" }
+    },
+    "pictures": {
+      "type": "boolean",
+      "default": true,
+      "label": { "en": "Pictures", "vi": "Hình ảnh" }
+    }
+  },
+  "actions": {
+    "another": { "kind": "button", "label": { "en": "Another one", "vi": "Mục khác" }, "icon": "⇄" },
+    "type": {
+      "kind": "choice",
+      "menu": true,
+      "label": { "en": "Show", "vi": "Hiện" },
+      "config": "type",
+      "options": {
+        "selected": { "en": "Selected events", "vi": "Sự kiện chọn lọc" },
+        "events": { "en": "All events", "vi": "Mọi sự kiện" },
+        "births": { "en": "Births", "vi": "Ngày sinh" },
+        "deaths": { "en": "Deaths", "vi": "Ngày mất" },
+        "holidays": { "en": "Holidays", "vi": "Ngày lễ" }
+      }
+    }
+  },
+  "presets": [
+    {
+      "name": { "en": "Born on this day", "vi": "Sinh vào ngày này" },
+      "description": { "en": "People born on today's date", "vi": "Những người sinh vào ngày này" },
+      "title": { "en": "Born today", "vi": "Sinh ngày này" },
+      "config": { "type": "births" }
+    },
+    {
+      "name": { "en": "Ngày này năm xưa", "vi": "Ngày này năm xưa" },
+      "description": { "en": "From Vietnamese Wikipedia", "vi": "Từ Wikipedia tiếng Việt" },
+      "title": { "en": "Ngày này năm xưa", "vi": "Ngày này năm xưa" },
+      "config": { "type": "selected", "language": "vi" }
+    }
+  ],
+  "labels": {
+    "": { "en": "On this day", "vi": "Ngày này năm xưa" }
+  }
+}

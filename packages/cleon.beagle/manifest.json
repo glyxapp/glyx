@@ -1,0 +1,32 @@
+{
+  "id": "cleon.beagle",
+  "name": "Beagle",
+  "version": "0.2.2",
+  "apiVersion": 3,
+  "description": "A puppy that lives on your dashboard: pet it, lift it, throw it a ball, or let it play on its own and nap",
+  "icon": "🐶",
+  "contributes": {
+    "companions": [{ "id": "beagle", "class": "pet", "name": "Beagle", "entry": "index.html" }]
+  },
+  "permissions": { "cursor": true },
+  "config": {
+    "auto": {
+      "type": "boolean",
+      "default": true,
+      "quick": true,
+      "label": { "en": "Plays on its own when left alone", "vi": "Tự chơi khi không ai để ý" }
+    },
+    "sound": {
+      "type": "boolean",
+      "default": false,
+      "quick": true,
+      "label": { "en": "Sound", "vi": "Âm thanh" },
+      "description": { "en": "Barks, steps and snores; they start after your first click on the puppy", "vi": "Tiếng sủa, bước chân, ngáy; bắt đầu sau lần bấm đầu tiên vào cún" }
+    }
+  },
+  "actions": {
+    "ball": { "kind": "button", "icon": "🎾", "label": { "en": "Throw the ball", "vi": "Ném bóng" } },
+    "home": { "kind": "button", "icon": "🐾", "label": { "en": "Sit", "vi": "Ngồi xuống" } },
+    "sleep": { "kind": "button", "icon": "💤", "label": { "en": "Go to sleep", "vi": "Đi ngủ" } }
+  }
+}

@@ -1,0 +1,187 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<link rel="stylesheet" href="/_sdk/glyx-sdk.css">
+<style>
+  /* html is a size container, so the face's cqh follows the page's room at any text size. */
+  html{container-type:size}
+  /* Layout per size class (docs/widget-sizes.md §5.2, glyx-sdk.css data-w / data-h): the hero is
+     the time and date (and the face in analog), the collection the other time zones. One line
+     tall it is a single row; mini wide a centred stack; half or full wide the zones stand in a
+     column at the right; narrow and short there is no room for zones below 6×7. */
+  .main{display:flex;flex-direction:column;min-width:0}
+  .hero{display:flex;align-items:center;gap:16px;min-width:0}
+  .txt{min-width:0}
+  .time{font-size:var(--hero-size);font-family:var(--display);font-weight:var(--display-weight);letter-spacing:var(--display-track);line-height:1;font-variant-numeric:tabular-nums;color:var(--hero-color,currentColor);text-shadow:var(--glow,var(--text-shadow,none));white-space:nowrap}
+  /* Seconds and AM / PM sit smaller after the hours and minutes (main.js setTime). */
+  .time .sec{font-size:.5em;color:var(--dim);letter-spacing:0}
+  .time .ap{font-size:.34em;font-weight:500;color:var(--dim);letter-spacing:.02em;margin-left:.3em}
+  .date{margin:7px 0 0;display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+  .date .short{display:none}
+  #week{font-size:11px;line-height:17px;padding:0 7px;border-radius:99px;background:color-mix(in srgb,var(--text) 8%,transparent);color:var(--dim);white-space:nowrap}
+  #week:empty{display:none}
+  /* The skin's line under the date (Mochi's cheer, Tết's count of days), from the theme. */
+  #skinline{margin-top:4px;font-size:12.5px;color:var(--accent);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  #skinline:empty{display:none}
+  .daybar{height:3px;border-radius:99px;background:var(--surface-2);margin:10px 0 4px;overflow:hidden}
+  .daybar i{display:block;height:100%;border-radius:inherit;background:linear-gradient(90deg,color-mix(in srgb,var(--accent) 30%,transparent),var(--accent))}
+  .face{display:none;flex:none}
+
+  /* A zone: day / night dot, name, offset, time; taller sizes add the zone's day as a strip,
+     night shaded, with a marker at its hour. */
+  #zones li{align-items:center;gap:8px}
+  #zones .zn{color:var(--text);min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  #zones small{color:var(--faint);font-size:11px;white-space:nowrap;margin-right:auto}
+  #zones b{font-size:14px}
+  .dn{width:7px;height:7px;border-radius:50%;flex:none;background:var(--warn);box-shadow:0 0 0 3px color-mix(in srgb,var(--warn) 18%,transparent)}
+  .night .dn{background:var(--surface-2);box-shadow:inset 2px -1px 0 var(--dim)}
+  .night b{color:var(--dim)}
+  .zbar{--night:var(--surface-2);display:none;position:relative;flex-basis:100%;height:4px;margin:2px 0 1px;border-radius:99px;
+    background:linear-gradient(90deg,var(--night) 20%,color-mix(in srgb,var(--warn) 40%,var(--night)) 30% 70%,var(--night) 80%)}
+  .zbar i{position:absolute;top:50%;width:8px;height:8px;margin:-4px 0 0 -4px;border-radius:50%;background:var(--text);box-shadow:0 0 0 2px var(--surface)}
+
+  .face circle{fill:var(--surface-2);stroke:var(--border);stroke-width:2}
+  .face .tick{stroke:var(--faint);stroke-width:2;stroke-linecap:round}
+  .face .tick.major{stroke:var(--dim);stroke-width:3}
+  .face .hand{stroke:var(--text);stroke-linecap:round}
+  .face .hand.m{stroke-width:3}
+  .face .hand.h{stroke-width:4.5}
+  .face .hand.s{stroke:var(--accent);stroke-width:1.5}
+  .face .pin{fill:var(--accent);stroke:none}
+
+  /* Narrow and short (6×4): time, date, the day's bar; no zones, unless the card is a row or
+     so taller than a tier (6×7) and they fit under it. */
+  @container (max-height:239px){html[data-w="narrow"][data-h="short"] #zones{display:none}}
+
+  /* Half or full wide (12×4, 12×8): hero at the left, zones in a column at the right. */
+  html:is([data-w="half"],[data-w="full"]):not([data-h="line"]) body{justify-content:center}
+  html:is([data-w="half"],[data-w="full"]):not([data-h="line"]) .main{flex-direction:row;align-items:center;gap:32px}
+  html:is([data-w="half"],[data-w="full"]):not([data-h="line"]) .lead{flex:none}
+  html:is([data-w="half"],[data-w="full"]):not([data-h="line"]) #zones{flex:1;min-width:0;max-width:460px;margin-left:auto}
+
+  /* Tall (6×8, 12×8): a larger time, and every zone shows its day as a strip under it; the
+     name gives way first when the column is narrow, so the time never wraps. The offset and day
+     end in an ellipsis inside their own column (the row's title has them whole), so a long one
+     ("−7h · yesterday") never runs into the time. */
+  html:is([data-h="tall"],[data-h="screen"]) #zones li{display:grid;grid-template-columns:auto minmax(0,max-content) minmax(0,1fr) auto;row-gap:4px;padding:8px 0}
+  html:is([data-h="tall"],[data-h="screen"]) #zones small{overflow:hidden;text-overflow:ellipsis;margin-right:0}
+  html:is([data-h="tall"],[data-h="screen"]) #zones .zbar{display:block;grid-column:1/-1}
+  html[data-w="narrow"]:is([data-h="tall"],[data-h="screen"]) .main{margin:auto 0}
+  html:not([data-variant="analog"],[data-variant="compact"])[data-w="narrow"]:is([data-h="tall"],[data-h="screen"]) .time{font-size:min(64px,23cqw)}
+  html[data-w="narrow"]:is([data-h="tall"],[data-h="screen"]) #zones{margin-top:8px}
+  html:is([data-w="half"],[data-w="full"]):is([data-h="tall"],[data-h="screen"]) .main{gap:40px}
+  html:is([data-w="half"],[data-w="full"]):is([data-h="tall"],[data-h="screen"]) #zones li{padding:10px 0}
+  html:is([data-w="half"],[data-w="full"]):is([data-h="tall"],[data-h="screen"]) #zones .zn{font-size:14px}
+  html:is([data-w="half"],[data-w="full"]):is([data-h="tall"],[data-h="screen"]) #zones b{font-size:18px;font-weight:400}
+  html:not([data-variant="analog"],[data-variant="compact"]):is([data-w="half"],[data-w="full"]):is([data-h="tall"],[data-h="screen"]) .time{font-size:min(104px,17cqw)}
+  html:not([data-variant="analog"],[data-variant="compact"]):is([data-w="half"],[data-w="full"]):is([data-h="tall"],[data-h="screen"]) .date{font-size:15px;margin-top:12px}
+  html:not([data-variant="analog"],[data-variant="compact"]):is([data-w="half"],[data-w="full"]):is([data-h="tall"],[data-h="screen"]) .daybar{margin-top:16px}
+  /* No other zones: the time takes their room. */
+  html:not([data-variant="analog"],[data-variant="compact"])[data-w="narrow"]:is([data-h="tall"],[data-h="screen"]) .main:has(> #zones:empty) .time{font-size:min(88px,30cqw)}
+  /* No other zones, half wide or more: the hero stands in the middle of the card. */
+  #zones:empty{display:none}
+  html:is([data-w="half"],[data-w="full"]):not([data-h="line"]) .main:has(> #zones:empty){justify-content:center}
+
+  /* One line tall (6×2, 12×2): one row, no title bar, the short date (the long one, the day's
+     bar and the face are off by their data-min-h); the zones inline at the right, as many as fit. */
+  html[data-h="line"] body{padding:0 14px;justify-content:center}
+  html[data-h="line"] .main{flex-direction:row;align-items:center;gap:16px}
+  html[data-h="line"] .lead{flex:none}
+  html[data-h="line"] .txt{display:flex;align-items:center;gap:12px}
+  html[data-h="line"] .time{font-size:var(--glance-size)}
+  html[data-h="line"] .date{margin:0;flex-wrap:nowrap;white-space:nowrap}
+  html[data-h="line"] .date .short{display:inline}
+  /* The zones wrap onto a second row that is cut off, so one that does not fit goes whole; the
+     empty first item lets even the first zone wrap away when there is no room for it. */
+  html[data-h="line"] #zones{display:flex;flex:1;flex-wrap:wrap;justify-content:flex-end;gap:20px 16px;height:20px;min-width:0;overflow:hidden;white-space:nowrap}
+  html[data-h="line"] #zones::before{content:"";height:20px;margin-right:-16px}
+  html[data-h="line"] #zones li{border:0;padding:0;gap:6px;font-size:12px;line-height:20px;flex:none}
+  html[data-h="line"] #zones :is(small,.zbar){display:none}
+  html[data-h="line"] #zones .zn{color:var(--dim)}
+  html[data-h="line"] #zones b{font-size:13px}
+
+  /* Mini wide (3×2, 3×4): the time above a short date, centred (no zones, week or day's bar:
+     data-min-w on those). */
+  html[data-w="mini"] .date .short{display:inline;font-size:12px}
+  html[data-w="mini"] .main{margin:auto 0;text-align:center}
+  html[data-w="mini"] :is(.main,.lead){align-items:center;justify-content:center}
+  html[data-w="mini"] :is(.hero,.txt){display:flex;flex-direction:column;align-items:center;gap:4px}
+  html[data-w="mini"] .time{font-size:var(--glance-size)}
+  html[data-w="mini"] .date{justify-content:center;margin:0}
+
+  /* Analog: the face at the left of the time, as large as the room allows; narrow and tall
+     above it, centred; mini wide alone over the date. */
+  html[data-variant="analog"]:not([data-h="line"]) .face{display:block;width:min(calc(100cqh - 20px),112px);height:min(calc(100cqh - 20px),112px)}
+  html[data-variant="analog"] .time{font-size:34px}
+  html[data-variant="analog"] .date{flex-direction:column;align-items:flex-start;gap:5px}
+  html[data-variant="analog"] .daybar{display:none}
+  html[data-variant="analog"][data-w="narrow"]:is([data-h="tall"],[data-h="screen"]) .hero{flex-direction:column;text-align:center;gap:10px}
+  html[data-variant="analog"][data-w="narrow"]:is([data-h="tall"],[data-h="screen"]) .face{width:min(150px,100cqw,calc(100cqh - 176px));height:min(150px,100cqw,calc(100cqh - 176px))}
+  html[data-variant="analog"][data-w="narrow"]:is([data-h="tall"],[data-h="screen"]) .txt{display:flex;align-items:baseline;gap:10px}
+  html[data-variant="analog"][data-w="narrow"]:is([data-h="tall"],[data-h="screen"]) .time{font-size:26px}
+  html[data-variant="analog"][data-w="narrow"]:is([data-h="tall"],[data-h="screen"]) .date{margin:0;flex-direction:row;align-items:center}
+  html[data-variant="analog"][data-w="narrow"]:is([data-h="tall"],[data-h="screen"]) #zones{margin-top:6px}
+  html[data-variant="analog"][data-w="narrow"]:is([data-h="tall"],[data-h="screen"]) #zones li{row-gap:3px;padding:3px 0}
+  html[data-variant="analog"][data-w="narrow"]:is([data-h="tall"],[data-h="screen"]) .main:has(> #zones:empty) .face{width:min(200px,100cqw,calc(100cqh - 70px));height:min(200px,100cqw,calc(100cqh - 70px))}
+  html[data-variant="analog"]:is([data-w="half"],[data-w="full"]):is([data-h="tall"],[data-h="screen"]) .hero{gap:24px}
+  html[data-variant="analog"]:is([data-w="half"],[data-w="full"]):is([data-h="tall"],[data-h="screen"]) .face{width:min(200px,calc(100cqh - 24px));height:min(200px,calc(100cqh - 24px))}
+  html[data-variant="analog"]:is([data-w="half"],[data-w="full"]):is([data-h="tall"],[data-h="screen"]) .time{font-size:var(--hero-size)}
+  /* 12×8 at a larger text size: a smaller face and time, so the zones keep their column. */
+  @container (max-width:559px){
+    html[data-variant="analog"]:is([data-w="half"],[data-w="full"]):is([data-h="tall"],[data-h="screen"]) .main{gap:24px}
+    html[data-variant="analog"]:is([data-w="half"],[data-w="full"]):is([data-h="tall"],[data-h="screen"]) .hero{gap:16px}
+    html[data-variant="analog"]:is([data-w="half"],[data-w="full"]):is([data-h="tall"],[data-h="screen"]) .face{width:min(200px,calc(100cqh - 24px),30cqw);height:min(200px,calc(100cqh - 24px),30cqw)}
+    html[data-variant="analog"]:is([data-w="half"],[data-w="full"]):is([data-h="tall"],[data-h="screen"]) .time{font-size:min(var(--hero-size),40px)}
+  }
+  html[data-variant="analog"][data-w="mini"]:not([data-h="line"]) .face{width:min(calc(100cqh - 36px),100cqw);height:min(calc(100cqh - 36px),100cqw)}
+  html[data-variant="analog"][data-w="mini"]:not([data-h="line"]) .time{display:none}
+  html[data-variant="analog"][data-w="mini"]:not([data-h="line"]) .hero{gap:6px}
+  html[data-variant="analog"][data-w="mini"] .date{align-items:center}
+
+  /* Compact: the time and date on one row; taller than a line the zones stand under it as a
+     row of tiles (12×4). */
+  html[data-variant="compact"] .daybar{display:none}
+  html[data-variant="compact"]:not([data-h="line"]) body{justify-content:center;padding-top:0;padding-bottom:6px}
+  html[data-variant="compact"]:not([data-h="line"]) .main{flex-direction:column;align-items:stretch;gap:7px}
+  html[data-variant="compact"]:not([data-h="line"]) .txt{display:flex;align-items:center;gap:14px}
+  html[data-variant="compact"]:not([data-h="line"]) .time{font-size:min(var(--glance-size),32px)}
+  html[data-variant="compact"]:not([data-h="line"]) .date{margin:0}
+  html[data-variant="compact"]:not([data-h="line"]) .main:has(> #zones:empty) .time{font-size:var(--glance-size)}
+  html[data-variant="compact"]:not([data-h="line"]) #zones{display:flex;flex-wrap:wrap;gap:8px;max-width:none;margin:0}
+  html[data-variant="compact"]:not([data-h="line"]) #zones li{flex:1 1 120px;display:grid;grid-template-columns:auto minmax(0,1fr) auto;grid-template-areas:"d n m" "t t t" "z z z";
+    align-items:center;column-gap:6px;row-gap:1px;padding:4px 10px 6px;line-height:1.25;border:0;border-radius:8px;background:var(--surface-2)}
+  html[data-variant="compact"]:not([data-h="line"]) #zones .dn{grid-area:d}
+  html[data-variant="compact"]:not([data-h="line"]) #zones .zn{grid-area:n;font-size:12px;color:var(--dim)}
+  html[data-variant="compact"]:not([data-h="line"]) #zones small{grid-area:m;margin:0}
+  html[data-variant="compact"]:not([data-h="line"]) #zones b{grid-area:t;font-size:17px;font-weight:400}
+  html[data-variant="compact"]:not([data-h="line"]) #zones .zbar{--night:var(--border);grid-area:z;display:block;margin:2px 0 0}
+  html[data-variant="compact"]:not([data-h="line"]) #zones .zbar i{box-shadow:0 0 0 2px var(--surface-2)}
+</style>
+</head>
+<body>
+<div class="main">
+  <div class="lead" data-part="hero">
+    <div class="hero">
+      <svg class="face" id="face" viewBox="0 0 100 100" aria-hidden="true" data-min-h="short">
+        <circle cx="50" cy="50" r="47"/>
+        <g id="ticks"></g>
+        <line class="hand h" id="hh" x1="50" y1="50" x2="50" y2="28"/>
+        <line class="hand m" id="mh" x1="50" y1="50" x2="50" y2="16"/>
+        <line class="hand s" id="sh" x1="50" y1="56" x2="50" y2="12"/>
+        <circle class="pin" cx="50" cy="50" r="3"/>
+      </svg>
+      <div class="txt" data-part="glance">
+        <div class="time" id="time"></div>
+        <div class="date"><span class="muted long" id="date" data-min-w="narrow" data-min-h="short"></span><span class="muted short" id="dshort"></span><span id="week" data-min-w="narrow"></span></div>
+        <div id="skinline" data-min-w="narrow" data-min-h="short"></div>
+      </div>
+    </div>
+    <div class="daybar" data-min-w="narrow" data-min-h="short"><i id="day"></i></div>
+  </div>
+  <ul class="kv" id="zones" data-part="collection" data-min-w="narrow" data-fit></ul>
+</div>
+<script src="/_sdk/glyx-sdk.js"></script>
+<script src="main.js"></script>
+</body>
+</html>

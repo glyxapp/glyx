@@ -1,0 +1,38 @@
+{
+ "page": {
+  "id": "01KJZVWMNKKQM1MY9H5QWY34VG",
+  "name": "Supabase",
+  "url": "https://status.supabase.com/",
+  "updated_at": "2026-10-21T04:21:41Z"
+ },
+ "status": {
+  "description": "All Systems Operational",
+  "indicator": "none"
+ },
+ "components": [
+  {
+   "id": "01M32S9NWPYCN5PW2M9FRE2534",
+   "name": "ap-east-1",
+   "status": "operational"
+  }
+ ],
+ "scheduled_maintenances": [
+  {
+   "id": "01KWA5M6EAYR6F74N18REZNYQ1",
+   "name": "Scheduled Platform Maintenance 07/02",
+   "status": "scheduled",
+   "created_at": "2026-06-29T17:07:57Z",
+   "updated_at": "2026-07-01T16:07:03Z",
+   "impact": "maintenance",
+   "incident_updates": [
+    {
+     "status": "maintenance_scheduled",
+     "created_at": "2026-06-29T17:07:57Z",
+     "display_at": "2026-06-29T16:56:35Z",
+     "body": "We will be carrying out a scheduled maintenance window to perform internal platform improvements and upgrades.\n\nMaintenance Window:\n\n• Start time: 03:00 UTC on July 2, 2026\n\n• End time: 04:00 UTC on July 2, 2026\n\nImpact:\n\n• Various platform"
+    }
+   ],
+   "components": []
+  }
+ ]
+}

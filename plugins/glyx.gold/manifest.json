@@ -1,0 +1,92 @@
+{
+  "id": "glyx.gold",
+  "name": "Gold prices",
+  "version": "0.1.0",
+  "apiVersion": 2,
+  "description": "Vietnamese gold prices (SJC, DOJI, PNJ, Bảo Tín) to buy and sell, with the change today and a 30-day chart, plus world gold, from vang.today (no API key)",
+  "icon": "coin",
+  "category": "data",
+  "share": { "summary": { "en": "Gold prices", "vi": "Giá vàng" } },
+  "permissions": {
+    "net": ["www.vang.today"],
+    "label": true
+  },
+  "refresh": { "default": "30m", "min": "10m" },
+  "size": {
+    "priority": 1,
+    "defaultHeight": 260,
+    "shapes": ["3x2", "6x2", "12x2", "6x4", "6x8", "12x4", "12x8"],
+    "layouts": { "standard": "6x8", "medium": "6x4", "minimal": "3x2" },
+    "default": "6x8",
+    "adaptive": true
+  },
+  "config": {
+    "main": {
+      "type": "enum",
+      "values": ["SJL1L10", "SJ9999", "DOHNL", "DOHCML", "DOJINHTV", "PQHNVM", "PQHN24NTT", "BTSJC", "BT9999NTT", "VIETTINMSJC", "VNGSJC", "XAUUSD"],
+      "default": "SJL1L10",
+      "label": { "en": "Main price (big number and chart)", "vi": "Giá chính (số lớn và biểu đồ)" },
+      "labels": {
+        "SJL1L10": { "en": "SJC bars", "vi": "SJC miếng" },
+        "SJ9999": { "en": "SJC rings 9999", "vi": "SJC nhẫn 9999" },
+        "DOHNL": { "en": "DOJI Hà Nội", "vi": "DOJI Hà Nội" },
+        "DOHCML": { "en": "DOJI HCMC", "vi": "DOJI TP.HCM" },
+        "DOJINHTV": { "en": "DOJI rings", "vi": "DOJI nhẫn" },
+        "PQHNVM": { "en": "PNJ Hà Nội", "vi": "PNJ Hà Nội" },
+        "PQHN24NTT": { "en": "PNJ 24K", "vi": "PNJ 24K" },
+        "BTSJC": { "en": "Bảo Tín SJC", "vi": "Bảo Tín SJC" },
+        "BT9999NTT": { "en": "Bảo Tín rings 9999", "vi": "Bảo Tín nhẫn 9999" },
+        "VIETTINMSJC": { "en": "Viettin SJC", "vi": "Viettin SJC" },
+        "VNGSJC": { "en": "VN Gold SJC", "vi": "VN Gold SJC" },
+        "XAUUSD": { "en": "World gold (XAU/USD)", "vi": "Vàng thế giới (XAU/USD)" }
+      }
+    },
+    "types": {
+      "type": "enum[]",
+      "values": ["SJL1L10", "SJ9999", "DOHNL", "DOHCML", "DOJINHTV", "PQHNVM", "PQHN24NTT", "BTSJC", "BT9999NTT", "VIETTINMSJC", "VNGSJC", "XAUUSD"],
+      "default": ["SJL1L10", "SJ9999", "DOHNL", "PQHNVM", "BT9999NTT", "XAUUSD"],
+      "label": { "en": "Also list", "vi": "Liệt kê thêm" },
+      "labels": {
+        "SJL1L10": { "en": "SJC bars", "vi": "SJC miếng" },
+        "SJ9999": { "en": "SJC rings 9999", "vi": "SJC nhẫn 9999" },
+        "DOHNL": { "en": "DOJI Hà Nội", "vi": "DOJI Hà Nội" },
+        "DOHCML": { "en": "DOJI HCMC", "vi": "DOJI TP.HCM" },
+        "DOJINHTV": { "en": "DOJI rings", "vi": "DOJI nhẫn" },
+        "PQHNVM": { "en": "PNJ Hà Nội", "vi": "PNJ Hà Nội" },
+        "PQHN24NTT": { "en": "PNJ 24K", "vi": "PNJ 24K" },
+        "BTSJC": { "en": "Bảo Tín SJC", "vi": "Bảo Tín SJC" },
+        "BT9999NTT": { "en": "Bảo Tín rings 9999", "vi": "Bảo Tín nhẫn 9999" },
+        "VIETTINMSJC": { "en": "Viettin SJC", "vi": "Viettin SJC" },
+        "VNGSJC": { "en": "VN Gold SJC", "vi": "VN Gold SJC" },
+        "XAUUSD": { "en": "World gold (XAU/USD)", "vi": "Vàng thế giới (XAU/USD)" }
+      }
+    },
+    "unit": {
+      "type": "enum",
+      "values": ["luong", "chi"],
+      "default": "luong",
+      "label": { "en": "Price per", "vi": "Giá theo" },
+      "labels": {
+        "luong": { "en": "Tael (lượng, 37.5 g)", "vi": "Lượng (cây, 37,5 g)" },
+        "chi": { "en": "Chỉ (3.75 g)", "vi": "Chỉ (3,75 g)" }
+      }
+    }
+  },
+  "presets": [
+    {
+      "name": { "en": "SJC bars", "vi": "Vàng miếng SJC" },
+      "description": { "en": "With rings and world gold", "vi": "Kèm vàng nhẫn và vàng thế giới" },
+      "title": { "en": "Gold", "vi": "Giá vàng" },
+      "config": { "main": "SJL1L10" }
+    },
+    {
+      "name": { "en": "Gold rings", "vi": "Vàng nhẫn" },
+      "description": { "en": "Per chỉ, the rings of every brand", "vi": "Theo chỉ, nhẫn của các hãng" },
+      "title": { "en": "Gold rings", "vi": "Vàng nhẫn" },
+      "config": { "main": "SJ9999", "unit": "chi", "types": ["SJ9999", "DOJINHTV", "PQHN24NTT", "BT9999NTT"] }
+    }
+  ],
+  "labels": {
+    "": { "en": "Gold price", "vi": "Giá vàng" }
+  }
+}

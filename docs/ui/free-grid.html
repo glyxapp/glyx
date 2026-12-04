@@ -1,0 +1,622 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Glyx free grid</title>
+<style>
+/* Mockup: a page without columns. Each widget is x, y, w, h on one 24-cell grid, and cards float
+   up (nothing hangs under an empty space). A widget is Fixed (its size is yours) or Auto (Smart
+   layout sizes it). Smart layout places every widget again from the top left, fixed ones at
+   their size and auto ones at the size that fills their gap best. */
+:root{
+  --font:"Segoe UI Variable Text","Segoe UI",system-ui,-apple-system,sans-serif;
+  --wall:linear-gradient(180deg,#8fa6d6 0%,#5b6f9a 40%,#2c3550 100%);
+  --bg:rgba(16,19,27,.55); --card:#141821;
+  --surface-2:#1e2330; --hover:#242a39; --border:#283041;
+  --text:#dde2ee; --dim:#8a93a8; --faint:#596178;
+  --accent:#7aa2f7; --accent-soft:rgba(122,162,247,.14); --on-accent:#0c1020;
+}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{background:var(--wall);background-attachment:fixed;color:var(--text);font:13.5px/1.45 var(--font);padding:56px 16px 40px}
+button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
+.switcher{position:fixed;top:12px;left:50%;transform:translateX(-50%);z-index:100;display:flex;gap:2px;padding:4px;border-radius:999px;background:rgba(0,0,0,.6);color:#cfd5e4;font-size:13px}
+.switcher button{padding:5px 12px;border-radius:999px;white-space:nowrap}
+.switcher button.on{background:#fff;color:#111}
+.switcher .sepr{width:1px;background:rgba(255,255,255,.15);margin:4px 2px}
+.stage{display:flex;gap:16px;justify-content:center;align-items:flex-start}
+.window{width:var(--w,1282px);flex:none;border-radius:12px;overflow:hidden;background:var(--bg);border:1px solid rgba(255,255,255,.08);box-shadow:0 24px 70px rgba(0,0,0,.45);transition:width .25s}
+.titlebar{height:44px;display:flex;align-items:center;gap:6px;padding:0 14px;border-bottom:1px solid rgba(255,255,255,.06);font-size:13px}
+.titlebar b{font-weight:650;margin-right:10px}
+.tab{padding:5px 12px;border-radius:7px;color:var(--dim)}
+.tab.on{background:rgba(255,255,255,.08);color:var(--text)}
+.titlebar .sp{flex:1}
+.hbtn{padding:5px 12px;border-radius:7px;border:1px solid var(--border);color:var(--dim)}
+.hbtn:hover{color:var(--text);background:var(--hover)}
+.hbtn.on{background:var(--accent);border-color:var(--accent);color:var(--on-accent);font-weight:600}
+.pm{display:inline-flex;border:1px solid var(--border);border-radius:7px;overflow:hidden;margin-right:4px}
+.pm button{padding:5px 10px;color:var(--dim)}
+.pm button.on{background:var(--accent-soft);color:var(--accent);font-weight:600}
+.screen{position:absolute;left:6px;right:6px;border-top:1px dashed rgba(231,192,106,.7);pointer-events:none;display:none}
+.screen span{position:absolute;right:0;top:2px;font-size:11px;color:#e7c06a}
+.fit .screen{display:block}
+
+.dash{position:relative}
+.cells{position:absolute;inset:0;pointer-events:none;opacity:0;transition:opacity .2s}
+.editing .cells{opacity:1}
+.cells i{position:absolute;top:14px;bottom:14px;border-radius:4px;background:rgba(122,162,247,.05);outline:1px dashed rgba(122,162,247,.16)}
+.guide{position:absolute;top:0;bottom:0;width:2px;margin-left:-1px;background:var(--accent);opacity:0;pointer-events:none}
+.guide.on{opacity:.8}
+.w{position:absolute;border-radius:10px;background:var(--card);border:1px solid rgba(255,255,255,.06);padding:12px 14px;overflow:hidden;transition:left .22s,top .22s,width .22s,height .22s,box-shadow .15s;user-select:none}
+.w h4{margin:0 0 8px;font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:var(--dim);font-weight:600;display:flex;gap:6px;align-items:center}
+.w h4::before{content:"";width:6px;height:6px;border-radius:50%;background:#7fd18b}
+.w .ln{height:7px;border-radius:4px;background:var(--surface-2);margin:7px 0}
+.w .body{position:relative;overflow:hidden}
+.w .blk{border-radius:6px;background:rgba(122,162,247,.07);padding:2px 10px;margin-bottom:6px;overflow:hidden}
+.w .blk small{display:block;font-size:10.5px;color:var(--faint);padding-top:3px}
+.w .it{display:flex;flex-direction:column;justify-content:center;gap:5px;border-bottom:1px solid rgba(255,255,255,.04)}
+.w .it i{display:block;height:7px;border-radius:4px;background:var(--surface-2)}
+.w .it i+i{width:40%;height:5px;opacity:.7}
+.w .more{position:absolute;left:14px;bottom:8px;font-size:11px;color:var(--faint)}
+.w .cut{position:absolute;left:0;right:0;bottom:0;height:34px;background:linear-gradient(transparent,rgba(242,119,122,.35));pointer-events:none;display:none}
+.w .cut span{position:absolute;right:10px;bottom:6px;font-size:11px;color:#f2777a}
+.w.clipped .cut{display:block}
+.w .tag{position:absolute;right:8px;top:7px;display:none;align-items:center;gap:6px;font-size:11px;color:var(--faint);font-variant-numeric:tabular-nums}
+.w .pin{padding:1px 7px;border-radius:5px;border:1px solid var(--border);color:var(--dim)}
+.w.fixed .pin{border-color:var(--accent);color:var(--accent)}
+.editing .w{cursor:grab}
+.editing .w .tag{display:flex}
+.w.sel{box-shadow:0 0 0 2px var(--accent)}
+.w.drag{z-index:5;cursor:grabbing;box-shadow:0 0 0 2px var(--accent),0 16px 40px rgba(0,0,0,.5);transition:none;opacity:.92}
+.hr,.hb{position:absolute;display:none}
+.editing .hr,.editing .hb{display:block}
+.hr{top:10px;bottom:10px;right:-2px;width:10px;cursor:ew-resize}
+.hb{left:10px;right:10px;bottom:-2px;height:10px;cursor:ns-resize}
+.hr::after,.hb::after{content:"";position:absolute;border-radius:2px;background:var(--accent);opacity:.6}
+.hr::after{right:3px;top:50%;width:3px;height:26px;margin-top:-13px}
+.hb::after{bottom:3px;left:50%;height:3px;width:26px;margin-left:-13px}
+.slot{position:absolute;border-radius:10px;border:2px dashed var(--accent);background:var(--accent-soft);pointer-events:none;display:none}
+.slot.on{display:block}
+
+.drawer{width:340px;flex:none;border-radius:12px;background:#12151d;border:1px solid rgba(255,255,255,.08);box-shadow:0 24px 70px rgba(0,0,0,.45);padding:18px 18px 20px;position:sticky;top:56px}
+.drawer h2{margin:0;font-size:16px}
+.drawer .sub{color:var(--dim);font-size:12.5px;margin:2px 0 6px}
+.cap{font-size:11px;letter-spacing:.08em;color:var(--faint);font-weight:600;margin:14px 0 6px}
+.now{font-size:12.5px;color:var(--dim);margin-bottom:10px}
+.now b{color:var(--text);font-weight:600}
+.chips{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
+.chip{display:flex;flex-direction:column;align-items:center;padding:7px 0 6px;border-radius:8px;border:1px solid var(--border);background:var(--surface-2);font-size:12.5px;color:var(--text)}
+.chip small{font-size:10.5px;color:var(--faint)}
+.chip:hover,.chip:focus-visible{border-color:var(--dim);outline:none}
+.chip.on{border-color:var(--accent);color:var(--accent);font-weight:600}
+.map{margin-top:10px;border-radius:10px;background:var(--surface-2);border:1px solid var(--border);padding:10px}
+.map svg{display:block;width:100%;height:auto}
+.map .t{font-size:12px;color:var(--dim);margin-top:8px;line-height:1.5;min-height:36px}
+.map .t b{color:var(--text);font-weight:600}
+.mode{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:4px}
+.mode button{text-align:left;padding:8px 10px;border-radius:8px;border:1px solid var(--border);background:var(--surface-2)}
+.mode button b{display:block;font-size:13px;font-weight:600}
+.mode button small{display:block;font-size:11.5px;color:var(--faint);line-height:1.4;margin-top:2px}
+.mode button.on{border-color:var(--accent)}
+.mode button.on b{color:var(--accent)}
+.toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:#0c0f16;border:1px solid var(--border);border-radius:10px;padding:8px 14px;font-size:13px;color:var(--text);opacity:0;transition:opacity .2s;pointer-events:none}
+.toast.on{opacity:1}
+</style>
+</head>
+<body>
+<div class="switcher" id="sw">
+  <button data-w="1282" class="on">1282 px</button><button data-w="1600">1600 px</button><button data-w="700">700 px</button>
+  <span class="sepr"></span><button id="mess">Mess it up</button><button id="reset">Reset</button>
+</div>
+<div class="stage">
+  <div class="window" id="win">
+    <div class="titlebar"><b>Glyx</b><span class="tab on">Home</span><span class="tab">Tin tức</span><span class="sp"></span>
+      <span class="pm" id="pm" role="radiogroup" aria-label="Page"><button data-m="dynamic" class="on" title="The page is as tall as its widgets need; it scrolls">Dynamic</button><button data-m="fit" title="The page is one screen, 24 × 16 cells: widgets are sized to fit it, no scrolling">Fit screen</button></span>
+      <button class="hbtn" id="smart" title="Lay the page out again: fixed widgets keep their size, the rest share the room evenly">✦ Smart layout</button>
+      <button class="hbtn" id="edit">Edit layout</button></div>
+    <div class="dash" id="dash"><div class="screen" id="screen"><span>end of screen</span></div><div class="cells" id="cells"></div><div class="guide" id="guide"></div><div class="slot" id="slot"></div></div>
+  </div>
+  <aside class="drawer" id="drawer"></aside>
+</div>
+<div class="toast" id="toast"></div>
+<script>
+const CELLS = 24, ROW = 29, GAP = 14, PAD = 14;
+/* What each widget shows at a width w, as the SDK measures it (host measure, glyx-sdk.js):
+   - full: rows for all of it;
+   - parts it can drop, least needed first (data-part / data-keep), and the rows each frees;
+   - a list (data-fit): items, rows per item; it keeps one item at least.
+   p: how much showing all of it matters (3: a clock face or a month must show whole; 1: a news
+   list may show fewer items). minW / maxW: the narrowest it works at, the widest it fills. */
+const DEFS = [
+  { name: "Clock", p: 3, minW: 6, maxW: 8, full: (w) => (w >= 8 ? 5 : 6), parts: () => [{ name: "week bar", keep: 2, rows: 1 }] },
+  { name: "Timer", p: 3, minW: 6, maxW: 10, full: (w) => (w >= 8 ? 4 : 5), parts: () => [{ name: "presets", keep: 2, rows: 1 }] },
+  { name: "Focus", p: 3, minW: 6, maxW: 10, full: (w) => (w >= 8 ? 4 : 5), parts: () => [{ name: "presets", keep: 2, rows: 1 }] },
+  { name: "Lịch âm", p: 2, minW: 6, maxW: 10, full: (w) => (w >= 8 ? 7 : 8), parts: () => [{ name: "can chi", keep: 4, rows: 3 }] },
+  { name: "Tech news", p: 1, minW: 8, maxW: 16, list: (w) => ({ head: 1, items: 13, per: w >= 12 ? 0.85 : w >= 8 ? 1.15 : 1.6 }) },
+  { name: "System", p: 2, minW: 6, maxW: 8, full: () => 4, parts: () => [{ name: "disks", keep: 3, rows: 1 }] },
+  { name: "Services", p: 1, minW: 6, maxW: 10, list: () => ({ head: 1, items: 4, per: 0.75 }) },
+  { name: "Weather", p: 2, minW: 6, maxW: 16, full: (w) => (w >= 12 ? 8 : w >= 8 ? 10 : 12),
+    parts: (w) => [{ name: "details", keep: 4, rows: 2 }, { name: "hourly", keep: 5, rows: w >= 12 ? 2 : 3 }] },
+  { name: "Claude usage", p: 2, minW: 6, maxW: 12, full: (w) => (w >= 12 ? 3 : 6), parts: (w) => (w >= 12 ? [] : [{ name: "today", keep: 2, rows: 2 }]) },
+  { name: "ChatGPT usage", p: 2, minW: 6, maxW: 12, full: (w) => (w >= 12 ? 3 : 6), parts: (w) => (w >= 12 ? [] : [{ name: "today", keep: 2, rows: 2 }]) },
+  { name: "Markets", p: 1, minW: 6, maxW: 12, list: (w) => ({ head: 1, items: 7, per: w >= 8 ? 0.75 : 0.9 }) },
+  { name: "Calendar", p: 3, minW: 6, maxW: 10, full: () => 8, parts: () => [] },
+];
+const START = { "Clock": [0, 0, 6, 6], "Tech news": [6, 0, 12, 12], "Claude usage": [18, 0, 6, 4], "ChatGPT usage": [18, 4, 6, 4], "Timer": [0, 6, 6, 5], "Focus": [0, 11, 6, 5],
+  "Markets": [18, 8, 6, 8], "System": [6, 12, 6, 4], "Services": [12, 12, 6, 4], "Lịch âm": [0, 16, 6, 8], "Weather": [6, 16, 12, 8], "Calendar": [18, 16, 6, 8] };
+/** Widths a widget may take: lines on ¼, ⅓ and ½ of the page. */
+const NEAT_W = [6, 8, 12, 16, 24];
+/** What dropping a part loses, by its keep: a footer little, a chart more. */
+const PART_LOSS = (keep) => 0.15 * keep;
+/**
+ * Small losses: a part as little needed as a footer (keep 2 or less), and the last items of a
+ * list, up to a fifth of them (at least one). They are weighed against room (level 3), not
+ * with the content (level 2): a page three rows shorter is worth the 13th news headline.
+ */
+const SMALL_KEEP = 2, SMALL_SHARE = 0.2;
+function profile(it, w) {
+  if (it.list) {
+    const l = it.list(w);
+    return { full: l.head + Math.ceil(l.items * l.per - 1e-9), parts: [], list: l };
+  }
+  return { full: it.full(w), parts: [...it.parts(w)].sort((a, b) => a.keep - b.keep), list: null };
+}
+/**
+ * How a widget's content sits in w × h, fitted the way the SDK fits it: list items go first
+ * (each list keeps one), then parts, least needed first. loss: 0 when everything shows, the
+ * share of items cut plus what the dropped parts are worth; Infinity when even that does not fit
+ * (content cut off).
+ */
+function fitOf(it, w, h) {
+  const pr = profile(it, w);
+  // loss is all that is lost; small is the part of it that counts as small.
+  const out = { need: pr.full, empty: Math.max(0, h - pr.full), dropped: [], shown: pr.list?.items, of: pr.list?.items, loss: 0, small: 0, clip: 0 };
+  if (h >= pr.full) return out;
+  let rows = pr.full, lost = 0, small = 0;
+  for (let d = 0; d <= pr.parts.length; d++) {
+    if (d) {
+      const pt = pr.parts[d - 1];
+      rows -= pt.rows;
+      lost += PART_LOSS(pt.keep);
+      if (pt.keep <= SMALL_KEEP) small += PART_LOSS(pt.keep);
+      out.dropped.push(pt.name);
+    }
+    if (rows <= h) return { ...out, loss: lost, small };
+    if (pr.list && rows - (pr.list.items - 1) * pr.list.per <= h + 1e-9) {
+      const cut = Math.ceil((rows - h) / pr.list.per - 1e-9);
+      const free = Math.max(1, Math.floor(pr.list.items * SMALL_SHARE));
+      return { ...out, shown: pr.list.items - cut, loss: lost + cut / pr.list.items, small: small + Math.min(cut, free) / pr.list.items };
+    }
+  }
+  return { ...out, loss: Infinity, clip: rows - h };
+}
+const SIZES = [[3, 2], [6, 2], [6, 4], [6, 8], [8, 4], [12, 4], [12, 8], [12, 16]];
+const TIERS = ["mini", "tiny", "small", "medium", "large", "huge", "gigantic"];
+const tierOf = (w, h) => TIERS[(w < 5 ? 0 : w <= 8 ? 1 : w <= 16 ? 2 : 3) + (h <= 2 ? 0 : h <= 5 ? 1 : h <= 10 ? 2 : 3)];
+/** Rows of a 1282 × 820 window: what a page that fits the screen has. */
+const SCREEN_ROWS = 16;
+let list, sel, editing = false, winW = 1282, hover = null, pageMode = "dynamic";
+function reset() {
+  // prefW: the width it was made for (the manifest's default size).
+  list = DEFS.map((d, id) => { const [x, y, w, h] = START[d.name]; return { ...d, id, x, y, w, h, prefW: w, fixed: false }; });
+  sel = 6;
+  sel = 6;
+}
+reset();
+
+/* ---- Grid rules: no overlap, and cards float up. */
+const hit = (a, b) => a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h;
+const byPos = (a, b) => a.y - b.y || a.x - b.x;
+/** Pushes cards that overlap `still` (kept where it is) down, then lets every other card float up. */
+function settle(items, still) {
+  const out = items.map((it) => ({ ...it }));
+  const keep = out.find((it) => it.id === still?.id);
+  const placed = keep ? [keep] : [];
+  for (const it of out.filter((x) => x !== keep).sort(byPos)) {
+    while (it.y > 0 && !placed.some((p) => hit({ ...it, y: it.y - 1 }, p))) it.y--;
+    let c;
+    while ((c = placed.find((p) => hit(it, p)))) it.y = c.y + c.h;
+    placed.push(it);
+  }
+  return out;
+}
+
+/* ---- Layout by column slicing (see docs/ui/free-grid-layout.md).
+   The page is cut into columns whose widths add up to 24; each column is a stack of rows, a row
+   holding one widget or two side by side. Widgets keep their order: down a column, then the
+   next. For a page H rows tall the best cut is found exactly, by dynamic programming:
+   - colDP(s, c): the best stacks of widgets s.. in a column c cells wide and H rows tall;
+   - then a DP over (widgets placed, cells used) picks the columns.
+   Every column ends on row H, so there are no holes and the bottoms line up. */
+/* ---- Smart layout (docs/ui/free-grid-layout.md). What matters, in this order; a later one
+   never outweighs an earlier one, however much of it there is:
+   1. Fixed widgets keep the size they were given.
+   2. Content: nothing is cut off; what must be given up is given up where it matters least
+      (loss × p: a news list loses items long before a clock face loses its week bar).
+   3. No room wasted: a widget takes the fewest cells that show all it has (rows past its
+      content, cells past the widest it fills), and the page the fewest rows.
+   4. Tidy: widths on ¼ ⅓ ½ of the page, even rows, two side by side split in half.
+   5. Widgets stay near where they were. When one widget is resized, this comes right after 2:
+      the rest of the page moves as little as it can.
+   The page is cut into columns (widths adding up to 24, even); each column is a stack of rows,
+   a row holding one widget or two side by side; widgets keep their reading order. For a page
+   height H the best cut is found exactly by dynamic programming, so every column ends on row H:
+   no holes, the bottoms line up. Each level is a weight 1000× the next, so the sum compares
+   level by level. */
+const T_FIX = 1e12, T_LOSS = 1e8, T_ROOM = 1e4, T_TIDY = 10, SMALL_CELLS = 20;
+let T_STAY = 0.01;
+/** The cost of widget `it` at w × h, level by level. */
+function wcost(it, w, h) {
+  if (it.fix) return w === it.fix[0] && h === it.fix[1] ? 0 : T_FIX * (Math.abs(w - it.fix[0]) + Math.abs(h - it.fix[1]));
+  if (w < it.minW) return Infinity;
+  const f = fitOf(it, w, h);
+  if (f.loss === Infinity) return Infinity;
+  const pr = profile(it, w);
+  // Empty cells: rows past the content, and cells past the widest it fills. A list given rows
+  // past its items counts them as empty too.
+  const empty = w * Math.max(0, h - pr.full) + Math.max(0, w - it.maxW) * h;
+  // Loss grows faster than it adds up (loss × (1 + loss)), so it is shared out: three lists
+  // each showing most of their items before one showing a single item.
+  // A small loss costs as many empty cells as SMALL_CELLS × p × loss: hiding a 13th headline
+  // (p 1) about 2 cells, a usage widget's Today (p 2) 12, a clock's week bar (p 3) 18.
+  const real = f.loss - f.small;
+  return T_LOSS * it.p * real * (1 + real) + T_ROOM * (empty + SMALL_CELLS * it.p * f.small) + T_TIDY * ((h % 2 ? 1 : 0) + Math.abs(w - it.prefW) / 2);
+}
+const hRange = (it) => (it.fix ? [it.fix[1], it.fix[1]] : [2, profile(it, it.minW).full + 8]);
+const stayRows = (it, y, h) => T_STAY * (Math.abs(y - it.was.y) + Math.abs(h - it.was.h));
+const NEAT = new Set([6, 8, 12, 16, 18, 24]);
+function slice(items, H) {
+  const n = items.length, col = new Map();
+  function colDP(s, c) {
+    const key = s * 100 + c;
+    if (col.has(key)) return col.get(key);
+    const m = n - s;
+    const dp = Array.from({ length: m + 1 }, () => new Float64Array(H + 1).fill(Infinity));
+    const how = Array.from({ length: m + 1 }, () => new Array(H + 1));
+    dp[0][0] = 0;
+    for (let k = 0; k < m; k++) {
+      for (let r = 0; r < H; r++) {
+        const base = dp[k][r];
+        if (base === Infinity) continue;
+        const a = items[s + k], b = items[s + k + 1];
+        const [lo, hi] = hRange(a);
+        for (let h = lo; h <= hi && r + h <= H; h++) {
+          const c1 = base + wcost(a, c, h) + stayRows(a, r, h);
+          if (c1 < dp[k + 1][r + h]) (dp[k + 1][r + h] = c1), (how[k + 1][r + h] = { k, r, h, split: null });
+          if (!b) continue;
+          // Two side by side: halves, 6 or 8 cells and the rest, or a fixed one's width.
+          for (const x of new Set([c / 2, 6, 8, c - 6, c - 8, a.fix?.[0], b.fix ? c - b.fix[0] : undefined])) {
+            if (!(x >= 3 && c - x >= 3) || x % 1) continue;
+            const c2 = base + wcost(a, x, h) + wcost(b, c - x, h) + stayRows(a, r, h) + stayRows(b, r, h) + T_TIDY * (x === c / 2 ? 0 : 1);
+            if (c2 < dp[k + 2][r + h]) (dp[k + 2][r + h] = c2), (how[k + 2][r + h] = { k, r, h, split: x });
+          }
+        }
+      }
+    }
+    const res = { cost: dp.map((row) => row[H]), how };
+    col.set(key, res);
+    return res;
+  }
+  const best = Array.from({ length: n + 1 }, () => new Float64Array(CELLS + 1).fill(Infinity));
+  const back = Array.from({ length: n + 1 }, () => new Array(CELLS + 1));
+  best[0][0] = 0;
+  const widths = [...new Set([6, 8, 10, 12, 14, 16, 18, 20, 22, 24, ...items.filter((i) => i.fix).map((i) => i.fix[0])])];
+  for (let s = 0; s < n; s++) {
+    for (let x = 0; x < CELLS; x++) {
+      if (best[s][x] === Infinity) continue;
+      for (const c of widths) {
+        if (x + c > CELLS) continue;
+        const { cost } = colDP(s, c);
+        let move = NEAT.has(c) ? 0 : 2 * T_TIDY;
+        for (let e = s + 1; e <= n; e++) {
+          move += T_STAY * (Math.abs(x - items[e - 1].was.x) + Math.abs(c - items[e - 1].was.w));
+          const v = best[s][x] + cost[e - s] + move;
+          if (v < best[e][x + c]) (best[e][x + c] = v), (back[e][x + c] = { s, x, c });
+        }
+      }
+    }
+  }
+  if (best[n][CELLS] === Infinity) return null;
+  const out = [];
+  for (let e = n, x = CELLS; e > 0; ) {
+    const { s, x: x0, c } = back[e][x];
+    const { how } = colDP(s, c);
+    for (let k = e - s, r = H; k > 0; ) {
+      const st = how[k][r];
+      if (st.split === null) out.push({ id: items[s + st.k].id, x: x0, y: st.r, w: c, h: st.h });
+      else out.push({ id: items[s + st.k].id, x: x0, y: st.r, w: st.split, h: st.h }, { id: items[s + st.k + 1].id, x: x0 + st.split, y: st.r, w: c - st.split, h: st.h });
+      k = st.k;
+      r = st.r;
+    }
+    e = s;
+    x = x0;
+  }
+  return { out, cost: best[n][CELLS], H };
+}
+/** Lays `items` out at each page height of `heights` ([H, extra cost]) and keeps the best. */
+function arrange(items, heights) {
+  // Reading order: the page's columns are where no widget crosses a line down the page; then
+  // by column, down each, left to right in a row.
+  const cuts = [];
+  for (let x = 1; x < CELLS; x++) if (!items.some((it) => it.x < x && x < it.x + it.w)) cuts.push(x);
+  const band = (it) => cuts.filter((c) => c <= it.x).length;
+  const order = [...items].sort((a, b) => band(a) - band(b) || a.y - b.y || a.x - b.x)
+    .map((it) => ({ ...it, fix: it.fixed ? [it.w, it.h] : null, was: { x: it.x, y: it.y, w: it.w, h: it.h } }));
+  let best = null;
+  for (const [H, extra] of heights) {
+    const r = slice(order, H);
+    if (r && (!best || r.cost + extra < best.cost + best.extra)) best = { ...r, extra };
+  }
+  if (!best) return null;
+  return items.map((it) => ({ ...it, ...best.out.find((o) => o.id === it.id) }));
+}
+const rowsOf = (items) => Math.max(...items.map((it) => it.y + it.h));
+/** Smart layout. Fit screen: the screen's rows. Dynamic: every height from what the content
+    needs at the least up; a row more costs a row of empty cells, so the shortest page wins
+    unless a taller one shows more. */
+function smart(items) {
+  if (pageMode === "fit") return arrange(items, [[SCREEN_ROWS, 0]]);
+  const area = items.reduce((n, it) => n + (it.fixed ? it.w * it.h : it.minW * profile(it, it.minW).full), 0);
+  const h0 = Math.ceil(area / CELLS), hs = [];
+  // A row of page costs half a row of empty cells: a shorter page wins unless it wastes more.
+  for (let H = Math.max(4, Math.floor(h0 * 0.6)); H <= Math.ceil(h0 * 1.3) + 2; H++) hs.push([H, T_ROOM * (CELLS / 2) * H]);
+  // Of layouts equally good on levels 1–3, the one closest to the page as it is.
+  T_STAY = T_TIDY / 2;
+  return arrange(items, hs);
+}
+/** After one widget changes size: the page keeps its height unless another level gains from a
+    new one; a row more or less costs as much as a row of empty cells. */
+function relayout(items) {
+  // Moving a widget a row or a cell costs more than any room it saves (level 3).
+  T_STAY = T_ROOM * CELLS;
+  try {
+    if (pageMode === "fit") return arrange(items, [[SCREEN_ROWS, 0]]);
+    const H0 = rowsOf(list);
+    return arrange(items, [-2, -1, 0, 1, 2].map((d) => [H0 + d, T_ROOM * (CELLS / 2) * (H0 + d)]).filter(([H]) => H >= 4));
+  } finally {
+    T_STAY = 0.01;
+  }
+}
+
+/* ---- Drawing. */
+/** A card's content at width w: a block as tall as it needs, or as many list items as fit. */
+function drawContent(el, it, w) {
+  const f = fitOf(it, w, it.h), body = el.querySelector(".body"), pr = profile(it, w);
+  const lines = (n) => '<div class="ln"></div>'.repeat(Math.max(1, n));
+  if (pr.list) {
+    const ih = pr.list.per * (ROW + GAP);
+    body.innerHTML = Array.from({ length: f.shown }, () => `<div class="it" style="height:${ih}px"><i></i><i></i></div>`).join("");
+    body.style.height = "";
+  } else {
+    // The main block, then each part still shown; dropped ones are left out.
+    const kept = pr.parts.filter((pt) => !f.dropped.includes(pt.name));
+    const main = pr.full - pr.parts.reduce((n, pt) => n + pt.rows, 0);
+    const blk = (rows, label) => `<div class="blk" style="height:${Math.max(12, rows * (ROW + GAP) - (label ? 8 : 38))}px">${label ? `<small>${label}</small>` : ""}${lines(Math.floor((rows * (ROW + GAP) - 44) / 14))}</div>`;
+    body.innerHTML = blk(main) + kept.map((pt) => blk(pt.rows, pt.name)).join("");
+    body.style.height = `${hPx(it.h) - 38}px`;
+  }
+  const notes = [];
+  if (f.of && f.shown < f.of) notes.push(`+${f.of - f.shown} more`);
+  if (f.dropped.length) notes.push(`hidden: ${f.dropped.join(", ")}`);
+  el.querySelector(".more").textContent = notes.join(" · ");
+  el.classList.toggle("clipped", f.clip > 0);
+}
+const dash = document.getElementById("dash");
+const cellPx = () => (winW - 2 * PAD - (CELLS - 1) * GAP) / CELLS;
+const xPx = (x) => PAD + x * (cellPx() + GAP);
+const wPx = (w) => w * cellPx() + (w - 1) * GAP;
+const yPx = (y) => PAD + y * (ROW + GAP);
+const hPx = (r) => r * ROW + (r - 1) * GAP;
+const els = new Map();
+function render(items = list, dragId = null) {
+  const narrow = winW < 900;
+  let rows = 0;
+  if (narrow) {
+    for (const it of [...items].sort(byPos)) place(it, 0, CELLS, rows), (rows += it.h);
+  } else {
+    for (const it of items) if (it.id !== dragId) place(it, it.x, it.w, it.y);
+    rows = Math.max(...items.map((it) => it.y + it.h));
+  }
+  dash.style.height = `${yPx(Math.max(rows, pageMode === "fit" ? SCREEN_ROWS : 0)) - GAP + PAD}px`;
+  document.getElementById("screen").style.top = `${yPx(SCREEN_ROWS) - GAP / 2}px`;
+  document.getElementById("cells").innerHTML = narrow ? "" : Array.from({ length: CELLS }, (_, i) => `<i style="left:${xPx(i)}px;width:${cellPx()}px"></i>`).join("");
+}
+function place(it, x, w, y) {
+  let el = els.get(it.id);
+  if (!el) {
+    el = document.createElement("div");
+    el.className = "w";
+    el.innerHTML = `<h4></h4><span class="tag"><span class="sz"></span><button class="pin" title="Fixed: Smart layout keeps its size. Auto: Smart layout sizes it."></button></span><div class="body"></div><span class="more"></span><span class="cut"><span>content cut off</span></span><span class="hr"></span><span class="hb"></span>`;
+    el.addEventListener("pointerdown", (e) => down(e, it.id));
+    dash.append(el);
+    els.set(it.id, el);
+  }
+  el.querySelector("h4").textContent = it.name;
+  el.querySelector(".sz").textContent = `${it.w}×${it.h}`;
+  el.querySelector(".pin").textContent = it.fixed ? "Fixed" : "Auto";
+  drawContent(el, it, w);
+  Object.assign(el.style, { left: `${xPx(x)}px`, top: `${yPx(y)}px`, width: `${wPx(w)}px`, height: `${hPx(it.h)}px` });
+  el.classList.toggle("sel", it.id === sel);
+  el.classList.toggle("fixed", it.fixed);
+}
+let toastT;
+function toast(msg) {
+  const t = document.getElementById("toast");
+  t.textContent = msg;
+  t.classList.add("on");
+  clearTimeout(toastT);
+  toastT = setTimeout(() => t.classList.remove("on"), 2200);
+}
+
+/* ---- Edit layout. Drag a card (its left edge snaps to other cards' edges and to ¼ ⅓ ½ of the
+   page; Alt to drag freely), its right edge for width, its bottom edge for height. Resizing makes
+   the widget Fixed. */
+function snapX(raw, w, others, free) {
+  const lines = new Set([0, 6, 8, 12, 16, 18, CELLS - w]);
+  for (const o of others) lines.add(o.x), lines.add(o.x + o.w), lines.add(o.x + o.w - w);
+  let x = Math.round(raw), at = null;
+  if (!free) {
+    let best = 1.6;
+    for (const l of lines) if (l >= 0 && l + w <= CELLS && Math.abs(l - raw) < best) (best = Math.abs(l - raw)), (x = l);
+    at = [...others].some((o) => o.x === x || o.x + o.w === x) || [0, 6, 8, 12, 16, 18].includes(x) ? x : null;
+    const right = x + w;
+    if (at === null && others.some((o) => o.x + o.w === right || o.x === right)) at = right;
+  }
+  return { x: Math.max(0, Math.min(CELLS - w, x)), at };
+}
+function down(e, id) {
+  if (e.target.classList.contains("pin")) {
+    const it = list.find((w) => w.id === id);
+    it.fixed = !it.fixed;
+    sel = id;
+    render();
+    drawer();
+    return;
+  }
+  sel = id;
+  render();
+  drawer();
+  if (!editing || winW < 900) return;
+  e.preventDefault();
+  const it = list.find((w) => w.id === id), el = els.get(id);
+  const box = dash.getBoundingClientRect(), r = el.getBoundingClientRect();
+  const mode = e.target.classList.contains("hr") ? "w" : e.target.classList.contains("hb") ? "h" : "move";
+  const ox = e.clientX - r.left, oy = e.clientY - r.top;
+  const step = cellPx() + GAP;
+  const guide = document.getElementById("guide"), slot = document.getElementById("slot");
+  el.classList.add("drag");
+  let trial = list;
+  const move = (ev) => {
+    let moved = { ...it };
+    if (mode === "w") moved.w = Math.max(3, Math.min(CELLS - it.x, Math.round((ev.clientX - r.left + GAP) / step)));
+    else if (mode === "h") moved.h = Math.max(2, Math.min(30, Math.round((ev.clientY - r.top + GAP) / (ROW + GAP))));
+    else {
+      const left = ev.clientX - box.left - ox, top = ev.clientY - box.top - oy;
+      const { x, at } = snapX((left - PAD) / step, it.w, list.filter((w) => w.id !== id), ev.altKey);
+      moved.x = x;
+      moved.y = Math.max(0, Math.round((top - PAD) / (ROW + GAP)));
+      guide.classList.toggle("on", at !== null);
+      if (at !== null) guide.style.left = `${at === 0 ? PAD : at === CELLS ? xPx(CELLS) - GAP : xPx(at) - GAP / 2}px`;
+      Object.assign(el.style, { left: `${left}px`, top: `${top}px` });
+    }
+    if (mode !== "move") moved.fixed = true;
+    trial = settle(list.map((w) => (w.id === id ? moved : w)), moved);
+    const me = trial.find((w) => w.id === id);
+    if (mode === "move") {
+      Object.assign(slot.style, { left: `${xPx(me.x)}px`, top: `${yPx(me.y)}px`, width: `${wPx(me.w)}px`, height: `${hPx(me.h)}px` });
+      slot.classList.add("on");
+      render(trial, id);
+    } else render(trial);
+  };
+  const up = () => {
+    removeEventListener("pointermove", move);
+    el.classList.remove("drag");
+    guide.classList.remove("on");
+    slot.classList.remove("on");
+    list = settle(trial);
+    // A page that fits the screen is laid out again around the change, to stay one screen.
+    if (pageMode === "fit") list = relayout(list) ?? list;
+    render();
+    drawer();
+  };
+  addEventListener("pointermove", move);
+  addEventListener("pointerup", up, { once: true });
+}
+
+/* ---- The widget's settings drawer: size chips with a map of the page for the hovered one, and
+   Auto or Fixed. Picking a size makes it Fixed. */
+function withSize(id, w, h) {
+  const it = list.find((x) => x.id === id);
+  const next = { ...it, w, h, x: Math.min(it.x, CELLS - w), fixed: true };
+  const items = list.map((x) => (x.id === id ? next : x));
+  // The other widgets give or take the room it needs, mostly in its own column.
+  return relayout(items) ?? settle(settle(items, next));
+}
+function mapSvg(items, id) {
+  const cw = 10, g = 1.6, rh = 4.2, W = CELLS * cw + (CELLS - 1) * g;
+  const H = Math.max(24, ...items.map((it) => it.y + it.h)) * rh;
+  let s = `<svg viewBox="-2 -2 ${W + 4} ${H + 4}" aria-hidden="true"><rect x="-1.5" y="-1.5" width="${W + 3}" height="${H + 3}" rx="3" fill="none" stroke="#283041"/>`;
+  for (const it of items) {
+    const was = list.find((x) => x.id === it.id);
+    const me = it.id === id, moved = !me && (was.x !== it.x || was.y !== it.y || was.w !== it.w || was.h !== it.h);
+    s += `<rect x="${it.x * (cw + g)}" y="${it.y * rh}" width="${it.w * cw + (it.w - 1) * g}" height="${it.h * rh - 1.4}" rx="1.6" fill="${me ? "#7aa2f7" : moved ? "#3a4766" : "#283041"}"/>`;
+  }
+  return s + "</svg>";
+}
+function mapHtml() {
+  const show = hover ? withSize(sel, ...hover) : list;
+  const s = show.find((w) => w.id === sel);
+  const moved = show.filter((w) => { const was = list.find((x) => x.id === w.id); return w.id !== sel && (was.x !== w.x || was.y !== w.y || was.w !== w.w || was.h !== w.h); })
+    .map((w) => { const was = list.find((x) => x.id === w.id); return was.w === w.w && was.h === w.h ? `${w.name} moves` : `${w.name} ${was.w}×${was.h} → ${w.w}×${w.h}`; });
+  return `${mapSvg(show, sel)}<div class="t"><b>${s.w}×${s.h}</b> ${tierOf(s.w, s.h)}: ${s.w} of 24 cells across, ${s.h} rows tall, about ${Math.round(wPx(s.w))} × ${hPx(s.h)} px here.${moved.length ? ` ${moved.slice(0, 3).join(", ")}${moved.length > 3 ? `, and ${moved.length - 3} more` : ""}.` : ""}</div>`;
+}
+function drawer() {
+  const it = list.find((w) => w.id === sel);
+  const d = document.getElementById("drawer");
+  d.innerHTML = `<h2>${it.name}</h2><div class="sub">Layout</div>
+    <div class="cap">SIZE</div>
+    <div class="now">Now <b>${it.w}×${it.h}</b> ${tierOf(it.w, it.h)}, ${it.fixed ? "fixed" : "sized by Smart layout"}. ${(() => { const f = fitOf(it, it.w, it.h); const what = f.clip ? `Its content needs ${f.need} rows: cut off.` : f.of ? `Shows ${f.shown} of ${f.of} items.` : f.dropped.length ? `Hides ${f.dropped.join(", ")} (all of it needs ${f.need} rows).` : f.empty ? `Shows all of it in ${f.need} rows; ${f.empty} empty.` : "Shows all of it.";
+      return `${what} Matters ${["", "little", "some", "a lot"][it.p]} that all of it shows.`; })()}</div>
+    <div class="chips">${SIZES.map(([w, h]) => `<button class="chip${w === it.w && h === it.h ? " on" : ""}" data-w="${w}" data-h="${h}">${w}×${h}<small>${tierOf(w, h)}</small></button>`).join("")}</div>
+    <div class="map">${mapHtml()}</div>
+    <div class="cap">SIZING</div>
+    <div class="mode">
+      <button data-fixed="0" class="${it.fixed ? "" : "on"}"><b>Auto</b><small>Smart layout sizes it to fill the page.</small></button>
+      <button data-fixed="1" class="${it.fixed ? "on" : ""}"><b>Fixed</b><small>Keeps its size; Smart layout moves it, and adds only a gap too small for a widget.</small></button>
+    </div>`;
+  for (const c of d.querySelectorAll(".chip")) {
+    const size = [Number(c.dataset.w), Number(c.dataset.h)];
+    c.onmouseenter = c.onfocus = () => { hover = size; d.querySelector(".map").innerHTML = mapHtml(); };
+    c.onmouseleave = c.onblur = () => { hover = null; d.querySelector(".map").innerHTML = mapHtml(); };
+    c.onclick = () => { list = withSize(sel, ...size); hover = null; render(); drawer(); };
+  }
+  for (const b of d.querySelectorAll("[data-fixed]")) b.onclick = () => { it.fixed = b.dataset.fixed === "1"; render(); drawer(); };
+}
+
+document.getElementById("edit").onclick = (e) => {
+  editing = !editing;
+  e.target.classList.toggle("on", editing);
+  e.target.textContent = editing ? "Done" : "Edit layout";
+  document.getElementById("win").classList.toggle("editing", editing);
+};
+function runSmart() {
+  const next = smart(list);
+  if (!next) return toast("These widgets do not fit one screen, even at their smallest: use Dynamic, or move some to another page.");
+  list = next;
+  render();
+  drawer();
+  const fits = list.map((it) => fitOf(it, it.w, it.h));
+  const cut = fits.filter((f) => f.clip).length, hidden = fits.reduce((n, f) => n + (f.of ? f.of - f.shown : 0), 0) + fits.reduce((n, f) => n + f.dropped.length, 0);
+  const empty = list.reduce((n, it, i) => n + it.w * fits[i].empty, 0) / (rowsOf(list) * CELLS);
+  toast(`${rowsOf(list)} rows. ${cut ? `${cut} widget${cut > 1 ? "s" : ""} cut off` : "All content fits"}${hidden ? `, ${hidden} items or parts hidden` : ""}; ${Math.round(empty * 100)}% empty space.`);
+}
+document.getElementById("smart").onclick = runSmart;
+for (const b of document.querySelectorAll("#pm button")) b.onclick = () => {
+  pageMode = b.dataset.m;
+  for (const x of document.querySelectorAll("#pm button")) x.classList.toggle("on", x === b);
+  document.getElementById("win").classList.toggle("fit", pageMode === "fit");
+  runSmart();
+};
+for (const b of document.querySelectorAll("#sw [data-w]")) b.onclick = () => {
+  winW = Number(b.dataset.w);
+  for (const x of document.querySelectorAll("#sw [data-w]")) x.classList.toggle("on", x === b);
+  document.getElementById("win").style.setProperty("--w", `${winW}px`);
+  render();
+  drawer();
+};
+document.getElementById("reset").onclick = () => { reset(); render(); drawer(); };
+/** A layout like the one in the screenshot: odd sizes and gaps, Tech news and Claude usage fixed. */
+document.getElementById("mess").onclick = () => {
+  const m = { "Clock": [0, 0, 7, 6], "System": [7, 0, 7, 4], "Tech news": [14, 0, 10, 16, true], "Weather": [7, 4, 7, 2], "Timer": [0, 6, 7, 5],
+    "Focus": [0, 11, 7, 5], "Lịch âm": [0, 16, 7, 9], "Claude usage": [14, 16, 5, 4, true], "ChatGPT usage": [19, 16, 5, 4], "Services": [14, 20, 5, 2],
+    "Markets": [19, 20, 5, 6], "Calendar": [7, 6, 7, 5] };
+  list = settle(list.map((it) => { const [x, y, w, h, fixed = false] = m[it.name]; return { ...it, x, y, w, h, fixed }; }));
+  render();
+  drawer();
+};
+render();
+drawer();
+</script>
+</body>
+</html>

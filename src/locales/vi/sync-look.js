@@ -1,0 +1,16 @@
+export default {
+  "{n} entry": "{n} mục",
+  "{n} entries": "{n} mục",
+  "empty": "trống",
+  "yes": "có",
+  "no": "không",
+  "{n} item": "{n} mục",
+  "{n} items": "{n} mục",
+  "{n} field": "{n} trường",
+  "{n} fields": "{n} trường",
+  "It was deleted then.": "Lúc đó nó đã bị xoá.",
+  "Show raw": "Xem dạng thô",
+  "Hide raw": "Ẩn dạng thô",
+  "Empty.": "Trống.",
+  "and {n} more": "và {n} mục nữa",
+};

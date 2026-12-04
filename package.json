@@ -1,0 +1,17 @@
+{
+  "name": "glyx",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Ultra-light desktop dashboard with sandboxed plugins",
+  "license": "MIT",
+  "scripts": {
+    "tauri": "tauri",
+    "dev": "tauri dev",
+    "build": "tauri build",
+    "test": "node --test \"test/**/*.test.mjs\"",
+    "icon": "tauri icon docs/brand/glyx-mark.png -o src-tauri/icons"
+  },
+  "devDependencies": {
+    "@tauri-apps/cli": "^2"
+  }
+}

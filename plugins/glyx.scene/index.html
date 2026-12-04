@@ -1,0 +1,85 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<link rel="stylesheet" href="/_sdk/glyx-sdk.css">
+<link rel="stylesheet" href="scene.css">
+<style>
+  /* The page over the picture (scene.css): now at the top, over the sky; the hours ahead at the
+     bottom of a tall card; one line or mini wide, the glance. Light text in every theme, as the
+     picture has colours of its own. */
+  .now{display:flex;align-items:flex-start;gap:12px;min-width:0}
+  .temp{font-size:min(var(--hero-size),46px);font-family:var(--display);font-weight:var(--display-weight);line-height:1;letter-spacing:var(--display-track);font-variant-numeric:tabular-nums;color:var(--hero-color,currentColor);text-shadow:var(--glow,var(--text-shadow,none));flex:none}
+  /* Place, conditions and the day's range on lines of their own, so neither is cut for the other. */
+  .now .txt{min-width:0;padding-top:3px;font-size:12.5px;line-height:1.3}
+  .now .txt div{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  #place{font-weight:600;font-size:13.5px}
+  #place:empty{display:none}
+  #cond,#range{color:var(--dim)}
+  #range{font-size:12px}
+  :is(#range,.l-meta) b{font-weight:500;color:var(--text);font-variant-numeric:tabular-nums}
+  i.up,i.dn{font-style:normal;font-weight:600}
+  i.up{color:var(--wx-warm)}
+  i.dn{color:var(--wx-cool)}
+
+  .hours{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;margin-top:auto;padding:3px 4px;border-radius:10px;background:rgb(8 14 34/.32)}
+  .h{display:flex;flex-direction:column;align-items:center;gap:1px;padding:5px 0 4px;min-width:0}
+  .h small{font-size:10.5px;color:var(--faint);min-height:1.2em;line-height:1.2}
+  .h .ic{font-size:17px;line-height:1.3}
+  .h b{font-weight:500;font-size:12.5px;font-variant-numeric:tabular-nums}
+  .rain{color:var(--accent)!important;font-variant-numeric:tabular-nums}
+  .rain.none{color:var(--faint)!important}
+  html[data-h="short"] .hours{display:none}
+  html[data-w="narrow"]:is([data-h="tall"],[data-h="screen"]) .h:nth-child(n+6){display:none}
+  html[data-w="narrow"]:is([data-h="tall"],[data-h="screen"]) .hours{grid-template-columns:repeat(5,1fr)}
+  /* Now and today by name, or by the hour where the column is too narrow (main.js). */
+  .alt{white-space:nowrap}
+  .alt:not(.short) .alt-s,.alt.short .alt-l{display:none}
+
+  /* One line tall or mini wide: the glance. A row of icon and temperature with the high and low
+     (mini), place, conditions and range (wider); mini and taller, a centred stack. */
+  .line{display:none}
+  html:is([data-h="line"],[data-w="mini"]) body{padding:0 12px}
+  html:is([data-h="line"],[data-w="mini"]) .now,html:is([data-h="line"],[data-w="mini"]) .hours{display:none}
+  html:is([data-h="line"],[data-w="mini"]) .line{display:flex;flex:1 0 auto;align-items:center;gap:10px;min-width:0}
+  .l-ic{font-size:26px;line-height:1;flex:none;filter:drop-shadow(0 1px 2px rgb(0 10 40/.5))}
+  .l-temp{flex:none;font-size:min(var(--glance-size),34px)}
+  .l-hl{display:none;flex-direction:column;font-size:11.5px;line-height:1.3;font-variant-numeric:tabular-nums;flex:none}
+  .l-hl b{font-weight:500}
+  .l-txt{display:flex;flex-direction:column;min-width:0;font-size:12.5px;line-height:1.4}
+  .l-txt>span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  #l-place{font-weight:600}
+  .l-meta{color:var(--dim)}
+  html[data-w="mini"] .line{justify-content:center}
+  html[data-w="mini"] .l-txt{display:none}
+  html[data-w="mini"][data-h="line"] .l-hl{display:flex}
+  html[data-w="mini"]:not([data-h="line"]) .line{flex-direction:column;gap:4px}
+  html[data-w="mini"]:not([data-h="line"]) .l-ic{font-size:32px;margin-bottom:2px}
+  html[data-w="mini"]:not([data-h="line"]) .l-temp{font-size:var(--glance-size)}
+  html[data-w="mini"]:not([data-h="line"]) .l-hl{display:flex;flex-direction:row;gap:8px;font-size:12.5px}
+</style>
+</head>
+<body>
+<!-- The picture, behind the page (scene.js, scene.css). -->
+<div class="scene" id="scene" aria-hidden="true"></div>
+<div class="line" id="line" data-part="glance">
+  <span class="l-ic" id="l-icon"></span>
+  <span class="l-temp glance" id="l-temp"></span>
+  <span class="l-hl"><b id="l-hi"></b><b id="l-lo"></b></span>
+  <span class="l-txt"><span id="l-place"></span><span class="l-meta" id="l-meta"></span></span>
+</div>
+<!-- Open-Meteo's data is CC BY 4.0, which asks for this credit: the tooltip of now and of the line. -->
+<div class="now" id="now" data-part="hero" data-min-w="narrow" data-min-h="short">
+  <div class="temp" id="temp"></div>
+  <div class="txt">
+    <div id="place"></div>
+    <div id="cond"></div>
+    <div id="range"></div>
+  </div>
+</div>
+<div class="hours" id="hours" data-part="series" data-min-w="narrow" data-min-h="tall"></div>
+<script src="/_sdk/glyx-sdk.js"></script>
+<script src="scene.js"></script>
+<script src="main.js"></script>
+</body>
+</html>

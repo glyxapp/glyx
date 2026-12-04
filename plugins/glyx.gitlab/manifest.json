@@ -1,0 +1,65 @@
+{
+  "id": "glyx.gitlab",
+  "name": "GitLab",
+  "version": "0.1.0",
+  "apiVersion": 2,
+  "description": "Merge requests waiting for your review, your own with their pipeline and approvals, and issues assigned to you, on gitlab.com or your own instance, with a personal access token",
+  "icon": "git",
+  "category": "productivity",
+  "share": { "summary": { "en": "Your merge requests, issues or pipelines", "vi": "Merge request, issue hoặc pipeline của bạn" } },
+  "permissions": {
+    "net": ["gitlab.com", "$config.url"],
+    "net.lan": true,
+    "images": ["secure.gravatar.com"],
+    "label": true
+  },
+  "refresh": { "default": "5m", "min": "2m" },
+  "size": {
+    "priority": 1,
+    "defaultHeight": 300,
+    "shapes": ["3x2", "6x2", "12x2", "6x4", "6x8", "6x16", "12x4", "12x8"],
+    "layouts": { "standard": "6x8", "medium": "6x4", "minimal": "3x2" },
+    "default": "6x8",
+    "adaptive": true
+  },
+  "config": {
+    "token": {
+      "type": "secret",
+      "required": true,
+      "label": { "en": "Personal access token with the read_api scope", "vi": "Personal access token có quyền read_api" }
+    },
+    "url": {
+      "type": "url",
+      "default": "https://gitlab.com",
+      "placeholder": "https://gitlab.example.com",
+      "label": { "en": "GitLab address (your own instance, or gitlab.com)", "vi": "Địa chỉ GitLab (máy chủ riêng của bạn, hoặc gitlab.com)" }
+    },
+    "sections": {
+      "type": "enum[]",
+      "values": ["review", "mine", "assigned"],
+      "default": ["review", "mine", "assigned"],
+      "label": { "en": "Show", "vi": "Hiện" },
+      "labels": {
+        "review": { "en": "Review requested from you", "vi": "Cần bạn review" },
+        "mine": { "en": "Your merge requests", "vi": "MR của bạn" },
+        "assigned": { "en": "Issues assigned to you", "vi": "Issue giao cho bạn" }
+      }
+    },
+    "filter": {
+      "type": "string",
+      "default": "",
+      "placeholder": "my-group/my-project",
+      "label": { "en": "Only projects under this path (a group, or group/project)", "vi": "Chỉ các dự án dưới đường dẫn này (một group, hoặc group/project)" }
+    },
+    "limit": {
+      "type": "number",
+      "default": 10,
+      "min": 1,
+      "max": 30,
+      "label": { "en": "Items per section", "vi": "Số mục mỗi nhóm" }
+    }
+  },
+  "labels": {
+    "": { "en": "Reviews waiting", "vi": "MR chờ review" }
+  }
+}

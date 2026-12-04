@@ -1,0 +1,192 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Glyx Brand</title>
+<link rel="icon" href="glyx-mark.svg" type="image/svg+xml">
+<style>
+@font-face{font-family:Outfit;src:url(../../sdk/fonts/outfit-latin-wght-normal.woff2) format("woff2");font-weight:100 900}
+:root{
+  --ink:#0B1026;--dim:#5b6178;--line:#e3e6f2;--card:#fff;--bg:#f3f4fa;--soft:#f7f8fd;
+  --brand:linear-gradient(90deg,#00D4FF,#2563FF 22%,#8B3DFF 45%,#FF2D9A 66%,#FF7A00 84%,#FFC400);
+  --font:"Segoe UI Variable Text","Segoe UI",system-ui,-apple-system,sans-serif;
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.5 var(--font)}
+.wrap{max-width:1180px;margin:0 auto;padding:0 16px 40px}
+h2{font:600 17px/1.2 var(--font);margin:0 0 14px;display:flex;align-items:center;gap:8px}
+h2::before{content:"";width:10px;height:10px;border-radius:3px;background:var(--brand)}
+.hero{background:radial-gradient(120% 140% at 100% 100%,#7C3AED55,transparent 55%),radial-gradient(90% 120% at 0% 0%,#00D4FF33,transparent 60%),#0B1026;color:#fff;margin-bottom:18px}
+.hero .wrap{display:flex;align-items:center;gap:36px;padding:40px 16px;flex-wrap:wrap}
+.hero .lock{display:flex;align-items:center;gap:22px}
+.hero .lock img{width:150px}
+.hero .word{font:700 92px/1 Outfit,var(--font);letter-spacing:-.02em}
+.hero .tag{font:500 15px/1.9 Outfit,var(--font);letter-spacing:.42em;text-transform:uppercase;opacity:.9}
+.hero .side{border-left:1px solid #ffffff40;padding-left:32px;max-width:380px}
+.hero .side b{font-size:26px;display:block;margin-bottom:6px}
+.hero .side span{opacity:.8}
+.grid{display:grid;gap:16px;margin-bottom:16px}
+.g3{grid-template-columns:1.25fr 1fr 1fr}
+.g2{grid-template-columns:1fr 1fr}
+@media (max-width:900px){.g3,.g2{grid-template-columns:1fr}}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:18px}
+.geo{display:flex;gap:16px;align-items:flex-start;flex-wrap:wrap}
+.geo img{width:250px;max-width:100%}
+.formula{flex:1;min-width:200px;display:grid;gap:10px}
+.formula div{background:var(--soft);border:1px solid var(--line);border-radius:10px;padding:10px 12px}
+.formula b{display:block;font-size:13px;margin-bottom:4px}
+.formula code{font:13px/1.6 Consolas,"Cascadia Mono",monospace;color:#4B3CA6}
+.layers{display:grid;grid-template-columns:120px 1fr;gap:10px 14px;align-items:center}
+.layers img{width:120px;background:var(--soft);border-radius:10px}
+.layers small{color:var(--dim);display:block}
+.bar{height:46px;border-radius:10px;background:var(--brand);margin:6px 0 6px}
+.hexes{display:flex;justify-content:space-between;font:12px Consolas,monospace;color:var(--dim)}
+.sw{display:grid;grid-template-columns:repeat(6,1fr);gap:8px;margin:8px 0 14px}
+.sw.five{grid-template-columns:repeat(5,1fr)}
+.sw div{font:11px/1.3 Consolas,monospace;color:var(--dim);text-align:center}
+.sw i{display:block;height:34px;border-radius:8px;margin-bottom:4px;border:1px solid #0000000d}
+.label{font-weight:600;font-size:13px;margin-top:4px}
+.variants{display:grid;grid-template-columns:repeat(6,1fr);gap:12px}
+@media (max-width:900px){.variants{grid-template-columns:repeat(2,1fr)}}
+.variant{border:1px solid var(--line);border-radius:12px;padding:14px;position:relative}
+.variant.main{border:2px solid #8B3DFF}
+.variant.main::after{content:"✓";position:absolute;top:-9px;right:-9px;width:22px;height:22px;border-radius:50%;background:#8B3DFF;color:#fff;font-size:13px;display:grid;place-items:center}
+.variant .lk{display:flex;align-items:center;gap:8px;font:700 30px/1 Outfit,var(--font);letter-spacing:-.02em;margin-bottom:12px}
+.variant .lk img{width:46px}
+.variant b{display:block;font-size:14px}
+.variant small{color:var(--dim)}
+.uses{display:grid;grid-template-columns:repeat(4,1fr);gap:12px}
+@media (max-width:700px){.uses{grid-template-columns:repeat(2,1fr)}}
+.uses div{border-radius:12px;padding:18px 14px;display:grid;place-items:center;border:1px solid var(--line)}
+.uses img{height:46px;max-width:100%}
+.dark{background:#0B1026}
+.task{border-radius:14px;padding:22px;background:linear-gradient(120deg,#1E2A65,#4B3CA6 60%,#7C3AED);display:grid;place-items:center}
+.taskbar{display:flex;gap:18px;align-items:center;background:#0b1026cc;border:1px solid #ffffff22;border-radius:12px;padding:10px 18px}
+.taskbar span{width:40px;height:40px;border-radius:8px;display:grid;place-items:center}
+.taskbar span.on{background:#ffffff1f;border-bottom:3px solid #8fb4ff}
+.taskbar img{width:28px}
+.taskbar i{width:26px;height:26px;border-radius:6px;background:#ffffff33}
+.sizes{display:flex;gap:18px;align-items:flex-end;margin-top:14px;flex-wrap:wrap;color:var(--dim);font-size:12px}
+.sizes div{display:grid;justify-items:center;gap:4px}
+ul.tips{margin:0;padding:0;list-style:none;display:grid;gap:8px}
+ul.tips li{padding-left:24px;position:relative}
+ul.tips li::before{content:"✓";position:absolute;left:0;color:#7C3AED;font-weight:700}
+ul.tips li.no::before{content:"✕";color:#EF4444}
+.files{columns:2;font:12.5px/1.9 Consolas,monospace}
+.files a{color:#4B3CA6}
+</style>
+</head>
+<body>
+
+<header class="hero">
+  <div class="wrap">
+    <div class="lock">
+      <img src="glyx-mark.svg" alt="">
+      <div><div class="word">Glyx</div><div class="tag">Desktop widgets<br>for everywhere</div></div>
+    </div>
+    <div class="side"><b>Nhận diện thương hiệu</b><span>Logo, công thức hình học, bảng màu và hướng dẫn sử dụng.</span></div>
+  </div>
+</header>
+
+<main class="wrap">
+
+  <section class="grid g3">
+    <div class="card">
+      <h2>Cấu trúc hình học</h2>
+      <div class="geo">
+        <img src="glyx-construction.svg" alt="Các cạnh của khối 20 mặt và khung lục giác">
+        <div class="formula">
+          <div><b>Khối 20 mặt (icosahedron)</b><code>nhìn dọc trục ba: một mặt chính diện,<br>viền ngoài là lục giác đỉnh nhọn; thấy 10 mặt</code></div>
+          <div><b>Mặt thành ô lục giác</b><code>mỗi tam giác cắt ba góc, 0,1 cạnh;<br>ô thu về 0,95 quanh tâm mặt, bo góc 0,18</code></div>
+          <div><b>Màu và ánh sáng</b><code>gradient brand chéo từ trên trái xuống dưới phải;<br>ánh sáng từ trên trái, mặt ở rìa tối về #0B1026</code></div>
+          <div><b>Hình gốc</b><code>vector, vẽ bằng tools/brand/mark.py;<br>cao 480 trong hộp 512</code></div>
+        </div>
+      </div>
+    </div>
+    <div class="card">
+      <h2>Từ khối 20 mặt đến mark</h2>
+      <div class="layers">
+        <img src="glyx-build-1-icosa.svg" alt=""><div><b>Khối 20 mặt</b><small>Icosahedron nhìn dọc trục ba: tam giác giữa đỉnh chĩa lên, viền ngoài là lục giác như một ô widget.</small></div>
+        <img src="glyx-build-2-cut.svg" alt=""><div><b>Cắt góc</b><small>Mỗi tam giác cắt ba góc thành một ô lục giác. Chỗ năm ô gặp nhau ở đỉnh thành khe nhỏ.</small></div>
+        <img src="glyx-mark.svg" alt=""><div><b>Tách ô</b><small>Các ô tách nhau bằng khe mảnh, như các widget trên một màn hình. Dưới 32 px dùng glyx-mark-small.svg, khe rộng hơn.</small></div>
+      </div>
+    </div>
+    <div class="card">
+      <h2>Bảng màu</h2>
+      <div class="label">Màu chính (brand gradient)</div>
+      <div class="bar"></div>
+      <div class="hexes"><span>#00D4FF</span><span>#2563FF</span><span>#8B3DFF</span><span>#FF2D9A</span><span>#FF7A00</span><span>#FFC400</span></div>
+      <div class="label" style="margin-top:14px">Màu hỗ trợ</div>
+      <div class="sw">
+        <div><i style="background:#0B1026"></i>#0B1026</div><div><i style="background:#1E2A65"></i>#1E2A65</div><div><i style="background:#4B3CA6"></i>#4B3CA6</div>
+        <div><i style="background:#7C3AED"></i>#7C3AED</div><div><i style="background:#A78BFA"></i>#A78BFA</div><div><i style="background:#E0E7FF"></i>#E0E7FF</div>
+      </div>
+      <div class="label">Màu ngữ nghĩa</div>
+      <div class="sw five">
+        <div><i style="background:#22C55E"></i>#22C55E<br>Success</div><div><i style="background:#3B82F6"></i>#3B82F6<br>Info</div><div><i style="background:#F59E0B"></i>#F59E0B<br>Warning</div>
+        <div><i style="background:#EF4444"></i>#EF4444<br>Error</div><div><i style="background:#64748B"></i>#64748B<br>Neutral</div>
+      </div>
+    </div>
+  </section>
+
+  <section class="card" style="margin-bottom:16px">
+    <h2>Phương án phối màu logo</h2>
+    <div class="variants">
+      <div class="variant main"><div class="lk"><img src="glyx-mark-vibrant.svg" alt="">Glyx</div><b>Vibrant (chủ đạo)</b><small>Năng động, hiện đại</small></div>
+      <div class="variant"><div class="lk"><img src="glyx-mark-blue.svg" alt="">Glyx</div><b>Modern Blue</b><small>Chuyên nghiệp, tin cậy</small></div>
+      <div class="variant"><div class="lk"><img src="glyx-mark-violet.svg" alt="">Glyx</div><b>Tech Violet</b><small>Sáng tạo, sản phẩm số</small></div>
+      <div class="variant"><div class="lk"><img src="glyx-mark-green.svg" alt="">Glyx</div><b>Fresh Green</b><small>Thân thiện, tích cực</small></div>
+      <div class="variant"><div class="lk"><img src="glyx-mark-sunset.svg" alt="">Glyx</div><b>Sunset</b><small>Ấm áp, gần gũi</small></div>
+      <div class="variant"><div class="lk"><img src="glyx-mark-mono.svg" alt="">Glyx</div><b>Monochrome</b><small>Tối giản, tài liệu</small></div>
+    </div>
+  </section>
+
+  <section class="grid g2">
+    <div class="card">
+      <h2>Phiên bản sử dụng</h2>
+      <div class="uses">
+        <div class="dark"><img src="glyx-lockup-on-dark.svg" alt="Lockup trên nền tối"></div>
+        <div><img src="glyx-lockup.svg" alt="Lockup trên nền sáng"></div>
+        <div class="dark"><img src="glyx-lockup-mono-white.svg" alt="Lockup trắng"></div>
+        <div><img src="glyx-lockup-mono.svg" alt="Lockup một màu"></div>
+      </div>
+      <div class="sizes">
+        <div><img src="../../src-tauri/icons/app-icon.svg" width="16" alt="">16</div>
+        <div><img src="../../src-tauri/icons/app-icon.svg" width="20" alt="">20</div>
+        <div><img src="../../src-tauri/icons/app-icon.svg" width="32" alt="">32</div>
+        <div><img src="../../src-tauri/icons/app-icon.svg" width="48" alt="">48</div>
+        <div><img src="../../src-tauri/icons/app-icon.svg" width="96" alt="">96 px</div>
+      </div>
+    </div>
+    <div class="card">
+      <h2>Ứng dụng thực tế</h2>
+      <div class="task">
+        <div class="taskbar"><i></i><i></i><span class="on"><img src="../../src-tauri/icons/app-icon.svg" alt="Glyx"></span><i></i><i></i></div>
+      </div>
+      <h2 style="margin-top:18px">Gợi ý sử dụng</h2>
+      <ul class="tips">
+        <li>Dùng Vibrant cho app, website, store.</li>
+        <li>Dùng Modern Blue hoặc Monochrome cho tài liệu, doanh nghiệp.</li>
+        <li>Trên ảnh hoặc nền nhiều màu, dùng bản trắng hoặc đen.</li>
+        <li>Khoảng trống quanh mark tối thiểu bằng một phần tư cạnh của nó.</li>
+        <li>Mark chuyển động (xoay như bánh xe) chỉ dùng làm loading.</li>
+        <li class="no">Không kéo giãn, xoay nghiêng, tô lại từng ô, lấp các khe, thêm viền hay bóng đổ ngoài.</li>
+      </ul>
+    </div>
+  </section>
+
+  <section class="card">
+    <h2>File</h2>
+    <div class="files">
+      <a href="glyx-mark.svg">glyx-mark.svg</a><br><a href="glyx-mark-white.svg">glyx-mark-white.svg</a><br><a href="glyx-mark-black.svg">glyx-mark-black.svg</a><br>
+      <a href="glyx-mark-blue.svg">glyx-mark-blue.svg</a><br><a href="glyx-mark-violet.svg">glyx-mark-violet.svg</a><br><a href="glyx-mark-green.svg">glyx-mark-green.svg</a><br>
+      <a href="glyx-mark-sunset.svg">glyx-mark-sunset.svg</a><br><a href="glyx-mark-mono.svg">glyx-mark-mono.svg</a><br><a href="glyx-mark-small.svg">glyx-mark-small.svg</a> (≤ 32 px)<br>
+      <a href="glyx-lockup.svg">glyx-lockup.svg</a><br><a href="glyx-lockup-on-dark.svg">glyx-lockup-on-dark.svg</a><br><a href="glyx-lockup-mono.svg">glyx-lockup-mono.svg</a><br>
+      <a href="glyx-lockup-mono-white.svg">glyx-lockup-mono-white.svg</a><br><a href="glyx-wordmark.svg">glyx-wordmark.svg</a><br><a href="glyx-wordmark-white.svg">glyx-wordmark-white.svg</a><br>
+      <a href="glyx-mark.png">glyx-mark.png</a> (1024 px, nguồn của bộ icon app)<br><a href="png/">png/</a> (bản PNG 512 px của từng phương án màu)<br><a href="README.md">README.md</a> (quy cách)
+    </div>
+  </section>
+</main>
+</body>
+</html>

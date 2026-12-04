@@ -1,0 +1,173 @@
+{
+  "about": "Queries of a table (docs/data-tables.md §7), run by svc/table.rs (Rust) and by the SDK's tableQuery (test/sdk/db.test.mjs): both must give these ids, in this order, and this total. With an index of every field, Rust gives the same rows again. \"groups\" are totals of { where, group } (docs/data-tables.md §7.1).",
+  "fields": {
+    "date": { "type": "date" },
+    "side": { "type": "enum", "values": ["buy", "sell"], "default": "buy" },
+    "symbol": { "type": "string", "required": true },
+    "qty": { "type": "number", "required": true, "min": 0 },
+    "note": { "type": "string" },
+    "tags": { "type": "string[]" }
+  },
+  "table": {
+    "a": { "date": "2026-01-05", "side": "buy", "symbol": "FPT", "qty": 100, "tags": ["Long"] },
+    "b": { "date": "2026-02-01", "side": "sell", "symbol": "FPT", "qty": 50 },
+    "c": { "date": "2026-01-20", "side": "buy", "symbol": "VNM", "qty": 10.5, "note": "Sữa" },
+    "d": { "side": "buy", "symbol": "HPG", "qty": 1 }
+  },
+  "cases": [
+    {
+      "q": {},
+      "ids": ["a", "b", "c", "d"],
+      "total": 4
+    },
+    {
+      "q": { "where": { "symbol": "FPT" } },
+      "ids": ["a", "b"],
+      "total": 2
+    },
+    {
+      "q": {
+        "where": { "date": { "gte": "2026-01-10", "lt": "2026-03-01" } }
+      },
+      "ids": ["b", "c"],
+      "total": 2
+    },
+    {
+      "q": {
+        "where": {
+          "side": { "in": ["sell"] }
+        }
+      },
+      "ids": ["b"],
+      "total": 1
+    },
+    {
+      "q": { "where": { "date": null } },
+      "ids": ["d"],
+      "total": 1
+    },
+    {
+      "q": {
+        "where": { "date": { "ne": null }, "qty": { "gt": 10 } }
+      },
+      "ids": ["a", "b", "c"],
+      "total": 3
+    },
+    {
+      "q": { "where": { "qty": 10.5 } },
+      "ids": ["c"],
+      "total": 1
+    },
+    {
+      "q": {
+        "where": { "note": { "contains": "sữ" } }
+      },
+      "ids": ["c"],
+      "total": 1
+    },
+    {
+      "q": {
+        "where": { "tags": { "contains": "long" } }
+      },
+      "ids": ["a"],
+      "total": 1
+    },
+    {
+      "q": {
+        "where": { "id": { "prefix": "c" } }
+      },
+      "ids": ["c"],
+      "total": 1
+    },
+    {
+      "q": {
+        "where": { "qty": { "gt": "10" } }
+      },
+      "ids": [],
+      "total": 0
+    },
+    {
+      "q": { "orderBy": "-date" },
+      "ids": ["b", "c", "a", "d"],
+      "total": 4
+    },
+    {
+      "q": { "orderBy": ["symbol", "-qty"] },
+      "ids": ["a", "b", "d", "c"],
+      "total": 4
+    },
+    { "q": { "orderBy": "date", "limit": 2, "offset": 1 }, "ids": ["c", "b"], "total": 4 },
+    {
+      "q": { "where": { "side": "buy" }, "orderBy": "-qty", "limit": 1 },
+      "ids": ["a"],
+      "total": 3
+    }
+  ],
+  "bad": [
+    { "where": { "price": 1 } },
+    { "orderBy": "-price" },
+    {
+      "where": { "qty": { "about": 1 } }
+    },
+    { "limit": 0 },
+    { "where": [] }
+  ],
+  "groups": [
+    {
+      "q": {
+        "group": { "by": "symbol", "sum": "qty", "min": "date", "max": "qty", "avg": "qty" }
+      },
+      "total": 3,
+      "groups": [
+        {
+          "key": { "symbol": "FPT" },
+          "count": 2,
+          "sum": { "qty": 150 },
+          "min": { "date": "2026-01-05" },
+          "max": { "qty": 100 },
+          "avg": { "qty": 75 }
+        },
+        { "key": { "symbol": "HPG" }, "count": 1, "sum": { "qty": 1 }, "min": { "date": null }, "max": { "qty": 1 }, "avg": { "qty": 1 } },
+        {
+          "key": { "symbol": "VNM" },
+          "count": 1,
+          "sum": { "qty": 10.5 },
+          "min": { "date": "2026-01-20" },
+          "max": { "qty": 10.5 },
+          "avg": { "qty": 10.5 }
+        }
+      ]
+    },
+    {
+      "q": {
+        "where": { "side": "buy" },
+        "group": { "by": ["side"], "sum": ["qty"] }
+      },
+      "total": 1,
+      "groups": [
+        { "key": { "side": "buy" }, "count": 3, "sum": { "qty": 111.5 } }
+      ]
+    },
+    {
+      "q": { "group": {} },
+      "total": 1,
+      "groups": [
+        { "key": {}, "count": 4 }
+      ]
+    },
+    {
+      "q": { "group": { "by": "date" }, "limit": 2, "offset": 2 },
+      "total": 4,
+      "groups": [
+        { "key": { "date": "2026-02-01" }, "count": 1 },
+        { "key": { "date": null }, "count": 1 }
+      ]
+    }
+  ],
+  "badGroups": [
+    { "group": { "by": "price" } },
+    { "group": { "sum": "symbol" } },
+    { "group": { "total": "qty" } },
+    { "group": "symbol" }
+  ]
+}

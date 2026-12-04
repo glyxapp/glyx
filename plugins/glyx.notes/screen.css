@@ -1,0 +1,452 @@
+/* The Notes screen (host.mode panel: its page or window, screen.js), all but the few rules that
+   show it or the card, which stay in index.html: a card never reads this file. main.js adds it,
+   with the screen's scripts, once the page is the screen, after index.html's own styles. */
+/* No frame on any surface: on a page, as in a window, the app sits flush, as a native editor does.
+   Its dividers (the toolbar's line, the list's edge, the status bar's) are thin and quiet. */
+.sc{container:sc/inline-size;position:relative;height:100%;display:grid;grid-template-rows:auto auto minmax(0,1fr) auto;background:var(--surface);overflow:hidden;color:var(--text);--sc-line:color-mix(in srgb,var(--border) 70%,transparent)}
+/* Low specificity (:where), so the kit's own colours (a quiet icon button, a danger item) win. */
+:where(.sc) :is(input,textarea,button){font:inherit;color:var(--text)}
+.sc :is(input,.btn,.sc-row):focus-visible{outline:2px solid var(--accent);outline-offset:-2px}
+/* The find field and the search: their frame's border is the ring. */
+.sc :is(.fi,.sc-search) input:focus-visible{outline:0}
+html[data-scheme=dark] .sc{color-scheme:dark}
+html[data-scheme=light] .sc{color-scheme:light}
+.sc svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;flex:none}
+.sc .btn.sm{padding:3px 9px;font-size:12px;border-radius:6px}
+
+/* ---- Toolbar: dense icon buttons in groups, the SDK's .g-icon-btn.sm (28 px; on, a quiet fill as
+   any toggle of the kit), .tb for what is the editor's own: a glyph, a dropdown, the save dot. ---- */
+.tbar{grid-row:1;display:flex;align-items:center;gap:2px;height:34px;padding:0 6px;background:var(--surface);border-bottom:1px solid var(--border);overflow:hidden;white-space:nowrap;min-width:0}
+.tb{box-sizing:border-box;position:relative;border-radius:6px}
+.tb:active{background:color-mix(in srgb,var(--text) 12%,transparent)}
+.tb[aria-disabled=true]{opacity:.4;pointer-events:none}
+/* Inside the ring of the button: the bar clips what goes past its 34 px. */
+.sc .tb:focus-visible{outline-offset:-2px}
+.tb.txt .g{font:600 var(--fs-text)/1 var(--font);letter-spacing:0}
+.tb .g-bold{font-weight:800}
+.tb .g-italic{font:italic 600 14.5px/1 Georgia,"Times New Roman",serif}
+.tb .g-strike{text-decoration:line-through;text-decoration-thickness:1.5px}
+.tb.dd{width:auto;padding:0 3px 0 7px;display:inline-flex;align-items:center;gap:1px}
+.tb.dd .g{min-width:16px;text-align:center}
+.tb.dd svg{width:12px;height:12px;opacity:.7}
+.tb .tdot{position:absolute;right:4px;top:4px;width:6px;height:6px;border-radius:50%;background:transparent}
+.tb[data-state=dirty] .tdot{background:var(--accent)}
+.tb[data-state=err] .tdot{background:var(--err)}
+.tsep{flex:none;width:1px;height:16px;margin:0 4px;background:var(--border)}
+.tspring{flex:1 1 0;min-width:0}
+/* Collapse by width: pri 1 always, 2 from 640 px, 3 from 900, 4 from 1080; the ⋯ menu holds the rest. */
+.tbar [data-pri="2"],.tbar [data-pri="3"],.tbar [data-pri="4"]{display:none}
+.menu .mi[data-pri="1"],.menu .mh[data-pri="1"]{display:none}
+@container sc (min-width:640px){
+  .tbar [data-pri="2"]{display:inline-grid}
+  .tbar .tsep[data-pri="2"]{display:block}
+  .menu [data-pri="2"]{display:none!important}
+}
+@container sc (min-width:900px){
+  .tbar [data-pri="3"]{display:inline-grid}
+  .tbar .tsep[data-pri="3"]{display:block}
+  .menu [data-pri="3"]{display:none!important}
+}
+@container sc (min-width:1080px){
+  .tbar [data-pri="4"]{display:inline-grid}
+  .tbar .tsep[data-pri="4"]{display:block}
+  .menu [data-pri="4"]{display:none!important}
+}
+/* No notes yet: only what makes or finds one (New, Today, the list) and ⋯; the formatting comes
+   with the first note, rather than a row of buttons that can do nothing. */
+.sc[data-none] .tbar>:is(.tb,.tsep):not([data-keep],#sc-more){display:none!important}
+/* Wide: a light toolbar, not a band; the same buttons, a little more air, fainter separators. */
+@container sc (min-width:900px){
+  .tbar{height:38px;padding:0 10px;gap:3px;border-bottom-color:var(--sc-line)}
+  .tsep{height:14px;margin:0 6px;background:var(--sc-line)}
+}
+
+/* ---- Menus (⋯ and the heading menu, the SDK's .g-menu and .g-mi: its focus ring, its danger
+   item) and the shortcuts sheet. Here only what an editor's menu adds: its keys, its checks. ---- */
+.menu{min-width:210px;max-width:min(300px,calc(100% - 8px));overflow:auto}
+html[data-scheme=light] .menu,html[data-scheme=light] .sheet,html[data-scheme=light] .sc[data-info=sheet] .sc-info{box-shadow:0 8px 24px color-mix(in srgb,#000 12%,transparent)}
+.mi{box-sizing:border-box;min-height:28px}
+.mi .mg{width:16px;text-align:center;font-weight:650;font-size:var(--fs-meta);color:var(--dim)}
+.mi .ml{flex:1;overflow:hidden;text-overflow:ellipsis}
+.mi .mkey{font-size:var(--fs-tag);color:var(--faint);font-variant-numeric:tabular-nums}
+.mi[aria-disabled=true]{opacity:.5;cursor:default}
+.mi[aria-checked=true] svg,.mi[aria-checked=true] .mg{color:var(--accent)}
+.mi[role=menuitemcheckbox][aria-checked=true]::after{content:"✓"/"";flex:none;color:var(--accent);font-size:var(--fs-meta)}
+.mi.danger svg{color:var(--err)}
+.mh{padding:6px 10px 3px;font-size:var(--fs-tag);font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:var(--faint)}
+#sc-hmenu{min-width:170px}
+#sc-hmenu .mh1 .ml{font-size:15px;font-weight:650}
+#sc-hmenu .mh2 .ml{font-size:var(--fs-text);font-weight:650}
+#sc-hmenu .mh3 .ml{font-weight:650}
+.sheet{position:absolute;z-index:30;inset:max(8px,6%) max(8px,8%);display:flex;flex-direction:column;background:var(--surface-2);border:1px solid var(--border);border-radius:10px;box-shadow:0 12px 32px color-mix(in srgb,#000 35%,transparent);overflow:hidden}
+.sh-head{display:flex;align-items:center;gap:8px;padding:8px 8px 8px 16px;border-bottom:1px solid var(--border)}
+.sh-head h2{flex:1;margin:0;font-size:14px;font-weight:650}
+.sh-body{flex:1;min-height:0;overflow:auto;padding:6px 16px 14px;display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:0 28px;align-content:start}
+.sh-body section{margin-top:10px}
+.sh-body h3{margin:0 0 4px;font-size:var(--fs-tag);font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:var(--faint)}
+.sh-row{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:3px 0;font-size:var(--fs-desc);border-bottom:1px solid color-mix(in srgb,var(--border) 50%,transparent)}
+/* Each key the SDK's kbd; a command's other keys after a slash. */
+.sh-keys{display:flex;flex-wrap:wrap;justify-content:flex-end;align-items:center;gap:4px;color:var(--faint);font-size:var(--fs-tag)}
+
+/* ---- Find and replace ---- */
+.sc-find{grid-row:2;display:flex;flex-direction:column;background:var(--surface);border-bottom:1px solid var(--border)}
+.fr{display:flex;align-items:center;gap:2px;height:34px;padding:0 6px;min-width:0}
+.fr+.fr{border-top:1px solid color-mix(in srgb,var(--border) 60%,transparent)}
+/* The find and search fields: their frame is the field, its edge the kit's --field-border (3:1),
+   the focus a 2 px ring (the edge and a 1 px shadow) as the kit's other fields. */
+.fi{flex:1 1 220px;min-width:110px;max-width:340px;display:flex;align-items:center;gap:6px;height:26px;padding:0 8px;border:1px solid var(--field-border);border-radius:6px;background:color-mix(in srgb,var(--surface-2) 60%,var(--surface));color:var(--faint)}
+.fi:focus-within,.sc-search:focus-within{border-color:var(--accent);box-shadow:0 0 0 1px var(--accent)}
+.fi svg{width:14px;height:14px}
+.sc .fi input,.sc .sc-search input{flex:1;min-width:0;border:0;background:none;outline:0;padding:0;font-size:12.5px}
+.fcount{flex:none;min-width:0;padding:0 6px;font-size:var(--fs-eyebrow);color:var(--faint);font-variant-numeric:tabular-nums;white-space:nowrap}
+.fcount.none{color:var(--err)}
+.fr .tb{width:26px;height:26px}
+.fr .tb.txt .g{font-size:var(--fs-meta)}
+.fr .g-w{text-decoration:underline;text-underline-offset:2px}
+.fr .btn{flex:none}
+.fspring{flex:1}
+
+/* ---- The columns ---- */
+.sc-main{grid-row:3;position:relative;display:flex;min-height:0;min-width:0}
+.sc-list{flex:none;width:100%;display:flex;flex-direction:column;min-height:0;min-width:0;background:var(--surface);overflow:hidden}
+.sc-note{flex:1;min-width:0;min-height:0;display:flex;flex-direction:column;background:color-mix(in srgb,var(--surface-2) 50%,var(--surface))}
+.sc-info{flex:none;width:264px;min-height:0;display:flex;flex-direction:column;border-left:1px solid var(--border);background:var(--surface)}
+.sc[data-pane=list] .sc-note,.sc[data-pane=note] .sc-list{display:none}
+.sc[data-info=off] .sc-info{display:none}
+.sc[data-info=sheet] .sc-info{position:absolute;z-index:10;top:0;right:0;bottom:0;width:min(300px,88%);box-shadow:-8px 0 24px color-mix(in srgb,#000 30%,transparent)}
+/* Over the note, the panel dims what it covers (a click there closes it). */
+.sc[data-info=sheet] .sc-main::after{content:"";position:absolute;inset:0;z-index:9;background:color-mix(in srgb,#000 35%,transparent);cursor:default}
+html[data-scheme=light] .sc[data-info=sheet] .sc-main::after{background:color-mix(in srgb,#000 18%,transparent)}
+@container sc (min-width:640px){
+  .sc[data-pane] .sc-list{display:flex;width:232px;border-right:1px solid var(--border);transition:width .16s ease}
+  .sc[data-pane] .sc-note{display:flex}
+  .sc[data-side=off] .sc-list{width:0;border-right-width:0}
+}
+/* Wide: the note on the same ground as the rest, the list set off by a quiet line only. */
+@container sc (min-width:900px){
+  .sc[data-pane] .sc-list{border-right-color:var(--sc-line)}
+  .sc-note,.sc-preview{background:var(--surface)}
+  .sc-info{border-left-color:var(--sc-line)}
+}
+@container sc (min-width:1100px){
+  .sc[data-pane] .sc-list{width:260px}
+  .sc[data-side=off] .sc-list{width:0;border-right-width:0}
+}
+@media (prefers-reduced-motion:reduce){.sc .sc-list{transition:none!important}}
+
+/* ---- The notes list ---- */
+.sc-lhead{flex:none;display:flex;align-items:center;gap:2px;height:30px;padding:0 4px 0 12px;min-width:220px}
+.sc-ltitle{font-size:13px;font-weight:600}
+.sc-lcount{margin-left:6px;font-size:11.5px;color:var(--faint);font-variant-numeric:tabular-nums;white-space:nowrap}
+/* New note and Hide the list are the toolbar's (always shown, at every width): not again here, so
+   the screen has one of each. They stay in the page for what still names them. */
+.sc-lhead .tb{display:none}
+/* Wide: the list's name a step larger. */
+@container sc (min-width:900px){
+  .sc-lhead{height:40px;padding-top:4px}
+  .sc-ltitle{font-size:15px;font-weight:650}
+}
+.sc-search{flex:none;display:flex;align-items:center;gap:6px;height:30px;margin:0 10px 6px;padding:0 9px;border:1px solid var(--field-border);border-radius:7px;background:color-mix(in srgb,var(--surface-2) 60%,var(--surface));color:var(--faint);min-width:200px}
+.sc-search svg{width:14px;height:14px}
+.sc-search input::-webkit-search-cancel-button{filter:grayscale(1);opacity:.6}
+.sc-searching{margin:0 14px 4px;font-size:11.5px;color:var(--faint)}
+.sc-rows{flex:1;min-height:0;overflow:auto;margin:0;padding:0 6px 6px;list-style:none;min-width:220px}
+.sc-rows:empty{flex:0 0 auto;padding:0}
+.sc-grp{position:sticky;top:0;z-index:1;height:22px;line-height:22px;padding:0 9px;margin-top:4px;font-size:11.5px;font-weight:600;color:var(--dim);background:var(--surface)}
+.sc-grp:first-child{margin-top:0}
+.sc-row{display:flex;flex-direction:column;gap:1px;padding:6px 9px;border-radius:7px;cursor:pointer;outline-offset:-2px}
+.sc-row:hover{background:var(--hover)}
+/* The open note: the kit's selected fill (--sel-bg), its quiet words a step darker on it. */
+.sc-row.sel{background:var(--sel-bg)}
+.sc-row.sel :is(.sc-rtime,.r2){color:var(--dim)}
+.sc-row .r1{display:flex;align-items:baseline;gap:6px;min-width:0}
+.sc-row .rpin{width:12px;height:12px;align-self:center;color:var(--dim)}
+.sc-row .rpin[hidden]{display:none}
+.sc-rname{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:var(--fs-text);font-weight:550}
+.sc-row.untitled .sc-rname{color:var(--faint);font-weight:400}
+.sc .sc-rai{flex:none;width:12px;height:12px;align-self:center;color:var(--accent)}
+.sc-rai[hidden]{display:none}
+.sc-rtime{flex:none;font-size:11.5px;color:var(--faint);font-variant-numeric:tabular-nums;white-space:nowrap}
+.sc-row .r2{display:none;align-items:center;gap:6px;min-width:0;font-size:12px;color:var(--faint);white-space:nowrap}
+.sc-row.two .r2,.sc-row .r2:has(.sc-rdot[data-state=dirty],.sc-rdot[data-state=err]){display:flex}
+.sc-rsnip{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis}
+.sc-rsnip mark{background:color-mix(in srgb,var(--warn) 30%,transparent);color:var(--text);border-radius:2px}
+.sc-rtags{display:none;flex:none;color:color-mix(in srgb,var(--accent) 75%,var(--faint))}
+.sc-rtask{flex:none;display:inline-flex;align-items:center;gap:3px;font-variant-numeric:tabular-nums}
+.sc .sc-rtask svg{width:12px;height:12px}
+.sc-rtask[hidden]{display:none}
+.sc-rtask.all{color:var(--ok)}
+.sc-rdot{flex:none;width:6px;height:6px;border-radius:50%;display:none}
+.sc-rdot[data-state=dirty]{display:block;background:var(--accent)}
+.sc-rdot[data-state=err]{display:block;background:var(--err)}
+@container sc (min-width:640px){.sc-rtags:not(:empty){display:inline}.sc-row .r2{display:flex;min-height:16px}}
+/* A search that finds nothing: the kit's small empty state, in the list. */
+.sc-empty{flex:1 1 auto;min-height:0}
+.sc .sc-none{margin:0;font-size:var(--fs-desc);color:var(--dim)}
+.sc .sc-none-acts{margin-top:12px}
+/* No notes at all: the kit's empty state where the first one will be typed, over the field (which
+   keeps the caret: typing makes the note, and the empty state goes). Only its button takes a click. */
+.sc-first{position:absolute;inset:0;z-index:3;justify-content:center;padding-top:0;pointer-events:none}
+.sc-first .btn{pointer-events:auto}
+.sc[data-none] .sc-nhead{display:none}
+.sc-keys{flex:none;align-self:flex-start;margin:2px 8px 6px;font-size:var(--fs-eyebrow)!important}
+.sc-keys:hover{color:var(--accent)}
+@media (max-height:420px){.sc-keys{display:none}}
+
+/* ---- The note: its title row, the editor ---- */
+.sc-nhead{flex:none;display:flex;align-items:center;gap:10px;height:30px;padding:0 10px 0 12px;min-width:0}
+.sc-nhead input{flex:1;min-width:0;height:26px;padding:0 6px;margin-left:-6px;border:1px solid transparent;border-radius:6px;background:none;font-size:15px;font-weight:600;outline:0}
+.sc-nhead input:hover{border-color:var(--border)}
+.sc-nhead input:focus{border-color:var(--accent);background:var(--surface)}
+.sc-nhead input::placeholder{color:var(--faint);font-weight:400}
+/* "Edited 2 min ago": beside the title from 640 px (the info panel closed, and not while typing);
+   from 900 px a quiet line under a larger title, with how the saving stands (" · Saved"). */
+.sc-edited{display:none;flex:none;font-size:11.5px;color:var(--faint);white-space:nowrap}
+.sc-estate{display:none}
+@container sc (min-width:640px){.sc[data-info=off] .sc-edited:not([data-state=busy]):has(.sc-ewhen:not(:empty)){display:inline}}
+@container sc (min-width:900px){
+  .sc-nhead{flex-direction:column;align-items:stretch;gap:2px;height:auto;padding:22px 16px 6px}
+  .sc-nhead input{flex:none;width:auto;height:auto;padding:0 6px;font:650 26px/1.25 var(--display);letter-spacing:var(--display-track)}
+  .sc[data-info] .sc-edited{display:block;min-height:18px;line-height:18px;padding-left:1px;font-size:12px;overflow:hidden;text-overflow:ellipsis}
+  .sc-estate:not(:empty){display:inline}
+  .sc-ewhen:not(:empty)+.sc-estate:not(:empty)::before{content:" · "}
+  .sc-edited[data-state=busy] .sc-estate{color:var(--dim)}
+  .sc-edited[data-state=err] .sc-estate{color:var(--err)}
+}
+@container sc (min-width:1200px){
+  .sc-nhead{padding:34px max(16px,calc((100% - 760px)/2)) 8px}
+  .sc-nhead input{font-size:32px}
+}
+@media (max-height:300px){
+  .sc-nhead{height:26px;padding-top:0;padding-bottom:0;flex-direction:row;align-items:center}
+  .sc-nhead input{flex:1;height:22px;font-size:13.5px}
+  .sc[data-info] .sc-edited{display:none}
+}
+@media (min-height:301px) and (max-height:520px){.sc-nhead{padding-top:10px}}
+.sc-fail{margin:4px 12px;padding:6px 10px;border-radius:7px;background:var(--err-soft);color:var(--err);font-size:12.5px}
+.sc-fail .btn.link{color:var(--err);font-weight:600}
+
+.ed{position:relative;flex:1;min-height:0;--ed-px:16px;--ed-font:var(--font);--ed-size:calc(14.5px * var(--ed-zoom,1))}
+html[data-mono] .ed{--ed-font:var(--mono);--ed-size:calc(13px * var(--ed-zoom,1))}
+.ed-scroll{position:absolute;inset:0;overflow:auto}
+.ed-stack{position:relative;display:grid;min-height:100%}
+.ed-stack[data-wrap=off]{width:max-content;min-width:100%}
+.ed-stack[data-ln]{--gut:calc(var(--digits,2) * .62em + 18px)}
+/* One rule for both layers, so they lay the text out alike. */
+.sc .ed :is(.ed-mir,.ed-pad){box-sizing:border-box;margin:0;border:0;border-radius:0;
+  padding:12px var(--ed-px) 30vh calc(var(--ed-px) + var(--gut,0px));
+  font:400 var(--ed-size)/1.6 var(--ed-font);
+  letter-spacing:normal;word-spacing:normal;tab-size:2;text-align:left;direction:ltr;text-indent:0;text-transform:none;
+  white-space:pre-wrap;overflow-wrap:anywhere;word-break:normal;
+  font-kerning:none;font-variant-ligatures:none;font-feature-settings:"liga" 0,"calt" 0,"kern" 0;font-synthesis:none;
+  text-rendering:optimizeSpeed}
+@container sc (min-width:1200px){
+  .sc .ed-stack[data-wrap=on] :is(.ed-mir,.ed-pad){padding-right:max(var(--ed-px),calc((100% - 760px)/2));padding-left:calc(max(var(--ed-px),calc((100% - 760px)/2)) + var(--gut,0px))}
+}
+.sc .ed-stack[data-wrap=off] :is(.ed-mir,.ed-pad){white-space:pre;overflow-wrap:normal}
+.ed-mir{grid-area:1/1;z-index:0;min-width:0;color:var(--text);pointer-events:none;counter-reset:ln}
+.ed-pad{position:absolute;inset:0;width:100%;height:100%;z-index:1;display:block;resize:none;overflow:hidden;background:transparent;color:transparent;caret-color:var(--accent);outline:0;-webkit-text-fill-color:transparent}
+.ed-pad::selection{background:color-mix(in srgb,var(--accent) 30%,transparent);color:transparent;-webkit-text-fill-color:transparent}
+.ed-pad::placeholder{color:var(--faint);-webkit-text-fill-color:var(--faint)}
+.ed-probe{position:absolute;visibility:hidden;width:max-content;height:auto;padding:0}
+/* No skin reaches one layer and not the other. */
+.sc .ed :is(.ed-mir,.ed-pad,.l,.l *){transform:none;filter:none;animation:none;transition:none}
+.sc .ed :is(.l,.l *){margin:0;padding:0;border:0;letter-spacing:normal;word-spacing:normal;font:inherit;vertical-align:baseline;line-height:inherit}
+/* Plain: the textarea alone, as before 0.3 (no colours: off, or the layers drifted). */
+.ed-stack[data-hl=off]{height:100%}
+.ed-stack[data-hl=off] .ed-mir{display:none}
+.ed-stack[data-hl=off] .ed-pad{position:static;height:100%;overflow:auto;color:var(--text);-webkit-text-fill-color:currentColor}
+.ed-stack[data-hl=off] .ed-pad::selection{color:var(--text);-webkit-text-fill-color:var(--text)}
+.ed[data-drift]::after{content:"";position:absolute;right:6px;bottom:6px;width:6px;height:6px;border-radius:50%;background:var(--warn);opacity:.7}
+/* An input method that does not put its text in the field while composing: the field shows its own. */
+.ed[data-composing][data-swap] .ed-pad{color:var(--text);-webkit-text-fill-color:var(--text)}
+.ed[data-composing][data-swap] .ed-mir{color:transparent}
+.ed[data-composing][data-swap] .ed-mir *{color:transparent!important;background:none!important;text-shadow:none!important}
+.ed[data-composing][data-swap] .ed-mir ::before,.ed[data-composing][data-swap] .ed-mir ::after{display:none!important}
+
+/* The mirror's colours: colour, background, decoration and shadow only, and glyphs drawn over
+   characters made transparent; never a size, weight, font or padding. */
+.l{position:relative;counter-increment:ln}
+.ed-stack[data-ln] .l::before{content:counter(ln);position:absolute;top:0;right:calc(100% + 10px);color:var(--faint);font-size:.78em;line-height:calc(var(--ed-size) * 1.6);font-variant-numeric:tabular-nums;opacity:.8}
+.l .mk,.l .tmk{color:var(--faint)}
+.l .tmk{color:transparent}
+.l.cur .tmk{color:var(--faint)}
+.l:is(.h1,.h2,.h3){font-weight:inherit;text-shadow:.35px 0 0 currentColor}
+.l.h1{color:color-mix(in srgb,var(--text) 92%,var(--accent))}
+.l:is(.h1,.h2,.h3) .mk{color:color-mix(in srgb,var(--accent) 70%,transparent);text-shadow:none}
+.l.h1{background:linear-gradient(var(--border),var(--border)) left bottom/100% 1px no-repeat}
+.l .b{text-shadow:.4px 0 0 currentColor}
+.l .i{color:var(--dim)}
+/* Italic (*x* and _x_) slanted where the slant keeps each letter's width (editor.js probe):
+   the font's own slant, else one drawn from the upright letters, which the mirror alone may
+   do (an angle given, or no synthesis, and Chromium draws Segoe UI Variable upright). */
+.sc .ed .ed-mir{font-synthesis:style}
+html[data-oblique] .ed-mir .i{font-style:oblique}
+.l .s{text-decoration:line-through;text-decoration-color:var(--dim);color:var(--dim)}
+.l .code{background:color-mix(in srgb,var(--text) 8%,transparent);color:var(--series-4);border-radius:3px}
+.l.fence,.l.fmk{background:color-mix(in srgb,var(--text) 5%,transparent)}
+.l.fence{color:var(--series-4)}
+.l .lk{color:var(--accent);text-decoration:underline;text-decoration-color:color-mix(in srgb,var(--accent) 40%,transparent);text-underline-offset:2px}
+.l .lk.mk,.l .mk[data-href]{text-decoration:none}
+.l .url{color:var(--faint)}
+.ed[data-ctrl] .l [data-href]{text-decoration-color:var(--accent)}
+.l .tag{color:var(--accent);background:color-mix(in srgb,var(--accent) 10%,transparent);border-radius:3px}
+.l .num{color:var(--dim)}
+.l :is(.bul,.cb){position:relative;color:transparent}
+.l .bul::before{content:"•";position:absolute;inset:0;text-align:center;color:var(--dim)}
+.l .cb::before{content:"";position:absolute;left:50%;top:50%;width:.95em;height:.95em;transform:translate(-50%,-50%);box-sizing:border-box;border:1.5px solid var(--dim);border-radius:var(--check-r,4px);background:var(--surface)}
+.l.done .cb::before{background:var(--accent);border-color:var(--accent)}
+.l.done .cb::after{content:"";position:absolute;left:50%;top:50%;width:.62em;height:.62em;transform:translate(-50%,-50%);background:var(--on-accent);-webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M3 8.5l3.2 3L13 4.5' fill='none' stroke='black' stroke-width='2.6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center/contain no-repeat}
+.l.done .tx{color:var(--dim);text-decoration:line-through;text-decoration-color:color-mix(in srgb,var(--dim) 70%,transparent)}
+/* Its marks (** _ ~~ `) stay as faint as on any other line. */
+.l.done .tx.mk{color:var(--faint)}
+.l.quote{color:var(--dim)}
+.l.quote::after{content:"";position:absolute;left:-7px;top:3px;bottom:3px;width:3px;border-radius:2px;background:var(--border)}
+.l.hr{background:linear-gradient(var(--border),var(--border)) center/100% 1px no-repeat}
+.l.hr .mk{color:transparent}
+.l.cur.hr .mk{color:var(--faint)}
+.ed:focus-within .l.cur{background-color:color-mix(in srgb,var(--text) 4%,transparent)}
+/* A note of one line (or none): no band, which would look like a field of its own under the title. */
+.ed-mir:not(:has(>.l+.l)) .l.cur{background-color:transparent!important}
+.l.cur :is(.bul,.cb){color:var(--faint)}
+.l.cur :is(.bul,.cb)::before,.l.cur .cb::after{display:none}
+.l mark{color:inherit;background:color-mix(in srgb,var(--warn) 30%,transparent);border-radius:2px}
+.l mark.cur{background:color-mix(in srgb,var(--warn) 62%,transparent);box-shadow:0 0 0 1px color-mix(in srgb,var(--warn) 80%,transparent)}
+.l .comp{text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:3px;text-decoration-color:var(--accent)}
+/* A note loading: three bars where its lines will be. */
+.ed-skel{display:none;position:absolute;top:16px;left:var(--ed-px);right:var(--ed-px);pointer-events:none}
+.ed[data-loading] .ed-skel{display:block}
+.ed-skel i{display:block;height:10px;margin-bottom:12px;border-radius:5px;background:var(--border)}
+.ed-skel i:nth-child(1){width:60%}.ed-skel i:nth-child(2){width:80%}.ed-skel i:nth-child(3){width:40%}
+
+/* The note's field has the focus: a thin ring inside the editor's edge, as the caret alone is easy
+   to miss (the field's own text is drawn by the mirror, so it has no outline of its own). */
+.ed::after{content:"";position:absolute;inset:0;z-index:4;pointer-events:none;border-radius:2px}
+.ed:has(.ed-pad:focus-visible)::after{box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--accent) 55%,transparent)}
+/* Windows high contrast: the system's colours on the field itself, no mirror under it (two layers
+   of text would show, both forced to the same colour). */
+@media (forced-colors:active){
+  .ed-mir{display:none}
+  .ed-stack{height:100%}
+  .ed-pad,.ed-stack .ed-pad{position:static;height:100%;overflow:auto;color:CanvasText;-webkit-text-fill-color:CanvasText}
+  .ed:has(.ed-pad:focus-visible)::after{box-shadow:none;outline:2px solid Highlight;outline-offset:-2px}
+}
+
+/* ---- The read view: the note drawn, over the editor (which stays, for ticks and Undo) ---- */
+.sc-preview{position:absolute;inset:0;z-index:2;overflow:auto;padding:14px 18px 40px;background:color-mix(in srgb,var(--surface-2) 50%,var(--surface));font-size:calc(14.5px * var(--ed-zoom,1));line-height:1.65;overflow-wrap:anywhere;outline:0}
+.sc-preview>*{max-width:760px;margin-inline:auto}
+.sc-preview>:first-child{margin-top:0}
+.sc-preview :is(h1,h2,h3){margin:1em auto .4em;line-height:1.3;font-weight:650}
+.sc-preview h1{font-size:1.52em;padding-bottom:.25em;border-bottom:1px solid var(--border)}
+.sc-preview h2{font-size:1.24em}
+.sc-preview h3{font-size:1.07em}
+.sc-preview p{margin-block:0 .75em}
+.sc-preview :is(ul,ol){margin-block:0 .75em;padding-left:1.5em}
+.sc-preview ul:has(>li.task){padding-left:.3em}
+.sc-preview li{margin:.15em 0}
+.sc-preview li[data-indent="1"]{margin-left:1.4em}
+.sc-preview li[data-indent="2"]{margin-left:2.8em}
+.sc-preview li[data-indent="3"]{margin-left:4.2em}
+.sc-preview li[data-indent="4"]{margin-left:5.6em}
+.sc-preview li.task{list-style:none}
+.sc-preview li.task input{margin:0 6px 0 0;width:15px;height:15px;vertical-align:-2px;accent-color:var(--accent);cursor:pointer}
+.sc-preview li.task.done{color:var(--dim);text-decoration:line-through}
+.sc-preview code{font-family:var(--mono);font-size:.88em;padding:1px 5px;border-radius:4px;background:color-mix(in srgb,var(--text) 8%,transparent);color:var(--series-4)}
+.sc-preview pre{margin-block:0 .75em;padding:10px 12px;border-radius:8px;background:color-mix(in srgb,var(--text) 6%,transparent);overflow:auto}
+.sc-preview pre code{padding:0;background:none;color:var(--text)}
+.sc-preview blockquote{margin-block:0 .75em;padding-left:12px;border-left:3px solid var(--border);color:var(--dim)}
+.sc-preview hr{border:0;border-top:1px solid var(--border);margin-block:1.2em}
+.sc-preview a{color:var(--accent);text-decoration:underline;text-decoration-color:color-mix(in srgb,var(--accent) 40%,transparent);text-underline-offset:2px}
+.sc-preview del{color:var(--dim)}
+@container sc (min-width:1200px){.sc-preview{padding-top:18px}}
+
+/* ---- The info panel ---- */
+.ihead{flex:none;display:flex;align-items:center;height:30px;padding:0 6px 0 16px}
+.ihead span{flex:1;font-size:var(--fs-tag);font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:var(--faint)}
+.ihead .tb{width:26px;height:26px}
+.ibody{flex:1;min-height:0;overflow:auto;padding:4px 16px 14px}
+.is{margin-top:16px}
+.is:first-child{margin-top:4px}
+.is h3{margin:0 0 6px;font-size:var(--fs-tag);font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:var(--faint)}
+.ir{margin-bottom:8px}
+.ir.id{display:flex;flex-wrap:wrap;align-items:baseline;column-gap:6px;margin-bottom:5px}
+.ir.id .il{flex:none;min-width:52px}
+.ir.id .isub{margin-left:auto;white-space:nowrap}
+.il{font-size:11.5px;color:var(--faint)}
+.iv{font-size:12.5px;color:var(--text);font-variant-numeric:tabular-nums}
+.isub{font-size:11.5px;color:var(--dim)}
+.isave{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.idot{width:6px;height:6px;border-radius:50%;background:var(--ok);flex:none}
+.isave.busy .idot{background:var(--accent)}
+.isave.err{color:var(--err)}
+.isave.err .idot{background:var(--err)}
+.isave .btn.link{padding:0;color:var(--err);font-weight:600;font-size:12px}
+.igrid{display:grid;grid-template-columns:1fr 1fr;gap:10px 12px}
+.inum{font-size:15px;font-weight:600;font-variant-numeric:tabular-nums;line-height:1.3}
+.ichars .inum{font-size:13px;padding-top:2px}
+.imeter{height:3px;margin-top:4px;border-radius:2px;background:var(--border);overflow:hidden}
+.imeter i{display:block;height:100%;background:var(--accent);border-radius:inherit}
+.imeter.warn i{background:var(--warn)}
+.isel{margin-top:8px;font-size:11.5px;color:var(--dim)}
+.isel:empty{display:none}
+.ibar{height:4px;margin:6px 0 8px;border-radius:2px;background:var(--border);overflow:hidden}
+.ibar i{display:block;height:100%;background:var(--ok);border-radius:inherit}
+.iout{display:flex;flex-direction:column}
+.io{all:unset;box-sizing:border-box;display:block;padding:3px 8px;margin-left:-8px;border-radius:5px;font-size:12.5px;color:var(--dim);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;cursor:pointer}
+.io:hover{background:var(--hover);color:var(--text)}
+.io:focus-visible{outline:2px solid var(--accent);outline-offset:-2px}
+.io.cur{background:var(--sel-bg-quiet);color:var(--text)}
+.io1{color:var(--text);font-weight:550}
+.io2{padding-left:20px}
+.io3{padding-left:32px;font-size:12px}
+.inone{margin:0;font-size:12px;color:var(--faint)}
+/* The note's tags: the kit's chips; a click searches the notes for one. */
+.itags{display:flex;flex-wrap:wrap;gap:5px}
+.ilinks{display:flex;flex-direction:column;gap:2px}
+.ilink{all:unset;box-sizing:border-box;display:flex;align-items:baseline;gap:6px;padding:3px 8px;margin-left:-8px;border-radius:5px;font-size:12.5px;color:var(--accent);cursor:pointer;min-width:0}
+.ilink:hover{background:var(--hover)}
+.ilink:focus-visible{outline:2px solid var(--accent);outline-offset:-2px}
+.ilink span:first-child{flex:0 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ilink .ihost{flex:1 1 0;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:11.5px;color:var(--faint)}
+.ilink .iarrow{flex:none;font-size:var(--fs-tag);color:var(--faint)}
+.imove{margin-top:2px}
+/* Assistant can read: the kit's switch, its label beside it, and what it means under it. */
+.isw{display:flex;align-items:center;gap:8px;padding:3px 0;font-size:var(--fs-desc)}
+.isw label{cursor:pointer}
+.isw-note{margin-top:4px}
+
+/* ---- The status bar, and the window's message line over its left ---- */
+.sc-status{grid-row:4;position:relative;display:flex;align-items:center;height:22px;padding:0 4px;font-size:11.5px;color:var(--faint);border-top:1px solid var(--border);background:var(--surface);font-variant-numeric:tabular-nums;white-space:nowrap;overflow:hidden}
+@container sc (min-width:900px){.sc-status{padding:0 8px;border-top-color:var(--sc-line)}}
+.sc-status>*{flex:none;padding:0 8px;line-height:12px;border-left:1px solid var(--border)}
+.sc-status>:first-child{border-left:0}
+.sc-status>[hidden]+*{border-left-color:var(--border)}
+.sc-status .c-l,.sc-status .c-c{display:none}
+@container sc (min-width:640px){.sc-status .c-l,.sc-status .c-c{display:inline}}
+#sc-limit.warn{color:var(--warn)}
+#sc-zoom{all:unset;padding:0 8px;border-left:1px solid var(--border);cursor:pointer}
+#sc-zoom:hover{color:var(--text)}
+#sc-mode{margin-left:6px;padding:1px 7px;border:0;border-radius:99px;background:var(--accent-soft);color:var(--accent);font-size:var(--fs-tag);font-weight:600}
+.sc-saved{flex:1 1 auto!important;min-width:0;display:flex;align-items:center;justify-content:flex-end;gap:6px;overflow:hidden;text-overflow:ellipsis;border-left:0!important}
+.sc-saved .sdot{width:6px;height:6px;border-radius:50%;background:var(--ok);flex:none;opacity:.8}
+#sc-tasks{display:inline-flex;align-items:center;gap:3px}
+/* No notes yet: nothing to count or point at in the status bar. */
+.sc[data-none] .sc-status>*{visibility:hidden}
+.sc-status svg{width:12px;height:12px}
+.sc-saved[data-state=busy] .sdot{background:var(--accent)}
+.sc-saved[data-state=err] .sdot{background:var(--err)}
+.sc-saved span{overflow:hidden;text-overflow:ellipsis}
+.sc-saved .btn.link{padding:0 2px;font-size:11.5px;color:var(--accent)}
+.sc-status.err{background:var(--err-soft)}
+.sc-status.err .sc-saved{color:var(--err)}
+.sc-status.err .sc-saved .btn.link{color:var(--err);font-weight:600}
+@container sc (max-width:520px){#sc-tasks,#sc-limit{display:none}}
+@media (max-height:260px){.sc-status>:not(.sc-saved){display:none}}
+.sc-status .sc-send{display:flex;gap:2px;padding:0 4px}
+.sc-act{border:0;background:none;padding:1px 4px;border-radius:4px;font:inherit;color:var(--accent);cursor:pointer;line-height:14px}
+.sc-act:hover{background:color-mix(in srgb,var(--accent) 12%,transparent)}
+.sc-act:focus-visible{outline:2px solid var(--accent);outline-offset:-2px}
+.sc-msg{position:absolute;z-index:6;left:0;bottom:0;height:22px;max-width:70%;display:flex;align-items:center;gap:4px;padding:0 10px;font-size:12px;color:var(--text);background:var(--surface);border-top:1px solid var(--border);border-right:1px solid var(--border);border-top-right-radius:6px;white-space:nowrap;overflow:hidden}
+.sc-msg:empty{display:none}
+.sc-msg span{overflow:hidden;text-overflow:ellipsis}
+.sc-msg .btn.link{padding:0 4px;color:var(--accent);font-weight:600;font-size:12px}

@@ -1,0 +1,42 @@
+{
+ "image": {
+  "title": "File:002 Asian green bee-eaters in Keoladeo National Park Photo by Giles Laurent.jpg",
+  "thumbnail": {
+   "source": "https://thumb.wikimedia.org/wikipedia/commons/thumb/7/7b/002_Asian_green_bee-eaters_in_Keoladeo_National_Park_Photo_by_Giles_Laurent.jpg/960px-002_Asian_green_bee-eaters_in_Keoladeo_National_Park_Photo_by_Giles_Laurent.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+   "width": 640,
+   "height": 427
+  },
+  "image": {
+   "source": "https://upload.wikimedia.org/wikipedia/commons/7/7b/002_Asian_green_bee-eaters_in_Keoladeo_National_Park_Photo_by_Giles_Laurent.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+   "width": 3741,
+   "height": 2494
+  },
+  "file_page": "https://commons.wikimedia.org/wiki/File:002_Asian_green_bee-eaters_in_Keoladeo_National_Park_Photo_by_Giles_Laurent.jpg",
+  "artist": {
+   "html": "<a href=\"//commons.wikimedia.org/wiki/User:Giles_Laurent\" title=\"User:Giles Laurent\">Giles Laurent</a>",
+   "text": "Giles Laurent"
+  },
+  "credit": {
+   "html": "<span class=\"int-own-work\" lang=\"en\">Own work</span>, from <a rel=\"nofollow\" class=\"external text\" href=\"https://gileslaurent.com\">gileslaurent.com</a>",
+   "text": "Own work, from gileslaurent.com"
+  },
+  "license": {
+   "type": "CC BY-SA 4.0",
+   "code": "cc-by-sa-4.0",
+   "url": "https://creativecommons.org/licenses/by-sa/4.0"
+  },
+  "description": {
+   "html": "<a rel=\"mw:WikiLink/Interwiki\" href=\"https://en.wikipedia.org/wiki/Asian%20green%20bee-eater\" title=\"en:Asian green bee-eater\" class=\"extiw\">Asian green bee-eater</a> (<i>Merops orientalis orientalis</i>) couple in <a rel=\"mw:WikiLink/Interwiki\" href=\"https://en.wikipedia.org/wiki/Keoladeo%20National%20Park\" title=\"en:Keoladeo National Park\" class=\"extiw\">Keoladeo National Park</a>, <a rel=\"mw:WikiLink/Interwiki\" href=\"https://en.wikipedia.org/wiki/India\" title=\"en:India\" class=\"extiw\">India</a>",
+   "text": "Asian green bee-eater (Merops orientalis orientalis) couple in Keoladeo National Park, India",
+   "lang": "en"
+  },
+  "wb_entity_id": "M169585029",
+  "structured": {
+   "captions": {
+    "en": "Asian green bee-eaters in Keoladeo National Park, India",
+    "zh-hant": "一對綠喉蜂虎（Merops orientalis），印度凱奧拉德奧國家公園",
+    "fr": "Guêpier d'Orient (Merops orientalis orientalis) dans le parc national de Keoladeo, Bharatpur (Rajasthan), Inde."
+   }
+  }
+ }
+}

@@ -1,0 +1,119 @@
+{
+  "id": "glyx.status",
+  "name": "Service status",
+  "version": "0.1.0",
+  "apiVersion": 2,
+  "description": "Whether the cloud services you depend on (Claude, OpenAI, GitHub, Cloudflare, Vercel, npm…) are up, with their open incidents and maintenance, from their public status pages; notifies when a new incident opens",
+  "icon": "pulse",
+  "category": "system",
+  "share": { "summary": { "en": "Whether your services are up", "vi": "Các dịch vụ của bạn có đang hoạt động không" } },
+  "permissions": {
+    "net": [
+      "status.claude.com",
+      "status.openai.com",
+      "www.githubstatus.com",
+      "www.cloudflarestatus.com",
+      "www.vercel-status.com",
+      "www.netlifystatus.com",
+      "status.npmjs.org",
+      "www.dockerstatus.com",
+      "status.supabase.com",
+      "status.digitalocean.com",
+      "status.flyio.net",
+      "jira-software.status.atlassian.com",
+      "confluence.status.atlassian.com",
+      "bitbucket.status.atlassian.com",
+      "linearstatus.com",
+      "discordstatus.com",
+      "www.redditstatus.com",
+      "$config.custom"
+    ],
+    "storage": true,
+    "notify": true,
+    "label": true
+  },
+  "refresh": { "default": "5m", "min": "1m" },
+  "state": {
+    "told": { "scope": "plugin", "kind": "state", "shape": "map", "maxAge": "30d", "label": { "en": "Incidents notified", "vi": "Sự cố đã thông báo" }, "count": { "en": "{n} entries", "vi": "{n} mục" } }
+  },
+  "size": {
+    "priority": 1,
+    "defaultHeight": 260,
+    "shapes": ["3x2", "6x2", "12x2", "6x4", "6x8", "6x16", "12x4", "12x8"],
+    "layouts": { "standard": "6x8", "medium": "6x4", "minimal": "3x2" },
+    "default": "6x8",
+    "adaptive": true
+  },
+  "config": {
+    "services": {
+      "type": "enum[]",
+      "values": ["claude", "openai", "github", "cloudflare", "vercel", "netlify", "npm", "docker", "supabase", "digitalocean", "flyio", "jira", "confluence", "bitbucket", "linear", "discord", "reddit"],
+      "default": ["claude", "github", "cloudflare", "npm"],
+      "label": { "en": "Services", "vi": "Dịch vụ" },
+      "labels": {
+        "claude": "Claude (Anthropic)",
+        "openai": "OpenAI (ChatGPT, API)",
+        "github": "GitHub",
+        "cloudflare": "Cloudflare",
+        "vercel": "Vercel",
+        "netlify": "Netlify",
+        "npm": "npm",
+        "docker": "Docker Hub",
+        "supabase": "Supabase",
+        "digitalocean": "DigitalOcean",
+        "flyio": "Fly.io",
+        "jira": "Jira",
+        "confluence": "Confluence",
+        "bitbucket": "Bitbucket",
+        "linear": "Linear",
+        "discord": "Discord",
+        "reddit": "Reddit"
+      }
+    },
+    "custom": {
+      "type": "url[]",
+      "default": [],
+      "placeholder": "https://status.example.com",
+      "label": { "en": "Other status pages (Atlassian Statuspage or incident.io, by their address)", "vi": "Trang trạng thái khác (Atlassian Statuspage hoặc incident.io, theo địa chỉ của trang)" }
+    },
+    "maintenance": {
+      "type": "boolean",
+      "default": true,
+      "label": { "en": "Show maintenance planned for the next 7 days", "vi": "Hiện lịch bảo trì trong 7 ngày tới" }
+    },
+    "alertOn": {
+      "type": "enum",
+      "values": ["major", "minor"],
+      "default": "major",
+      "group": { "en": "Alerts", "vi": "Thông báo" },
+      "label": { "en": "Alert (red border, notification) for", "vi": "Cảnh báo (viền đỏ, thông báo) khi có" },
+      "labels": {
+        "major": { "en": "Major and critical incidents", "vi": "Sự cố lớn và nghiêm trọng" },
+        "minor": { "en": "Any incident", "vi": "Mọi sự cố" }
+      }
+    },
+    "notify": {
+      "type": "boolean",
+      "default": true,
+      "group": { "en": "Alerts", "vi": "Thông báo" },
+      "label": { "en": "Windows notification when such an incident opens", "vi": "Thông báo Windows khi có sự cố như vậy" }
+    }
+  },
+  "presets": [
+    {
+      "name": { "en": "AI services", "vi": "Dịch vụ AI" },
+      "description": { "en": "Claude and OpenAI", "vi": "Claude và OpenAI" },
+      "title": { "en": "AI status", "vi": "Trạng thái AI" },
+      "config": { "services": ["claude", "openai"] }
+    },
+    {
+      "name": { "en": "Web developer", "vi": "Lập trình web" },
+      "description": { "en": "GitHub, npm, Cloudflare, Vercel, Netlify and Supabase", "vi": "GitHub, npm, Cloudflare, Vercel, Netlify và Supabase" },
+      "title": { "en": "Dev services", "vi": "Dịch vụ lập trình" },
+      "config": { "services": ["github", "npm", "cloudflare", "vercel", "netlify", "supabase"] }
+    }
+  ],
+  "labels": {
+    "": { "en": "Service status", "vi": "Trạng thái dịch vụ" }
+  }
+}

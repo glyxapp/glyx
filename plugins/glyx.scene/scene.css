@@ -1,0 +1,264 @@
+/* The Scene widget's picture (scene.js) fills the card, with now over its sky and, in a tall
+   card, the hours ahead under its ground. The picture has colours of its own (the sky's, set by
+   scene.js as --c-*), so the text over it is light in every theme. */
+.scene{display:block;position:absolute;inset:0;z-index:0;overflow:hidden;pointer-events:none;
+  background:linear-gradient(to top,color-mix(in srgb,var(--c-ground) 78%,#0a1020),var(--c-ground) var(--lift));
+  /* The ground's rise from the card's bottom (under the hours), and the way of the sun: from
+     --x0 to --x1 across (where the painted sunset has its glow), up to --ytop at noon; its size follows the picture's height (cqh of
+     .sc-land).
+     The painting is a panorama three times as wide as tall: the cabin in its right half, the
+     bare shore of the lake in its left; its sky is empty down to 44% of its height, the far
+     shore is at 62%, plain grass from 86%. It is --ph tall: as wide as the card where that
+     leaves sky over it, never so small that the cabin is lost. Its last 8% lies under the
+     hours (or past the card); its right edge is --pr from the card's, past it in a narrow card
+     so that the cabin stays in view. --hz is where the sun rises and sets: on the skyline,
+     half behind it. */
+  --lift:0px;--x0:28%;--x1:72%;--ytop:22%;--orb-d:clamp(12px,12cqh,40px);
+  --ph:clamp(120cqh,100cqw / 3,150cqh);--pw:calc(var(--ph) * 3);--pr:min(0px,38cqw - var(--pw) * .17);--hz:calc(100cqh - var(--ph) * .455)}
+/* Not clipped: the last of the painting lies under the hours (the card clips the picture). */
+.sc-land{position:absolute;inset:0 0 var(--lift) 0;container-type:size}
+.sc-land>*{position:absolute}
+
+/* The sky: under its paintings, the colours of the hour (shown until they load). The paintings
+   lie one over the other, their bottom edge, the horizon, a little under the skyline: the day's,
+   the dawn's and the sunset's (each with its glow where the sun rises or sets), the night's, the
+   overcast one. */
+.sc-sky{inset:0;background:linear-gradient(to bottom,var(--c-top),var(--c-mid) 42%,var(--c-low) 66%);filter:brightness(var(--sky-b))}
+.sc-sky i{position:absolute;inset:0 0 auto 0;height:calc(var(--hz) + var(--ph) * .14);background-size:cover;background-position:50% 100%}
+.sc-sky-dawn{opacity:var(--sky-d)}
+.sc-sky-golden{opacity:var(--sky-g)}
+.sc-sky-night{opacity:var(--sky-n)}
+.sc-sky-overcast{opacity:var(--sky-o);filter:brightness(var(--sky-ob))}
+.sc-stars{inset:0 0 34% 0;opacity:var(--stars);-webkit-mask-image:linear-gradient(#000 45%,transparent);mask-image:linear-gradient(#000 45%,transparent)}
+.sc-stars i{position:absolute;inset:0;animation:sc-twinkle 5s ease-in-out infinite alternate;
+  background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='130' fill='white'%3E%3Ccircle cx='12' cy='18' r='1'/%3E%3Ccircle cx='48' cy='70' r='.7'/%3E%3Ccircle cx='80' cy='26' r='1.2'/%3E%3Ccircle cx='112' cy='98' r='.8'/%3E%3Ccircle cx='140' cy='44' r='1'/%3E%3Ccircle cx='166' cy='112' r='.6'/%3E%3Ccircle cx='30' cy='112' r='.8'/%3E%3Ccircle cx='98' cy='58' r='.6'/%3E%3Ccircle cx='158' cy='10' r='.7'/%3E%3Ccircle cx='66' cy='120' r='.6'/%3E%3C/svg%3E")}
+.sc-stars i+i{background-size:250px 181px;background-position:70px 40px;animation-duration:7s;animation-direction:alternate-reverse}
+.sc-glow{left:calc(var(--x0) + var(--glow-f) * (var(--x1) - var(--x0)));top:var(--hz);width:150cqh;height:80cqh;transform:translate(-50%,-50%);
+  background:radial-gradient(closest-side,var(--c-glow),transparent);opacity:calc(var(--glow) * .4)}
+
+.sc-orb{left:calc(var(--x0) + var(--orb-f) * (var(--x1) - var(--x0)));top:calc(var(--hz) - var(--orb-h) * (var(--hz) - var(--ytop)));
+  width:var(--orb-d);height:var(--orb-d);transform:translate(-50%,-50%) scale(var(--orb-s));opacity:var(--orb-op);transition:opacity 2s}
+/* A shooting star, now and then, on a clear night. */
+.sc-shoot{top:8%;left:62%;width:clamp(30px,26cqh,90px);height:1.5px;border-radius:2px;background:linear-gradient(to left,#fff,transparent);opacity:0;display:none;transform:rotate(-24deg)}
+[data-shoot] .sc-shoot{display:block;animation:sc-shoot 19s linear infinite}
+.sc-sun,.sc-moon{position:absolute;inset:0;width:100%;height:100%;display:none}
+[data-orb="sun"] .sc-sun,[data-orb="moon"] .sc-moon{display:block}
+/* The sun, painted with its halo (which reaches past the disc): pale by day, red and rayed
+   when low, one giving way to the other; the halo breathes. */
+.sc-sun i{position:absolute;inset:-100%;background:url(scene/sun.webp) 50% 50%/contain no-repeat;opacity:calc(1 - var(--low));animation:sc-breathe 7s ease-in-out infinite alternate}
+.sc-sun .sc-sun-low{background-image:url(scene/sun-low.webp);opacity:var(--low)}
+.sc-moon{overflow:visible;filter:drop-shadow(0 0 5px rgb(214 226 255/.55))}
+.sc-moon-dark{opacity:.14}
+
+/* Overcast: a deck of cloud over the top of the sky, behind the clouds that drift. */
+.sc-deck{inset:0 0 40% 0;background:linear-gradient(var(--c-cloud),transparent);opacity:calc(var(--deck) * .85)}
+.sc-clouds{inset:0}
+.sc-clouds i{position:absolute;left:0;animation:sc-drift 200s linear infinite;filter:var(--cloud-f);
+  /* The painted white cloud, multiplied by the light it is lit by (--c-ctop to --c-cbase), cut to its shape. */
+  background:linear-gradient(var(--c-ctop),var(--c-cbase)) 0 0/100% 100%,var(--img) 0 0/100% 100%;background-blend-mode:multiply;
+  -webkit-mask:var(--img) 0 0/100% 100% no-repeat;mask:var(--img) 0 0/100% 100% no-repeat}
+/* A few birds crossing by day, beating their wings; bats flitting about from dusk. Their wings
+   are one path each, drawn up and down (the `d` of the path is animated). */
+.sc-birds{top:20%;left:0;width:clamp(22px,14cqh,46px);aspect-ratio:2;display:none;animation:sc-birds 46s linear infinite}
+[data-birds] .sc-birds{display:block}
+/* A second flock, higher and the other way, a while after the first. */
+.sc-birds+.sc-birds{top:9%;width:clamp(18px,11cqh,38px);animation:sc-birds-back 58s linear infinite;animation-delay:-21s}
+.sc-birds svg{position:absolute;overflow:visible;fill:none;stroke:rgb(20 30 50/.6);stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round}
+.sc-birds path{d:path("M-8 -3Q-4 -5 0 0Q4 -5 8 -3");animation:sc-wing .62s ease-in-out infinite alternate}
+.sc-bats{inset:0;display:none}
+[data-bats] .sc-bats{display:block}
+.sc-bats i{position:absolute;left:0;top:0;width:clamp(9px,6cqh,20px);animation:sc-bat 13s linear infinite}
+.sc-bats i:nth-child(2){animation-name:sc-bat2}
+.sc-bats svg{display:block;width:100%;overflow:visible;fill:rgb(8 10 24/.85)}
+.sc-bats path{d:path("M0 3Q-3 -1 -6 -2Q-9 -6 -13 -3Q-9 -2 -7 2Q-3 1 0 5Q3 1 7 2Q9 -2 13 -3Q9 -6 6 -2Q3 -1 0 3Z");animation:sc-batwing .17s ease-in-out infinite alternate}
+
+/* The land: two strips of paintings, the upper one showing by --land-t (day turning to dusk,
+   dusk to night). Each strip ends on the right with the whole plate; to its left, halves of it. */
+.sc-plates{inset:0;filter:var(--land-f)}
+.sc-strip{position:absolute;right:var(--pr);bottom:calc(var(--ph) * -.08);height:var(--ph);display:flex}
+.sc-strip+.sc-strip{opacity:var(--land-t)}
+/* Each tile a pixel under the next, so no line of sky shows where two meet. */
+.sc-strip i{flex:none;width:calc(var(--pw) / 2 + 1px);margin-right:-1px;background-size:var(--pw) var(--ph);background-repeat:no-repeat}
+.sc-strip .sc-m{transform:scaleX(-1)}
+.sc-strip .sc-p{width:var(--pw);margin-right:0}
+/* Where the painting ends its ground goes on in one colour: no line between the two. */
+.sc-land::after{content:"";position:absolute;inset:auto 0 calc(var(--ph) * -.08) 0;height:calc(var(--ph) * .06);background:linear-gradient(transparent,var(--c-ground))}
+/* What the lake reflects, on its water only (scene/water*.webp, a mask laid as the strips lay
+   the painting: the whole plate at the right, its left half to its left, mirrored, plain, and
+   so on): the clouds upside down, squeezed into the lake from the far shore (at 29.5% of the
+   painting's height from where it ends), and the light glinting on it. */
+.sc-refl{inset:0;pointer-events:none;
+  -webkit-mask:url(scene/water.webp) right var(--pr) bottom calc(var(--ph) * -.08)/var(--pw) var(--ph) no-repeat,
+    url(scene/water-lm.webp) right calc(var(--pr) + var(--pw)) bottom calc(var(--ph) * -.08)/calc(var(--pw) / 2) var(--ph) no-repeat,
+    url(scene/water-l.webp) right calc(var(--pr) + var(--pw) * 1.5) bottom calc(var(--ph) * -.08)/calc(var(--pw) / 2) var(--ph) no-repeat,
+    url(scene/water-lm.webp) right calc(var(--pr) + var(--pw) * 2) bottom calc(var(--ph) * -.08)/calc(var(--pw) / 2) var(--ph) no-repeat,
+    url(scene/water-l.webp) right calc(var(--pr) + var(--pw) * 2.5) bottom calc(var(--ph) * -.08)/calc(var(--pw) / 2) var(--ph) no-repeat;
+  mask:url(scene/water.webp) right var(--pr) bottom calc(var(--ph) * -.08)/var(--pw) var(--ph) no-repeat,
+    url(scene/water-lm.webp) right calc(var(--pr) + var(--pw)) bottom calc(var(--ph) * -.08)/calc(var(--pw) / 2) var(--ph) no-repeat,
+    url(scene/water-l.webp) right calc(var(--pr) + var(--pw) * 1.5) bottom calc(var(--ph) * -.08)/calc(var(--pw) / 2) var(--ph) no-repeat,
+    url(scene/water-lm.webp) right calc(var(--pr) + var(--pw) * 2) bottom calc(var(--ph) * -.08)/calc(var(--pw) / 2) var(--ph) no-repeat,
+    url(scene/water-l.webp) right calc(var(--pr) + var(--pw) * 2.5) bottom calc(var(--ph) * -.08)/calc(var(--pw) / 2) var(--ph) no-repeat}
+.sc-refl .sc-rclouds{position:absolute;inset:0;transform-origin:50% calc(100% - var(--ph) * .295);transform:scaleY(-.38);opacity:calc(.32 * (1 - var(--deck)));animation:sc-ripple 9s ease-in-out infinite alternate}
+/* The light dancing on the open water: two sets of small glints, one brightening as the other
+   fades, as bright as the sun or the moon makes the water. */
+.sc-sparkle{position:absolute;inset:0;opacity:calc(var(--glint) * .8)}
+.sc-sparkle i{position:absolute;inset:0;animation:sc-sparkle 2.6s ease-in-out infinite alternate;
+  background:radial-gradient(max(2px,1.3cqh) max(.7px,.45cqh) at 30% 40%,var(--c-path),transparent) 0 0/10cqh 4cqh,radial-gradient(max(1.5px,.9cqh) max(.6px,.35cqh) at 70% 70%,var(--c-path),transparent) 0 0/15cqh 6cqh}
+.sc-sparkle i+i{background-position:4.5cqh 2cqh,7cqh 1cqh;animation-delay:-1.3s}
+/* The swans' wake: two faint lines spreading behind each as it swims. */
+.sc-at .sc-swan::after{content:"";position:absolute;right:62%;bottom:-2%;width:110%;height:14%;opacity:.45;
+  background:linear-gradient(to left,rgb(255 255 255/.8),transparent) 0 0/100% 1px no-repeat,linear-gradient(to left,rgb(255 255 255/.7),transparent) 0 100%/100% 1px no-repeat;
+  transform-origin:100% 50%;animation:sc-wake 3.4s ease-in-out infinite alternate}
+[data-night] .sc-swan::after{opacity:.2}
+.sc-haze{inset:auto 0 calc(var(--ph) * .1) 0;height:calc(var(--ph) * .34);background:linear-gradient(transparent,var(--c-fog) 55%,transparent);opacity:var(--haze)}
+/* In fog it lies higher, over the far shore: the distance goes first. */
+[data-fog] .sc-haze{bottom:calc(var(--ph) * .2);height:calc(var(--ph) * .4)}
+
+/* What moves in the painting (scene.js details()): each at its point of the plate, centred on it. */
+.sc-details{inset:0}
+.sc-at{position:absolute;width:0;height:0}
+.sc-at i{position:absolute;left:calc(var(--s) / -2);top:calc(var(--s) / -2);width:var(--s);height:var(--s);border-radius:50%;display:none}
+.sc-smoke{background:rgb(235 238 245/.6);opacity:0;animation:sc-smoke 6s ease-out infinite}
+/* The windows and lamps of the night painting, glowing a little more and a little less. */
+.sc-light{background:radial-gradient(closest-side,rgb(255 196 96/.75),rgb(255 170 70/.25) 55%,transparent);animation:sc-glowing 3.4s ease-in-out infinite alternate}
+[data-lights] .sc-light{display:block}
+/* A butterfly over the flowers: its wings folding and opening, wandering a little way. */
+.sc-at .sc-bfly{border-radius:0;background:none;animation:sc-wander 9s ease-in-out infinite alternate}
+[data-butterflies] .sc-bfly{display:block}
+.sc-bfly svg{display:block;width:100%;height:100%;overflow:visible}
+.sc-bfly :is(.sc-wl,.sc-wr) path{fill:var(--bc);stroke:#3a2a1a;stroke-width:.8;stroke-linejoin:round}
+.sc-bfly :is(.sc-wl,.sc-wr){transform-box:view-box;transform-origin:50% 50%;animation:sc-flap .32s ease-in-out infinite alternate}
+/* The swans, painted, gliding out over the lake and back, turning where they go about; rings
+   where the rain falls on the water. */
+.sc-at .sc-swan{border-radius:0;height:auto;top:auto;bottom:0;background-size:100% 100%;animation:sc-swim 150s linear infinite;filter:var(--land-f)}
+[data-swans] .sc-swan{display:block}
+[data-night] .sc-swan{filter:brightness(.55) saturate(.7)}
+.sc-at .sc-ring{border:1px solid rgb(255 255 255/.6);background:none;height:calc(var(--s) * .34);top:calc(var(--s) * -.17);opacity:0;animation:sc-ring 1.9s ease-out infinite}
+[data-precip="rain"] .sc-ring,[data-precip="drizzle"] .sc-ring{display:block}
+/* The owl in the pine: a dark shape, and two eyes that blink. */
+.sc-at .sc-owl{border-radius:46% 46% 40% 40%;background:#1b2238;box-shadow:inset 0 0 0 1px rgb(120 135 170/.35)}
+[data-owl] .sc-owl{display:block}
+.sc-owl::before,.sc-owl::after{content:"";position:absolute;top:24%;width:26%;aspect-ratio:1;border-radius:50%;background:#ffd95a;box-shadow:0 0 4px 1px rgb(255 217 90/.7);animation:sc-blinking 6.5s linear infinite}
+.sc-owl::before{left:16%}
+.sc-owl::after{right:16%}
+/* The campfire: its light flickers, sparks rise from it. */
+.sc-fire{background:radial-gradient(closest-side,rgb(255 190 90/.8),rgb(255 130 50/.3) 50%,transparent);animation:sc-flicker 1.7s linear infinite}
+.sc-spark{background:#ffd27a;animation:sc-spark 2.6s ease-out infinite}
+/* Glints of the sun, or of the moon, on the open water. */
+.sc-glint{background:radial-gradient(closest-side,#fff,rgb(255 255 255/.5) 40%,transparent);opacity:0;animation:sc-glint 3s ease-in-out infinite}
+.sc-glint{display:block}
+[data-smoke] .sc-smoke{display:block}
+/* The waterfall: water streaming down the painted one, spray at its foot. Dimmer by night. */
+.sc-at .sc-wfall{display:block;border-radius:40%;width:calc(var(--s) * .3);left:calc(var(--s) * -.15);top:calc(var(--s) * -1);
+  background:repeating-linear-gradient(to bottom,rgb(255 255 255/0) 0,rgb(255 255 255/.5) 9%,rgb(220 245 255/.12) 18%,rgb(255 255 255/0) 25%) 0 0/100% 50%;
+  -webkit-mask-image:linear-gradient(transparent,#000 15%,#000 85%,transparent);mask-image:linear-gradient(transparent,#000 15%,#000 85%,transparent);animation:sc-pour 1.5s linear infinite}
+.sc-at .sc-spray{display:block;width:calc(var(--s) * 2);left:calc(var(--s) * -1);background:radial-gradient(closest-side,rgb(255 255 255/.6),transparent);animation:sc-spray 2.8s ease-in-out infinite alternate}
+[data-night] :is(.sc-wfall,.sc-spray){opacity:.35}
+/* Mist lying among the peaks, drifting a little way and back. */
+.sc-at .sc-wisp{display:block;width:calc(var(--s) * var(--w));left:calc(var(--s) * var(--w) / -2);border-radius:0;background:radial-gradient(closest-side,var(--c-fog),transparent);opacity:var(--mist);animation:sc-wisp 60s ease-in-out infinite alternate}
+/* The far side's lights at night: the city's windows going on and off, the tower's red light. */
+.sc-at .sc-far{animation-duration:2.6s}
+.sc-at .sc-win{background:#ffe08a;box-shadow:0 0 4px 2px rgb(255 214 120/.45);opacity:.25;animation:sc-win 19s ease-in-out infinite}
+.sc-at .sc-beacon{background:#ff6a5a;box-shadow:0 0 4px 1px rgb(255 80 70/.6);animation:sc-beacon 3.2s ease-in-out infinite}
+[data-lights] :is(.sc-win,.sc-beacon){display:block}
+/* A fish leaping out of the lake now and then, and the splash where it falls back. */
+.sc-at .sc-fish{border-radius:0;background:none;opacity:0;animation:sc-leap 11s linear infinite}
+.sc-fish svg,.sc-boat svg{display:block;width:100%;height:100%;overflow:visible}
+.sc-at .sc-splash{border:1px solid rgb(255 255 255/.8);background:none;height:calc(var(--s) * .3);top:calc(var(--s) * -.15);opacity:0;animation:sc-plash 11s ease-out infinite}
+[data-fish] :is(.sc-fish,.sc-splash){display:block}
+/* The sailboat crossing the lake and back, rocking on the water. */
+.sc-at .sc-boat{border-radius:0;background:none;width:calc(var(--s) * .92);top:auto;bottom:calc(var(--s) * -.12);animation:sc-sail 320s linear infinite;filter:var(--land-f)}
+.sc-boat svg{transform-origin:50% 90%;animation:sc-rock 5s ease-in-out infinite alternate}
+[data-boat] .sc-boat{display:block}
+.sc-flies{inset:0;display:none}
+[data-flies] .sc-flies{display:block}
+.sc-flies i{position:absolute;width:3px;height:3px;border-radius:50%;background:#e9ff9a;box-shadow:0 0 6px 2px rgb(220 255 130/.6);animation:sc-fly 7s ease-in-out infinite alternate,sc-blink 2.8s ease-in-out infinite}
+
+.sc-fog{inset:34% 0 0 0;opacity:var(--fog);display:none}
+[data-fog] .sc-fog{display:block}
+.sc-fog i{position:absolute;left:0;top:0;width:200%;height:55%;background:radial-gradient(closest-side,var(--c-fog),transparent) 0 0/50% 100% repeat-x;animation:sc-fog 80s linear infinite}
+.sc-fog i+i{top:38%;height:62%;opacity:.8;animation-duration:120s;animation-direction:reverse}
+
+/* What falls: three sheets of streaks (or flakes), nearer ones larger and faster, each moving
+   down by its own tile so the loop has no seam; the wind slants them all. */
+.sc-precip{position:absolute;inset:-45% -30%;transform:rotate(var(--slant));display:none}
+[data-precip]:not([data-precip=""]) .sc-precip{display:block}
+.sc-precip i{position:absolute;inset:calc(var(--th) * -1) 0 0 0;background-size:calc(var(--th) / 2) var(--th);animation:sc-fall calc(var(--fall) * var(--t)) linear infinite;
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='80' height='160' stroke='white' stroke-width='1.3' stroke-linecap='round'%3E%3Cpath d='M10 5v20M34 62v24M58 22v18M70 112v22M22 122v18M46 140v14'/%3E%3C/svg%3E")}
+.sc-precip i:nth-child(1){--th:170px;--t:.42s;opacity:.5}
+.sc-precip i:nth-child(2){--th:124px;--t:.56s;opacity:.36;background-position:31px 0}
+.sc-precip i:nth-child(3){--th:88px;--t:.74s;opacity:.26;background-position:13px 0}
+.scene:not([data-heavy="1"]) .sc-precip i:nth-child(1){display:none}
+[data-precip="drizzle"] .sc-precip i{--t:.95s}
+[data-precip="drizzle"] .sc-precip i:nth-child(1){display:none}
+[data-precip="snow"] .sc-precip i{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='80' height='160' fill='white'%3E%3Ccircle cx='10' cy='12' r='2.4'/%3E%3Ccircle cx='46' cy='44' r='1.7'/%3E%3Ccircle cx='68' cy='88' r='2.6'/%3E%3Ccircle cx='24' cy='112' r='1.9'/%3E%3Ccircle cx='54' cy='146' r='2.2'/%3E%3C/svg%3E")}
+[data-precip="snow"] .sc-precip i:nth-child(1){--t:6s;opacity:.95}
+[data-precip="snow"] .sc-precip i:nth-child(2){--t:8.5s;opacity:.75}
+[data-precip="snow"] .sc-precip i:nth-child(3){--t:12s;opacity:.55}
+.sc-flash{position:absolute;inset:0;background:radial-gradient(120% 85% at 62% 0,rgb(236 241 255/.95),transparent 70%);opacity:0;display:none}
+[data-storm] .sc-flash{display:block;animation:sc-flash 11s linear infinite}
+/* Under the text at the top, so it reads over a bright sky too. */
+.sc-shade{position:absolute;inset:0;background:linear-gradient(rgb(6 14 40/.26),transparent 40%)}
+
+@keyframes sc-twinkle{from{opacity:.35}to{opacity:1}}
+@keyframes sc-breathe{from{transform:scale(.96)}to{transform:scale(1.05)}}
+@keyframes sc-drift{from{transform:translateX(-110%)}to{transform:translateX(calc(100cqw + 10%))}}
+@keyframes sc-birds{from{transform:translate(-14cqw,0)}to{transform:translate(114cqw,-9cqh)}}
+@keyframes sc-birds-back{from{transform:translate(112cqw,4cqh)}to{transform:translate(-16cqw,-3cqh)}}
+@keyframes sc-wing{to{d:path("M-8 3Q-4 0 0 0Q4 0 8 3")}}
+@keyframes sc-batwing{to{d:path("M0 3Q-3 2 -6 4Q-9 5 -13 7Q-9 3 -7 2Q-3 1 0 5Q3 1 7 2Q9 3 13 7Q9 5 6 4Q3 2 0 3Z")}}
+@keyframes sc-bat{0%{transform:translate(-8cqw,30cqh)}14%{transform:translate(16cqw,14cqh)}27%{transform:translate(31cqw,27cqh)}41%{transform:translate(48cqw,9cqh)}55%{transform:translate(62cqw,24cqh)}70%{transform:translate(79cqw,12cqh)}84%{transform:translate(93cqw,26cqh)}100%{transform:translate(108cqw,8cqh)}}
+@keyframes sc-bat2{0%{transform:translate(108cqw,16cqh)}16%{transform:translate(88cqw,33cqh)}30%{transform:translate(71cqw,18cqh)}46%{transform:translate(55cqw,36cqh)}61%{transform:translate(38cqw,20cqh)}77%{transform:translate(22cqw,34cqh)}100%{transform:translate(-8cqw,12cqh)}}
+@keyframes sc-wander{0%{transform:translate(0,0)}20%{transform:translate(160%,-220%)}45%{transform:translate(-120%,-380%)}70%{transform:translate(240%,-150%)}100%{transform:translate(-200%,-60%)}}
+@keyframes sc-swim{0%{transform:translateX(0) scaleX(1)}48%{transform:translateX(var(--far)) scaleX(1)}50%{transform:translateX(var(--far)) scaleX(-1)}98%{transform:translateX(0) scaleX(-1)}100%{transform:translateX(0) scaleX(1)}}
+@keyframes sc-ring{0%{opacity:0;transform:scale(.15)}20%{opacity:.8}100%{opacity:0;transform:scale(1)}}
+@keyframes sc-flap{from{transform:scaleX(1)}to{transform:scaleX(.2)}}
+@keyframes sc-blinking{0%,46%,50%,78%,81%,100%{opacity:1}47.5%,49%,79%,80%{opacity:0}}
+@keyframes sc-smoke{0%{opacity:0;transform:translate(0,0) scale(.6)}15%{opacity:.7}100%{opacity:0;transform:translate(calc(6px + var(--lean)),-420%) scale(2.6)}}
+@keyframes sc-shoot{0%,92%{opacity:0;transform:rotate(-24deg) translateX(0)}93%{opacity:.9}97%{opacity:.7}98.5%,100%{opacity:0;transform:rotate(-24deg) translateX(-60cqh)}}
+@keyframes sc-glowing{from{opacity:.45;transform:scale(.92)}to{opacity:.85;transform:scale(1.08)}}
+@keyframes sc-flicker{0%{opacity:.6;transform:scale(.94)}12%{opacity:.95;transform:scale(1.06)}27%{opacity:.7;transform:scale(.98)}41%{opacity:.9;transform:scale(1.08)}58%{opacity:.55;transform:scale(.92)}73%{opacity:.85;transform:scale(1.03)}88%{opacity:.65;transform:scale(.97)}100%{opacity:.6;transform:scale(.94)}}
+@keyframes sc-spark{0%{opacity:0;transform:translate(0,0)}10%{opacity:1}100%{opacity:0;transform:translate(calc(var(--lean) + 250%),-900%)}}
+@keyframes sc-glint{0%,100%{opacity:0;transform:scale(.4)}50%{opacity:var(--glint);transform:scale(1)}}
+@keyframes sc-fly{from{transform:translate(0,0)}50%{transform:translate(9px,-7px)}to{transform:translate(-6px,-12px)}}
+@keyframes sc-blink{0%,100%{opacity:0}45%,60%{opacity:1}}
+@keyframes sc-fog{to{transform:translateX(-50%)}}
+@keyframes sc-fall{to{transform:translateY(var(--th))}}
+@keyframes sc-sparkle{from{opacity:.15}to{opacity:1}}
+@keyframes sc-ripple{from{transform:scaleY(-.38) translateX(0)}to{transform:scaleY(-.4) translateX(.4%)}}
+@keyframes sc-wake{from{transform:scaleY(.7)}to{transform:scaleY(1.3)}}
+@keyframes sc-pour{to{background-position:0 100%}}
+@keyframes sc-spray{from{opacity:.45;transform:scale(.85)}to{opacity:.9;transform:scale(1.15)}}
+@keyframes sc-wisp{from{transform:translateX(-10%)}to{transform:translateX(10%)}}
+@keyframes sc-win{0%,100%{opacity:.25}50%{opacity:.7}}
+@keyframes sc-beacon{0%,60%,100%{opacity:.25}25%,35%{opacity:.85}}
+@keyframes sc-leap{0%,90%{opacity:0;transform:translate(-40%,10%) rotate(-55deg)}91%{opacity:1}93.5%{transform:translate(0,-120%) rotate(0deg)}96%{opacity:1;transform:translate(40%,0) rotate(55deg)}96.5%,100%{opacity:0;transform:translate(45%,15%) rotate(60deg)}}
+@keyframes sc-plash{0%,96%{opacity:0;transform:scale(.2)}96.5%{opacity:.7}100%{opacity:0;transform:scale(1.3)}}
+@keyframes sc-sail{0%{opacity:0;transform:translateX(0) scaleX(-1)}3%,46%{opacity:1}49%{opacity:0;transform:translateX(var(--far)) scaleX(-1)}50%{opacity:0;transform:translateX(var(--far)) scaleX(1)}53%,96%{opacity:1}99.5%{opacity:0;transform:translateX(0) scaleX(1)}100%{opacity:0;transform:translateX(0) scaleX(-1)}}
+@keyframes sc-rock{from{transform:rotate(-1.5deg) translateY(0)}to{transform:rotate(1.5deg) translateY(-3%)}}
+@keyframes sc-flash{0%,57%{opacity:0}58%{opacity:.75}59.5%{opacity:.1}61%{opacity:.5}66%,100%{opacity:0}}
+/* Still while the card is not seen (main.js) and for those who asked for less motion: paused,
+   not removed, so the clouds stay spread over the sky. */
+.scene[data-paused] *,.scene[data-paused] *::after,.scene[data-paused] *::before{animation-play-state:paused!important}
+@media (prefers-reduced-motion:reduce){.scene *,.scene *::after,.scene *::before{animation-play-state:paused!important}}
+
+/* The page over the picture. */
+html body{position:relative;color:#fff;text-shadow:0 1px 2px rgb(0 10 40/.6),0 0 8px rgb(0 10 40/.35);
+  --text:#fff;--dim:rgb(255 255 255/.88);--faint:rgb(255 255 255/.74);--accent:#c4e3ff;--border:rgb(255 255 255/.25);
+  --hero-color:#fff;--glow:0 1px 10px rgb(0 10 40/.5);--wx-warm:#ffd3a6;--wx-cool:#c4e3ff}
+html body>:not(.scene){position:relative;z-index:1}
+/* Wide and short, the other variants lay the page out as a grid of their blocks; here it stays a
+   column: now at the top, the hours at the bottom. */
+html:not([data-h="line"]):not([data-w="mini"]) body{display:flex;align-items:stretch;padding-top:6px;padding-bottom:12px}
+html .now{align-items:flex-start}
+html .now .txt{padding-top:3px}
+html .hours{margin-top:auto;padding:3px 4px;border-radius:10px;background:rgb(8 14 34/.32)}
+html .h{background:none}
+html[data-h="short"] .hours{display:none}
+/* With the hours, the ground rises to them: the lake and the cabin stay in view above. */
+html:is([data-h="tall"],[data-h="screen"]) body:has(.hours:not([data-off],[data-dropped])) .scene{--lift:88px}
+/* Now takes the left of the sky; the sun and the moon keep to the right of it. */
+html[data-w="narrow"][data-h="short"] .scene{--ytop:20%}
+html:is([data-w="half"],[data-w="full"])[data-h="short"] .scene{--ytop:20%}
+html:is([data-w="half"],[data-w="full"])[data-h="short"] .now .txt{max-width:30cqw}
+html[data-h="line"] .scene{--ytop:26%}

@@ -1,0 +1,866 @@
+key	vi	by
+a.m./adv	buổi sáng (trước 12 giờ trưa)	claude-opus-5-5
+all/det	tất cả; mọi	claude-opus-5-5
+all/pron	tất cả; mọi thứ; mọi người	claude-opus-5-5
+all right/adj	ổn; được; không sao	claude-opus-5-5
+all right/adv	ổn thỏa; được rồi	claude-opus-5-5
+am/v	thì; là; ở (dùng với I)	claude-opus-5-5
+an/det	một (trước nguyên âm)	claude-opus-5-5
+another/det	một cái khác; thêm một	claude-opus-5-5
+any/det	bất kỳ; nào; chút nào	claude-opus-5-5
+anything/pron	bất cứ thứ gì; cái gì	claude-opus-5-5
+as/prep	như; với tư cách là	claude-opus-5-5
+at/prep	ở; tại; vào lúc	claude-opus-5-5
+August/n	tháng Tám	claude-opus-5-5
+awake/adj	thức; tỉnh giấc	claude-opus-5-5
+baby/n	em bé; trẻ sơ sinh	claude-opus-5-5
+best/adj	tốt nhất; giỏi nhất	claude-opus-5-5
+best/adv	tốt nhất; nhất	claude-opus-5-5
+both/det	cả hai	claude-opus-5-5
+both/pron	cả hai	claude-opus-5-5
+burger/n	bánh mì kẹp thịt; hamburger	claude-opus-5-5
+cafe/n	quán cà phê; quán ăn nhỏ	claude-opus-5-5
+CD/n	đĩa CD	claude-opus-5-5
+CD player/n	máy nghe đĩa CD	claude-opus-5-5
+did/v	đã làm (quá khứ của do)	claude-opus-5-5
+dining room/n	phòng ăn	claude-opus-5-5
+doing/v	đang làm	claude-opus-5-5
+each/det	mỗi	claude-opus-5-5
+each/pron	mỗi người; mỗi cái	claude-opus-5-5
+eight/num	tám	claude-opus-5-5
+eighteen/num	mười tám	claude-opus-5-5
+eighty/num	tám mươi	claude-opus-5-5
+elementary/adj	sơ cấp; cơ bản	claude-opus-5-5
+eleven/num	mười một	claude-opus-5-5
+every/det	mỗi; mọi	claude-opus-5-5
+everybody/pron	mọi người	claude-opus-5-5
+everyone/pron	mọi người	claude-opus-5-5
+fifteen/num	mười lăm	claude-opus-5-5
+fifty/num	năm mươi	claude-opus-5-5
+first/adj	thứ nhất; đầu tiên	claude-opus-5-5
+five/num	năm	claude-opus-5-5
+forty/num	bốn mươi	claude-opus-5-5
+four/num	bốn	claude-opus-5-5
+fourteen/num	mười bốn	claude-opus-5-5
+glasses/n	kính đeo mắt	claude-opus-5-5
+good afternoon/intj	chào buổi chiều	claude-opus-5-5
+good morning/intj	chào buổi sáng	claude-opus-5-5
+good night/intj	chúc ngủ ngon	claude-opus-5-5
+grandparent/n	ông hoặc bà	claude-opus-5-5
+gray/adj	màu xám; bạc (tóc)	claude-opus-5-5
+gray/n	màu xám	claude-opus-5-5
+had/v	đã có (quá khứ của have)	claude-opus-5-5
+haircut/n	sự cắt tóc; kiểu tóc	claude-opus-5-5
+her/det	của cô ấy; của bà ấy	claude-opus-5-5
+her/pron	cô ấy; bà ấy (tân ngữ)	claude-opus-5-5
+hers/pron	cái của cô ấy	claude-opus-5-5
+him/pron	anh ấy; ông ấy (tân ngữ)	claude-opus-5-5
+his/det	của anh ấy; của ông ấy	claude-opus-5-5
+his/pron	cái của anh ấy	claude-opus-5-5
+hometown/n	quê hương; quê nhà	claude-opus-5-5
+into/prep	vào trong; thành	claude-opus-5-5
+is/v	thì; là; ở	claude-opus-5-5
+its/det	của nó	claude-opus-5-5
+key/adj	chủ chốt; then chốt	claude-opus-5-5
+last name/n	họ	claude-opus-5-5
+late/adv	muộn; trễ	claude-opus-5-5
+left/adj	trái; bên trái	claude-opus-5-5
+living room/n	phòng khách	claude-opus-5-5
+lot/pron	nhiều; rất nhiều	claude-opus-5-5
+'m/v	thì; là (dạng rút gọn của am)	claude-opus-5-5
+machine/n	máy; máy móc	claude-opus-5-5
+many/det	nhiều	claude-opus-5-5
+many/pron	nhiều người; nhiều cái	claude-opus-5-5
+mine/pron	cái của tôi	claude-opus-5-5
+mobile/n	điện thoại di động	claude-opus-5-5
+more/det	nhiều hơn; thêm	claude-opus-5-5
+more/pron	nhiều hơn; thêm nữa	claude-opus-5-5
+most/det	hầu hết; nhiều nhất	claude-opus-5-5
+much/det	nhiều	claude-opus-5-5
+much/pron	nhiều; phần lớn	claude-opus-5-5
+my/det	của tôi	claude-opus-5-5
+neighbor/n	hàng xóm	claude-opus-5-5
+nine/num	chín	claude-opus-5-5
+nineteen/num	mười chín	claude-opus-5-5
+ninety/num	chín mươi	claude-opus-5-5
+no/det	không có; không	claude-opus-5-5
+nothing/pron	không có gì	claude-opus-5-5
+o'clock/adv	giờ (đúng)	claude-opus-5-5
+off/adj	tắt; nghỉ; hủy bỏ	claude-opus-5-5
+OK/adj	ổn; được	claude-opus-5-5
+OK/adv	ổn; tốt	claude-opus-5-5
+Olympics/n	Thế vận hội Olympic	claude-opus-5-5
+one/det	một	claude-opus-5-5
+opera/n	nhạc kịch; opera	claude-opus-5-5
+other/det	khác	claude-opus-5-5
+our/det	của chúng tôi; của chúng ta	claude-opus-5-5
+ours/pron	cái của chúng tôi	claude-opus-5-5
+over/prep	trên; qua; hơn	claude-opus-5-5
+pay/n	tiền lương; tiền công	claude-opus-5-5
+photo/n	bức ảnh	claude-opus-5-5
+please/adv	làm ơn; vui lòng	claude-opus-5-5
+problem/n	vấn đề; rắc rối	claude-opus-5-5
+'re/v	thì; là (dạng rút gọn của are)	claude-opus-5-5
+real/adv	thật; rất	claude-opus-5-5
+rose/n	hoa hồng	claude-opus-5-5
+'s/v	thì; là (dạng rút gọn của is)	claude-opus-5-5
+seven/num	bảy	claude-opus-5-5
+seventeen/num	mười bảy	claude-opus-5-5
+seventy/num	bảy mươi	claude-opus-5-5
+should/aux	nên	claude-opus-5-5
+sixty/num	sáu mươi	claude-opus-5-5
+some/det	một vài; một ít	claude-opus-5-5
+some/pron	một số; một ít	claude-opus-5-5
+something/pron	cái gì đó; điều gì đó	claude-opus-5-5
+table/n	cái bàn; bảng	claude-opus-5-5
+than/prep	hơn; so với	claude-opus-5-5
+their/det	của họ	claude-opus-5-5
+these/det	những cái này	claude-opus-5-5
+these/pron	những cái này; những người này	claude-opus-5-5
+thirteen/num	mười ba	claude-opus-5-5
+thirty/num	ba mươi	claude-opus-5-5
+those/det	những cái đó	claude-opus-5-5
+those/pron	những cái đó; những người đó	claude-opus-5-5
+three/num	ba	claude-opus-5-5
+to/part	để; (đứng trước động từ nguyên mẫu)	claude-opus-5-5
+tomorrow/n	ngày mai	claude-opus-5-5
+twelve/num	mười hai	claude-opus-5-5
+twenty/num	hai mươi	claude-opus-5-5
+two/num	hai	claude-opus-5-5
+until/prep	cho đến; tới khi	claude-opus-5-5
+where/conj	nơi mà; ở chỗ	claude-opus-5-5
+which/det	nào	claude-opus-5-5
+which/pron	cái nào; mà	claude-opus-5-5
+white/adj	trắng	claude-opus-5-5
+white/n	màu trắng	claude-opus-5-5
+who/pron	ai; người mà	claude-opus-5-5
+whose/det	của ai	claude-opus-5-5
+whose/pron	của ai; mà… của người đó	claude-opus-5-5
+your/det	của bạn	claude-opus-5-5
+yourself/pron	chính bạn; tự bạn	claude-opus-5-5
+aged/adj	ở độ tuổi; già	claude-opus-5-5
+alarm clock/n	đồng hồ báo thức	claude-opus-5-5
+alone/adj	một mình; cô đơn	claude-opus-5-5
+alright/adj	ổn; được; không sao	claude-opus-5-5
+amused/adj	thích thú; buồn cười	claude-opus-5-5
+ancient/adj	cổ xưa; cổ đại	claude-opus-5-5
+asleep/adj	đang ngủ	claude-opus-5-5
+audio/adj	âm thanh	claude-opus-5-5
+board game/n	trò chơi cờ bàn	claude-opus-5-5
+boiled/adj	luộc; đun sôi	claude-opus-5-5
+burn/n	vết bỏng	claude-opus-5-5
+bus station/n	bến xe buýt	claude-opus-5-5
+bus stop/n	trạm xe buýt	claude-opus-5-5
+car park/n	bãi đỗ xe	claude-opus-5-5
+classical music/n	nhạc cổ điển	claude-opus-5-5
+clone/v	nhân bản vô tính; sao chép	claude-opus-5-5
+confused/adj	bối rối; lúng túng	claude-opus-5-5
+cream/adj	màu kem	claude-opus-5-5
+daily/adv	hằng ngày	claude-opus-5-5
+developed/adj	phát triển	claude-opus-5-5
+digital camera/n	máy ảnh kỹ thuật số	claude-opus-5-5
+download/v	tải xuống	claude-opus-5-5
+dressed/adj	mặc quần áo	claude-opus-5-5
+driver's license/n	bằng lái xe	claude-opus-5-5
+email/v	gửi email	claude-opus-5-5
+enough/det	đủ	claude-opus-5-5
+enough/pron	đủ; lượng đủ	claude-opus-5-5
+few/det	ít; vài	claude-opus-5-5
+first name/n	tên (không kể họ)	claude-opus-5-5
+fried/adj	chiên; rán	claude-opus-5-5
+guidebook/n	sách hướng dẫn du lịch	claude-opus-5-5
+half/det	một nửa	claude-opus-5-5
+half/pron	một nửa	claude-opus-5-5
+half-price/adj	nửa giá	claude-opus-5-5
+handicapped/adj	tàn tật; khuyết tật	claude-opus-5-5
+headteacher/n	hiệu trưởng	claude-opus-5-5
+herself/pron	chính cô ấy; tự cô ấy	claude-opus-5-5
+hiking/n	đi bộ đường dài	claude-opus-5-5
+himself/pron	chính anh ấy; tự anh ấy	claude-opus-5-5
+hip hop/n	nhạc hip hop	claude-opus-5-5
+hundred/num	trăm; một trăm	claude-opus-5-5
+ID card/n	thẻ căn cước; chứng minh thư	claude-opus-5-5
+inside/adv	ở bên trong; vào trong	claude-opus-5-5
+kilo/n	ki-lô-gam; cân	claude-opus-5-5
+last/det	cuối cùng; trước (vừa qua)	claude-opus-5-5
+last/pron	người cuối cùng; cái cuối cùng	claude-opus-5-5
+latter/adv	sau; về sau	claude-opus-5-5
+latter/pron	cái sau; người sau	claude-opus-5-5
+least/det	ít nhất	claude-opus-5-5
+left/adv	về bên trái	claude-opus-5-5
+less/det	ít hơn	claude-opus-5-5
+less/pron	ít hơn; lượng ít hơn	claude-opus-5-5
+lifestyle/n	lối sống	claude-opus-5-5
+lost/adj	bị lạc; bị mất	claude-opus-5-5
+low/adv	thấp	claude-opus-5-5
+main course/n	món chính	claude-opus-5-5
+marvelous/adj	tuyệt vời; kỳ diệu	claude-opus-5-5
+max/n	tối đa	claude-opus-5-5
+million/num	triệu; một triệu	claude-opus-5-5
+mineral water/n	nước khoáng	claude-opus-5-5
+most/pron	hầu hết; phần lớn	claude-opus-5-5
+MP3 player/n	máy nghe nhạc MP3	claude-opus-5-5
+Ms./n	cô; bà (không rõ tình trạng hôn nhân)	claude-opus-5-5
+next/det	tiếp theo; sau	claude-opus-5-5
+next to/prep	bên cạnh; sát cạnh	claude-opus-5-5
+no one/pron	không ai	claude-opus-5-5
+nobody/pron	không ai	claude-opus-5-5
+off/adv	tắt; đi khỏi; nghỉ	claude-opus-5-5
+olive oil/n	dầu ô liu	claude-opus-5-5
+online/adv	trực tuyến; trên mạng	claude-opus-5-5
+other/pron	người khác; cái khác	claude-opus-5-5
+ourselves/pron	chính chúng tôi; tự chúng ta	claude-opus-5-5
+out of/prep	ra khỏi; hết	claude-opus-5-5
+overseas/adv	ở nước ngoài; ra nước ngoài	claude-opus-5-5
+own/pron	của riêng	claude-opus-5-5
+PC/n	máy tính cá nhân	claude-opus-5-5
+penfriend/n	bạn qua thư	claude-opus-5-5
+petrol station/n	trạm xăng; cây xăng	claude-opus-5-5
+post office/n	bưu điện	claude-opus-5-5
+rent/v	thuê; cho thuê	claude-opus-5-5
+schoolchild/n	học sinh	claude-opus-5-5
+schoolwork/n	bài vở ở trường	claude-opus-5-5
+second/pron	người thứ hai; cái thứ hai	claude-opus-5-5
+several/det	một vài; vài	claude-opus-5-5
+several/pron	một vài người; một vài cái	claude-opus-5-5
+shop assistant/n	nhân viên bán hàng	claude-opus-5-5
+shot/n	phát bắn; cú sút; tấm ảnh	claude-opus-5-5
+single/adj	đơn; độc thân; duy nhất	claude-opus-5-5
+sitting room/n	phòng khách	claude-opus-5-5
+snowboarding/n	môn trượt ván tuyết	claude-opus-5-5
+soft drink/n	nước ngọt	claude-opus-5-5
+sports center/n	trung tâm thể thao	claude-opus-5-5
+stove/n	bếp lò; lò sưởi	claude-opus-5-5
+strongly/adv	mạnh mẽ; kiên quyết	claude-opus-5-5
+such/det	như vậy; như thế	claude-opus-5-5
+such/pron	những thứ như vậy	claude-opus-5-5
+swimming costume/n	đồ bơi	claude-opus-5-5
+table tennis/n	bóng bàn	claude-opus-5-5
+tablespoon/n	thìa canh; muỗng canh	claude-opus-5-5
+teenage/adj	tuổi thiếu niên	claude-opus-5-5
+text message/n	tin nhắn văn bản	claude-opus-5-5
+theirs/pron	cái của họ	claude-opus-5-5
+themselves/pron	chính họ; tự họ	claude-opus-5-5
+thousand/num	nghìn; một nghìn	claude-opus-5-5
+tonight/n	tối nay; đêm nay	claude-opus-5-5
+tour guide/n	hướng dẫn viên du lịch	claude-opus-5-5
+upset/adj	buồn bực; khó chịu	claude-opus-5-5
+web page/n	trang web	claude-opus-5-5
+weekly/adv	hằng tuần	claude-opus-5-5
+weep/n	sự khóc; trận khóc	claude-opus-5-5
+worldwide/adv	khắp thế giới; toàn cầu	claude-opus-5-5
+aborigine/n	thổ dân; người bản địa	claude-opus-5-5
+according to/prep	theo; dựa theo	claude-opus-5-5
+aid/v	giúp đỡ; hỗ trợ	claude-opus-5-5
+air conditioning/n	điều hòa không khí	claude-opus-5-5
+air force/n	không quân	claude-opus-5-5
+alarm/v	làm hoảng sợ; báo động	claude-opus-5-5
+amazed/adj	kinh ngạc; sửng sốt	claude-opus-5-5
+babysitter/n	người trông trẻ	claude-opus-5-5
+backpacking/n	du lịch bụi	claude-opus-5-5
+bank account/n	tài khoản ngân hàng	claude-opus-5-5
+because of/prep	vì; do; bởi vì	claude-opus-5-5
+blogger/n	người viết blog	claude-opus-5-5
+boast/v	khoe khoang; khoác lác	claude-opus-5-5
+booking/n	sự đặt chỗ; đặt trước	claude-opus-5-5
+bore/v	làm chán; khoan	claude-opus-5-5
+bound/adj	chắc chắn sẽ; bị ràng buộc	claude-opus-5-5
+cashpoint/n	máy rút tiền; cây ATM	claude-opus-5-5
+categorize/v	phân loại	claude-opus-5-5
+CD-ROM/n	đĩa CD-ROM	claude-opus-5-5
+central heating/n	hệ thống sưởi trung tâm	claude-opus-5-5
+chat show/n	chương trình trò chuyện truyền hình	claude-opus-5-5
+check-in counter/n	quầy làm thủ tục	claude-opus-5-5
+check-in desk/n	quầy làm thủ tục	claude-opus-5-5
+checkout/n	quầy thanh toán; trả phòng	claude-opus-5-5
+chemical/n	hóa chất	claude-opus-5-5
+chest of drawers/n	tủ ngăn kéo	claude-opus-5-5
+chewing gum/n	kẹo cao su	claude-opus-5-5
+collapse/n	sự sụp đổ; sự ngã quỵ	claude-opus-5-5
+counseling/n	sự tư vấn	claude-opus-5-5
+CV/n	sơ yếu lý lịch	claude-opus-5-5
+damaged/adj	bị hư hỏng; bị tổn hại	claude-opus-5-5
+dating/n	sự hẹn hò	claude-opus-5-5
+decrease/v	giảm; làm giảm	claude-opus-5-5
+definite article/n	mạo từ xác định	claude-opus-5-5
+disabled/adj	khuyết tật; tàn tật	claude-opus-5-5
+disc jockey/n	người chỉnh nhạc; DJ	claude-opus-5-5
+district/n	quận; huyện; khu vực	claude-opus-5-5
+DJ/n	người chỉnh nhạc; DJ	claude-opus-5-5
+dozen/det	một tá; mười hai	claude-opus-5-5
+drunk/adj	say rượu	claude-opus-5-5
+eco/n	sinh thái; môi trường	claude-opus-5-5
+either/det	một trong hai; cả hai bên	claude-opus-5-5
+either/pron	một trong hai	claude-opus-5-5
+emotionally/adv	về mặt cảm xúc; xúc động	claude-opus-5-5
+extreme sports/n	thể thao mạo hiểm	claude-opus-5-5
+face to face/adv	mặt đối mặt; trực tiếp	claude-opus-5-5
+face-to-face/adj	trực tiếp; mặt đối mặt	claude-opus-5-5
+fake/adj	giả; giả mạo	claude-opus-5-5
+fallen/adj	đã rơi; đổ; ngã xuống	claude-opus-5-5
+faraway/adj	xa xôi	claude-opus-5-5
+farthest/adv	xa nhất	claude-opus-5-5
+few/pron	một vài; ít người	claude-opus-5-5
+film-maker/n	nhà làm phim	claude-opus-5-5
+first floor/n	tầng một; tầng hai (kiểu Anh)	claude-opus-5-5
+first lady/n	đệ nhất phu nhân	claude-opus-5-5
+first-floor/adj	ở tầng một	claude-opus-5-5
+forbidden/adj	bị cấm	claude-opus-5-5
+freshman/n	sinh viên năm nhất	claude-opus-5-5
+frying pan/n	chảo rán	claude-opus-5-5
+full stop/n	dấu chấm	claude-opus-5-5
+full-time/adv	toàn thời gian	claude-opus-5-5
+fur/n	lông thú; bộ lông	claude-opus-5-5
+furthest/adv	xa nhất	claude-opus-5-5
+gee/intj	trời ơi; chà	claude-opus-5-5
+goodness/intj	trời ơi; lạy chúa	claude-opus-5-5
+ground floor/n	tầng trệt	claude-opus-5-5
+hairdryer/n	máy sấy tóc	claude-opus-5-5
+harbor/n	bến cảng; hải cảng	claude-opus-5-5
+heart attack/n	cơn đau tim; nhồi máu cơ tim	claude-opus-5-5
+hearted/adj	có tấm lòng (tốt bụng, nhân hậu…)	claude-opus-5-5
+HIV/n	vi rút HIV	claude-opus-5-5
+hurt/adj	bị thương; bị tổn thương	claude-opus-5-5
+including/prep	bao gồm; kể cả	claude-opus-5-5
+increasingly/adv	ngày càng	claude-opus-5-5
+indefinite article/n	mạo từ không xác định	claude-opus-5-5
+instead of/prep	thay vì	claude-opus-5-5
+invitation/n	lời mời; thiệp mời	claude-opus-5-5
+lead/adj	chính; dẫn đầu	claude-opus-5-5
+lifeguard/n	nhân viên cứu hộ	claude-opus-5-5
+little/pron	một ít; chút ít	claude-opus-5-5
+mass/adj	đại chúng; hàng loạt	claude-opus-5-5
+Mediterranean/n	Địa Trung Hải	claude-opus-5-5
+memorize/v	học thuộc lòng; ghi nhớ	claude-opus-5-5
+message board/n	bảng tin; diễn đàn	claude-opus-5-5
+minus/prep	trừ; âm	claude-opus-5-5
+mixing bowl/n	bát trộn	claude-opus-5-5
+modal verb/n	động từ khuyết thiếu	claude-opus-5-5
+motorcycle/n	xe máy; mô tô	claude-opus-5-5
+mountaintop/n	đỉnh núi	claude-opus-5-5
+navy blue/adj	xanh nước biển đậm; xanh hải quân	claude-opus-5-5
+nearby/adv	gần đây; ở gần	claude-opus-5-5
+ness/n	mũi đất	claude-opus-5-5
+next door/adv	ở nhà bên cạnh	claude-opus-5-5
+nightlife/n	cuộc sống về đêm	claude-opus-5-5
+none/pron	không ai; không cái nào	claude-opus-5-5
+nor/conj	cũng không	claude-opus-5-5
+northeastern/adj	thuộc phía đông bắc	claude-opus-5-5
+northwest/adj	tây bắc	claude-opus-5-5
+northwestern/adj	thuộc phía tây bắc	claude-opus-5-5
+noticeboard/n	bảng thông báo	claude-opus-5-5
+nutrition/n	dinh dưỡng	claude-opus-5-5
+obviously/adv	rõ ràng; hiển nhiên	claude-opus-5-5
+off/prep	ra khỏi; rời khỏi	claude-opus-5-5
+oneself/pron	chính mình; tự mình	claude-opus-5-5
+ought to/aux	nên; phải	claude-opus-5-5
+paid/adj	được trả lương; đã trả tiền	claude-opus-5-5
+part-time/adv	bán thời gian	claude-opus-5-5
+past/adj	đã qua; quá khứ	claude-opus-5-5
+per/prep	mỗi; trên mỗi	claude-opus-5-5
+permanently/adv	vĩnh viễn; lâu dài	claude-opus-5-5
+phantom/adj	ma; ảo; không có thật	claude-opus-5-5
+phrasal verb/n	cụm động từ	claude-opus-5-5
+plenty/pron	nhiều; đủ	claude-opus-5-5
+plus/conj	thêm vào đó; hơn nữa	claude-opus-5-5
+pocket money/n	tiền tiêu vặt	claude-opus-5-5
+poisonous/adj	độc; có độc	claude-opus-5-5
+prepared/adj	sẵn sàng; đã chuẩn bị	claude-opus-5-5
+public transport/n	phương tiện giao thông công cộng	claude-opus-5-5
+quality/adj	chất lượng cao	claude-opus-5-5
+question mark/n	dấu chấm hỏi	claude-opus-5-5
+rainforest/n	rừng mưa nhiệt đới	claude-opus-5-5
+recycled/adj	tái chế	claude-opus-5-5
+refreshments/n	đồ ăn nhẹ; đồ uống giải khát	claude-opus-5-5
+remote control/n	điều khiển từ xa	claude-opus-5-5
+scan/n	sự quét; ảnh chụp chiếu (y tế)	claude-opus-5-5
+schoolteacher/n	giáo viên	claude-opus-5-5
+science fiction/n	khoa học viễn tưởng	claude-opus-5-5
+seawater/n	nước biển	claude-opus-5-5
+second/adv	thứ hai; thứ nhì	claude-opus-5-5
+secondary school/n	trường trung học	claude-opus-5-5
+second-hand/adj	cũ; đã qua sử dụng	claude-opus-5-5
+second-hand/adv	đồ cũ; gián tiếp	claude-opus-5-5
+self-service/adj	tự phục vụ	claude-opus-5-5
+shocked/adj	bị sốc; choáng váng	claude-opus-5-5
+shut/adj	đóng; đóng cửa	claude-opus-5-5
+single/n	đĩa đơn; phòng đơn; vé một chiều	claude-opus-5-5
+snowboard/n	ván trượt tuyết	claude-opus-5-5
+soap opera/n	phim truyền hình dài tập	claude-opus-5-5
+social networking/n	mạng xã hội	claude-opus-5-5
+southeast/adj	đông nam	claude-opus-5-5
+southeast/n	phía đông nam	claude-opus-5-5
+southern/adj	thuộc phía nam; miền nam	claude-opus-5-5
+split/n	vết nứt; sự chia rẽ	claude-opus-5-5
+sports/adj	thể thao	claude-opus-5-5
+storyteller/n	người kể chuyện	claude-opus-5-5
+stressed/adj	căng thẳng	claude-opus-5-5
+stricken/adj	bị tác động; bị hoành hành	claude-opus-5-5
+stuck/adj	bị kẹt; mắc kẹt	claude-opus-5-5
+stuffed/adj	nhồi; no căng	claude-opus-5-5
+sweatshirt/n	áo nỉ	claude-opus-5-5
+swollen/adj	sưng; phồng lên	claude-opus-5-5
+takeaway/n	đồ ăn mang đi	claude-opus-5-5
+takeoff/n	sự cất cánh	claude-opus-5-5
+teammate/n	đồng đội	claude-opus-5-5
+teamwork/n	tinh thần đồng đội; làm việc nhóm	claude-opus-5-5
+teen/n	thiếu niên	claude-opus-5-5
+tiring/adj	mệt mỏi; làm mệt	claude-opus-5-5
+top/adj	cao nhất; hàng đầu	claude-opus-5-5
+tracksuit/n	bộ đồ thể thao	claude-opus-5-5
+traditionally/adv	theo truyền thống	claude-opus-5-5
+traffic jam/n	tắc đường; kẹt xe	claude-opus-5-5
+travel agent/n	đại lý du lịch	claude-opus-5-5
+underage/adj	chưa đủ tuổi	claude-opus-5-5
+underneath/prep	bên dưới	claude-opus-5-5
+uplifted/adj	phấn chấn; được nâng lên	claude-opus-5-5
+upstairs/n	tầng trên	claude-opus-5-5
+up-to-date/adj	cập nhật; hiện đại	claude-opus-5-5
+used to/aux	đã từng	claude-opus-5-5
+vice/adj	phó	claude-opus-5-5
+vice president/n	phó chủ tịch; phó tổng thống	claude-opus-5-5
+video clip/n	đoạn video	claude-opus-5-5
+visa/n	thị thực; visa	claude-opus-5-5
+warm/v	làm ấm; sưởi ấm	claude-opus-5-5
+washbowl/n	chậu rửa mặt	claude-opus-5-5
+weather forecast/n	dự báo thời tiết	claude-opus-5-5
+well-dressed/adj	ăn mặc đẹp	claude-opus-5-5
+westward/adv	về phía tây	claude-opus-5-5
+whatever/pron	bất cứ thứ gì	claude-opus-5-5
+whenever/conj	bất cứ khi nào	claude-opus-5-5
+wherever/conj	bất cứ nơi nào	claude-opus-5-5
+whichever/det	bất cứ cái nào	claude-opus-5-5
+workplace/n	nơi làm việc	claude-opus-5-5
+worn/adj	sờn; cũ mòn	claude-opus-5-5
+wristwatch/n	đồng hồ đeo tay	claude-opus-5-5
+written/adj	bằng văn bản; viết	claude-opus-5-5
+adopted/adj	được nhận nuôi	claude-opus-5-5
+alert/v	cảnh báo; báo động	claude-opus-5-5
+alongside/prep	bên cạnh; cùng với	claude-opus-5-5
+alphabetical/adj	theo thứ tự chữ cái	claude-opus-5-5
+alternatively/adv	hoặc là; cách khác	claude-opus-5-5
+anchorman/n	người dẫn chương trình thời sự	claude-opus-5-5
+anchorperson/n	người dẫn chương trình thời sự	claude-opus-5-5
+antibacterial/adj	kháng khuẩn	claude-opus-5-5
+ax/n	cái rìu	claude-opus-5-5
+balanced/adj	cân bằng; cân đối	claude-opus-5-5
+ban/n	lệnh cấm	claude-opus-5-5
+barbershop/n	tiệm cắt tóc nam	claude-opus-5-5
+barrier/n	rào chắn; rào cản	claude-opus-5-5
+bellow/v	gầm lên; quát tháo	claude-opus-5-5
+bestseller/n	sách bán chạy nhất	claude-opus-5-5
+bio/n	tiểu sử	claude-opus-5-5
+birdcage/n	lồng chim	claude-opus-5-5
+blaze/v	cháy rực; chói lọi	claude-opus-5-5
+blurt/n	sự buột miệng	claude-opus-5-5
+bold/n	chữ in đậm	claude-opus-5-5
+bombard/n	sự oanh tạc; dồn dập	claude-opus-5-5
+bothered/adj	bận tâm; phiền lòng	claude-opus-5-5
+brother-in-law/n	anh rể; em rể; anh em vợ/chồng	claude-opus-5-5
+budget/adj	giá rẻ; tiết kiệm	claude-opus-5-5
+bustling/adj	nhộn nhịp; hối hả	claude-opus-5-5
+cannonball/n	đạn đại bác	claude-opus-5-5
+carbon dioxide/n	khí cacbonic; CO2	claude-opus-5-5
+carbon monoxide/n	khí cacbon monoxit; CO	claude-opus-5-5
+carpool/n	đi chung xe	claude-opus-5-5
+catalog/n	danh mục; ca-ta-lô	claude-opus-5-5
+categorization/n	sự phân loại	claude-opus-5-5
+catering/n	dịch vụ cung cấp đồ ăn uống	claude-opus-5-5
+centigrade/n	độ C; thang bách phân	claude-opus-5-5
+cherished/adj	được trân trọng; yêu quý	claude-opus-5-5
+citywide/adj	toàn thành phố	claude-opus-5-5
+climate change/n	biến đổi khí hậu	claude-opus-5-5
+coaching/n	sự huấn luyện; kèm cặp	claude-opus-5-5
+conferencing/n	hội nghị (trực tuyến)	claude-opus-5-5
+considering/conj	xét thấy; xét rằng	claude-opus-5-5
+countrywide/adj	toàn quốc	claude-opus-5-5
+coziness/n	sự ấm cúng	claude-opus-5-5
+crack/n	vết nứt; tiếng nổ giòn	claude-opus-5-5
+cyberaddict/n	người nghiện mạng	claude-opus-5-5
+cybercafe/n	quán cà phê internet	claude-opus-5-5
+cybercrime/n	tội phạm mạng	claude-opus-5-5
+cyberpet/n	thú cưng ảo	claude-opus-5-5
+cyberschool/n	trường học trực tuyến	claude-opus-5-5
+damn/adj	chết tiệt; đáng ghét	claude-opus-5-5
+damn/adv	cực kỳ; quá	claude-opus-5-5
+damn/intj	chết tiệt; khỉ thật	claude-opus-5-5
+de facto/adj	trên thực tế	claude-opus-5-5
+deliberately/adv	cố ý; thận trọng	claude-opus-5-5
+dense/adj	dày đặc; đông đúc	claude-opus-5-5
+designer/adj	hàng hiệu	claude-opus-5-5
+despise/v	khinh thường; coi khinh	claude-opus-5-5
+diarrhea/n	bệnh tiêu chảy	claude-opus-5-5
+downsize/v	cắt giảm quy mô; thu nhỏ	claude-opus-5-5
+eastward/adv	về phía đông	claude-opus-5-5
+electronically/adv	bằng điện tử	claude-opus-5-5
+environmentally friendly/adj	thân thiện với môi trường	claude-opus-5-5
+estimated/adj	ước tính	claude-opus-5-5
+ethic/n	đạo đức; quy tắc đạo đức	claude-opus-5-5
+exaggerate/n	sự phóng đại; cường điệu	claude-opus-5-5
+exclusively/adv	duy nhất; độc quyền	claude-opus-5-5
+export/v	xuất khẩu	claude-opus-5-5
+facilities/n	cơ sở vật chất; tiện nghi	claude-opus-5-5
+fascinated/adj	bị cuốn hút; say mê	claude-opus-5-5
+fat/n	chất béo; mỡ	claude-opus-5-5
+father-in-law/n	bố vợ; bố chồng	claude-opus-5-5
+fed up/adj	chán ngấy; chán ngán	claude-opus-5-5
+fellow/adj	đồng nghiệp; cùng cảnh	claude-opus-5-5
+ferryboat/n	phà	claude-opus-5-5
+file/v	sắp xếp hồ sơ; nộp (đơn); giũa	claude-opus-5-5
+fire brigade/n	đội cứu hỏa	claude-opus-5-5
+fireplace/n	lò sưởi	claude-opus-5-5
+first language/n	tiếng mẹ đẻ	claude-opus-5-5
+first person/n	ngôi thứ nhất	claude-opus-5-5
+following/prep	sau khi; tiếp theo	claude-opus-5-5
+found/v	thành lập; sáng lập	claude-opus-5-5
+furor/n	sự phẫn nộ; náo động	claude-opus-5-5
+giveaway/n	quà tặng miễn phí; sự lộ tẩy	claude-opus-5-5
+glocal/adj	toàn cầu và địa phương	claude-opus-5-5
+gorge/n	hẻm núi	claude-opus-5-5
+guts/n	can đảm; ruột	claude-opus-5-5
+haunting/adj	ám ảnh; khó quên	claude-opus-5-5
+health care/n	chăm sóc sức khỏe	claude-opus-5-5
+heartbreaking/adj	đau lòng	claude-opus-5-5
+heartwarming/adj	ấm lòng; cảm động	claude-opus-5-5
+hijack/n	vụ không tặc; vụ cướp xe	claude-opus-5-5
+immoral/adj	trái đạo đức; vô đạo đức	claude-opus-5-5
+impressed/adj	ấn tượng; khâm phục	claude-opus-5-5
+improved/adj	được cải thiện	claude-opus-5-5
+infected/adj	bị nhiễm trùng; bị nhiễm	claude-opus-5-5
+instantly/adv	ngay lập tức	claude-opus-5-5
+inverted commas/n	dấu ngoặc kép	claude-opus-5-5
+irresistible/adj	không thể cưỡng lại	claude-opus-5-5
+jeweler/n	thợ kim hoàn; người bán đồ trang sức	claude-opus-5-5
+junk food/n	đồ ăn vặt; đồ ăn nhanh	claude-opus-5-5
+known/adj	được biết đến; nổi tiếng	claude-opus-5-5
+laborer/n	người lao động	claude-opus-5-5
+last minute/n	phút chót	claude-opus-5-5
+last-minute/adj	vào phút chót	claude-opus-5-5
+least/pron	ít nhất	claude-opus-5-5
+legendary/adj	huyền thoại; nổi tiếng	claude-opus-5-5
+lest/conj	kẻo; e rằng	claude-opus-5-5
+luxury/adj	sang trọng; xa xỉ	claude-opus-5-5
+lyrics/n	lời bài hát	claude-opus-5-5
+manufacture/v	sản xuất; chế tạo	claude-opus-5-5
+millimeter/n	mi-li-mét	claude-opus-5-5
+mix/n	hỗn hợp; sự pha trộn	claude-opus-5-5
+mother-in-law/n	mẹ vợ; mẹ chồng	claude-opus-5-5
+motivated/adj	có động lực; hăng hái	claude-opus-5-5
+mustache/n	ria mép	claude-opus-5-5
+nano/n	nano; siêu nhỏ	claude-opus-5-5
+nationwide/adv	trên toàn quốc	claude-opus-5-5
+native speaker/n	người bản ngữ	claude-opus-5-5
+negatively/adv	tiêu cực	claude-opus-5-5
+neighboring/adj	lân cận; láng giềng	claude-opus-5-5
+nerves/n	sự lo lắng; thần kinh	claude-opus-5-5
+netsurfer/n	người lướt mạng	claude-opus-5-5
+next/pron	người tiếp theo; cái tiếp theo	claude-opus-5-5
+nightclub/n	hộp đêm	claude-opus-5-5
+nonprofessional/adj	không chuyên; nghiệp dư	claude-opus-5-5
+non-smoking/adj	cấm hút thuốc	claude-opus-5-5
+northward/adv	về phía bắc	claude-opus-5-5
+Olympia/n	Olympia (Hy Lạp)	claude-opus-5-5
+ounce/n	ao-xơ (đơn vị khối lượng)	claude-opus-5-5
+overall/adv	nhìn chung; tổng cộng	claude-opus-5-5
+ow/n	tiếng kêu đau; ối	claude-opus-5-5
+owing to/prep	do; bởi vì	claude-opus-5-5
+paramedic/adj	thuộc cấp cứu y tế	claude-opus-5-5
+patiently/adv	kiên nhẫn	claude-opus-5-5
+petrified/adj	sợ chết khiếp; hóa đá	claude-opus-5-5
+pH/n	độ pH	claude-opus-5-5
+plus/n	điểm cộng; lợi thế	claude-opus-5-5
+point of view/n	quan điểm	claude-opus-5-5
+possessed/adj	bị ma nhập; bị ám	claude-opus-5-5
+potentially/adv	có khả năng; tiềm tàng	claude-opus-5-5
+prehuman/n	tiền nhân loại	claude-opus-5-5
+pretend/adj	giả vờ; đồ chơi giả	claude-opus-5-5
+price/v	định giá	claude-opus-5-5
+programming/n	lập trình; chương trình phát sóng	claude-opus-5-5
+proposed/adj	được đề xuất	claude-opus-5-5
+proven/adj	đã được chứng minh	claude-opus-5-5
+rainstorm/n	mưa bão	claude-opus-5-5
+reconsider/v	cân nhắc lại; xem xét lại	claude-opus-5-5
+referent/adj	quy chiếu; được nhắc đến	claude-opus-5-5
+refresh/n	sự làm mới; tải lại	claude-opus-5-5
+regardless/adv	bất chấp; dù sao đi nữa	claude-opus-5-5
+remaining/adj	còn lại	claude-opus-5-5
+repaint/n	sự sơn lại	claude-opus-5-5
+round/prep	xung quanh; vòng quanh	claude-opus-5-5
+rush hour/n	giờ cao điểm	claude-opus-5-5
+salsa/n	điệu salsa; nước sốt salsa	claude-opus-5-5
+second person/n	ngôi thứ hai	claude-opus-5-5
+semi-final/n	trận bán kết	claude-opus-5-5
+shaken/adj	bàng hoàng; run sợ	claude-opus-5-5
+showbiz/n	giới giải trí	claude-opus-5-5
+showcase/n	nơi trưng bày; dịp giới thiệu	claude-opus-5-5
+sister-in-law/n	chị dâu; em dâu; chị em vợ/chồng	claude-opus-5-5
+skillfully/adv	khéo léo; thành thạo	claude-opus-5-5
+skyward/adv	hướng lên trời	claude-opus-5-5
+smokestack/n	ống khói	claude-opus-5-5
+solo/adj	đơn ca; một mình	claude-opus-5-5
+son-in-law/n	con rể	claude-opus-5-5
+soundtrack/n	nhạc phim	claude-opus-5-5
+southward/adv	về phía nam	claude-opus-5-5
+soybean/n	đậu nành	claude-opus-5-5
+spellbound/adj	mê mẩn; bị mê hoặc	claude-opus-5-5
+splatter/n	vết bắn tóe	claude-opus-5-5
+sponsor/v	tài trợ; bảo trợ	claude-opus-5-5
+stain/v	làm bẩn; làm ố	claude-opus-5-5
+standard/adj	tiêu chuẩn; thông thường	claude-opus-5-5
+starving/adj	đói lả; chết đói	claude-opus-5-5
+statewide/adv	toàn bang	claude-opus-5-5
+steering wheel/n	vô lăng	claude-opus-5-5
+stock market/n	thị trường chứng khoán	claude-opus-5-5
+stopwatch/n	đồng hồ bấm giờ	claude-opus-5-5
+tablecloth/n	khăn trải bàn	claude-opus-5-5
+tanned/adj	rám nắng	claude-opus-5-5
+teaspoon/n	thìa cà phê	claude-opus-5-5
+temporarily/adv	tạm thời	claude-opus-5-5
+terrifying/adj	đáng sợ; kinh hoàng	claude-opus-5-5
+third person/n	ngôi thứ ba	claude-opus-5-5
+thrilled/adj	vui sướng; phấn khích	claude-opus-5-5
+tortoiseshell/n	mai rùa; đồi mồi	claude-opus-5-5
+twisted/adj	xoắn; méo mó; lệch lạc	claude-opus-5-5
+unclearly/adv	không rõ ràng	claude-opus-5-5
+underwater/adv	dưới nước	claude-opus-5-5
+undreamed/adj	chưa từng mơ tới	claude-opus-5-5
+unease/n	sự bất an; lo lắng	claude-opus-5-5
+unimaginably/adv	không thể tưởng tượng nổi	claude-opus-5-5
+unmistakably/adv	không thể nhầm lẫn	claude-opus-5-5
+unthinkably/adv	không thể tưởng tượng được	claude-opus-5-5
+untreated/adj	chưa được xử lý; chưa chữa trị	claude-opus-5-5
+upgrade/n	sự nâng cấp	claude-opus-5-5
+urgently/adv	khẩn cấp; gấp	claude-opus-5-5
+utility/n	tiện ích; dịch vụ công cộng	claude-opus-5-5
+versus/prep	đấu với; so với	claude-opus-5-5
+virtual reality/n	thực tế ảo	claude-opus-5-5
+wartime/n	thời chiến	claude-opus-5-5
+well-organized/adj	được tổ chức tốt; ngăn nắp	claude-opus-5-5
+woodcarving/n	nghề khắc gỗ; tác phẩm khắc gỗ	claude-opus-5-5
+wordlessly/adv	không nói một lời	claude-opus-5-5
+workaholic/adj	nghiện công việc	claude-opus-5-5
+workbench/n	bàn thợ	claude-opus-5-5
+worktable/n	bàn làm việc	claude-opus-5-5
+worldview/n	thế giới quan	claude-opus-5-5
+worldwide/adj	toàn cầu; khắp thế giới	claude-opus-5-5
+wornout/adj	mòn; kiệt sức	claude-opus-5-5
+yummy/adj	ngon tuyệt	claude-opus-5-5
+enviable/adv	đáng ghen tị	claude-opus-5-5
+norms/n	chuẩn mực; quy tắc	claude-opus-5-5
+plaster/n	vữa; thạch cao; băng dán vết thương	claude-opus-5-5
+cleanly/adv	gọn gàng; sạch sẽ	claude-opus-5-5
+class/v	xếp loại; phân loại	claude-opus-5-5
+subtly/adv	tinh tế; khéo léo	claude-opus-5-5
+malfunction/v	trục trặc; hỏng hóc	claude-opus-5-5
+washtub/n	chậu giặt	claude-opus-5-5
+apt to/v	có xu hướng; dễ	claude-opus-5-5
+portable/n	thiết bị xách tay	claude-opus-5-5
+reenact/v	tái hiện; diễn lại	claude-opus-5-5
+collaborative/adj	hợp tác; cộng tác	claude-opus-5-5
+withdrawn/adj	khép kín; thu mình	claude-opus-5-5
+shortlist/v	đưa vào danh sách rút gọn	claude-opus-5-5
+shortlist/n	danh sách rút gọn; danh sách sơ tuyển	claude-opus-5-5
+pertain to/v	liên quan đến; thuộc về	claude-opus-5-5
+daydream/n	sự mơ mộng; mộng tưởng	claude-opus-5-5
+daydream/v	mơ mộng; mơ màng	claude-opus-5-5
+smugly/adv	tự mãn; đắc ý	claude-opus-5-5
+repellant/n	thuốc xua đuổi (côn trùng)	claude-opus-5-5
+repellant/adj	ghê tởm; có tính xua đuổi	claude-opus-5-5
+aqua/adj	màu xanh ngọc	claude-opus-5-5
+insightfully/adv	sâu sắc; thấu đáo	claude-opus-5-5
+self-worth/n	giá trị bản thân	claude-opus-5-5
+favorably/adv	thuận lợi; có thiện cảm	claude-opus-5-5
+elitist/n	người theo chủ nghĩa tinh hoa	claude-opus-5-5
+roundup/n	bản tóm tắt; cuộc vây bắt	claude-opus-5-5
+automatic/v	tự động hóa	claude-opus-5-5
+overalls/n	quần yếm; áo liền quần bảo hộ	claude-opus-5-5
+bald/v	bị hói	claude-opus-5-5
+genome/n	bộ gen	claude-opus-5-5
+absolute/n	điều tuyệt đối	claude-opus-5-5
+superficially/adv	hời hợt; bề ngoài	claude-opus-5-5
+quip/v	nói đùa; nói dí dỏm	claude-opus-5-5
+meaninglessly/adv	vô nghĩa	claude-opus-5-5
+animatedly/adv	sôi nổi; hăng hái	claude-opus-5-5
+rudiments/n	kiến thức cơ bản; điều sơ đẳng	claude-opus-5-5
+adrenaline/n	adrenalin; sự hưng phấn	claude-opus-5-5
+insensitively/adv	vô tâm; thiếu tế nhị	claude-opus-5-5
+stressfully/adv	căng thẳng	claude-opus-5-5
+structurally/adv	về mặt cấu trúc	claude-opus-5-5
+chauffer/v	lái xe chở (ai)	claude-opus-5-5
+stuffily/adv	ngột ngạt; cứng nhắc	claude-opus-5-5
+unenviably/adv	không đáng ghen tị	claude-opus-5-5
+unconvincingly/adv	thiếu thuyết phục	claude-opus-5-5
+refurbishment/n	sự tân trang; sửa sang lại	claude-opus-5-5
+grounds/n	khuôn viên; lý do; cặn	claude-opus-5-5
+exotically/adv	một cách lạ lẫm; kỳ lạ	claude-opus-5-5
+gourmet/adj	cao cấp; dành cho sành ăn	claude-opus-5-5
+harbor/v	nuôi dưỡng (ý nghĩ); che giấu	claude-opus-5-5
+unreliably/adv	không đáng tin cậy	claude-opus-5-5
+waterfront/n	khu bờ sông; bờ biển	claude-opus-5-5
+compliantly/adv	tuân thủ; ngoan ngoãn	claude-opus-5-5
+blankness/n	sự trống rỗng; vô hồn	claude-opus-5-5
+dominantly/adv	chủ yếu; chiếm ưu thế	claude-opus-5-5
+sketchbook/n	sổ vẽ phác thảo	claude-opus-5-5
+wickedly/adv	độc ác; tinh quái	claude-opus-5-5
+antics/n	trò hề; trò tinh nghịch	claude-opus-5-5
+jersey/adj	bằng vải dệt kim	claude-opus-5-5
+slackly/adv	lỏng lẻo; uể oải	claude-opus-5-5
+unwaveringly/adv	kiên định; không lay chuyển	claude-opus-5-5
+venerate/v	tôn kính; sùng bái	claude-opus-5-5
+zany/adj	kỳ quặc; ngớ ngẩn vui nhộn	claude-opus-5-5
+staccato/adv	ngắt quãng; đứt đoạn	claude-opus-5-5
+justly/adv	công bằng; xứng đáng	claude-opus-5-5
+wryly/adv	châm biếm; gượng gạo	claude-opus-5-5
+untangled/adj	đã gỡ rối	claude-opus-5-5
+maternalistic/adj	có tính bao bọc như mẹ	claude-opus-5-5
+provisions/n	lương thực dự trữ; điều khoản	claude-opus-5-5
+impoverished/adj	nghèo khổ; bần cùng	claude-opus-5-5
+unsustainably/adv	không bền vững	claude-opus-5-5
+sustainably/adv	bền vững	claude-opus-5-5
+marginally/adv	không đáng kể; hơi	claude-opus-5-5
+unmusically/adv	không có tính âm nhạc	claude-opus-5-5
+compromised/adj	bị tổn hại; bị xâm phạm	claude-opus-5-5
+durable/n	hàng lâu bền	claude-opus-5-5
+buffer/v	làm giảm tác động; đệm	claude-opus-5-5
+raunchily/adv	tục tĩu; khiêu dâm	claude-opus-5-5
+overdraft/v	rút quá số dư	claude-opus-5-5
+contested/adj	bị tranh chấp; gây tranh cãi	claude-opus-5-5
+uninspiring/adj	tẻ nhạt; không truyền cảm hứng	claude-opus-5-5
+demographic/n	nhóm nhân khẩu học	claude-opus-5-5
+demographically/adv	về mặt nhân khẩu học	claude-opus-5-5
+paywall/n	tường phí (nội dung trả tiền)	claude-opus-5-5
+firewall/n	tường lửa	claude-opus-5-5
+coupled/adj	kết hợp; đi kèm	claude-opus-5-5
+magnetically/adv	bằng từ tính; có sức hút	claude-opus-5-5
+tastebud/n	nụ vị giác	claude-opus-5-5
+amateur/adj	nghiệp dư; không chuyên	claude-opus-5-5
+insubordinately/adv	bất tuân; không phục tùng	claude-opus-5-5
+contextually/adv	theo ngữ cảnh	claude-opus-5-5
+maneuver/v	điều khiển khéo léo; xoay xở	claude-opus-5-5
+maneuver/n	thao tác; mưu kế; cuộc diễn tập	claude-opus-5-5
+debut/v	ra mắt; trình diễn lần đầu	claude-opus-5-5
+unscathing/adj	không gây tổn thương	claude-opus-5-5
+physicality/n	thể chất; tính thể lý	claude-opus-5-5
+lust/n	dục vọng; lòng ham muốn	claude-opus-5-5
+quirky/n	người lập dị	claude-opus-5-5
+synthetically/adv	nhân tạo; tổng hợp	claude-opus-5-5
+appall/v	làm kinh hoàng; làm sửng sốt	claude-opus-5-5
+appalling/adj	kinh khủng; tồi tệ	claude-opus-5-5
+monotonously/adv	đơn điệu	claude-opus-5-5
+turn to/v	tìm đến (nhờ giúp); chuyển sang	claude-opus-5-5
+bulk up/v	tăng cơ; làm to ra	claude-opus-5-5
+digitalization/n	sự số hóa	claude-opus-5-5
+mark-up/n	phần lãi cộng thêm; đánh dấu	claude-opus-5-5
+wares/n	hàng hóa (để bán)	claude-opus-5-5
+succulent/n	cây mọng nước	claude-opus-5-5
+succulently/adv	ngon ngọt; mọng nước	claude-opus-5-5
+quirk/v	nhếch (môi); uốn cong	claude-opus-5-5
+metalled/adj	rải đá (đường)	claude-opus-5-5
+commensurately/adv	tương xứng	claude-opus-5-5
+minster/v	phục vụ; chăm lo	claude-opus-5-5
+wrack/v	hành hạ; giày vò	claude-opus-5-5
+evokingly/adv	gợi cảm xúc; gợi nhớ	claude-opus-5-5
+athleticism/n	thể lực; năng khiếu thể thao	claude-opus-5-5
+anticlimactically/adv	một cách hụt hẫng	claude-opus-5-5
+genomically/adv	về mặt bộ gen	claude-opus-5-5
+unequivocally/adv	dứt khoát; rõ ràng	claude-opus-5-5
+contractually/adv	theo hợp đồng	claude-opus-5-5
+fabulate/v	bịa chuyện; hư cấu	claude-opus-5-5
+fabulation/n	sự bịa đặt; hư cấu	claude-opus-5-5
+anthropologically/adv	về mặt nhân chủng học	claude-opus-5-5
+vis-a-vis/prep	đối với; so với	claude-opus-5-5
+physiologically/adv	về mặt sinh lý	claude-opus-5-5
+methodologically/adv	về mặt phương pháp luận	claude-opus-5-5
+centralized/adj	tập trung	claude-opus-5-5
+regulatory/adj	điều tiết; quản lý	claude-opus-5-5
+archival/adj	thuộc lưu trữ	claude-opus-5-5
+egalitarian/adj	bình đẳng	claude-opus-5-5
+pervasiveness/n	sự lan tràn; phổ biến	claude-opus-5-5
+autonomously/adv	tự chủ; tự động	claude-opus-5-5
+plum/adj	béo bở; màu mận chín	claude-opus-5-5
+postural/adj	thuộc tư thế	claude-opus-5-5
+revelatory/adj	tiết lộ; mở mang	claude-opus-5-5
+deficiently/adv	thiếu hụt; không đầy đủ	claude-opus-5-5
+euphorically/adv	hân hoan; phấn khích	claude-opus-5-5
+mold/v	đúc; nặn; định hình	claude-opus-5-5
+paralyzingly/adv	đến mức tê liệt	claude-opus-5-5
+glory in/v	tự hào về; hãnh diện về	claude-opus-5-5
+extracurricular/n	hoạt động ngoại khóa	claude-opus-5-5
+all-encompassing/adj	bao trùm; toàn diện	claude-opus-5-5
+wordage/n	số lượng từ; lời lẽ	claude-opus-5-5
+enabler/n	người tạo điều kiện; tác nhân	claude-opus-5-5
+wordsmith/n	người giỏi dùng từ; nhà văn	claude-opus-5-5
+rebound/v	bật lại; phục hồi	claude-opus-5-5
+rebound/n	sự bật lại; sự phục hồi	claude-opus-5-5
+flagging/adj	suy yếu; giảm sút	claude-opus-5-5
+caffeinate/v	cho thêm caffeine	claude-opus-5-5
+cultish/adj	mang tính sùng bái	claude-opus-5-5
+unnerve/v	làm mất bình tĩnh; làm nao núng	claude-opus-5-5
+unnerving/adj	đáng lo ngại; gây bất an	claude-opus-5-5
+procedural/n	phim điều tra (hình sự)	claude-opus-5-5
+floodgates/n	cửa xả lũ	claude-opus-5-5
+taste-maker/n	người định hướng xu hướng	claude-opus-5-5
+deviant/adj	lệch chuẩn; lệch lạc	claude-opus-5-5
+deviantly/adv	lệch chuẩn; khác thường	claude-opus-5-5
+choreographical/adj	thuộc biên đạo múa	claude-opus-5-5
+exaltedly/adv	cao quý; hân hoan	claude-opus-5-5
+angsty/adj	lo âu; bồn chồn	claude-opus-5-5
+promotable/adj	có thể thăng chức	claude-opus-5-5
+bereft/adj	mất mát; trơ trọi	claude-opus-5-5
+bereftly/adv	trong mất mát; trơ trọi	claude-opus-5-5
+mutinously/adv	nổi loạn; chống đối	claude-opus-5-5
+undiminishing/adj	không suy giảm	claude-opus-5-5
+stultifyingly/adv	tẻ nhạt đến ngột ngạt	claude-opus-5-5
+interlocking/adj	khớp vào nhau; đan cài	claude-opus-5-5
+undemonstratively/adv	kín đáo; không biểu lộ cảm xúc	claude-opus-5-5
+calamitously/adv	thảm khốc; tai hại	claude-opus-5-5
+nigh/adv	gần; sắp	claude-opus-5-5
+unharried/adj	thong thả; không vội vã	claude-opus-5-5
+mundanity/n	sự tầm thường; nhàm chán	claude-opus-5-5
+superfluously/adv	thừa thãi; không cần thiết	claude-opus-5-5
+arcanely/adv	bí ẩn; khó hiểu	claude-opus-5-5
+porten/n	điềm báo	claude-opus-5-5
+divination/n	thuật bói toán; sự tiên đoán	claude-opus-5-5
+vestigially/adv	còn sót lại; dạng vết tích	claude-opus-5-5
+magnanimously/adv	rộng lượng; cao thượng	claude-opus-5-5
+disparagingly/adv	chê bai; coi thường	claude-opus-5-5
+topographically/adv	về mặt địa hình	claude-opus-5-5
+maliciously/adv	ác ý; hiểm độc	claude-opus-5-5
+impressionistically/adv	theo lối ấn tượng	claude-opus-5-5
+gravitationally/adv	về mặt trọng lực	claude-opus-5-5
+fete/n	hội chợ; lễ hội	claude-opus-5-5
+dole out/v	phân phát; chia phần	claude-opus-5-5
+sandwiched/adj	bị kẹp giữa	claude-opus-5-5
+epoxy/n	keo epoxy	claude-opus-5-5
+cordon/v	phong tỏa; giăng dây chắn	claude-opus-5-5
+presentational/adj	thuộc cách trình bày	claude-opus-5-5
+compellingly/adv	thuyết phục; hấp dẫn	claude-opus-5-5
+hauntingly/adv	ám ảnh; da diết	claude-opus-5-5
+inchoately/adv	chưa rõ hình hài; mơ hồ	claude-opus-5-5
+abhorrently/adv	ghê tởm; đáng ghét	claude-opus-5-5
+misdemeanor/n	tội nhẹ; hành vi sai trái	claude-opus-5-5
+torrential/adj	như trút nước	claude-opus-5-5
+tantalizingly/adv	đầy khêu gợi; trêu ngươi	claude-opus-5-5
+collider/n	máy gia tốc va chạm	claude-opus-5-5
+burgeoning/adj	đang phát triển nhanh	claude-opus-5-5
+amorphously/adv	không định hình; mơ hồ	claude-opus-5-5
+verbatim/adv	nguyên văn; từng chữ	claude-opus-5-5
+unfeasibly/adv	không khả thi; quá mức	claude-opus-5-5
+crippling/adj	gây tê liệt; nặng nề	claude-opus-5-5
+flatout/adv	hết tốc lực; thẳng thừng	claude-opus-5-5
+ad lib/adj	ứng khẩu; ngẫu hứng	claude-opus-5-5
+counterproductive/adj	phản tác dụng	claude-opus-5-5
+mull over/v	cân nhắc kỹ; suy ngẫm	claude-opus-5-5
+blubbery/adj	nhiều mỡ; mếu máo	claude-opus-5-5
+eke out/v	dè sẻn; kiếm sống chật vật	claude-opus-5-5
+squirmy/adj	ngọ nguậy; bồn chồn	claude-opus-5-5
+confrontational/adj	đối đầu; gây gổ	claude-opus-5-5
+confrontationally/adv	một cách đối đầu	claude-opus-5-5
+hindrance/n	sự cản trở; trở ngại	claude-opus-5-5
+myriad/adj	vô số	claude-opus-5-5
+tacitly/adv	ngầm; mặc nhiên	claude-opus-5-5
+allegorical/adj	ngụ ngôn; mang tính ẩn dụ	claude-opus-5-5
+seedy/adj	tồi tàn; nhếch nhác	claude-opus-5-5
+cogently/adv	thuyết phục; chặt chẽ	claude-opus-5-5
+attuned/adj	hòa hợp; nhạy bén với	claude-opus-5-5
+echolocate/v	định vị bằng tiếng vang	claude-opus-5-5

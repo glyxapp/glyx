@@ -1,0 +1,38 @@
+{
+  "id": "glyx.bookmarks",
+  "name": "Bookmarks",
+  "version": "0.1.1",
+  "apiVersion": 2,
+  "description": "Your links in groups, as a list or a grid of tiles",
+  "icon": "bookmark",
+  "category": "productivity",
+  "permissions": {},
+  "size": { "priority": 1, "defaultHeight": 220, "shapes": ["3x4", "6x2", "12x2", "24x2", "6x4", "6x8", "12x4", "12x8", "24x4"], "adaptive": true, "default": "6x8", "layouts": { "standard": "6x8", "medium": "6x4", "minimal": "6x2" } },
+  "itemActions": {
+    "remove": { "label": { "en": "Remove from links", "vi": "Gỡ khỏi danh sách liên kết" }, "confirm": { "en": "Remove this link from the widget?", "vi": "Gỡ liên kết này khỏi widget?" } }
+  },
+  "config": {
+    "links": {
+      "type": "list",
+      "label": { "en": "Links", "vi": "Liên kết" },
+      "quick": true,
+      "item": {
+        "title": { "type": "string", "label": { "en": "Title", "vi": "Tiêu đề" } },
+        "url": { "type": "url", "label": "URL", "required": true },
+        "group": { "type": "string", "label": { "en": "Group (optional)", "vi": "Nhóm (không bắt buộc)" } },
+        "icon": { "type": "string", "label": { "en": "Icon: an emoji, or leave empty for a letter", "vi": "Biểu tượng: một emoji, hoặc để trống để dùng chữ cái đầu" } }
+      },
+      "default": [
+        { "title": "GitHub", "url": "https://github.com", "group": "Dev" },
+        { "title": "Claude", "url": "https://claude.ai", "group": "Dev" },
+        { "title": "MDN", "url": "https://developer.mozilla.org", "group": "Dev" },
+        { "title": "YouTube", "url": "https://www.youtube.com", "group": "Fun" },
+        { "title": "Reddit", "url": "https://www.reddit.com", "group": "Fun" }
+      ]
+    }
+  },
+  "variants": {
+    "list": { "label": { "en": "List", "vi": "Danh sách" }, "description": { "en": "Groups as columns of links", "vi": "Mỗi nhóm là một cột liên kết" } },
+    "grid": { "label": { "en": "Grid", "vi": "Lưới" }, "description": { "en": "Tiles with a letter or emoji, like a start page", "vi": "Các ô có chữ cái hoặc emoji, như trang khởi đầu của trình duyệt" } }
+  }
+}

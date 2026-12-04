@@ -1,0 +1,158 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<link rel="stylesheet" href="/_sdk/glyx-sdk.css">
+<style>
+  /* One link: a letter on the colour of its host (--h) or an emoji, its title and host. */
+  .groups{--ic:20px;--tile:76px;--row:auto;--grow:auto;display:grid;grid-template-columns:repeat(auto-fill,minmax(118px,1fr));gap:6px 16px;align-content:start}
+  /* A fixed card: the groups get all the height left, so rows and tiles can grow into it. */
+  html[data-fixed] body{height:100%}
+  html[data-fixed] .groups{--grow:var(--row);flex:1 1 0;min-height:0}
+  html[data-fixed] .group ul{min-height:0}
+  .group{min-width:0}
+  .group h3{display:flex;align-items:center;gap:6px;margin:4px 0 4px;font-size:11px;font-weight:600;letter-spacing:.05em;text-transform:uppercase;color:var(--faint);white-space:nowrap}
+  .group h3 small{font-size:10.5px;font-weight:500;letter-spacing:0;color:var(--faint);opacity:.8}
+  .group ul{list-style:none;margin:0;padding:0}
+  .group li{break-inside:avoid;min-width:0}
+  [data-over]{display:none!important}
+  .group a{display:flex;align-items:center;gap:9px;padding:4px 6px;margin:0 -6px;border-radius:8px;min-width:0}
+  .group a:hover{background:var(--hover);color:var(--text)}
+  .ic{flex:none;display:grid;place-items:center;width:var(--ic);height:var(--ic);border-radius:calc(var(--ic) * .28);font-size:calc(var(--ic) * .52);font-weight:700;line-height:1;color:#fff;
+    background:linear-gradient(150deg,hsl(var(--h) 62% 56%),hsl(var(--h) 58% 42%));box-shadow:inset 0 0 0 1px rgb(255 255 255 / .08)}
+  .ic.emoji{background:hsl(var(--h) 50% 50% / .14);box-shadow:none;font-size:calc(var(--ic) * .62)}
+  .tx{display:flex;flex-direction:column;min-width:0}
+  .t,.host{min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .host{display:none;font-size:11.5px;line-height:1.3;color:var(--faint)}
+  /* A tile: the link in a box tinted with its colour. */
+  html[data-variant="grid"] .group a,html[data-look^="card"] .group a{margin:0;height:100%;background:hsl(var(--h) 45% 50% / .07);border:1px solid hsl(var(--h) 45% 55% / .13)}
+  html[data-variant="grid"] .group a:hover,html[data-look^="card"] .group a:hover{border-color:var(--accent);background:var(--hover)}
+
+  /* The look picked by main.js: the largest that still fits a fixed card, so a few links fill
+     it with bigger icons and their host instead of leaving it half empty. */
+  html[data-look="lg"] .groups{--ic:26px;--tile:88px}
+  html[data-look="xl"] .groups{--ic:32px;--tile:100px}
+  html[data-look="xxl"] .groups{--ic:38px;--tile:116px}
+  html:is([data-look="lg"],[data-look="xl"],[data-look="xxl"]) .group a{padding:5px 6px}
+  html:is([data-look="xl"],[data-look="xxl"]) .group a{gap:11px}
+  html[data-look="xxl"] .group a{padding:7px 6px}
+  html:is([data-look="xl"],[data-look="xxl"]) .t{font-size:14px;font-weight:500}
+  html:is([data-look="lg"],[data-look="xl"],[data-look="xxl"]) .host{display:block}
+  html:is([data-look="lg"],[data-look="xl"],[data-look="xxl"]) .group h3{margin:6px 0 5px}
+
+  /* list, narrow: groups side by side when short, stacked when tall. */
+  html[data-w="narrow"]:is([data-h="tall"],[data-h="screen"]) .groups{grid-template-columns:1fr;gap:6px}
+
+  /* list, half wide or more: a group a column (docs/widget-sizes.md §5.12), its links as tiles
+     in rows as many as the longest group has (--most), growing up to --row to fill the card;
+     a full-wide strip, the tiles of every group side by side, all as wide. When even plain
+     rows do not fit, a long group flows into columns (data-look="flow"). */
+  html:not([data-variant="grid"],[data-h="line"]):is([data-w="half"],[data-w="full"]) .groups{grid-template-columns:repeat(auto-fit,minmax(170px,1fr));align-content:stretch;gap:6px 14px}
+  html:not([data-variant="grid"],[data-h="line"]):is([data-w="half"],[data-w="full"]) .group{display:flex;flex-direction:column}
+  html:not([data-variant="grid"],[data-h="line"]):is([data-w="half"],[data-w="full"]) .group ul{flex:1 1 0;display:grid;grid-template-rows:repeat(var(--most),minmax(auto,var(--grow)));align-content:start;gap:6px}
+  html:not([data-variant="grid"])[data-w="full"][data-h="short"] .groups{display:flex;gap:6px 14px}
+  html:not([data-variant="grid"])[data-w="full"][data-h="short"] .group{flex:var(--n) 1 0}
+  html:not([data-variant="grid"])[data-w="full"][data-h="short"] .group ul{grid-template-rows:none;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));grid-auto-rows:minmax(auto,var(--grow));align-content:center}
+  html[data-look="card-l"] .groups{--ic:40px;--row:78px}
+  html[data-look="card-m"] .groups{--ic:32px;--row:60px}
+  html[data-look="card-s"] .groups{--ic:22px}
+  html[data-look^="card"] .group a{gap:12px;padding:6px 12px 6px 8px;border-radius:10px}
+  html[data-look="card-s"] .group a{gap:9px;padding:1px 10px 1px 2px;border-radius:8px}
+  html:is([data-look="card-l"],[data-look="card-m"]) .t{font-size:14px;font-weight:500}
+  html[data-look="card-l"] .t{font-size:14.5px}
+  html[data-look^="card"] .host{display:block}
+  html[data-look="card-s"] .tx{flex-direction:row;align-items:baseline;gap:8px}
+  html[data-look="card-s"] .t{flex:none;max-width:70%;font-weight:500}
+  html:not([data-variant="grid"],[data-h="line"])[data-look="card-s"] .group ul{gap:4px}
+  html:not([data-variant="grid"],[data-h="line"]):is([data-look="rows"],[data-look="flow"]) .group ul{gap:0}
+  html:not([data-variant="grid"],[data-h="line"])[data-look="flow"] .groups{display:flex;flex-wrap:wrap;gap:6px 24px}
+  html:not([data-variant="grid"],[data-h="line"])[data-look="flow"] .group{flex:var(--n) 1 0;min-width:150px}
+  html:not([data-variant="grid"],[data-h="line"])[data-look="flow"] .group ul{display:block;flex:none;column-width:120px;column-gap:16px}
+
+  /* grid: start-page tiles. Narrow and tall: groups stacked; narrow and short: one flow of
+     tiles without group names, as icons alone in the smallest look. Half wide or more: groups
+     side by side, all tiles as wide and as tall as the card allows; tall, first groups one
+     under another (data-look="wide") with as many tiles a row as the longest group has. */
+  html[data-variant="grid"] .groups{display:block}
+  html[data-variant="grid"] .group+.group{margin-top:4px}
+  html[data-variant="grid"] .group ul{display:grid;grid-template-columns:repeat(auto-fill,minmax(var(--tile),1fr));gap:6px;column-width:auto}
+  html[data-variant="grid"] .group a{flex-direction:column;justify-content:center;gap:6px;padding:10px 6px 8px;text-align:center}
+  html[data-variant="grid"] .groups{--ic:34px}
+  html[data-variant="grid"][data-look="lg"] .groups{--ic:40px;--tile:84px}
+  html[data-variant="grid"][data-look="xl"] .groups{--ic:46px}
+  html[data-variant="grid"][data-look="xxl"] .groups{--ic:54px;--tile:124px}
+  html[data-variant="grid"] .tx{align-items:center;max-width:100%}
+  html[data-variant="grid"] .t{max-width:100%;font-size:12.5px;font-weight:500}
+  html[data-variant="grid"]:is([data-look="xl"],[data-look="xxl"]) .t{font-size:13.5px}
+  html[data-variant="grid"] .host{font-size:11px;max-width:100%}
+  html[data-variant="grid"]:is([data-w="half"],[data-w="full"]):not([data-h="line"]) .groups{--row:150px;display:flex;gap:6px 16px}
+  html[data-variant="grid"]:is([data-w="half"],[data-w="full"]):not([data-h="line"]) .group{flex:var(--n) 1 0;min-width:var(--tile);margin:0;display:flex;flex-direction:column}
+  html[data-variant="grid"]:is([data-w="half"],[data-w="full"]):not([data-h="line"]) .group ul{flex:1 1 0;grid-template-columns:repeat(auto-fit,minmax(var(--tile),1fr));grid-auto-rows:minmax(auto,var(--grow));align-content:center}
+  html[data-variant="grid"]:is([data-w="half"],[data-w="full"])[data-h="short"] .host{display:none}
+  html[data-variant="grid"][data-w="full"]:not([data-h="line"]) .groups{--tile:128px}
+  html[data-variant="grid"][data-w="full"][data-look="lg"]:not([data-h="line"]) .groups{--tile:144px}
+  html[data-variant="grid"][data-w="full"]:is([data-look="xl"],[data-look="xxl"]):not([data-h="line"]) .groups{--tile:160px}
+  html[data-variant="grid"][data-look="wide"]:is([data-w="half"],[data-w="full"]) .groups{--ic:44px;--tile:130px;flex-direction:column;gap:8px}
+  html[data-variant="grid"][data-look="wide"]:is([data-w="half"],[data-w="full"]) .group{flex:1 1 0;min-height:0}
+  html[data-variant="grid"][data-look="wide"]:is([data-w="half"],[data-w="full"]) .group ul{grid-template-columns:repeat(auto-fill,minmax(max(var(--tile),calc((100% - (var(--most) - 1) * 6px) / var(--most))),1fr));align-content:start}
+  html[data-variant="grid"][data-look="wide"]:is([data-w="half"],[data-w="full"]) .group a{padding:12px 8px 10px;gap:6px}
+  html[data-variant="grid"][data-look="wide"]:is([data-w="half"],[data-w="full"]) .t{font-size:14px}
+  html[data-variant="grid"][data-look="wide"]:is([data-w="half"],[data-w="full"]) .host{display:block}
+  html[data-variant="grid"][data-look="sm"] .groups{--ic:24px;--tile:88px}
+  html[data-variant="grid"][data-look="sm"] .group a{flex-direction:row;justify-content:flex-start;gap:7px;padding:6px 8px 6px 6px;text-align:left}
+  html[data-variant="grid"][data-look="sm"] .tx{align-items:flex-start}
+  html[data-variant="grid"][data-look="sm"] .host{display:none}
+  html[data-variant="grid"][data-w="narrow"][data-h="short"] .groups{display:flex;flex-wrap:wrap;align-content:center;gap:6px}
+  html[data-variant="grid"][data-w="narrow"][data-h="short"] :is(.group,.group ul){display:contents}
+  html[data-variant="grid"][data-w="narrow"][data-h="short"] .group h3{display:none}
+  html[data-variant="grid"][data-w="narrow"][data-h="short"] .group li{flex:1 1 var(--tile);max-width:calc(var(--tile) * 1.6)}
+  html[data-variant="grid"][data-w="narrow"][data-h="short"][data-look="lg"] .groups{--tile:46px;--ic:32px}
+  html[data-variant="grid"][data-w="narrow"][data-h="short"][data-look="lg"] .group a{padding:8px 2px 6px;gap:5px}
+  html[data-variant="grid"][data-w="narrow"][data-h="short"][data-look="lg"] .t{font-size:11px;font-weight:400;color:var(--dim)}
+  html[data-variant="grid"][data-w="narrow"][data-h="short"][data-look="lg"] .host{display:none}
+  html[data-variant="grid"][data-w="narrow"][data-h="short"][data-look="md"] .groups{--tile:46px;--ic:32px}
+  html[data-variant="grid"][data-w="narrow"][data-h="short"][data-look="md"] .group a{padding:6px 0}
+  html[data-variant="grid"][data-w="narrow"][data-h="short"][data-look="md"] .tx{display:none}
+
+  /* One line tall, either variant: every link in one row, groups apart by a thin rule, all as
+     wide (a group's share is its number of links, --n); with their title and host
+     (data-look="hosts"), their title ("chips") or as icons alone, the largest whose titles
+     all fit. */
+  html[data-h="line"] body{padding:0 12px;justify-content:center}
+  html[data-h="line"] .groups{--ic:28px;display:flex;align-items:center;gap:12px}
+  html[data-h="line"] .group{display:flex;align-items:center;flex:var(--n) 1 0;min-width:0;margin:0}
+  html[data-h="line"] .group+.group{border-left:1px solid var(--border);padding-left:12px;margin:0}
+  html[data-h="line"] .group h3,html[data-h="line"] .host{display:none}
+  html[data-h="line"] .group ul{flex:1 1 auto;min-width:0;display:flex;gap:6px}
+  html[data-h="line"] .group li{flex:1 1 0;min-width:0}
+  html[data-h="line"] .group a{flex-direction:row;justify-content:flex-start;height:auto;gap:7px;padding:5px 10px 5px 5px;margin:0;border-radius:10px;background:var(--surface-2);border:1px solid transparent;text-align:left}
+  html[data-h="line"] .group a:hover{background:var(--hover)}
+  html[data-h="line"] .tx{flex-direction:row;align-items:baseline;gap:8px;max-width:none}
+  html[data-h="line"] .t{flex:none;max-width:none;font-size:13px;font-weight:500}
+  html[data-h="line"][data-look="hosts"] .host{display:block;flex:0 1 auto;font-size:11.5px}
+  html[data-h="line"][data-look="icons"] .groups{--ic:32px}
+  html[data-h="line"][data-look="icons"] .tx{display:none}
+  html[data-h="line"][data-look="icons"] .group a{justify-content:center;padding:0;background:none;border:0}
+
+  /* Mini: icons with their titles, two or three a row, as many as fit; the icons shrink
+     (data-look lg, md, sm) before a row is left out. */
+  html[data-w="mini"]:not([data-h="line"]) body{padding:8px 8px}
+  html[data-w="mini"]:not([data-h="line"]) .groups{--ic:38px;display:grid;grid-template-columns:repeat(auto-fill,minmax(50px,1fr));align-content:space-evenly;gap:8px 4px}
+  html[data-w="mini"][data-look="md"]:not([data-h="line"]) .groups{--ic:32px}
+  html[data-w="mini"][data-look="sm"]:not([data-h="line"]) .groups{--ic:26px;gap:4px}
+  html[data-w="mini"]:not([data-h="line"]) :is(.group,.group ul){display:contents}
+  html[data-w="mini"]:not([data-h="line"]) .group h3,html[data-w="mini"] .host{display:none}
+  html[data-w="mini"]:not([data-h="line"]) .group a{flex-direction:column;justify-content:center;gap:4px;padding:0;margin:0;height:auto;background:none;border:0;min-width:0}
+  html[data-w="mini"]:not([data-h="line"]) .tx{align-items:center;max-width:100%}
+  html[data-w="mini"]:not([data-h="line"]) .t{max-width:100%;font-size:11.5px;font-weight:400;color:var(--dim)}
+</style>
+</head>
+<body>
+<!-- One line tall or mini wide, the links themselves are this widget's glance view (the CSS above): this
+     empty part tells the SDK not to draw main.js's host.glance summary in their place. -->
+<i data-part="glance" hidden></i>
+<div class="groups" id="groups" data-part="collection" data-fit data-drop="url"></div>
+<script src="/_sdk/glyx-sdk.js"></script>
+<script src="main.js"></script>
+</body>
+</html>

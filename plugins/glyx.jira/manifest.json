@@ -1,0 +1,68 @@
+{
+  "id": "glyx.jira",
+  "name": "Jira",
+  "version": "0.1.0",
+  "apiVersion": 2,
+  "description": "Jira Cloud issues assigned to you, or any JQL search, by status, with priority and due dates, with your email and an API token",
+  "icon": "tag",
+  "category": "productivity",
+  "share": { "summary": { "en": "Your open issues", "vi": "Các issue đang mở của bạn" } },
+  "permissions": {
+    "net": ["$config.site"],
+    "label": true
+  },
+  "refresh": { "default": "5m", "min": "2m" },
+  "size": {
+    "priority": 1,
+    "defaultHeight": 300,
+    "shapes": ["3x2", "6x2", "12x2", "6x4", "6x8", "6x16", "12x4", "12x8"],
+    "layouts": { "standard": "6x8", "medium": "6x4", "minimal": "3x2" },
+    "default": "6x8",
+    "adaptive": true
+  },
+  "config": {
+    "site": {
+      "type": "url",
+      "schemes": ["https"],
+      "required": true,
+      "placeholder": "https://your-site.atlassian.net",
+      "label": { "en": "Jira site (https://your-site.atlassian.net)", "vi": "Trang Jira (https://tên-trang.atlassian.net)" }
+    },
+    "email": {
+      "type": "string",
+      "required": true,
+      "placeholder": "you@example.com",
+      "label": { "en": "Email of your Atlassian account", "vi": "Email tài khoản Atlassian của bạn" }
+    },
+    "token": {
+      "type": "secret",
+      "required": true,
+      "label": { "en": "API token (id.atlassian.com › Security › API tokens)", "vi": "API token (id.atlassian.com › Security › API tokens)" }
+    },
+    "jql": {
+      "type": "string",
+      "default": "assignee = currentUser() AND resolution = Unresolved ORDER BY priority DESC, updated DESC",
+      "label": { "en": "Issues to show (JQL)", "vi": "Issue cần hiện (JQL)" }
+    },
+    "group": {
+      "type": "enum",
+      "values": ["status", "none"],
+      "default": "status",
+      "label": { "en": "Group", "vi": "Nhóm" },
+      "labels": {
+        "status": { "en": "By status: in progress, to do, done", "vi": "Theo trạng thái: đang làm, cần làm, xong" },
+        "none": { "en": "No groups, in the search's order", "vi": "Không nhóm, theo thứ tự của truy vấn" }
+      }
+    },
+    "limit": {
+      "type": "number",
+      "default": 10,
+      "min": 1,
+      "max": 30,
+      "label": { "en": "Items per section", "vi": "Số mục mỗi nhóm" }
+    }
+  },
+  "labels": {
+    "": { "en": "Issues assigned to you", "vi": "Issue giao cho bạn" }
+  }
+}

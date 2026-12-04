@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<link rel="stylesheet" href="/_sdk/glyx-sdk.css">
+<style>
+  /* The nearest date: its name, how long until it large (days, or hours and minutes), its date
+     with the lunar one and how it repeats, and a bar of the wait since the last time. One line
+     tall or mini wide the SDK draws the glance instead. */
+  .hero{padding:2px 0 8px}
+  .name{font-size:12px;font-weight:600;letter-spacing:.04em;text-transform:uppercase;color:var(--dim);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .num{display:flex;align-items:baseline;flex-wrap:wrap;gap:2px 12px;margin-top:2px}
+  .pair{display:inline-flex;align-items:baseline;gap:5px;white-space:nowrap}
+  .num .hero-num{color:var(--hero-color,var(--accent));font-variant-numeric:tabular-nums}
+  .unit{font-size:13px;color:var(--dim)}
+  .is-today .hero-num{color:var(--ok)}
+  .when{margin-top:4px;font-size:12px;color:var(--dim);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .bar{height:var(--bar-h);margin-top:9px;border-radius:99px;background:var(--surface-2);overflow:hidden}
+  .bar i{display:block;height:100%;border-radius:inherit;background:var(--accent);transition:width .4s}
+  .is-today .bar i{background:var(--ok)}
+
+  /* The other dates: name, date, and how long until each. */
+  .rows{list-style:none;margin:0;padding:0}
+  .rows li{display:grid;grid-template-columns:minmax(0,1fr) auto;grid-template-rows:auto auto;column-gap:10px;padding:6px 0;border-top:1px solid var(--border)}
+  .rows .n{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-weight:500}
+  .rows small{grid-column:1;font-size:11.5px;color:var(--faint);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .rows b{grid-column:2;grid-row:1/3;align-self:center;font-size:12px;font-weight:600;color:var(--dim);font-variant-numeric:tabular-nums;white-space:nowrap}
+  .rows li.now b{color:var(--ok)}
+  html[data-density="compact"] .rows small{display:none}
+  .foot{margin-top:6px;font-size:11.5px;color:var(--warn);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .foot:empty{display:none}
+
+  /* Short (6×4, 12×4): the hero smaller; half wide or more, the list beside it. */
+  html[data-h="short"] .hero{padding-bottom:4px}
+  html[data-h="short"] .num .hero-num{font-size:min(var(--hero-size),34px)}
+  html:is([data-w="half"],[data-w="full"]) body{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);grid-template-rows:minmax(0,1fr) auto;column-gap:26px}
+  html:is([data-w="half"],[data-w="full"]) .rows{grid-column:2;grid-row:1;align-self:start}
+  html:is([data-w="half"],[data-w="full"]) .rows li:first-child{border-top-color:transparent;padding-top:0}
+  html:is([data-w="half"],[data-w="full"]) .foot{grid-column:1/-1}
+  html:is([data-w="half"],[data-w="full"]) .hero{align-self:center}
+</style>
+</head>
+<body>
+<section class="hero" id="hero" data-part="hero" hidden>
+  <div class="name" id="name"></div>
+  <div class="num" id="num"></div>
+  <div class="when" id="when"></div>
+  <div class="bar" id="bar" hidden><i></i></div>
+</section>
+<div class="empty" id="empty" data-part="notice" hidden></div>
+<ul class="rows" id="rows" data-part="collection" data-fit data-min-w="narrow" data-min-h="short"></ul>
+<div class="foot" id="foot" data-part="footer" data-bottom></div>
+<script src="/_sdk/glyx-sdk.js"></script>
+<script src="/_sdk/lunar.js"></script>
+<script src="main.js"></script>
+</body>
+</html>

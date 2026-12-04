@@ -1,0 +1,306 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<link rel="stylesheet" href="/_sdk/glyx-sdk.css">
+<style>
+  /* Cool to warm for temperatures, from theme colours that read in dark and light alike (the
+     theme's --warn is a dark olive in light), blended in oklab so the middle is not grey;
+     --wx-hot is that warmth dark enough for text. */
+  :root{--wx-cool:var(--accent);--wx-warm:var(--series-5);
+    --wx-hot:color-mix(in srgb,var(--series-5) 88%,var(--text))}
+
+  .now{display:flex;align-items:center;gap:12px;min-width:0}
+  .now .big{font-size:42px;line-height:1;flex:none}
+  .temp{font-size:min(var(--hero-size),46px);font-family:var(--display);font-weight:var(--display-weight);line-height:1;letter-spacing:var(--display-track);font-variant-numeric:tabular-nums;color:var(--hero-color,currentColor);text-shadow:var(--glow,var(--text-shadow,none));flex:none}
+  /* Place, conditions and the day's range on lines of their own, so neither is cut for the other. */
+  .now .txt{min-width:0;font-size:12.5px;line-height:1.3}
+  .now .txt div{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  /* The conditions give way before the high and low that may follow them (a short card). */
+  .now .txt .tl{display:flex;gap:5px}
+  #cond{flex:0 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis}
+  #hl{display:none;flex:none}
+  #place{font-weight:600;font-size:13.5px}
+  #place:empty{display:none}
+  #cond{color:var(--dim)}
+  #range{font-size:12px;color:var(--dim)}
+  #hl{color:var(--dim);font-size:12px}
+  :is(#range,#hl,.l-meta) b{font-weight:500;color:var(--text);font-variant-numeric:tabular-nums}
+  i.up,i.dn{font-style:normal;font-weight:600}
+  i.up{color:var(--wx-warm)}
+  i.dn{color:var(--wx-cool)}
+
+  .stats{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-top:9px}
+  .stat{background:var(--surface-2);border-radius:8px;padding:4px 8px;min-width:0}
+  .stat span{display:block;font-size:11px;color:var(--faint);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .stat b{display:block;font-weight:500;font-size:12.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-variant-numeric:tabular-nums}
+  /* Values with a meaning get its colour: rain, and the UV index from high up. */
+  .stat b.wet{color:var(--accent)}
+  .stat b.warn{color:var(--wx-hot)}
+  .stat b.err{color:var(--err)}
+
+  .hours{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;margin-top:9px}
+  .h{display:flex;flex-direction:column;align-items:center;gap:1px;padding:5px 0 4px;border-radius:8px;min-width:0;
+     background:linear-gradient(to top,color-mix(in srgb,var(--accent) calc(6% + var(--t) * 16%),transparent),transparent)}
+  .h small{font-size:10.5px;color:var(--faint);min-height:1.2em;line-height:1.2}
+  .h .ic{font-size:17px;line-height:1.3}
+  .h b{font-weight:500;font-size:12.5px;font-variant-numeric:tabular-nums}
+  .rain{color:var(--accent)!important;font-variant-numeric:tabular-nums}
+  .rain.none{color:var(--faint)!important}
+
+  /* The next 24 hours: temperature as a curve, the chance of rain as bars in a band of its own
+     under it. */
+  .chart{display:none;flex-direction:column;gap:4px;margin-top:12px;min-height:96px}
+  .c-head{display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:11px;color:var(--faint);white-space:nowrap}
+  .c-key{display:flex;gap:10px;min-width:0}
+  .c-key i{display:inline-block;width:8px;height:8px;border-radius:2px;margin-right:4px;vertical-align:-.5px}
+  .c-key .kt{background:linear-gradient(in oklab to top,var(--wx-cool),var(--wx-warm))}
+  .c-key .kr{background:color-mix(in srgb,var(--accent) 65%,transparent)}
+  #c-rk b{font-weight:600;color:var(--accent)}
+  .c-plot{position:relative;flex:1;min-height:56px;margin:0 6px}
+  .c-plot svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
+  .c-plot .warm{stop-color:var(--wx-warm)}
+  .c-plot .cool{stop-color:var(--wx-cool)}
+  .c-plot .mid{stop-color:color-mix(in oklab,var(--wx-cool),var(--wx-warm))}
+  .c-plot .fill-top{stop-color:var(--accent);stop-opacity:.2}
+  .c-plot .fill-end{stop-color:var(--accent);stop-opacity:0}
+  /* Not "bar": glyx-sdk.css gives .bar a fixed height, which would flatten the rects. */
+  .c-plot .rb{fill:var(--accent)}
+  .c-plot .base{stroke:var(--grid-line)}
+  .c-pt{position:absolute;transform:translate(-50%,-140%);font-size:11px;font-weight:600;line-height:1;font-variant-numeric:tabular-nums;white-space:nowrap;color:var(--wx-hot)}
+  .c-pt.lo{transform:translate(-50%,50%);color:var(--wx-cool)}
+  .c-dot{position:absolute;width:8px;height:8px;margin:-4px 0 0 -4px;border-radius:50%;background:var(--text);box-shadow:0 0 0 3px color-mix(in srgb,var(--text) 18%,transparent)}
+  .c-axis{display:flex;justify-content:space-between;font-size:10.5px;color:var(--faint);font-variant-numeric:tabular-nums}
+
+  .days{list-style:none;margin:10px 0 0;padding:0;display:none}
+  .days li{display:grid;grid-template-columns:var(--wx-dn,44px) 22px 32px 30px 1fr 30px;align-items:center;gap:6px;padding:4px 0;font-size:12.5px;border-top:1px solid var(--border)}
+  .days li:first-child{border-top:0}
+  .days .dn{color:var(--dim);white-space:nowrap}
+  .days li:first-child .dn{color:var(--text);font-weight:600}
+  .days .ic{font-size:15px;line-height:1.2;text-align:center}
+  .days small{font-size:11px;text-align:right}
+  .days .lo{color:var(--dim);text-align:right;font-variant-numeric:tabular-nums}
+  .days b{font-weight:500;font-variant-numeric:tabular-nums}
+  .days .cw{display:none}
+  /* Words a little longer than the English ones ("Hôm nay", "Cảm giác 30°") get their room: the
+     day names a wider column, the narrow hero the gaps beside the temperature. */
+  html:lang(vi) .days{--wx-dn:52px}
+  html:lang(vi)[data-w="narrow"]:not([data-h="short"]) .now{gap:9px}
+  /* Now and today by name, or by the hour and the weekday where the column is too narrow (main.js). */
+  .alt{white-space:nowrap}
+  .alt:not(.short) .alt-s,.alt.short .alt-l{display:none}
+  /* The day's range on the week's scale: --a and --b are its low and high, 0 to 100%. */
+  .range{position:relative;height:5px;border-radius:99px;background:var(--surface-2)}
+  .range i{position:absolute;top:0;bottom:0;left:var(--a);right:calc(100% - var(--b));border-radius:inherit;background:linear-gradient(in oklab to right,var(--wx-cool),var(--wx-warm))}
+
+  .credit{margin-top:8px;font-size:10.5px;line-height:1.25;text-align:right}
+  .credit a{color:var(--faint)}
+  .credit a:hover{color:var(--accent)}
+  html[data-density="compact"] :is(.stats,.hours){margin-top:8px}
+
+  /* One line tall or mini wide (docs/widget-sizes.md §5.5): the widget's own glance. A row of
+     icon and temperature, with the high and low (mini), place, conditions and range (narrow),
+     and the hours ahead (half or full wide). Mini and taller (3×4), a centred stack. The other
+     parts leave by their data-min-w/-h; showing the line is an "or", which those cannot say. */
+  .line{display:none}
+  html:is([data-h="line"],[data-w="mini"]) body{padding:0 12px}
+  html:is([data-h="line"],[data-w="mini"]) .line{display:flex;flex:1 0 auto;align-items:center;gap:10px;min-width:0}
+  .l-ic{font-size:28px;line-height:1;flex:none}
+  .l-temp{flex:none;font-size:min(var(--glance-size),34px)}
+  .l-hl{display:none;flex-direction:column;font-size:11.5px;line-height:1.3;font-variant-numeric:tabular-nums;flex:none}
+  .l-hl b{font-weight:500}
+  .l-hl b+b{color:var(--dim)}
+  .l-txt{display:flex;flex-direction:column;min-width:0;font-size:12.5px;line-height:1.4}
+  .l-txt>span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .l-txt>span:first-child{display:flex;gap:5px}
+  #l-place{font-weight:600;flex:0 10 auto;min-width:0;overflow:hidden;text-overflow:ellipsis}
+  #l-cond{flex:0 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis}
+  #l-cond,.l-meta{color:var(--dim)}
+  .l-hours{display:none}
+  .lh{display:flex;flex-direction:column;align-items:center;line-height:1.2;min-width:0}
+  .lh small{font-size:10.5px;color:var(--faint)}
+  .lh .ic{font-size:15px;line-height:1.2}
+  .lh b{font-weight:500;font-size:12.5px;font-variant-numeric:tabular-nums}
+  .lh .rain{font-size:10px;line-height:1.15;min-height:1.15em}
+  .l-hours:not([data-rain]) .lh .rain{display:none}
+  /* With the rain row, four lines in a line-tall card: each a little tighter. */
+  .l-hours[data-rain] .lh{line-height:1.1}
+  .l-hours[data-rain] .lh .ic{font-size:14px;line-height:1.15}
+  .l-hours[data-rain] .lh b{font-size:12px}
+  html[data-w="mini"] .line{justify-content:center}
+  html[data-w="mini"] .l-txt{display:none}
+  html[data-w="mini"][data-h="line"] .line:not([data-long]) .l-hl{display:flex}
+  html[data-w="mini"]:not([data-h="line"]) .line{flex-direction:column;gap:4px}
+  html[data-w="mini"]:not([data-h="line"]) .l-ic{font-size:34px;margin-bottom:2px}
+  html[data-w="mini"]:not([data-h="line"]) .l-temp{font-size:var(--glance-size)}
+  html[data-w="mini"]:not([data-h="line"]) .l-hl{display:flex;flex-direction:row;gap:8px;font-size:12.5px}
+  html[data-w="mini"]:not([data-h="line"]) .l-txt{display:flex;align-items:center;max-width:100%;font-size:12px}
+  html[data-w="mini"]:not([data-h="line"]) :is(#l-place,.l-meta){display:none}
+  html:is([data-w="half"],[data-w="full"])[data-h="line"] .l-txt{flex:0 1 auto;max-width:250px}
+  html:is([data-w="half"],[data-w="full"])[data-h="line"] .l-hours{display:grid}
+  @container (min-width:360px){html[data-w="narrow"][data-h="line"] .l-hours{display:grid}}
+  /* As many hours as fit, each at most so wide: a wider card shows more of the day, not wider gaps. */
+  html:not([data-w="mini"])[data-h="line"] .l-hours{flex:1;min-width:0;margin-left:6px;padding-left:14px;border-left:1px solid var(--border);align-self:center;
+    grid-template-columns:repeat(auto-fill,minmax(46px,1fr));grid-template-rows:auto;grid-auto-rows:0;row-gap:0;column-gap:4px;overflow:hidden}
+
+  /* Layout per size class (docs/widget-sizes.md §5.5). Full, narrow: short (6×4) now and four
+     hours; tall (6×8) the numbers and seven hours too; the whole height (6×16) the next 24 hours
+     as a chart and the week as well. Half or full wide and short: now, then the week as seven
+     columns (full wide, the hours between them); taller, now and the chart on the left, the
+     numbers and the week on the right. Week: now and the week as a list when narrow, as columns
+     when wider, with the numbers where there is room. Short, the credit is the tooltip of now
+     (Open-Meteo's data is CC BY; its data-min-h). */
+  html[data-variant="full"][data-h="short"] .stats{display:none}
+  html[data-variant="full"][data-w="narrow"][data-h="short"] :is(.temp,.now .big){font-size:38px}
+  html[data-variant="full"][data-w="narrow"][data-h="short"] body{padding-top:0;padding-bottom:8px}
+  /* Two lines beside the temperature: the place, then the conditions with the high and low. */
+  html[data-variant="full"][data-w="narrow"][data-h="short"] .now .txt{line-height:1.3}
+  html[data-variant="full"][data-w="narrow"][data-h="short"] #hl{display:block}
+  html[data-variant="full"][data-w="narrow"][data-h="short"] #range{display:none}
+  html[data-variant="full"][data-w="narrow"][data-h="short"] .hours{grid-template-columns:repeat(4,1fr);margin-top:6px}
+  html[data-variant="full"][data-w="narrow"][data-h="short"] .h:nth-child(n+5){display:none}
+  html[data-variant="full"][data-w="narrow"][data-h="short"] .h{padding:2px 0 1px;gap:0;line-height:1.2}
+  html[data-variant="full"][data-w="narrow"][data-h="short"] .h .ic{font-size:15px;line-height:1.2}
+  html[data-variant="full"][data-w="narrow"][data-h="short"] .h .rain{display:none}
+  html[data-variant="full"][data-w="narrow"][data-h="screen"] :is(.days,.credit){display:block}
+  html[data-variant="full"][data-w="narrow"][data-h="screen"] .chart{display:flex;flex:1 1 auto;min-height:90px}
+  html[data-variant="full"][data-w="narrow"][data-h="screen"] .days li{padding:4px 0}
+
+  /* Half or full wide and short: one row of blocks, as tall as the card, their edges lined up. */
+  html:is([data-w="half"],[data-w="full"])[data-h="short"] body{display:grid;grid-template-rows:minmax(0,1fr);column-gap:24px;align-items:center;padding-bottom:10px}
+  html:is([data-w="half"],[data-w="full"])[data-h="short"] :is(.hours,.stats,.days){margin:0}
+  html:is([data-w="half"],[data-w="full"])[data-h="short"] :is(.hours,.days){align-self:stretch}
+  html:is([data-w="half"],[data-w="full"])[data-h="short"] .h{justify-content:space-evenly;padding:2px 0;line-height:1.15}
+  html[data-variant="full"][data-w="half"][data-h="short"] body{grid-template-columns:auto minmax(0,1fr);grid-template-areas:"now days"}
+  html:is([data-w="half"],[data-w="full"])[data-h="short"] .now .txt{max-width:28cqw}
+  html[data-variant="week"][data-w="full"][data-h="short"] .now .txt{max-width:20cqw}
+  html[data-variant="full"][data-w="full"][data-h="short"] body{grid-template-columns:auto minmax(0,1fr) minmax(0,1fr);grid-template-areas:"now hours days"}
+  html[data-variant="full"][data-w="half"][data-h="short"] .hours{display:none}
+  html[data-variant="week"][data-w="half"][data-h="short"] body{grid-template-columns:auto minmax(0,1fr);grid-template-areas:"now days"}
+  html[data-variant="week"][data-w="full"][data-h="short"] body{grid-template-columns:auto auto minmax(0,1fr);grid-template-areas:"now stats days"}
+  html[data-variant="week"][data-w="half"][data-h="short"] .stats{display:none}
+  html:is([data-w="half"],[data-w="full"]):not([data-h="line"]) .now{grid-area:now}
+  html:is([data-w="half"],[data-w="full"]):not([data-h="line"]) .stats{grid-area:stats}
+  html:is([data-w="half"],[data-w="full"]):not([data-h="line"]) .hours{grid-area:hours}
+  html:is([data-w="half"],[data-w="full"]):not([data-h="line"]) .chart{grid-area:chart}
+  html:is([data-w="half"],[data-w="full"]):not([data-h="line"]) .days{grid-area:days}
+  html:is([data-w="half"],[data-w="full"]):not([data-h="line"]) .credit{grid-area:credit;align-self:end}
+  /* Full wide (24×4): type and icons grow with the card, so wide tiles are not left empty. */
+  html[data-w="full"][data-h="short"] .h small{font-size:clamp(10.5px,.85cqw,13px)}
+  html[data-w="full"][data-h="short"] .h .ic{font-size:clamp(16px,1.45cqw,24px)}
+  html[data-w="full"][data-h="short"] .h b{font-size:clamp(12.5px,1.05cqw,16px)}
+
+  /* Full, half or full wide and taller: now and a tall chart of the next 24 hours on the left;
+     the numbers and the week, its rows spread over the height, on the right. */
+  html[data-variant="full"]:is([data-w="half"],[data-w="full"]):is([data-h="tall"],[data-h="screen"]) body{display:grid;column-gap:24px;
+    grid-template-columns:minmax(0,1fr) minmax(0,1fr);grid-template-rows:auto auto minmax(0,1fr) auto;
+    grid-template-areas:"now stats" "chart stats" "chart days" "credit days"}
+  html[data-variant="full"]:is([data-w="half"],[data-w="full"]):is([data-h="tall"],[data-h="screen"]) .hours{display:none}
+  html[data-variant="full"]:is([data-w="half"],[data-w="full"]):is([data-h="tall"],[data-h="screen"]) .now{align-self:start}
+  html[data-variant="full"]:is([data-w="half"],[data-w="full"]):is([data-h="tall"],[data-h="screen"]) .stats{margin:0;align-self:start}
+  html[data-variant="full"]:is([data-w="half"],[data-w="full"]):is([data-h="tall"],[data-h="screen"]) .stat{padding:3px 8px;line-height:1.3}
+  html[data-variant="full"]:is([data-w="half"],[data-w="full"]):is([data-h="tall"],[data-h="screen"]) .days{display:flex;flex-direction:column;justify-content:space-between;margin:8px 0 0}
+  html[data-variant="full"]:is([data-w="half"],[data-w="full"]):is([data-h="tall"],[data-h="screen"]) .days li{padding:3px 0}
+  html[data-variant="full"]:is([data-w="half"],[data-w="full"]):is([data-h="tall"],[data-h="screen"]) .chart{display:flex;margin:14px 0 0;min-height:110px}
+  html[data-variant="full"]:is([data-w="half"],[data-w="full"]):is([data-h="tall"],[data-h="screen"]) .credit{margin-top:6px;text-align:left}
+
+  /* Week, taller and wider than narrow: now and the numbers, then the week as columns. */
+  html[data-variant="week"]:is([data-w="half"],[data-w="full"]):is([data-h="tall"],[data-h="screen"]) body{display:grid;column-gap:24px;row-gap:14px;
+    grid-template-columns:minmax(0,1fr) auto;grid-template-rows:auto minmax(0,1fr) auto;grid-template-areas:"now stats" "days days" "credit credit"}
+  html[data-variant="week"]:is([data-w="half"],[data-w="full"]):is([data-h="tall"],[data-h="screen"]) :is(.stats,.days){margin:0}
+  html[data-variant="week"]:is([data-w="half"],[data-w="full"]):is([data-h="tall"],[data-h="screen"]) .credit{margin:0}
+  /* The numbers as two lines of text beside now, so the columns keep their height. */
+  html[data-variant="week"]:is([data-w="half"],[data-w="full"]):is([data-h="tall"],[data-h="screen"]) .stats{grid-template-columns:repeat(3,auto);justify-content:end;align-self:center;column-gap:16px;row-gap:3px}
+  html[data-variant="week"]:is([data-w="half"],[data-w="full"]):is([data-h="tall"],[data-h="screen"]) .stat{display:flex;align-items:baseline;gap:5px;padding:0;background:none}
+  html[data-variant="week"]:is([data-w="half"],[data-w="full"]):is([data-h="tall"],[data-h="screen"]) .stat span{font-size:12px;color:var(--dim)}
+  /* The longer Vietnamese words ("4 trung bình", "Cảm giác 30°") take a little of the gaps, so
+     the feels-like stays whole beside the numbers. */
+  html:lang(vi)[data-variant="week"]:is([data-w="half"],[data-w="full"]):is([data-h="tall"],[data-h="screen"]) .stats{column-gap:12px}
+  html:lang(vi)[data-variant="week"]:is([data-w="half"],[data-w="full"]):is([data-h="tall"],[data-h="screen"]) .now{gap:9px}
+
+  /* Week: never the hours; the list when narrow. */
+  html[data-variant="week"] .hours{display:none}
+  html[data-variant="week"] .days{display:block}
+  html[data-variant="week"][data-w="narrow"] .stats{display:none}
+  html[data-variant="week"][data-w="narrow"] .days{margin-top:10px}
+  html[data-variant="week"][data-w="narrow"] .days li{padding:3px 0}
+  html[data-variant="week"][data-w="narrow"] .days .ic{line-height:1.25}
+
+  /* The week as seven columns: day, icon, high, low and chance of rain, tinted by the high like
+     the hours; tall enough, the day's range upright between the high and the low. */
+  :is(html[data-variant="full"][data-h="short"],html[data-variant="week"]:not([data-h="line"])):is([data-w="half"],[data-w="full"]) .days{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px}
+  :is(html[data-variant="full"][data-h="short"],html[data-variant="week"]:not([data-h="line"])):is([data-w="half"],[data-w="full"]) .days li{display:flex;flex-direction:column;align-items:center;justify-content:space-evenly;gap:0;border:0;padding:2px 0;border-radius:8px;min-width:0;line-height:1.15;
+    background:linear-gradient(to top,color-mix(in srgb,var(--accent) calc(6% + var(--t) * 16%),transparent),transparent)}
+  :is(html[data-variant="full"][data-h="short"],html[data-variant="week"]:not([data-h="line"])):is([data-w="half"],[data-w="full"]) .days .dn{order:1;font-size:11px}
+  :is(html[data-variant="full"][data-h="short"],html[data-variant="week"]:not([data-h="line"])):is([data-w="half"],[data-w="full"]) .days .ic{order:2;font-size:15px;line-height:1.1}
+  :is(html[data-variant="full"][data-h="short"],html[data-variant="week"]:not([data-h="line"])):is([data-w="half"],[data-w="full"]) .days b{order:3}
+  :is(html[data-variant="full"][data-h="short"],html[data-variant="week"]:not([data-h="line"])):is([data-w="half"],[data-w="full"]) .days .range{order:4;display:none;flex:1 1 0;width:7px;height:auto;min-height:12px;margin:2px 0}
+  :is(html[data-variant="full"][data-h="short"],html[data-variant="week"]:not([data-h="line"])):is([data-w="half"],[data-w="full"]) .days .range i{left:0;right:0;bottom:var(--a);top:calc(100% - var(--b));background:linear-gradient(in oklab to top,var(--wx-cool),var(--wx-warm))}
+  :is(html[data-variant="full"][data-h="short"],html[data-variant="week"]:not([data-h="line"])):is([data-w="half"],[data-w="full"]) .days .lo{order:5;font-size:11.5px}
+  :is(html[data-variant="full"][data-h="short"],html[data-variant="week"]:not([data-h="line"])):is([data-w="half"],[data-w="full"]) .days small{order:6;min-height:1.15em;font-size:10.5px;text-align:center}
+  html[data-variant="full"][data-w="full"][data-h="short"] .days .dn{font-size:clamp(11px,.85cqw,13px)}
+  html[data-variant="full"][data-w="full"][data-h="short"] .days .ic{font-size:clamp(15px,1.45cqw,24px)}
+  html[data-variant="full"][data-w="full"][data-h="short"] .days b{font-size:clamp(12.5px,1.05cqw,16px)}
+  html[data-variant="week"]:is([data-w="half"],[data-w="full"]):is([data-h="tall"],[data-h="screen"]) .days li{justify-content:flex-start;padding:10px 0 8px;gap:4px}
+  html[data-variant="week"]:is([data-w="half"],[data-w="full"]):is([data-h="tall"],[data-h="screen"]) .days .dn{font-size:12.5px}
+  html[data-variant="week"]:is([data-w="half"],[data-w="full"]):is([data-h="tall"],[data-h="screen"]) .days .ic{font-size:22px}
+  html[data-variant="week"]:is([data-w="half"],[data-w="full"]):is([data-h="tall"],[data-h="screen"]) .days b{font-size:14.5px}
+  html[data-variant="week"]:is([data-w="half"],[data-w="full"]):is([data-h="tall"],[data-h="screen"]) .days .lo{font-size:13px}
+  html[data-variant="week"]:is([data-w="half"],[data-w="full"]):is([data-h="tall"],[data-h="screen"]) .days small{font-size:11.5px}
+  html[data-variant="week"]:is([data-w="half"],[data-w="full"]):is([data-h="tall"],[data-h="screen"]) .days .range{display:block}
+  /* Week and short, with columns wide enough (24×4): each is a small card of its own: day, a
+     larger icon, low, range and high on one line on the week's scale, the conditions, rain. The
+     sizes follow the width of the week (cqw of .days). */
+  html[data-variant="week"]:is([data-w="half"],[data-w="full"])[data-h="short"] .days{container:wx-days/inline-size}
+  @container wx-days (min-width:560px){
+    html[data-variant="week"]:is([data-w="half"],[data-w="full"])[data-h="short"] .days li{display:grid;grid-template-columns:auto minmax(10px,1fr) auto;align-content:space-evenly;column-gap:6px;row-gap:0;padding:1px 10px;justify-items:center;line-height:1.1;
+      grid-template-areas:"dn dn dn" "ic ic ic" "lo range hi" "cw cw cw" "rain rain rain"}
+    html[data-variant="week"]:is([data-w="half"],[data-w="full"])[data-h="short"] .days .dn{grid-area:dn;font-size:clamp(11px,1.6cqw,12.5px)}
+    html[data-variant="week"]:is([data-w="half"],[data-w="full"])[data-h="short"] .days .ic{grid-area:ic;font-size:clamp(18px,2.8cqw,22px);line-height:1}
+    html[data-variant="week"]:is([data-w="half"],[data-w="full"])[data-h="short"] .days .lo{grid-area:lo;font-size:clamp(11.5px,1.7cqw,13px)}
+    html[data-variant="week"]:is([data-w="half"],[data-w="full"])[data-h="short"] .days b{grid-area:hi;font-size:clamp(13px,2cqw,16px)}
+    html[data-variant="week"]:is([data-w="half"],[data-w="full"])[data-h="short"] .days .range{grid-area:range;display:block;justify-self:stretch;width:auto;height:5px;min-height:0;margin:0}
+    html[data-variant="week"]:is([data-w="half"],[data-w="full"])[data-h="short"] .days .range i{left:var(--a);right:calc(100% - var(--b));top:0;bottom:0;background:linear-gradient(in oklab to right,var(--wx-cool),var(--wx-warm))}
+    html[data-variant="week"]:is([data-w="half"],[data-w="full"])[data-h="short"] .days .cw{grid-area:cw;display:block;max-width:100%;font-size:clamp(10.5px,1.5cqw,11.5px);color:var(--dim);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+    html[data-variant="week"]:is([data-w="half"],[data-w="full"])[data-h="short"] .days small{grid-area:rain;font-size:clamp(10.5px,1.5cqw,11.5px)}
+  }
+
+  /* Compact, should it be given more than a line: the conditions alone. */
+  html[data-variant="compact"] :is(.stats,.hours,.chart,.days){display:none!important}
+</style>
+</head>
+<body>
+<div class="line" id="line" data-part="glance">
+  <span class="l-ic" id="l-icon"></span>
+  <span class="l-temp glance" id="l-temp"></span>
+  <span class="l-hl"><b id="l-hi"></b><b id="l-lo"></b></span>
+  <span class="l-txt">
+    <span><span id="l-place"></span><span id="l-cond"></span></span>
+    <span class="l-meta" id="l-meta"></span>
+  </span>
+  <div class="l-hours" id="l-hours"></div>
+</div>
+<div class="now" id="now" data-part="hero" data-min-w="narrow" data-min-h="short">
+  <div class="big" id="icon"></div>
+  <div class="temp" id="temp"></div>
+  <div class="txt">
+    <div id="place"></div>
+    <div class="tl"><span id="cond"></span><span id="hl"></span></div>
+    <div id="range"></div>
+  </div>
+</div>
+<div class="stats" id="stats" data-part="detail" data-min-w="narrow" data-min-h="short"></div>
+<div class="hours" id="hours" data-part="series" data-min-w="narrow" data-min-h="short"></div>
+<div class="chart" id="chart" data-part="chart" data-keep="3" data-min-w="narrow" data-min-h="short">
+  <div class="c-head"><span data-t="next24"></span><span class="c-key"><span><i class="kt"></i><span data-t="temperature"></span></span><span id="c-rk" hidden></span></span></div>
+  <div class="c-plot" id="plot"></div>
+  <div class="c-axis" id="axis"></div>
+</div>
+<ul class="days" id="days" data-part="collection" data-fit data-min-w="narrow" data-min-h="short"></ul>
+<!-- Open-Meteo's data is CC BY 4.0, which asks for this credit. Where it has no room, now's
+     tooltip carries it. -->
+<div class="credit" data-part="footer" data-min-w="narrow" data-min-h="tall"><a href="https://open-meteo.com/" data-t="credit">Weather data by Open-Meteo.com</a></div>
+<script src="/_sdk/glyx-sdk.js"></script>
+<script src="main.js"></script>
+</body>
+</html>

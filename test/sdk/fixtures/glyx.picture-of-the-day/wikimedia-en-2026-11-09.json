@@ -1,0 +1,41 @@
+{
+ "image": {
+  "title": "File:Panorama of Himalayas from Ranikhet, Uttarakhand, India.jpg",
+  "thumbnail": {
+   "source": "https://thumb.wikimedia.org/wikipedia/commons/thumb/4/4d/Panorama_of_Himalayas_from_Ranikhet%2C_Uttarakhand%2C_India.jpg/960px-Panorama_of_Himalayas_from_Ranikhet%2C_Uttarakhand%2C_India.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+   "width": 640,
+   "height": 186
+  },
+  "image": {
+   "source": "https://upload.wikimedia.org/wikipedia/commons/4/4d/Panorama_of_Himalayas_from_Ranikhet%2C_Uttarakhand%2C_India.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+   "width": 7570,
+   "height": 2200
+  },
+  "file_page": "https://commons.wikimedia.org/wiki/File:Panorama_of_Himalayas_from_Ranikhet,_Uttarakhand,_India.jpg",
+  "artist": {
+   "html": "<ul><li><b>Original: </b> <a href=\"//commons.wikimedia.org/wiki/User:Harshit_SR\" title=\"User:Harshit SR\">Harshit SR</a></li>\n<li><small style=\"font-size:85%;\"><b>Derivative work: </b> <a href=\"//commons.wikimedia.org/wiki/User:UnpetitproleX\" title=\"User:UnpetitproleX\">UnpetitproleX</a></small></li></ul>",
+   "text": "Original:  Harshit SR\nDerivative work:  UnpetitproleX"
+  },
+  "credit": {
+   "html": "This file was derived from:  <a href=\"//commons.wikimedia.org/wiki/File:Panorama_of_Himalayas.jpg\" title=\"File:Panorama of Himalayas.jpg\">Panorama of Himalayas.jpg</a><br>",
+   "text": "This file was derived from:  Panorama of Himalayas.jpg"
+  },
+  "license": {
+   "type": "CC BY-SA 4.0",
+   "code": "cc-by-sa-4.0",
+   "url": "https://creativecommons.org/licenses/by-sa/4.0"
+  },
+  "description": {
+   "html": "Panoramic view of the <a rel=\"mw:WikiLink/Interwiki\" href=\"https://en.wikipedia.org/wiki/Kumaon\" title=\"en:Kumaon\" class=\"extiw\">Kumaon Himalaya</a> as seen from <a rel=\"mw:WikiLink/Interwiki\" href=\"https://en.wikipedia.org/wiki/Ranikhet\" title=\"en:Ranikhet\" class=\"extiw\">Ranikhet</a> in the northern <a rel=\"mw:WikiLink\" href=\"./India\" title=\"India\">Indian</a> state of <a rel=\"mw:WikiLink/Interwiki\" href=\"https://en.wikipedia.org/wiki/Uttarakhand\" title=\"en:Uttarakhand\" class=\"extiw\">Uttarakhand</a>. Himalayan giants such as <a rel=\"mw:WikiLink/Interwiki\" href=\"https://en.wikipedia.org/wiki/Trisul\" title=\"en:Trisul\" class=\"extiw\">Trisul</a> (7,120 m (23,360 ft)), <a rel=\"mw:WikiLink/Interwiki\" href=\"https://en.wikipedia.org/wiki/Nanda%20Devi\" title=\"en:Nanda Devi\" class=\"extiw\">Nanda Devi</a> (7,817 m (25,646 ft)), <a rel=\"mw:WikiLink/Interwiki\" href=\"https://en.wikipedia.org/wiki/Nanda%20Kot\" title=\"en:Nanda Kot\" class=\"extiw\">Nanda Kot</a> (6,861 m (22,510 ft)), <a rel=\"mw:WikiLink/Interwiki\" href=\"https://en.wikipedia.org/wiki/Panchachuli\" title=\"en:Panchachuli\" class=\"extiw\">Panchachuli</a> (6,904 m (22,651 ft)) and other peaks are prominently visible.",
+   "text": "Panoramic view of the Kumaon Himalaya as seen from Ranikhet in the northern Indian state of Uttarakhand. Himalayan giants such as Trisul (7,120 m (23,360 ft)), Nanda Devi (7,817 m (25,646 ft)), Nanda Kot (6,861 m (22,510 ft)), Panchachuli (6,904 m (22,651 ft)) and other peaks are prominently visible.",
+   "lang": "en"
+  },
+  "wb_entity_id": "M173108278",
+  "structured": {
+   "captions": {
+    "en": "Photograph taken from Ranikhet, Almora, Uttarakhand, India.",
+    "zh-hant": "從印度北部北阿坎德邦阿爾莫拉縣拉尼凱特，眺望古毛恩專區喜馬拉雅山脈全景"
+   }
+  }
+ }
+}

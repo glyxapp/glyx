@@ -1,0 +1,301 @@
+{
+  "id": "glyx.tv",
+  "name": "TV",
+  "version": "0.3.2",
+  "apiVersion": 2,
+  "description": "A TV for your YouTube channels, in the look you like: old sets, a modern screen or a starship's viewscreen",
+  "icon": "tv",
+  "category": "fun",
+  "permissions": {
+    "storage": true,
+    "video": [
+      "youtube"
+    ],
+    "net": [
+      "www.youtube.com",
+      "www.googleapis.com"
+    ],
+    "images": [
+      "*.ytimg.com",
+      "yt3.ggpht.com",
+      "yt3.googleusercontent.com"
+    ]
+  },
+  "state": {
+    "tv": {
+      "scope": "widget",
+      "kind": "state",
+      "label": {
+        "en": "Channel, volume, power and videos seen",
+        "vi": "Kênh, âm lượng, nguồn và video đã xem"
+      }
+    }
+  },
+  "refresh": {
+    "default": "30m",
+    "min": "10m"
+  },
+  "actions": {
+    "search": {
+      "kind": "button",
+      "label": {
+        "en": "Find a video",
+        "vi": "Tìm video"
+      },
+      "icon": "⌕",
+      "panel": "search"
+    },
+    "latest": {
+      "kind": "button",
+      "label": {
+        "en": "New videos from your channels",
+        "vi": "Video mới từ các kênh của bạn"
+      },
+      "icon": "★",
+      "panel": "latest",
+      "badge": true
+    },
+    "add": {
+      "kind": "button",
+      "label": {
+        "en": "Add a video by link",
+        "vi": "Thêm video bằng liên kết"
+      },
+      "icon": "+",
+      "panel": "add"
+    },
+    "look": {
+      "kind": "button",
+      "label": {
+        "en": "TV style",
+        "vi": "Kiểu TV"
+      },
+      "icon": "◐",
+      "panel": "style"
+    },
+    "style": {
+      "kind": "choice",
+      "label": {
+        "en": "TV style",
+        "vi": "Kiểu TV"
+      },
+      "variant": true,
+      "menu": true,
+      "options": {
+        "modern": {
+          "en": "Modern",
+          "vi": "Hiện đại"
+        },
+        "space": {
+          "en": "Starship",
+          "vi": "Tàu vũ trụ"
+        },
+        "wood": {
+          "en": "Wood",
+          "vi": "Gỗ"
+        },
+        "silver": {
+          "en": "Silver",
+          "vi": "Bạc"
+        },
+        "mono": {
+          "en": "Black and white",
+          "vi": "Đen trắng"
+        }
+      }
+    },
+    "scanlines": {
+      "kind": "toggle",
+      "label": {
+        "en": "Scanlines",
+        "vi": "Vạch quét"
+      },
+      "config": "scanlines",
+      "menu": true
+    },
+    "names": {
+      "kind": "toggle",
+      "label": {
+        "en": "Video names",
+        "vi": "Tên video"
+      },
+      "config": "showName",
+      "menu": true
+    }
+  },
+  "size": {
+    "priority": 1,
+    "defaultHeight": 330,
+    "shapes": [
+      "6x4",
+      "12x8",
+      "12x16"
+    ],
+    "default": "12x8",
+    "adaptive": true,
+    "layouts": {
+      "standard": "12x8",
+      "medium": "6x4",
+      "minimal": "6x4"
+    }
+  },
+  "config": {
+    "channels": {
+      "type": "list",
+      "label": {
+        "en": "Channels",
+        "vi": "Kênh"
+      },
+      "quick": true,
+      "item": {
+        "title": {
+          "type": "string",
+          "label": {
+            "en": "Name",
+            "vi": "Tên"
+          }
+        },
+        "url": {
+          "type": "string",
+          "label": {
+            "en": "YouTube link: a video, a live stream, a playlist, or a channel (plays its newest videos)",
+            "vi": "Liên kết YouTube: video, phát trực tiếp, danh sách phát, hoặc kênh (phát các video mới nhất)"
+          },
+          "required": true
+        }
+      },
+      "default": [
+        {
+          "title": "Synthwave radio",
+          "url": "https://www.youtube.com/watch?v=4xDzrJKXOOY"
+        },
+        {
+          "title": "Big Buck Bunny",
+          "url": "https://www.youtube.com/watch?v=aqz-KE-bpKQ"
+        },
+        {
+          "title": "Sintel",
+          "url": "https://www.youtube.com/watch?v=eRsGyueVLvQ"
+        },
+        {
+          "title": "Spring",
+          "url": "https://www.youtube.com/watch?v=WhWc3b3KhnY"
+        },
+        {
+          "title": "Tears of Steel",
+          "url": "https://www.youtube.com/watch?v=R6MlUcmOul8"
+        }
+      ]
+    },
+    "scanlines": {
+      "type": "boolean",
+      "default": true,
+      "quick": true,
+      "label": {
+        "en": "Scanlines and curved glass over the picture",
+        "vi": "Vạch quét và kính cong trên hình"
+      }
+    },
+    "showName": {
+      "type": "boolean",
+      "default": false,
+      "quick": true,
+      "label": {
+        "en": "Show the video's name on the set",
+        "vi": "Hiện tên video trên TV"
+      }
+    },
+    "startMuted": {
+      "type": "boolean",
+      "default": false,
+      "label": {
+        "en": "Start muted",
+        "vi": "Bắt đầu ở chế độ tắt tiếng"
+      }
+    },
+    "staticSound": {
+      "type": "boolean",
+      "default": true,
+      "label": {
+        "en": "A sound when changing channel (static, or a starship's chirp)",
+        "vi": "Âm thanh khi chuyển kênh (tiếng nhiễu, hoặc tiếng bíp tàu vũ trụ)"
+      },
+      "quick": true
+    },
+    "pauseHidden": {
+      "type": "boolean",
+      "default": true,
+      "label": {
+        "en": "Pause while hidden",
+        "vi": "Tạm dừng khi bị ẩn"
+      },
+      "description": {
+        "en": "While Glyx is hidden or minimized, or the TV is under another card of its stack. Turn off to keep listening in the background.",
+        "vi": "Khi Glyx bị ẩn hay thu nhỏ, hoặc TV nằm sau một thẻ khác trong chồng. Tắt đi để vẫn nghe trong nền."
+      }
+    },
+    "apiKey": {
+      "type": "secret",
+      "group": {
+        "en": "Search",
+        "vi": "Tìm kiếm"
+      },
+      "label": {
+        "en": "YouTube Data API key (optional: search works without one)",
+        "vi": "API key YouTube Data (không bắt buộc: không có vẫn tìm được)"
+      }
+    }
+  },
+  "variants": {
+    "modern": {
+      "label": {
+        "en": "Modern",
+        "vi": "Hiện đại"
+      },
+      "description": {
+        "en": "A flat 16:9 screen in a thin frame, no scanlines",
+        "vi": "Màn phẳng 16:9 viền mỏng, không vạch quét"
+      }
+    },
+    "space": {
+      "label": {
+        "en": "Starship",
+        "vi": "Tàu vũ trụ"
+      },
+      "description": {
+        "en": "A starship's viewscreen: a holo picture in a dark hull, glowing touch controls",
+        "vi": "Màn hình trên tàu vũ trụ: hình hologram trong vỏ kim loại tối, nút chạm phát sáng"
+      }
+    },
+    "wood": {
+      "label": {
+        "en": "Wood",
+        "vi": "Gỗ"
+      },
+      "description": {
+        "en": "A 70s console set in a walnut cabinet",
+        "vi": "TV tủ gỗ óc chó thập niên 70"
+      }
+    },
+    "silver": {
+      "label": {
+        "en": "Silver",
+        "vi": "Bạc"
+      },
+      "description": {
+        "en": "An 80s set in silver plastic with a black bezel",
+        "vi": "TV thập niên 80 vỏ nhựa bạc, viền đen"
+      }
+    },
+    "mono": {
+      "label": {
+        "en": "Monochrome",
+        "vi": "Đen trắng"
+      },
+      "description": {
+        "en": "A black and white set, the picture in grey",
+        "vi": "TV đen trắng, hình màu xám"
+      }
+    }
+  }
+}

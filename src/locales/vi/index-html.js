@@ -1,0 +1,16 @@
+export default {
+  "Assistant (Ctrl+J)": "Trợ lý (Ctrl+J)",
+  "Mini apps open": "Mini app đang mở",
+  "Search and commands (Ctrl+K)": "Tìm kiếm và lệnh (Ctrl+K)",
+  "Mini apps": "Mini app",
+  "Add a widget to this page": "Thêm widget vào trang này",
+  "Refresh all (F5)": "Làm mới tất cả (F5)",
+  "Pin to desktop": "Ghim xuống màn hình nền",
+  "Edit layout": "Sửa bố cục",
+  "Switch to light mode": "Chuyển sang chế độ sáng",
+  "Settings": "Cài đặt",
+  "More": "Tuỳ chọn khác",
+  "Full screen (F11)": "Toàn màn hình (F11)",
+  "Minimize": "Thu nhỏ",
+  "Close to tray": "Đóng xuống khay hệ thống",
+};

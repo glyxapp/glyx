@@ -1,0 +1,134 @@
+{
+  "id": "glyx.football",
+  "name": "Football",
+  "version": "0.1.0",
+  "apiVersion": 2,
+  "description": "Your teams' next match with its kick-off in your time and how long until it, their last result, and today's matches of the leagues you pick with live scores: Premier League, La Liga, Champions League, World Cup, and Vietnam in the ASEAN Championship and Asian qualifiers, from ESPN (no API key). Reminds you before kick-off",
+  "icon": "sparkle",
+  "category": "fun",
+  "share": { "summary": { "en": "Football", "vi": "Bóng đá" } },
+  "permissions": {
+    "net": ["site.api.espn.com"],
+    "images": ["a.espncdn.com"],
+    "notify": true,
+    "label": true
+  },
+  "refresh": { "default": "15m", "min": "2m" },
+  "size": {
+    "priority": 2,
+    "defaultHeight": 300,
+    "shapes": ["3x2", "6x2", "12x2", "6x4", "12x4", "6x8", "12x8", "6x16"],
+    "layouts": { "standard": "6x8", "medium": "6x4", "minimal": "3x2" },
+    "default": "6x8",
+    "adaptive": true
+  },
+  "config": {
+    "teams": {
+      "type": "list",
+      "quick": true,
+      "label": { "en": "Teams you follow", "vi": "Đội bạn theo dõi" },
+      "description": { "en": "A team's name as it plays in that competition; add a team once per competition you want its matches from", "vi": "Tên đội trong giải đó; thêm một đội nhiều lần nếu muốn xem trận của nó ở nhiều giải" },
+      "item": {
+        "name": {
+          "type": "string",
+          "required": true,
+          "placeholder": "Man Utd · Vietnam",
+          "label": { "en": "Team", "vi": "Đội" }
+        },
+        "league": {
+          "type": "enum",
+          "values": ["eng.1", "esp.1", "ita.1", "ger.1", "fra.1", "uefa.champions", "uefa.europa", "fifa.world", "fifa.worldq.afc", "uefa.euro", "aff.championship", "afc.asian.cup", "afc.cupq", "fifa.friendly"],
+          "default": "eng.1",
+          "label": { "en": "Competition", "vi": "Giải" },
+          "labels": {
+            "eng.1": { "en": "Premier League", "vi": "Ngoại hạng Anh" },
+            "esp.1": { "en": "La Liga", "vi": "La Liga" },
+            "ita.1": { "en": "Serie A", "vi": "Serie A" },
+            "ger.1": { "en": "Bundesliga", "vi": "Bundesliga" },
+            "fra.1": { "en": "Ligue 1", "vi": "Ligue 1" },
+            "uefa.champions": { "en": "Champions League", "vi": "Cúp C1" },
+            "uefa.europa": { "en": "Europa League", "vi": "Cúp C2" },
+            "fifa.world": { "en": "World Cup", "vi": "World Cup" },
+            "fifa.worldq.afc": { "en": "World Cup qualifiers (Asia)", "vi": "Vòng loại World Cup (châu Á)" },
+            "uefa.euro": { "en": "Euro", "vi": "Euro" },
+            "aff.championship": { "en": "ASEAN Championship (AFF Cup)", "vi": "AFF Cup" },
+            "afc.asian.cup": { "en": "Asian Cup", "vi": "Asian Cup" },
+            "afc.cupq": { "en": "Asian Cup qualifiers", "vi": "Vòng loại Asian Cup" },
+            "fifa.friendly": { "en": "International friendlies", "vi": "Giao hữu quốc tế" }
+          }
+        }
+      },
+      "default": [
+        { "name": "Manchester United", "league": "eng.1" },
+        { "name": "Vietnam", "league": "aff.championship" }
+      ]
+    },
+    "leagues": {
+      "type": "enum[]",
+      "values": ["eng.1", "esp.1", "ita.1", "ger.1", "fra.1", "uefa.champions", "uefa.europa", "fifa.world", "fifa.worldq.afc", "uefa.euro", "aff.championship", "afc.asian.cup"],
+      "default": ["eng.1", "uefa.champions"],
+      "label": { "en": "Today's matches from", "vi": "Trận hôm nay của các giải" },
+      "labels": {
+        "eng.1": { "en": "Premier League", "vi": "Ngoại hạng Anh" },
+        "esp.1": { "en": "La Liga", "vi": "La Liga" },
+        "ita.1": { "en": "Serie A", "vi": "Serie A" },
+        "ger.1": { "en": "Bundesliga", "vi": "Bundesliga" },
+        "fra.1": { "en": "Ligue 1", "vi": "Ligue 1" },
+        "uefa.champions": { "en": "Champions League", "vi": "Cúp C1" },
+        "uefa.europa": { "en": "Europa League", "vi": "Cúp C2" },
+        "fifa.world": { "en": "World Cup", "vi": "World Cup" },
+        "fifa.worldq.afc": { "en": "World Cup qualifiers (Asia)", "vi": "Vòng loại World Cup (châu Á)" },
+        "uefa.euro": { "en": "Euro", "vi": "Euro" },
+        "aff.championship": { "en": "ASEAN Championship (AFF Cup)", "vi": "AFF Cup" },
+        "afc.asian.cup": { "en": "Asian Cup", "vi": "Asian Cup" }
+      }
+    },
+    "remind": {
+      "type": "number",
+      "default": 15,
+      "min": 0,
+      "max": 180,
+      "label": { "en": "Remind before kick-off (minutes)", "vi": "Nhắc trước giờ bóng lăn (phút)" },
+      "description": { "en": "For the teams you follow; 0 for no reminder", "vi": "Cho các đội bạn theo dõi; 0 là không nhắc" }
+    }
+  },
+  "presets": [
+    {
+      "name": { "en": "Premier League", "vi": "Ngoại hạng Anh" },
+      "description": { "en": "Manchester United, Arsenal, Liverpool and today's matches", "vi": "MU, Arsenal, Liverpool và các trận trong ngày" },
+      "title": { "en": "Premier League", "vi": "Ngoại hạng Anh" },
+      "config": {
+        "teams": [
+          { "name": "Manchester United", "league": "eng.1" },
+          { "name": "Arsenal", "league": "eng.1" },
+          { "name": "Liverpool", "league": "eng.1" }
+        ],
+        "leagues": ["eng.1"]
+      }
+    },
+    {
+      "name": { "en": "Vietnam national team", "vi": "Đội tuyển Việt Nam" },
+      "description": { "en": "AFF Cup, Asian qualifiers and friendlies", "vi": "AFF Cup, vòng loại châu Á và giao hữu" },
+      "title": { "en": "Vietnam", "vi": "Đội tuyển Việt Nam" },
+      "config": {
+        "teams": [
+          { "name": "Vietnam", "league": "aff.championship" },
+          { "name": "Vietnam", "league": "afc.cupq" },
+          { "name": "Vietnam", "league": "fifa.worldq.afc" },
+          { "name": "Vietnam", "league": "fifa.friendly" }
+        ],
+        "leagues": ["aff.championship"],
+        "remind": 30
+      }
+    },
+    {
+      "name": { "en": "Champions League night", "vi": "Đêm Cúp C1" },
+      "description": { "en": "Every Champions League match of the day, live", "vi": "Mọi trận Cúp C1 trong ngày, tỷ số trực tiếp" },
+      "title": { "en": "Champions League", "vi": "Cúp C1" },
+      "config": { "teams": [], "leagues": ["uefa.champions"] }
+    }
+  ],
+  "labels": {
+    "": { "en": "Your team's next match, or its live score", "vi": "Trận tới của đội bạn, hoặc tỷ số đang đá" }
+  }
+}

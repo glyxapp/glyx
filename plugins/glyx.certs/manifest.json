@@ -1,0 +1,61 @@
+{
+  "id": "glyx.certs",
+  "name": "Domains and certificates",
+  "version": "0.1.0",
+  "apiVersion": 2,
+  "description": "When the TLS certificates of your sites and your domains themselves run out, from certificate transparency logs (Cert Spotter, crt.sh) and the registries' RDAP, with no key and nothing installed on the servers; reminds you weeks before",
+  "icon": "pulse",
+  "category": "productivity",
+  "share": { "summary": { "en": "Certificates and domains running out", "vi": "Chứng chỉ và tên miền sắp hết hạn" } },
+  "permissions": {
+    "net": [
+      "api.certspotter.com",
+      "crt.sh",
+      "rdap.verisign.com",
+      "rdap.publicinterestregistry.org",
+      "pubapi.registry.google",
+      "rdap.identitydigital.services",
+      "rdap.centralnic.com",
+      "rdap.radix.host",
+      "rdap.gmoregistry.net",
+      "rdap.registry.cloud",
+      "rdap.nominet.uk",
+      "rdap.tonicregistry.to",
+      "rdap.nic.tv",
+      "rdap.nic.biz"
+    ],
+    "notify": true,
+    "label": true
+  },
+  "refresh": { "default": "6h", "min": "1h" },
+  "size": {
+    "priority": 2,
+    "defaultHeight": 240,
+    "shapes": ["3x2", "6x2", "12x2", "6x4", "12x4", "6x8", "12x8"],
+    "layouts": { "standard": "6x8", "medium": "6x4", "minimal": "3x2" },
+    "default": "6x4",
+    "adaptive": true
+  },
+  "config": {
+    "domains": {
+      "type": "string[]",
+      "quick": true,
+      "label": { "en": "Sites and domains", "vi": "Trang web và tên miền" },
+      "description": {
+        "en": "example.com, api.example.com. A domain's own end date is known for .com, .net, .org, .dev, .app, .ai, .xyz, .info, .tech, .site, .online, .shop, .cloud, .uk, .to, .tv, .biz; others show the certificate only",
+        "vi": "example.com, api.example.com. Ngày hết hạn của tên miền chỉ biết được với .com, .net, .org, .dev, .app, .ai, .xyz, .info, .tech, .site, .online, .shop, .cloud, .uk, .to, .tv, .biz; đuôi khác chỉ hiện chứng chỉ"
+      },
+      "default": ["github.com"]
+    },
+    "warnDays": {
+      "type": "number",
+      "default": 21,
+      "min": 1,
+      "max": 120,
+      "label": { "en": "Warn this many days before", "vi": "Cảnh báo trước số ngày" }
+    }
+  },
+  "labels": {
+    "": { "en": "Days until the first certificate or domain runs out", "vi": "Số ngày tới khi chứng chỉ hoặc tên miền đầu tiên hết hạn" }
+  }
+}

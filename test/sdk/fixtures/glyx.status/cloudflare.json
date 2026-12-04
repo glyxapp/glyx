@@ -1,0 +1,173 @@
+{
+ "page": {
+  "id": "yh6f0r4529hb",
+  "name": "Cloudflare Status",
+  "url": "https://www.cloudflarestatus.com",
+  "time_zone": "Etc/UTC",
+  "updated_at": "2026-08-27T00:00:00.000Z"
+ },
+ "status": {
+  "indicator": "major",
+  "description": "Partial System Outage"
+ },
+ "components": [
+  {
+   "id": "1km35smx8p41",
+   "name": "Cloudflare Sites and Services",
+   "status": "degraded_performance",
+   "group": true
+  },
+  {
+   "id": "fs7l9rdk9kq5",
+   "name": "Albuquerque, United States - (ABQ)",
+   "status": "major_outage",
+   "group": false
+  },
+  {
+   "id": "2htqrtyxmmtr",
+   "name": "Arica, Chile - (ARI)",
+   "status": "major_outage",
+   "group": false
+  },
+  {
+   "id": "fbvx0hxhhdj0",
+   "name": "CDN Cache Purge",
+   "status": "degraded_performance",
+   "group": false
+  },
+  {
+   "id": "76swzd6htswh",
+   "name": "Baku, Azerbaijan - (GYD)",
+   "status": "degraded_performance",
+   "group": false
+  },
+  {
+   "id": "57ctn3f2qsyj",
+   "name": "Amsterdam, Netherlands - (AMS)",
+   "status": "operational",
+   "group": false
+  },
+  {
+   "id": "gfbkjpmmjmkj",
+   "name": "Minneapolis, United States - (MSP)",
+   "status": "under_maintenance",
+   "group": false
+  }
+ ],
+ "incidents": [
+  {
+   "id": "c60k3g4vsoc1",
+   "name": "Spectrum Availability Issue in Phoenix",
+   "status": "monitoring",
+   "created_at": "2026-11-07T00:59:31.548Z",
+   "updated_at": "2026-11-07T02:51:59.805Z",
+   "impact": "minor",
+   "shortlink": "https://www.cloudflarestatus.com/incidents/c60k3g4vsoc1",
+   "started_at": "2026-11-07T00:59:31.547Z",
+   "incident_updates": [
+    {
+     "status": "monitoring",
+     "created_at": "2026-11-07T02:51:59.805Z",
+     "display_at": "2026-11-07T02:51:59.805Z",
+     "body": "We are continuing to monitor for any further issues."
+    },
+    {
+     "status": "investigating",
+     "created_at": "2026-11-07T00:59:31.548Z",
+     "display_at": "2026-11-07T00:59:31.548Z",
+     "body": "Cloudflare is investigating issues with Spectrum in Phoenix. This may be impacting the availability of existing Spectrum applications. We are working to understand the full impact and mitigate this problem. More updates to follow shortly."
+    }
+   ],
+   "components": [
+    {
+     "name": "Spectrum",
+     "status": "degraded_performance"
+    }
+   ]
+  },
+  {
+   "id": "wp49bp8bqo6c",
+   "name": "Fedramp Customers have Delayed Purges",
+   "status": "identified",
+   "created_at": "2026-11-06T17:47:15.545Z",
+   "updated_at": "2026-11-06T17:59:13.680Z",
+   "impact": "minor",
+   "shortlink": "https://www.cloudflarestatus.com/incidents/wp49bp8bqo6c",
+   "started_at": "2026-11-06T17:47:15.545Z",
+   "incident_updates": [
+    {
+     "status": "identified",
+     "created_at": "2026-11-06T17:59:13.680Z",
+     "display_at": "2026-11-06T17:59:13.680Z",
+     "body": "We are continuing to work on a fix for the issue."
+    },
+    {
+     "status": "investigating",
+     "created_at": "2026-11-06T17:47:15.545Z",
+     "display_at": "2026-11-06T17:47:15.545Z",
+     "body": "Cloudflare has identified a bug with our purge pipeline impacting fedramp customers. Stale content may be served until expired. Non-fedramp customers are not impacted. "
+    }
+   ],
+   "components": [
+    {
+     "name": "CDN Cache Purge",
+     "status": "degraded_performance"
+    }
+   ]
+  }
+ ],
+ "scheduled_maintenances": [
+  {
+   "id": "t9oi8dss6a66",
+   "name": "PDX (Portland) on 2026-11-09",
+   "status": "scheduled",
+   "created_at": "2026-11-05T14:14:59.199Z",
+   "updated_at": "2026-11-06T14:07:41.960Z",
+   "impact": "maintenance",
+   "shortlink": "https://www.cloudflarestatus.com/incidents/t9oi8dss6a66",
+   "started_at": "2026-11-09T09:30:00.000Z",
+   "scheduled_for": "2026-11-09T09:30:00.000Z",
+   "scheduled_until": "2026-11-09T14:30:00.000Z",
+   "incident_updates": [
+    {
+     "status": "scheduled",
+     "created_at": "2026-11-05T14:14:59.199Z",
+     "display_at": "2026-11-05T14:14:59.199Z",
+     "body": "We will be performing scheduled maintenance in PDX (Portland) datacenter on 2026-11-09 between 09:30 and 14:30 UTC.\n\nTraffic might be re-routed from this location, hence there is a possibility of a slight increase in latency during this mai"
+    }
+   ],
+   "components": [
+    {
+     "name": "Portland, United States - (PDX)",
+     "status": "operational"
+    }
+   ]
+  },
+  {
+   "id": "cl2ro4tisnwv",
+   "name": "SYD (Sydney) on 2026-11-09",
+   "status": "scheduled",
+   "created_at": "2026-11-06T15:55:41.812Z",
+   "updated_at": "2026-11-06T15:55:41.812Z",
+   "impact": "maintenance",
+   "shortlink": "https://www.cloudflarestatus.com/incidents/cl2ro4tisnwv",
+   "started_at": "2026-11-09T14:00:00.000Z",
+   "scheduled_for": "2026-11-09T14:00:00.000Z",
+   "scheduled_until": "2026-11-09T20:00:00.000Z",
+   "incident_updates": [
+    {
+     "status": "scheduled",
+     "created_at": "2026-11-06T15:55:41.812Z",
+     "display_at": "2026-11-06T15:55:41.812Z",
+     "body": "We will be performing scheduled maintenance in SYD (Sydney) datacenter on 2026-11-09 between 14:00 and 20:00 UTC.\n\nTraffic might be re-routed from this location, hence there is a possibility of a slight increase in latency during this maint"
+    }
+   ],
+   "components": [
+    {
+     "name": "Sydney, Australia - (SYD)",
+     "status": "degraded_performance"
+    }
+   ]
+  }
+ ]
+}

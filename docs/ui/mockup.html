@@ -1,0 +1,1060 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Glyx UI Mockup</title>
+<style>
+:root{
+  --font:"Segoe UI Variable Text","Segoe UI",system-ui,-apple-system,sans-serif;
+  --mono:"Cascadia Code",ui-monospace,Consolas,monospace;
+  --r:10px;
+}
+:root,[data-theme="dark"]{
+  --wall:radial-gradient(1100px 600px at 12% 8%,#2a3a6a 0%,transparent 60%),radial-gradient(900px 520px at 92% 95%,#4b2b5f 0%,transparent 60%),#0c0f17;
+  --bg:rgba(16,19,27,.93); --bg-widget:rgba(16,19,27,.55);
+  --surface:#171b25; --surface-2:#1e2330; --hover:#242a39;
+  --border:#283041; --text:#dde2ee; --dim:#8a93a8; --faint:#596178;
+  --accent:#7aa2f7; --accent-soft:rgba(122,162,247,.14); --on-accent:#0c1020;
+  --ok:#7fd18b; --warn:#e7c06a; --err:#f2777a; --err-soft:rgba(242,119,122,.12);
+  --shadow:0 24px 70px rgba(0,0,0,.55);
+}
+[data-theme="light"]{
+  --wall:radial-gradient(1100px 600px at 12% 8%,#c9d7ff 0%,transparent 60%),radial-gradient(900px 520px at 92% 95%,#f1d3f5 0%,transparent 60%),#e9edf5;
+  --bg:rgba(247,248,251,.95); --bg-widget:rgba(247,248,251,.6);
+  --surface:#ffffff; --surface-2:#f3f5f9; --hover:#eceff6;
+  --border:#e0e4ec; --text:#1c2130; --dim:#647086; --faint:#9aa2b4;
+  --accent:#3d6fe0; --accent-soft:rgba(61,111,224,.1); --on-accent:#fff;
+  --ok:#2f9e55; --warn:#a97a06; --err:#d64545; --err-soft:rgba(214,69,69,.08);
+  --shadow:0 24px 70px rgba(40,50,80,.18);
+}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{min-height:100vh;background:var(--wall);background-attachment:fixed;color:var(--text);font:14px/1.45 var(--font);padding:72px 16px 32px}
+a{color:inherit;text-decoration:none}
+button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
+.i{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;flex:none}
+
+/* ---------- mockup switcher (not part of the app) ---------- */
+.switcher{position:fixed;top:14px;left:50%;transform:translateX(-50%);z-index:100;display:flex;gap:2px;padding:4px;border-radius:999px;background:rgba(0,0,0,.55);backdrop-filter:blur(12px);max-width:calc(100% - 32px);overflow-x:auto;color:#cfd5e4;scrollbar-width:none}
+.switcher button{padding:6px 13px;border-radius:999px;white-space:nowrap;font-size:13px}
+.switcher button:hover{background:rgba(255,255,255,.08)}
+.switcher button.on{background:#fff;color:#111}
+.switcher .sep{width:1px;background:rgba(255,255,255,.15);margin:4px 4px}
+
+/* ---------- window ---------- */
+.window{max-width:1320px;margin:0 auto;background:var(--bg);border:1px solid var(--border);border-radius:12px;box-shadow:var(--shadow);backdrop-filter:blur(24px);overflow:hidden;position:relative}
+.titlebar{display:flex;align-items:center;gap:10px;height:46px;padding:0 6px 0 14px;border-bottom:1px solid var(--border);user-select:none}
+.brand{display:flex;align-items:center;gap:8px;font-weight:650;letter-spacing:.02em}
+.brand svg{width:20px;height:20px}
+.tabs{display:flex;gap:2px;margin-left:10px;overflow-x:auto;scrollbar-width:none}
+.tab{padding:5px 12px;border-radius:7px;color:var(--dim);font-size:13px;white-space:nowrap}
+.tab:hover{background:var(--hover);color:var(--text)}
+.tab.on{background:var(--accent-soft);color:var(--accent)}
+.spacer{flex:1}
+.sync{display:flex;align-items:center;gap:6px;font-size:12px;color:var(--faint);white-space:nowrap}
+.dot{width:7px;height:7px;border-radius:50%;background:var(--ok);flex:none}
+.ibtn{width:32px;height:32px;display:grid;place-items:center;border-radius:7px;color:var(--dim)}
+.ibtn:hover{background:var(--hover);color:var(--text)}
+.ibtn.on{color:var(--accent)}
+.winctl{display:flex;margin-left:4px;padding-left:6px;border-left:1px solid var(--border)}
+.winctl .ibtn.close:hover{background:#e5484d;color:#fff}
+
+/* widget mode: frameless, translucent, chrome only on hover */
+.window.widget-mode{background:transparent;border-color:transparent;box-shadow:none;backdrop-filter:none}
+.window.widget-mode .titlebar{opacity:0;transition:opacity .2s;border-color:transparent}
+.window.widget-mode:hover .titlebar{opacity:1}
+.window.widget-mode .widget{background:var(--bg-widget);backdrop-filter:blur(18px)}
+.widget-hint{display:none;text-align:center;color:#cfd5e4;font-size:12px;margin:-4px 0 12px;opacity:.75}
+body.mode-widget .widget-hint{display:block}
+
+.view{display:none}
+.view.on{display:block}
+
+/* ---------- dashboard ---------- */
+.dash{display:grid;grid-template-columns:300px minmax(0,1fr) 300px;gap:14px;padding:14px}
+.col{display:flex;flex-direction:column;gap:14px;min-width:0}
+.widget{background:var(--surface);border:1px solid var(--border);border-radius:var(--r);min-width:0;position:relative}
+.w-head{display:flex;align-items:center;gap:8px;padding:10px 8px 6px 14px;font-size:11.5px;font-weight:600;letter-spacing:.07em;text-transform:uppercase;color:var(--dim)}
+.w-head .t{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.w-head .meta{font-weight:400;letter-spacing:0;text-transform:none;color:var(--faint)}
+.w-head .ibtn{width:26px;height:26px;opacity:0;transition:opacity .15s}
+.widget:hover .w-head .ibtn,.w-head .ibtn:focus-visible{opacity:1}
+.w-body{padding:2px 14px 14px}
+.widget.err{border-color:color-mix(in srgb,var(--err) 45%,var(--border))}
+.widget.err .dot{background:var(--err)}
+
+.clock .time{font-size:46px;font-weight:300;letter-spacing:-.02em;line-height:1;font-variant-numeric:tabular-nums}
+.clock .date{color:var(--dim);margin-top:6px}
+.kv{list-style:none;margin:12px 0 0;padding:0}
+.kv li{display:flex;justify-content:space-between;align-items:baseline;padding:5px 0;border-top:1px solid var(--border);font-size:13px}
+.kv li span{color:var(--dim)}
+.kv li b{font-weight:500;font-variant-numeric:tabular-nums}
+.kv small{color:var(--faint);margin-left:4px;font-weight:400}
+
+.wx{display:flex;align-items:center;gap:14px}
+.wx .temp{font-size:40px;font-weight:300;line-height:1}
+.wx .desc{color:var(--dim);font-size:13px}
+.hours{display:grid;grid-template-columns:repeat(6,1fr);gap:6px;margin-top:14px;align-items:end;height:74px}
+.hours div{display:flex;flex-direction:column;align-items:center;gap:4px;font-size:11px;color:var(--faint)}
+.hours i{display:block;width:100%;max-width:22px;border-radius:4px;background:linear-gradient(to top,var(--accent-soft),var(--accent))}
+.hours b{color:var(--text);font-weight:500}
+
+.meter{margin-top:10px}
+.meter .row{display:flex;justify-content:space-between;font-size:12.5px;margin-bottom:5px}
+.meter .row span{color:var(--dim)}
+.bar{height:6px;border-radius:99px;background:var(--surface-2);overflow:hidden}
+.bar i{display:block;height:100%;border-radius:inherit;background:var(--accent)}
+.bar i.warn{background:var(--warn)}
+
+.feed{list-style:none;margin:0;padding:0}
+.feed li{padding:8px 0;border-top:1px solid var(--border)}
+.feed li:first-child{border-top:0;padding-top:2px}
+.feed a{display:block;font-weight:500;line-height:1.35}
+.feed a:hover{color:var(--accent)}
+.feed .m{font-size:12px;color:var(--faint);margin-top:2px}
+.feed .m b{color:var(--dim);font-weight:500}
+.hn li{display:grid;grid-template-columns:22px 1fr;gap:2px 8px}
+.hn .n{color:var(--faint);font-variant-numeric:tabular-nums;text-align:right}
+.split{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+
+.srv{list-style:none;margin:0;padding:0}
+.srv li{display:flex;align-items:center;gap:10px;padding:8px 0;border-top:1px solid var(--border)}
+.srv li:first-child{border-top:0}
+.srv .nm{flex:1;min-width:0}
+.srv .nm b{display:block;font-weight:500;font-size:13.5px}
+.srv .nm span{display:block;font-size:11.5px;color:var(--faint);font-family:var(--mono);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pill{font-size:11.5px;padding:2px 8px;border-radius:99px;background:color-mix(in srgb,var(--ok) 14%,transparent);color:var(--ok);font-variant-numeric:tabular-nums;white-space:nowrap}
+.pill.down{background:var(--err-soft);color:var(--err)}
+
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chip{display:inline-flex;align-items:center;gap:6px;padding:5px 10px;border-radius:7px;background:var(--surface-2);font-size:12.5px}
+.chip:hover{background:var(--hover)}
+.chip img,.chip .fav{width:14px;height:14px;border-radius:3px;background:var(--accent-soft);display:inline-block}
+
+.errbox{background:var(--err-soft);border-radius:8px;padding:10px 12px;font-size:12.5px}
+.errbox code{font-family:var(--mono);color:var(--err);font-size:11.5px}
+.errbox .act{display:flex;gap:8px;margin-top:10px}
+
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;padding:6px 12px;border-radius:7px;background:var(--surface-2);border:1px solid var(--border);font-size:13px;white-space:nowrap}
+.btn:hover{background:var(--hover)}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:var(--on-accent);font-weight:600}
+.btn.primary:hover{filter:brightness(1.08)}
+.btn.danger{background:var(--err);border-color:var(--err);color:#fff;font-weight:600}
+.btn.sm{padding:4px 10px;font-size:12px}
+.btn.ghost{background:none;border-color:transparent;color:var(--dim)}
+
+/* widget menu */
+.menu{position:absolute;z-index:20;min-width:170px;padding:5px;background:var(--surface);border:1px solid var(--border);border-radius:9px;box-shadow:var(--shadow);display:none}
+.menu.on{display:block}
+.menu button{display:flex;width:100%;align-items:center;gap:8px;padding:7px 9px;border-radius:6px;font-size:13px;text-align:left}
+.menu button:hover{background:var(--hover)}
+.menu hr{border:0;border-top:1px solid var(--border);margin:4px 0}
+.menu .danger{color:var(--err)}
+.menu kbd{margin-left:auto;font:11px var(--mono);color:var(--faint)}
+
+/* ---------- plugin store ---------- */
+.store{display:grid;grid-template-columns:210px minmax(0,1fr);min-height:640px}
+.side{border-right:1px solid var(--border);padding:14px 10px;display:flex;flex-direction:column;gap:2px}
+.side h4{margin:14px 8px 6px;font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:var(--faint);font-weight:600}
+.side h4:first-child{margin-top:0}
+.side button{display:flex;align-items:center;gap:9px;padding:7px 9px;border-radius:7px;color:var(--dim);font-size:13.5px;text-align:left}
+.side button:hover{background:var(--hover);color:var(--text)}
+.side button.on{background:var(--accent-soft);color:var(--accent)}
+.side .count{margin-left:auto;font-size:11.5px;color:var(--faint)}
+.main{padding:18px 20px 24px;min-width:0}
+.searchrow{display:flex;gap:10px;align-items:center}
+.search{flex:1;display:flex;align-items:center;gap:8px;padding:0 12px;height:38px;border-radius:9px;background:var(--surface);border:1px solid var(--border);color:var(--faint)}
+.search input{flex:1;background:none;border:0;outline:0;color:var(--text);font:inherit;min-width:0}
+.search kbd{font:11px var(--mono);padding:2px 6px;border-radius:5px;border:1px solid var(--border)}
+.sec-title{display:flex;align-items:baseline;justify-content:space-between;margin:22px 0 10px}
+.sec-title h3{margin:0;font-size:15px;font-weight:600}
+.sec-title span{color:var(--faint);font-size:12.5px}
+.cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:12px}
+.card{background:var(--surface);border:1px solid var(--border);border-radius:var(--r);padding:14px;display:flex;flex-direction:column;gap:10px}
+.card:hover{border-color:color-mix(in srgb,var(--accent) 40%,var(--border))}
+.card .top{display:flex;gap:11px;align-items:flex-start}
+.tile{width:40px;height:40px;border-radius:10px;display:grid;place-items:center;font-weight:700;font-size:17px;color:#fff;flex:none}
+.card h5{margin:0;font-size:14.5px;font-weight:600}
+.by{font-size:12px;color:var(--faint);display:flex;align-items:center;gap:4px;margin-top:1px}
+.by .ok{color:var(--accent)}
+.by .warn{color:var(--warn)}
+.card p{margin:0;color:var(--dim);font-size:13px;flex:1}
+.perms{display:flex;flex-wrap:wrap;gap:5px}
+.perm{display:inline-flex;align-items:center;gap:4px;font-size:11px;padding:2px 7px;border-radius:5px;background:var(--surface-2);color:var(--dim)}
+.perm .i{width:12px;height:12px}
+.perm.hot{background:var(--err-soft);color:var(--err)}
+.card .foot{display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:12px;color:var(--faint)}
+.tag{font-size:11px;padding:1px 7px;border-radius:5px;background:var(--accent-soft);color:var(--accent);font-weight:500}
+
+/* ---------- permission dialog ---------- */
+.scrim{position:absolute;inset:0;background:rgba(5,8,15,.55);backdrop-filter:blur(2px);display:none;place-items:center;padding:16px;z-index:30}
+.scrim.on{display:grid}
+.dialog{width:100%;max-width:460px;background:var(--surface);border:1px solid var(--border);border-radius:14px;box-shadow:var(--shadow);overflow:hidden}
+.dialog .hd{display:flex;gap:14px;padding:20px 20px 14px}
+.dialog h2{margin:0;font-size:17px}
+.dialog .sub{font-size:12.5px;color:var(--faint);margin-top:3px;display:flex;flex-wrap:wrap;gap:4px 10px}
+.verified{display:inline-flex;align-items:center;gap:4px;color:var(--ok)}
+.dialog .lead{padding:0 20px;color:var(--dim);font-size:13px}
+.plist{list-style:none;margin:10px 0 0;padding:0 12px}
+.plist li{display:flex;gap:12px;padding:10px 8px;border-radius:8px}
+.plist li .ic{width:30px;height:30px;border-radius:8px;display:grid;place-items:center;background:var(--surface-2);color:var(--dim);flex:none}
+.plist li b{display:block;font-weight:500;font-size:13.5px}
+.plist li span{font-size:12.5px;color:var(--faint)}
+.plist li code{font-family:var(--mono);font-size:12px;color:var(--text)}
+.plist li.hot{background:var(--err-soft)}
+.plist li.hot .ic{background:var(--err);color:#fff}
+.plist li.hot b{color:var(--err)}
+.dialog .ft{display:flex;align-items:center;gap:8px;padding:14px 20px;margin-top:12px;border-top:1px solid var(--border);background:var(--surface-2)}
+.dialog .ft small{flex:1;color:var(--faint);font-size:12px}
+.check{display:flex;align-items:center;gap:8px;padding:12px 20px 0;font-size:13px;color:var(--dim)}
+.check input{accent-color:var(--accent)}
+
+/* ---------- settings ---------- */
+.settings{display:grid;grid-template-columns:210px minmax(0,1fr);min-height:640px}
+.pane{padding:22px 28px 28px;max-width:780px}
+.pane h2{margin:0 0 4px;font-size:19px}
+.pane > p{margin:0 0 18px;color:var(--faint)}
+.group{background:var(--surface);border:1px solid var(--border);border-radius:var(--r);margin-bottom:16px}
+.group h4{margin:0;padding:12px 16px 4px;font-size:11.5px;letter-spacing:.07em;text-transform:uppercase;color:var(--faint);font-weight:600}
+.field{display:flex;align-items:center;gap:16px;padding:12px 16px;border-top:1px solid var(--border)}
+.group h4 + .field{border-top:0}
+.field .lbl{flex:1;min-width:0}
+.field .lbl b{display:block;font-weight:500}
+.field .lbl span{font-size:12.5px;color:var(--faint)}
+.seg{display:inline-flex;padding:3px;border-radius:8px;background:var(--surface-2);border:1px solid var(--border)}
+.seg button{padding:4px 12px;border-radius:6px;font-size:12.5px;color:var(--dim)}
+.seg button.on{background:var(--surface);color:var(--text);box-shadow:0 1px 3px rgba(0,0,0,.2)}
+.swatches{display:flex;gap:8px}
+.swatches button{width:22px;height:22px;border-radius:50%;outline-offset:2px}
+.swatches button.on{outline:2px solid var(--text)}
+.toggle{width:38px;height:22px;border-radius:99px;background:var(--border);position:relative;flex:none;transition:background .15s}
+.toggle::after{content:"";position:absolute;top:3px;left:3px;width:16px;height:16px;border-radius:50%;background:#fff;transition:left .15s}
+.toggle.on{background:var(--accent)}
+.toggle.on::after{left:19px}
+input[type=range]{accent-color:var(--accent);width:160px}
+.modes{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;padding:4px 16px 16px}
+.mode{border:1.5px solid var(--border);border-radius:10px;padding:10px;text-align:left;display:flex;flex-direction:column;gap:8px}
+.mode.on{border-color:var(--accent);background:var(--accent-soft)}
+.mode b{font-weight:600;font-size:13px}
+.mode span{font-size:12px;color:var(--faint)}
+.thumb{height:70px;border-radius:6px;background:var(--wall);position:relative;overflow:hidden}
+.thumb i{position:absolute;border-radius:3px;background:var(--bg);border:1px solid var(--border)}
+.kbd{font:12px var(--mono);padding:3px 8px;border-radius:6px;border:1px solid var(--border);background:var(--surface-2)}
+
+/* ---------- tray scene ---------- */
+.desktop{display:none;max-width:1320px;margin:0 auto;height:min(760px,calc(100vh - 110px));min-height:560px;border-radius:12px;overflow:hidden;position:relative;border:1px solid rgba(255,255,255,.08);background:var(--wall)}
+.desktop.on{display:block}
+.taskbar{position:absolute;left:0;right:0;bottom:0;height:46px;background:rgba(20,22,30,.82);backdrop-filter:blur(20px);display:flex;align-items:center;justify-content:center;gap:6px;color:#cfd5e4}
+.taskbar .app{width:34px;height:34px;border-radius:6px;background:rgba(255,255,255,.07)}
+.traybox{position:absolute;right:10px;top:0;bottom:0;display:flex;align-items:center;gap:4px;font-size:12px}
+.traybox .ti{width:30px;height:30px;display:grid;place-items:center;border-radius:6px}
+.traybox .ti.on{background:rgba(255,255,255,.12)}
+.traybox .clk{text-align:right;line-height:1.2;padding:0 6px}
+.popup{position:absolute;right:10px;bottom:56px;width:min(370px,calc(100% - 20px));background:var(--bg);border:1px solid var(--border);border-radius:12px;box-shadow:var(--shadow);backdrop-filter:blur(24px);overflow:hidden}
+.popup .ph{display:flex;align-items:center;gap:8px;padding:10px 10px 10px 14px;border-bottom:1px solid var(--border)}
+.popup .pb{padding:12px;display:flex;flex-direction:column;gap:10px;max-height:min(520px,calc(100vh - 260px));overflow:auto}
+.popup .pf{display:flex;justify-content:space-between;align-items:center;padding:9px 14px;border-top:1px solid var(--border);font-size:12px;color:var(--faint)}
+.mini{display:flex;gap:10px}
+.mini .widget{flex:1}
+
+/* ---------- AI usage widget ---------- */
+.ai{padding:8px 0;border-top:1px solid var(--border)}
+.ai:first-child{border-top:0;padding-top:2px}
+.ai .pv{display:flex;align-items:baseline;justify-content:space-between;gap:8px;margin-bottom:2px}
+.ai .pv b{font-weight:600}
+.ai .pv > span{font-size:11.5px;color:var(--faint)}
+.q{display:grid;grid-template-columns:22px minmax(0,1fr) 36px 46px;align-items:center;gap:8px;font-size:12px;margin-top:5px}
+.q.wide{grid-template-columns:66px minmax(0,1fr) 36px 40px}
+.q > span{color:var(--dim)}
+.q > b{font-weight:600;text-align:right;font-variant-numeric:tabular-nums}
+.q > small{color:var(--faint);text-align:right;white-space:nowrap}
+.sess summary{cursor:pointer;list-style:none;display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:13px;padding:7px 0 5px;border-top:1px solid var(--border)}
+.sess summary::-webkit-details-marker{display:none}
+.sess summary > span{color:var(--dim)}
+.sess summary b{font-weight:500;display:flex;align-items:center;gap:6px}
+.sess ul{list-style:none;margin:0;padding:0 0 4px}
+.sess li{display:flex;align-items:center;gap:8px;font-size:12px;padding:3px 0}
+.sess li code{font-family:var(--mono);flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.sess li small{color:var(--faint);white-space:nowrap}
+.badge{font-size:10.5px;padding:1px 6px;border-radius:5px;background:var(--surface-2);color:var(--dim);font-weight:500;margin-left:4px}
+
+/* ---------- edition ---------- */
+body.ed-minimal [data-adv]{display:none !important}
+body:not(.ed-minimal) [data-min]{display:none !important}
+.edition{font-size:10px;font-weight:600;letter-spacing:.07em;text-transform:uppercase;padding:2px 7px;border-radius:5px;background:var(--accent-soft);color:var(--accent);margin-left:2px}
+
+/* ---------- import dialog ---------- */
+.diff{list-style:none;margin:8px 0 0;padding:0 20px;font-size:13px}
+.diff li{display:flex;gap:10px;align-items:baseline;padding:7px 0;border-top:1px solid var(--border)}
+.diff li:first-child{border-top:0}
+.diff .op{font-family:var(--mono);font-weight:700;width:14px;flex:none}
+.diff .add .op{color:var(--ok)}
+.diff .del .op{color:var(--err)}
+.diff .mod .op{color:var(--warn)}
+.diff li span{color:var(--faint);font-size:12px}
+.note{margin:12px 20px 0;padding:10px 12px;border-radius:8px;background:color-mix(in srgb,var(--warn) 13%,transparent);font-size:12.5px;display:flex;gap:9px}
+.note .i{color:var(--warn);margin-top:2px}
+.note code{font-family:var(--mono);font-size:12px}
+
+/* ---------- web configurator (website) ---------- */
+.browser{display:none;max-width:1320px;margin:0 auto;background:var(--bg);border:1px solid var(--border);border-radius:12px;box-shadow:var(--shadow);overflow:hidden}
+.browser.on{display:block}
+.bbar{display:flex;align-items:center;gap:12px;height:42px;padding:0 14px;border-bottom:1px solid var(--border);background:var(--surface-2)}
+.bbar .dots{display:flex;gap:6px}
+.bbar .dots i{width:11px;height:11px;border-radius:50%;background:var(--border)}
+.url{flex:1;max-width:520px;margin:0 auto;height:28px;border-radius:7px;background:var(--surface);border:1px solid var(--border);display:flex;align-items:center;gap:8px;padding:0 10px;font-size:12.5px;color:var(--dim);overflow:hidden;white-space:nowrap}
+.cfg{display:grid;grid-template-columns:200px minmax(0,1fr) 340px;min-height:680px}
+.steps{list-style:none;margin:0;padding:16px 10px;border-right:1px solid var(--border);counter-reset:s}
+.steps li{counter-increment:s;display:flex;align-items:center;gap:10px;padding:8px 10px;border-radius:7px;color:var(--dim);font-size:13.5px;cursor:pointer}
+.steps li::before{content:counter(s);width:22px;height:22px;border-radius:50%;display:grid;place-items:center;font-size:11.5px;font-weight:600;background:var(--surface-2);border:1px solid var(--border);flex:none}
+.steps li.done::before{content:"✓";background:var(--accent-soft);color:var(--accent);border-color:transparent}
+.steps li.on{background:var(--accent-soft);color:var(--text)}
+.steps li.on::before{background:var(--accent);color:var(--on-accent);border-color:transparent}
+.cfg-main{padding:20px 22px 24px;min-width:0}
+.cfg-main h2{margin:0;font-size:19px}
+.cfg-main > p{margin:4px 0 16px;color:var(--faint)}
+.subtabs{display:flex;gap:4px;border-bottom:1px solid var(--border);margin-bottom:14px;overflow-x:auto;scrollbar-width:none}
+.subtabs button{padding:8px 12px;font-size:13px;color:var(--dim);border-bottom:2px solid transparent;margin-bottom:-1px;white-space:nowrap}
+.subtabs button.on{color:var(--text);border-color:var(--accent)}
+.panel{display:none}
+.panel.on{display:block}
+.cats{display:flex;gap:6px;flex-wrap:wrap;margin:12px 0}
+.cats button{padding:4px 11px;border-radius:99px;border:1px solid var(--border);font-size:12.5px;color:var(--dim)}
+.cats button.on{background:var(--accent-soft);border-color:transparent;color:var(--accent)}
+.flist{list-style:none;margin:0;padding:0;border:1px solid var(--border);border-radius:var(--r);background:var(--surface);overflow:hidden}
+.flist li{display:flex;align-items:center;gap:12px;padding:10px 14px;border-top:1px solid var(--border)}
+.flist li:first-child{border-top:0}
+.flist .fi{width:30px;height:30px;border-radius:8px;display:grid;place-items:center;font-weight:700;color:#fff;font-size:13px;flex:none}
+.flist .nm{flex:1;min-width:0}
+.flist .nm b{display:block;font-weight:500}
+.flist .nm span{font-size:12px;color:var(--faint)}
+.flist .add.on{background:var(--accent-soft);border-color:transparent;color:var(--accent)}
+.form{display:flex;flex-direction:column;gap:14px;max-width:560px}
+.form > label{display:flex;flex-direction:column;gap:6px;font-size:12.5px;color:var(--dim)}
+.inp{height:36px;border-radius:8px;border:1px solid var(--border);background:var(--surface);color:var(--text);padding:0 11px;font:inherit;min-width:0}
+.row{display:flex;gap:8px}
+.row .inp{flex:1}
+.hint{font-size:12px;color:var(--faint);display:flex;gap:7px;align-items:flex-start}
+.hint .i{width:14px;height:14px;margin-top:1px}
+.drop{border:1.5px dashed var(--border);border-radius:var(--r);padding:28px;text-align:center;color:var(--faint)}
+.cfg-prev{border-left:1px solid var(--border);padding:16px;display:flex;flex-direction:column;gap:12px;background:var(--surface-2);min-width:0}
+.cfg-prev h4{margin:0;font-size:11.5px;letter-spacing:.07em;text-transform:uppercase;color:var(--faint);font-weight:600;display:flex;justify-content:space-between}
+.pv-win{border-radius:10px;background:var(--wall);padding:10px;display:grid;grid-template-columns:1fr 1.6fr;gap:6px}
+.pv-win .widget{padding:8px;border-radius:7px;font-size:11px}
+.pv-win .widget b{display:block;font-size:9.5px;letter-spacing:.07em;text-transform:uppercase;color:var(--faint);margin-bottom:5px}
+.pv-win .ln{height:5px;border-radius:3px;background:var(--border);margin-top:6px}
+.pv-feeds{list-style:none;margin:0;padding:0;font-size:12.5px}
+.pv-feeds li{display:flex;justify-content:space-between;gap:10px;padding:5px 0;border-top:1px solid var(--border)}
+.pv-feeds li:first-child{border-top:0}
+.pv-feeds li b{font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pv-feeds li span{color:var(--faint);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.export{display:flex;flex-direction:column;gap:8px;margin-top:auto}
+.export .row .btn{flex:1}
+
+/* ---------- responsive ---------- */
+@media (max-width:1100px){
+  .dash{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+  .col.c-main{grid-column:1 / -1;order:-1}
+  .cfg{grid-template-columns:180px minmax(0,1fr)}
+  .cfg-prev{grid-column:1 / -1;border-left:0;border-top:1px solid var(--border)}
+}
+@media (max-width:760px){
+  body{padding:64px 0 16px}
+  .window{border-radius:0;border-left:0;border-right:0}
+  .dash{grid-template-columns:minmax(0,1fr);padding:10px;gap:10px}
+  .split{grid-template-columns:minmax(0,1fr)}
+  .sync,.winctl{display:none}
+  .store,.settings{grid-template-columns:minmax(0,1fr)}
+  .side{flex-direction:row;overflow-x:auto;border-right:0;border-bottom:1px solid var(--border);scrollbar-width:none}
+  .side h4,.side .count{display:none}
+  .side button{white-space:nowrap}
+  .main,.pane{padding:16px}
+  .modes{grid-template-columns:minmax(0,1fr)}
+  .field{flex-wrap:wrap}
+  .desktop{border-radius:0;margin:0}
+  .browser{border-radius:0;border-left:0;border-right:0}
+  .cfg{grid-template-columns:minmax(0,1fr)}
+  .steps{display:flex;overflow-x:auto;border-right:0;border-bottom:1px solid var(--border);scrollbar-width:none}
+  .steps li{white-space:nowrap}
+  .cfg-main{padding:16px}
+  .row{flex-wrap:wrap}
+}
+</style>
+</head>
+<body>
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="logo" viewBox="0 0 512 512"><path d="M355.1,333.0Q359.8,333.0 362.1,328.9L370.5,314.5Q372.8,310.5 370.5,306.4L271.3,134.7Q269.0,130.7 264.3,130.7L247.7,130.7Q243.0,130.7 240.7,134.7L141.5,306.4Q139.2,310.5 141.5,314.5L149.9,328.9Q152.2,333.0 156.9,333.0Z" fill="#9A54FE"/><path d="M112.8,297.7Q114.1,301.0 117.6,300.5L130.1,298.8Q133.6,298.4 135.3,295.3L227.9,134.9Q229.7,131.9 228.3,128.6L223.6,117.0Q222.3,113.7 218.8,114.2L71.0,134.3Q66.7,134.9 64.6,138.6L56.9,152.0Q54.7,155.7 56.4,159.7Z" fill="#379DFE"/><path d="M455.6,159.7Q457.3,155.7 455.1,152.0L447.4,138.6Q445.3,134.9 441.0,134.3L293.2,114.2Q289.7,113.7 288.4,117.0L283.7,128.6Q282.3,131.9 284.1,134.9L376.7,295.3Q378.4,298.4 381.9,298.8L394.4,300.5Q397.9,301.0 399.2,297.7Z" fill="#B034C9"/><path d="M287.3,24.9Q284.3,23.2 280.8,22.7L268.3,21.0Q264.8,20.5 264.8,24.1L264.8,85.1Q264.8,89.1 268.3,91.1L280.8,98.3Q284.3,100.3 288.3,100.9L438.3,121.3Q439.8,121.5 439.8,120.0L439.8,114.5Q439.8,113.0 438.5,112.2Z" fill="#3957F4"/><path d="M73.5,112.2Q72.2,113.0 72.2,114.5L72.2,120.0Q72.2,121.5 73.7,121.3L223.7,100.9Q227.7,100.3 231.2,98.3L243.7,91.1Q247.2,89.1 247.2,85.1L247.2,24.1Q247.2,20.5 243.7,21.0L231.2,22.7Q227.7,23.2 224.7,24.9Z" fill="#1CC9FD"/><path d="M362.0,362.2Q364.1,359.4 362.0,356.6L354.3,346.7Q352.1,343.9 348.6,343.9L163.4,343.9Q159.9,343.9 157.7,346.7L150.0,356.6Q147.9,359.4 150.0,362.2L241.3,480.1Q244.0,483.5 248.3,483.5L263.7,483.5Q268.0,483.5 270.7,480.1Z" fill="#E43675"/><path d="M38.5,347.5Q38.5,351.0 39.8,354.3L44.5,365.9Q45.9,369.2 48.9,367.4L101.8,336.9Q105.3,334.9 105.3,330.8L105.3,316.5Q105.3,312.4 103.8,308.7L46.5,168.5Q45.9,167.1 44.5,167.9L39.8,170.6Q38.5,171.4 38.5,172.9Z" fill="#1C77F4"/><path d="M220.9,489.0Q222.3,489.8 223.6,489.0L228.3,486.3Q229.7,485.5 228.7,484.3L136.0,364.6Q133.6,361.4 130.1,359.4L117.6,352.2Q114.1,350.2 110.6,352.2L57.8,382.7Q54.7,384.5 56.9,387.3L64.6,397.2Q66.7,400.0 69.8,401.7Z" fill="#9A34CC"/><path d="M473.5,172.9Q473.5,171.4 472.2,170.6L467.5,167.9Q466.1,167.1 465.5,168.5L408.2,308.7Q406.7,312.4 406.7,316.5L406.7,330.8Q406.7,334.9 410.2,336.9L463.1,367.4Q466.1,369.2 467.5,365.9L472.2,354.3Q473.5,351.0 473.5,347.5Z" fill="#E27405"/><path d="M442.2,401.7Q445.3,400.0 447.4,397.2L455.1,387.3Q457.3,384.5 454.2,382.7L401.4,352.2Q397.9,350.2 394.4,352.2L381.9,359.4Q378.4,361.4 376.0,364.6L283.3,484.3Q282.3,485.5 283.7,486.3L288.4,489.0Q289.7,489.8 291.1,489.0Z" fill="#E2A005"/></symbol>
+  <symbol id="refresh" viewBox="0 0 24 24"><path d="M20 11a8 8 0 1 0-2.3 5.7M20 4v7h-7"/></symbol>
+  <symbol id="sliders" viewBox="0 0 24 24"><path d="M4 6h9M17 6h3M4 12h3M11 12h9M4 18h11M19 18h1"/><circle cx="15" cy="6" r="2"/><circle cx="9" cy="12" r="2"/><circle cx="17" cy="18" r="2"/></symbol>
+  <symbol id="pin" viewBox="0 0 24 24"><path d="M12 16v6M8 3h8l-1 6 3 4H6l3-4z"/></symbol>
+  <symbol id="min" viewBox="0 0 24 24"><path d="M6 12h12"/></symbol>
+  <symbol id="x" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></symbol>
+  <symbol id="more" viewBox="0 0 24 24"><circle cx="5" cy="12" r="1.2"/><circle cx="12" cy="12" r="1.2"/><circle cx="19" cy="12" r="1.2"/></symbol>
+  <symbol id="search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></symbol>
+  <symbol id="globe" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18"/></symbol>
+  <symbol id="db" viewBox="0 0 24 24"><ellipse cx="12" cy="6" rx="7" ry="3"/><path d="M5 6v12c0 1.7 3.1 3 7 3s7-1.3 7-3V6M5 12c0 1.7 3.1 3 7 3s7-1.3 7-3"/></symbol>
+  <symbol id="bell" viewBox="0 0 24 24"><path d="M6 16v-5a6 6 0 0 1 12 0v5l2 2H4zM10 21h4"/></symbol>
+  <symbol id="lan" viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="5" rx="1"/><rect x="3" y="16" width="6" height="5" rx="1"/><rect x="15" y="16" width="6" height="5" rx="1"/><path d="M12 8v4M6 16v-4h12v4"/></symbol>
+  <symbol id="cpu" viewBox="0 0 24 24"><rect x="6" y="6" width="12" height="12" rx="2"/><path d="M9 2v4M15 2v4M9 18v4M15 18v4M2 9h4M2 15h4M18 9h4M18 15h4"/></symbol>
+  <symbol id="check" viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></symbol>
+  <symbol id="shield" viewBox="0 0 24 24"><path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z"/><path d="M9 12l2 2 4-4"/></symbol>
+  <symbol id="warn" viewBox="0 0 24 24"><path d="M12 3.5l9.5 17h-19z"/><path d="M12 10v4.5M12 17.5v.3"/></symbol>
+  <symbol id="plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+  <symbol id="file" viewBox="0 0 24 24"><path d="M14 3H6v18h12V7z"/><path d="M14 3v4h4M12 17v-6M9 14l3-3 3 3"/></symbol>
+  <symbol id="grid" viewBox="0 0 24 24"><rect x="4" y="4" width="7" height="7" rx="1.5"/><rect x="13" y="4" width="7" height="7" rx="1.5"/><rect x="4" y="13" width="7" height="7" rx="1.5"/><rect x="13" y="13" width="7" height="7" rx="1.5"/></symbol>
+  <symbol id="store" viewBox="0 0 24 24"><path d="M4 9l1.5-5h13L20 9M4 9h16v11H4zM9 13h6"/></symbol>
+  <symbol id="moon" viewBox="0 0 24 24"><path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z"/></symbol>
+  <symbol id="ext" viewBox="0 0 24 24"><path d="M14 4h6v6M20 4l-9 9M18 14v6H4V6h6"/></symbol>
+  <symbol id="edit" viewBox="0 0 24 24"><path d="M4 20h4L19 9l-4-4L4 16zM13 7l4 4"/></symbol>
+  <symbol id="move" viewBox="0 0 24 24"><path d="M12 3v18M3 12h18M9 6l3-3 3 3M9 18l3 3 3-3M6 9l-3 3 3 3M18 9l3 3-3 3"/></symbol>
+  <symbol id="trash" viewBox="0 0 24 24"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/></symbol>
+  <symbol id="key" viewBox="0 0 24 24"><circle cx="8" cy="15" r="4"/><path d="M11 12l9-9M17 6l3 3"/></symbol>
+  <symbol id="info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7.5v.3"/></symbol>
+</svg>
+
+<!-- Mockup-only navigation -->
+<nav class="switcher" id="switcher">
+  <button data-go="dashboard" class="on">Dashboard</button>
+  <button data-go="widget">Widget mode</button>
+  <button data-go="tray">Tray popup</button>
+  <button data-go="configurator">Web configurator</button>
+  <button data-go="import">Import dialog</button>
+  <button data-go="store" data-adv>Plugin Store</button>
+  <button data-go="permission" data-adv>Permission dialog</button>
+  <button data-go="settings" data-adv>Settings</button>
+  <span class="sep"></span>
+  <button id="edBtn">Edition: Advanced</button>
+  <button id="themeBtn" title="Toggle theme"><svg class="i"><use href="#moon"/></svg></button>
+</nav>
+
+<p class="widget-hint">Widget mode: frameless and pinned under other windows. Hover to reveal the title bar.</p>
+
+<!-- ===================== APP WINDOW ===================== -->
+<div class="window" id="win">
+  <header class="titlebar">
+    <div class="brand"><svg><use href="#logo"/></svg>Glyx<span class="edition" id="edBadge">Advanced</span></div>
+    <nav class="tabs" id="pageTabs">
+      <button class="tab on" data-go="dashboard">Home</button>
+      <button class="tab" data-go="dashboard">Work</button>
+      <button class="tab" data-go="dashboard">Servers</button>
+      <button class="tab" title="Add page"><svg class="i"><use href="#plus"/></svg></button>
+    </nav>
+    <div class="spacer"></div>
+    <div class="sync"><span class="dot"></span>Updated 2 min ago</div>
+    <button class="ibtn" title="Refresh all (F5)"><svg class="i"><use href="#refresh"/></svg></button>
+    <button class="ibtn" data-go="store" data-adv title="Plugin Store"><svg class="i"><use href="#store"/></svg></button>
+    <button class="ibtn" data-go="widget" title="Pin to desktop"><svg class="i"><use href="#pin"/></svg></button>
+    <button class="ibtn" data-go="configurator" data-min title="Edit config on the web"><svg class="i"><use href="#edit"/></svg></button>
+    <button class="ibtn" data-go="settings" data-adv title="Settings"><svg class="i"><use href="#sliders"/></svg></button>
+    <div class="winctl">
+      <button class="ibtn" title="Minimize to tray"><svg class="i"><use href="#min"/></svg></button>
+      <button class="ibtn close" title="Close"><svg class="i"><use href="#x"/></svg></button>
+    </div>
+  </header>
+
+  <!-- ---------- Dashboard ---------- -->
+  <main class="view on" id="view-dashboard">
+    <div class="dash">
+      <div class="col">
+        <section class="widget">
+          <div class="w-head"><span class="t">Clock</span><button class="ibtn" data-menu><svg class="i"><use href="#more"/></svg></button></div>
+          <div class="w-body clock">
+            <div class="time" id="time">09:41</div>
+            <div class="date" id="date">Wednesday, 28 October</div>
+            <ul class="kv">
+              <li><span>Tokyo</span><b id="tz-tokyo">11:41</b></li>
+              <li><span>London</span><b id="tz-london">02:41</b></li>
+              <li><span>New York</span><b id="tz-ny">22:41</b></li>
+            </ul>
+          </div>
+        </section>
+
+        <section class="widget">
+          <div class="w-head"><span class="t">Weather</span><span class="meta">Hanoi</span><button class="ibtn" data-menu><svg class="i"><use href="#more"/></svg></button></div>
+          <div class="w-body">
+            <div class="wx">
+              <div class="temp">27°</div>
+              <div><div>Partly cloudy</div><div class="desc">H 30° · L 22° · Humidity 68%</div></div>
+            </div>
+            <div class="hours" id="hours"></div>
+          </div>
+        </section>
+
+        <section class="widget">
+          <div class="w-head"><span class="t">System</span><span class="meta">up 3d 4h</span><button class="ibtn" data-menu><svg class="i"><use href="#more"/></svg></button></div>
+          <div class="w-body">
+            <div class="meter"><div class="row"><span>CPU</span><b>12%</b></div><div class="bar"><i style="width:12%"></i></div></div>
+            <div class="meter"><div class="row"><span>Memory</span><b>9.8 / 32 GB</b></div><div class="bar"><i style="width:31%"></i></div></div>
+            <div class="meter"><div class="row"><span>Disk C:</span><b>81%</b></div><div class="bar"><i class="warn" style="width:81%"></i></div></div>
+            <div class="meter"><div class="row"><span>Disk S:</span><b>44%</b></div><div class="bar"><i style="width:44%"></i></div></div>
+          </div>
+        </section>
+      </div>
+
+      <div class="col c-main">
+        <section class="widget">
+          <div class="w-head"><span class="t">Tech news</span><span class="meta">3 feeds · 15 min</span><button class="ibtn" data-menu><svg class="i"><use href="#more"/></svg></button></div>
+          <div class="w-body"><ul class="feed" id="rss"></ul></div>
+        </section>
+        <div class="split">
+          <section class="widget">
+            <div class="w-head"><span class="t">Hacker News</span><button class="ibtn" data-menu><svg class="i"><use href="#more"/></svg></button></div>
+            <div class="w-body"><ul class="feed hn" id="hn"></ul></div>
+          </section>
+          <section class="widget err">
+            <div class="w-head"><span class="dot"></span><span class="t">Reddit · r/rust</span><button class="ibtn" data-menu><svg class="i"><use href="#more"/></svg></button></div>
+            <div class="w-body">
+              <div class="errbox">
+                <b>Request blocked</b>
+                <div style="margin-top:4px;color:var(--dim)">This plugin tried to reach a domain it did not declare.</div>
+                <div style="margin-top:6px"><code>NET_BLOCKED · old.reddit.com</code></div>
+                <div class="act"><button class="btn sm" data-go="permission">Review permissions</button><button class="btn sm ghost">Retry</button></div>
+              </div>
+              <ul class="feed" style="margin-top:10px;opacity:.55">
+                <li><a href="#">Showing cached posts from 2 h ago</a><div class="m">Last successful sync 07:38</div></li>
+              </ul>
+            </div>
+          </section>
+        </div>
+      </div>
+
+      <div class="col">
+        <section class="widget">
+          <div class="w-head"><span class="t">AI usage</span><span class="meta">local logs</span><button class="ibtn" data-menu><svg class="i"><use href="#more"/></svg></button></div>
+          <div class="w-body">
+            <div class="ai">
+              <div class="pv"><b>Claude<span class="badge">Max</span></b><span>estimated</span></div>
+              <div class="q"><span>5h</span><div class="bar"><i class="warn" style="width:78%"></i></div><b>78%</b><small>16:20</small></div>
+              <div class="q"><span>7d</span><div class="bar"><i style="width:31%"></i></div><b>31%</b><small>Mon</small></div>
+            </div>
+            <div class="ai">
+              <div class="pv"><b>Codex<span class="badge">Plus</span></b><span>server-reported</span></div>
+              <div class="q"><span>5h</span><div class="bar"><i style="width:42%"></i></div><b>42%</b><small>15:05</small></div>
+              <div class="q"><span>7d</span><div class="bar"><i style="width:18%"></i></div><b>18%</b><small>Fri</small></div>
+            </div>
+            <details class="sess" open>
+              <summary><span>Sessions</span><b><span class="dot"></span>Claude Code 3 · Codex 1</b></summary>
+              <ul>
+                <li><span class="dot"></span><code>~\code\glyx</code><small>now</small></li>
+                <li><span class="dot"></span><code>D:\work\inventory-api</code><small>2m</small></li>
+                <li><span class="dot" style="background:var(--faint)"></span><code>~\code\api</code><small>idle 25m</small></li>
+                <li><span class="dot"></span><code>codex · ~\code\site</code><small>1m</small></li>
+              </ul>
+            </details>
+            <ul class="kv" style="margin-top:2px"><li><span>Today</span><b>3.4M tokens<small>≈ $12.80 API-eq.</small></b></li></ul>
+          </div>
+        </section>
+
+        <section class="widget">
+          <div class="w-head"><span class="t">Servers</span><span class="meta">4 / 5 up</span><button class="ibtn" data-menu><svg class="i"><use href="#more"/></svg></button></div>
+          <div class="w-body"><ul class="srv" id="srv"></ul></div>
+        </section>
+
+        <section class="widget">
+          <div class="w-head"><span class="t">Bookmarks</span><button class="ibtn" data-menu><svg class="i"><use href="#more"/></svg></button></div>
+          <div class="w-body">
+            <div class="chips">
+              <a class="chip" href="#"><span class="fav"></span>Azure Boards</a>
+              <a class="chip" href="#"><span class="fav"></span>Jenkins</a>
+              <a class="chip" href="#"><span class="fav"></span>Grafana</a>
+              <a class="chip" href="#"><span class="fav"></span>Team Wiki</a>
+              <a class="chip" href="#"><span class="fav"></span>GitHub</a>
+              <a class="chip" href="#"><span class="fav"></span>Docs</a>
+            </div>
+          </div>
+        </section>
+
+        <section class="widget">
+          <div class="w-head"><span class="t">Today</span><span class="meta">calendar.ics</span><button class="ibtn" data-menu><svg class="i"><use href="#more"/></svg></button></div>
+          <div class="w-body">
+            <ul class="kv" style="margin-top:0">
+              <li><span>10:00</span><b>Daily stand-up</b></li>
+              <li><span>14:30</span><b>UAT deployment review</b></li>
+              <li><span>16:00</span><b>1:1</b></li>
+            </ul>
+          </div>
+        </section>
+      </div>
+    </div>
+  </main>
+
+  <!-- ---------- Plugin Store ---------- -->
+  <main class="view" id="view-store">
+    <div class="store">
+      <aside class="side">
+        <h4>Browse</h4>
+        <button class="on"><svg class="i"><use href="#grid"/></svg>All<span class="count">48</span></button>
+        <button><svg class="i"><use href="#globe"/></svg>News &amp; feeds<span class="count">14</span></button>
+        <button><svg class="i"><use href="#lan"/></svg>Monitoring<span class="count">9</span></button>
+        <button><svg class="i"><use href="#cpu"/></svg>Developer<span class="count">11</span></button>
+        <button><svg class="i"><use href="#bell"/></svg>Productivity<span class="count">8</span></button>
+        <h4>Library</h4>
+        <button><svg class="i"><use href="#check"/></svg>Installed<span class="count">7</span></button>
+        <button><svg class="i"><use href="#refresh"/></svg>Updates<span class="count">1</span></button>
+        <h4>Sources</h4>
+        <button><svg class="i"><use href="#shield"/></svg>Glyx official</button>
+        <button><svg class="i"><use href="#key"/></svg>Company registry</button>
+        <button><svg class="i"><use href="#file"/></svg>Install from file…</button>
+      </aside>
+      <div class="main">
+        <div class="searchrow">
+          <label class="search"><svg class="i"><use href="#search"/></svg><input placeholder="Search plugins"><kbd>Ctrl K</kbd></label>
+        </div>
+        <div class="sec-title"><h3>Featured</h3><span>Signed by the Glyx official registry</span></div>
+        <div class="cards" id="cards"></div>
+      </div>
+    </div>
+  </main>
+
+  <!-- ---------- Settings ---------- -->
+  <main class="view" id="view-settings">
+    <div class="settings">
+      <aside class="side">
+        <button><svg class="i"><use href="#sliders"/></svg>General</button>
+        <button class="on"><svg class="i"><use href="#moon"/></svg>Appearance</button>
+        <button><svg class="i"><use href="#grid"/></svg>Layout</button>
+        <button><svg class="i"><use href="#store"/></svg>Plugins</button>
+        <button><svg class="i"><use href="#shield"/></svg>Permissions</button>
+        <button><svg class="i"><use href="#key"/></svg>Registries</button>
+        <button><svg class="i"><use href="#info"/></svg>About</button>
+      </aside>
+      <div class="pane">
+        <h2>Appearance</h2>
+        <p>Changes are written to <code>glyx.yml</code> and applied instantly.</p>
+
+        <div class="group">
+          <h4>Window mode</h4>
+          <div class="modes" id="modes">
+            <button class="mode" data-mode="normal">
+              <div class="thumb"><i style="left:12%;top:14%;right:12%;bottom:14%"></i></div>
+              <b>Window</b><span>Regular window with taskbar entry</span>
+            </button>
+            <button class="mode on" data-mode="widget">
+              <div class="thumb"><i style="left:8%;top:12%;width:26%;height:60%;opacity:.7"></i><i style="left:38%;top:12%;width:54%;height:60%;opacity:.7"></i></div>
+              <b>Desktop widget</b><span>Frameless, pinned under other windows</span>
+            </button>
+            <button class="mode" data-mode="tray">
+              <div class="thumb"><i style="right:6%;bottom:16%;width:34%;height:62%"></i><i style="left:0;right:0;bottom:0;height:12%;border-radius:0"></i></div>
+              <b>Tray popup</b><span>Opens from the tray icon or hotkey</span>
+            </button>
+          </div>
+        </div>
+
+        <div class="group">
+          <h4>Theme</h4>
+          <div class="field"><div class="lbl"><b>Color scheme</b><span>Follow Windows or force one</span></div>
+            <div class="seg" id="schemeSeg"><button data-t="light">Light</button><button data-t="dark" class="on">Dark</button><button data-t="system">System</button></div></div>
+          <div class="field"><div class="lbl"><b>Accent color</b><span>Shared with every plugin through CSS variables</span></div>
+            <div class="swatches" id="swatches">
+              <button class="on" style="background:#7aa2f7" data-c="#7aa2f7"></button>
+              <button style="background:#9ece6a" data-c="#9ece6a"></button>
+              <button style="background:#e0af68" data-c="#e0af68"></button>
+              <button style="background:#f7768e" data-c="#f7768e"></button>
+              <button style="background:#bb9af7" data-c="#bb9af7"></button>
+            </div></div>
+          <div class="field"><div class="lbl"><b>Background opacity</b><span>Widget mode only</span></div><input type="range" min="30" max="100" value="55"></div>
+          <div class="field"><div class="lbl"><b>Density</b></div><div class="seg"><button class="on">Comfortable</button><button>Compact</button></div></div>
+        </div>
+
+        <div class="group">
+          <h4>AI usage</h4>
+          <div class="field"><div class="lbl"><b>Exact Claude quota</b><span>Uses an undocumented endpoint with your Claude Code sign-in token. When off, quota is estimated from local logs.</span></div><button class="toggle" aria-label="Exact Claude quota"></button></div>
+          <div class="field"><div class="lbl"><b>Alert thresholds</b><span>Notification and tray icon color</span></div><div class="seg"><button>70%</button><button class="on">80% · 95%</button><button>Off</button></div></div>
+        </div>
+
+        <div class="group">
+          <h4>Behavior</h4>
+          <div class="field"><div class="lbl"><b>Start with Windows</b></div><button class="toggle on" aria-label="Start with Windows"></button></div>
+          <div class="field"><div class="lbl"><b>Pause refresh when hidden</b><span>Saves CPU, battery and bandwidth</span></div><button class="toggle on" aria-label="Pause refresh when hidden"></button></div>
+          <div class="field"><div class="lbl"><b>Show / hide dashboard</b></div><span class="kbd">Ctrl + Alt + G</span></div>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <!-- ---------- Permission dialog ---------- -->
+  <div class="scrim" id="scrim">
+    <div class="dialog" role="dialog" aria-modal="true" aria-labelledby="dlgTitle">
+      <div class="hd">
+        <div class="tile" style="background:#2496ed">D</div>
+        <div>
+          <h2 id="dlgTitle">Install Docker Containers?</h2>
+          <div class="sub"><span>v0.9.2 · community.docker</span><span class="verified"><svg class="i" style="width:13px;height:13px"><use href="#shield"/></svg>Signature verified</span></div>
+        </div>
+      </div>
+      <div class="lead">This plugin will be able to:</div>
+      <ul class="plist">
+        <li class="hot"><div class="ic"><svg class="i"><use href="#lan"/></svg></div>
+          <div><b>Access your local network</b><span>Can reach <code>localhost:2375</code> and other private addresses. Only allow plugins you trust.</span></div></li>
+        <li><div class="ic"><svg class="i"><use href="#bell"/></svg></div>
+          <div><b>Show notifications</b><span>When a container stops unexpectedly</span></div></li>
+        <li><div class="ic"><svg class="i"><use href="#db"/></svg></div>
+          <div><b>Store data</b><span>Up to 1 MB, private to this plugin</span></div></li>
+      </ul>
+      <label class="check"><input type="checkbox" checked> Notify me if an update asks for more permissions</label>
+      <div class="ft">
+        <small>38 KB · Glyx official registry</small>
+        <button class="btn" id="dlgCancel">Cancel</button>
+        <button class="btn primary" id="dlgOk">Install</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ---------- Import dialog ---------- -->
+  <div class="scrim" id="scrimImport">
+    <div class="dialog" role="dialog" aria-modal="true" aria-labelledby="impTitle">
+      <div class="hd">
+        <div class="tile" style="background:var(--accent);color:var(--on-accent)"><svg class="i" style="width:20px;height:20px"><use href="#file"/></svg></div>
+        <div>
+          <h2 id="impTitle">Import configuration?</h2>
+          <div class="sub"><span>From glyx.app configurator · just now</span></div>
+        </div>
+      </div>
+      <div class="lead">These changes will be applied to <code>glyx.yml</code>:</div>
+      <ul class="diff">
+        <li class="add"><span class="op">+</span><div>Widget <b>AI usage</b> <span>· right column</span></div></li>
+        <li class="add"><span class="op">+</span><div>3 feeds in <b>Tech news</b> <span>· vnexpress.net, hnrss.org, blog.rust-lang.org</span></div></li>
+        <li class="mod"><span class="op">~</span><div>Accent color <span>#7aa2f7 → #9ece6a</span></div></li>
+        <li class="del"><span class="op">−</span><div>Widget <b>Reddit · r/rust</b></div></li>
+      </ul>
+      <div class="note"><svg class="i"><use href="#warn"/></svg><div>Contains a local-network address <code>http://192.168.1.20:8080</code>. Only import configs from sources you trust.</div></div>
+      <label class="check"><input type="checkbox" checked> Back up the current config first</label>
+      <div class="ft">
+        <small>Backup: glyx.yml.bak</small>
+        <button class="btn" data-go="dashboard">Cancel</button>
+        <button class="btn primary" id="impOk" data-go="dashboard">Apply</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="menu" id="menu">
+    <button><svg class="i"><use href="#refresh"/></svg>Refresh<kbd>R</kbd></button>
+    <button data-go="settings"><svg class="i"><use href="#edit"/></svg>Configure…</button>
+    <button><svg class="i"><use href="#move"/></svg>Move</button>
+    <button><svg class="i"><use href="#shield"/></svg>Permissions</button>
+    <hr>
+    <button class="danger"><svg class="i"><use href="#trash"/></svg>Remove widget</button>
+  </div>
+</div>
+
+<!-- ===================== TRAY SCENE ===================== -->
+<div class="desktop" id="desktop">
+  <div class="popup">
+    <div class="ph">
+      <div class="brand" style="font-size:13px"><svg><use href="#logo"/></svg>Glyx</div>
+      <div class="spacer"></div>
+      <span class="sync"><span class="dot"></span>2 min ago</span>
+      <button class="ibtn"><svg class="i"><use href="#refresh"/></svg></button>
+      <button class="ibtn"><svg class="i"><use href="#pin"/></svg></button>
+    </div>
+    <div class="pb">
+      <div class="mini">
+        <section class="widget"><div class="w-body clock" style="padding-top:12px"><div class="time" style="font-size:30px" id="time2">09:41</div><div class="date" style="font-size:12px">Wed, 28 Oct</div></div></section>
+        <section class="widget"><div class="w-body" style="padding-top:12px"><div class="wx"><div class="temp" style="font-size:30px">27°</div></div><div class="desc" style="color:var(--dim);font-size:12px;margin-top:6px">Hanoi · Partly cloudy</div></div></section>
+      </div>
+      <section class="widget">
+        <div class="w-head"><span class="t">AI usage</span><span class="meta">4 sessions running</span></div>
+        <div class="w-body">
+          <div class="q wide" style="margin-top:0"><span>Claude 5h</span><div class="bar"><i class="warn" style="width:78%"></i></div><b>78%</b><small>16:20</small></div>
+          <div class="q wide"><span>Codex 5h</span><div class="bar"><i style="width:42%"></i></div><b>42%</b><small>15:05</small></div>
+        </div>
+      </section>
+      <section class="widget">
+        <div class="w-head"><span class="t">Servers</span><span class="meta">4 / 5 up</span></div>
+        <div class="w-body"><ul class="srv" id="srv2"></ul></div>
+      </section>
+      <section class="widget">
+        <div class="w-head"><span class="t">Tech news</span></div>
+        <div class="w-body"><ul class="feed" id="rss2"></ul></div>
+      </section>
+    </div>
+    <div class="pf"><button class="btn sm ghost" data-go="dashboard">Open dashboard <svg class="i" style="width:13px;height:13px"><use href="#ext"/></svg></button><span class="kbd">Ctrl + Alt + G</span></div>
+  </div>
+  <div class="taskbar">
+    <span class="app"></span><span class="app"></span><span class="app"></span><span class="app"></span><span class="app"></span>
+    <div class="traybox">
+      <span class="ti">⌃</span>
+      <span class="ti on"><svg style="width:18px;height:18px"><use href="#logo"/></svg></span>
+      <span class="clk" id="tbclock">09:41<br>28/10/2026</span>
+    </div>
+  </div>
+</div>
+
+<!-- ===================== WEB CONFIGURATOR (website) ===================== -->
+<div class="browser" id="browser">
+  <div class="bbar">
+    <div class="dots"><i></i><i></i><i></i></div>
+    <div class="url"><svg class="i" style="width:13px;height:13px"><use href="#shield"/></svg>glyx.app/configure</div>
+  </div>
+  <div class="cfg">
+    <ol class="steps">
+      <li class="done">Template</li>
+      <li class="done">Layout</li>
+      <li class="done">Widgets</li>
+      <li class="on">Feeds</li>
+      <li>Export</li>
+    </ol>
+    <section class="cfg-main">
+      <h2>Choose feeds</h2>
+      <p>Pick from the catalog, paste your own, or connect a self-hosted reader.</p>
+      <div class="subtabs">
+        <button class="on" data-panel="catalog">Catalog</button>
+        <button data-panel="url">Custom URL</button>
+        <button data-panel="self">Self-hosted</button>
+        <button data-panel="opml">OPML</button>
+      </div>
+      <div class="panel on" id="panel-catalog">
+        <label class="search"><svg class="i"><use href="#search"/></svg><input placeholder="Search 240 feeds"></label>
+        <div class="cats" id="cats"></div>
+        <ul class="flist" id="flist"></ul>
+        <div class="hint" style="margin-top:10px"><svg class="i"><use href="#info"/></svg>Previews use snapshots refreshed weekly by the catalog CI. Dead feeds are hidden automatically.</div>
+      </div>
+      <div class="panel" id="panel-url">
+        <div class="form">
+          <label>RSS, Atom or JSON Feed URL<div class="row"><input class="inp" id="urlIn" placeholder="https://example.com/feed.xml"><button class="btn primary" id="addUrl">Add</button></div></label>
+          <div class="hint"><svg class="i"><use href="#info"/></svg>Browsers can't fetch most feeds (CORS), so the preview shows placeholder items. Glyx checks the feed on first run.</div>
+          <div class="hint"><svg class="i"><use href="#lan"/></svg>Private addresses (10.x, 192.168.x, localhost) work too. Glyx asks before importing them.</div>
+        </div>
+      </div>
+      <div class="panel" id="panel-self">
+        <div class="form">
+          <label>Reader<div class="seg" style="align-self:flex-start"><button class="on">Miniflux</button><button>FreshRSS</button><button>RSSHub</button></div></label>
+          <label>Server URL<input class="inp" placeholder="https://rss.example.com"></label>
+          <label>Show<div class="seg" style="align-self:flex-start"><button class="on">Unread</button><button>Starred</button><button>One category</button></div></label>
+          <div class="hint"><svg class="i"><use href="#key"/></svg>The API key is never entered on this site. Glyx asks for it on first run and stores it in Windows Credential Manager.</div>
+        </div>
+      </div>
+      <div class="panel" id="panel-opml">
+        <div class="drop">
+          <svg class="i" style="width:22px;height:22px"><use href="#file"/></svg>
+          <div style="margin-top:8px">Drop an OPML file from Feedly, Inoreader or NetNewsWire</div>
+          <button class="btn sm" style="margin-top:12px">Choose file…</button>
+        </div>
+        <div class="hint" style="margin-top:10px"><svg class="i"><use href="#shield"/></svg>Parsed in your browser. Nothing is uploaded.</div>
+      </div>
+    </section>
+    <aside class="cfg-prev">
+      <h4><span>Live preview</span><span>mock data</span></h4>
+      <div class="pv-win">
+        <div style="display:flex;flex-direction:column;gap:6px">
+          <div class="widget"><b>Clock</b><div style="font-size:18px;font-weight:300">09:41</div></div>
+          <div class="widget"><b>AI usage</b><div class="bar"><i class="warn" style="width:78%"></i></div><div class="bar" style="margin-top:5px"><i style="width:42%"></i></div></div>
+          <div class="widget"><b>Weather</b><div style="font-size:16px;font-weight:300">27°</div></div>
+        </div>
+        <div class="widget"><b>Tech news</b><div class="ln"></div><div class="ln" style="width:80%"></div><div class="ln"></div><div class="ln" style="width:65%"></div><div class="ln"></div><div class="ln" style="width:75%"></div><div class="ln" style="width:90%"></div></div>
+      </div>
+      <h4><span>Feeds</span><span id="pvCount">0</span></h4>
+      <ul class="pv-feeds" id="pvFeeds"></ul>
+      <h4><span>Edition</span></h4>
+      <div class="seg" style="align-self:flex-start"><button class="on">Minimal</button><button>Advanced</button></div>
+      <div class="export">
+        <button class="btn primary" data-go="import"><svg class="i"><use href="#ext"/></svg>Open in Glyx</button>
+        <div class="row"><button class="btn">Download glyx.json</button><button class="btn">Copy share link</button></div>
+        <div class="hint"><svg class="i"><use href="#shield"/></svg>Everything stays in your browser. No account, no server, no cookies.</div>
+      </div>
+    </aside>
+  </div>
+</div>
+
+<script>
+(() => {
+  const $ = s => document.querySelector(s);
+  const $$ = s => [...document.querySelectorAll(s)];
+
+  // ---- sample data ----
+  const rss = [
+    ["WebView2 runtime adds a new memory saver mode for embedded apps", "The Verge", "12m"],
+    ["A practical guide to sandboxing third-party UI with iframes", "Smashing Magazine", "40m"],
+    ["Tauri 2 apps now ship under 5 MB on Windows by default", "Dev.to", "1h"],
+    ["Why small, single-binary tools keep winning on the desktop", "Ars Technica", "2h"],
+    ["Self-hosted dashboards: the state of the ecosystem", "HN Weekly", "3h"],
+    ["Designing permission prompts people actually read", "UX Collective", "5h"]
+  ];
+  const hn = [
+    ["Show HN: A 4 MB desktop dashboard with a plugin store", 412, 188],
+    ["Minisign: a dead simple tool to sign files", 287, 96],
+    ["The cost of an idle Electron app, measured", 251, 143],
+    ["Rust's sysinfo crate hits 1.0", 198, 41],
+    ["Ask HN: What's on your start page?", 176, 302]
+  ];
+  const srv = [
+    ["Test server", "http://192.168.1.20:8080/app", "84 ms", true],
+    ["Staging", "https://app-staging/console", "132 ms", true],
+    ["Jenkins", "https://ci.internal", "timeout", false],
+    ["Grafana", "https://grafana.internal", "41 ms", true],
+    ["Azure DevOps", "https://dev.azure.com", "96 ms", true]
+  ];
+  const cards = [
+    ["RSS Reader", "glyx.rss", "R", "#f26522", "Follow any RSS or Atom feed with read markers and per-feed filters.", [["globe","any feed URL"]], "installed", true],
+    ["Weather", "glyx.weather", "W", "#2aa3d8", "Current conditions and 24 h forecast from Open-Meteo. No API key.", [["globe","api.open-meteo.com"]], "installed", true],
+    ["Docker Containers", "community.docker", "D", "#2496ed", "See running containers, restart them and get alerts when one stops.", [["lan","local network",1],["bell","notify"]], "install", true],
+    ["GitHub Releases", "community.github", "G", "#6e5494", "Track new releases and pull requests for the repos you care about.", [["globe","api.github.com"],["db","storage"]], "install", true],
+    ["Reddit", "community.reddit", "r", "#ff4500", "Top posts from your subreddits, with thumbnails.", [["globe","www.reddit.com"]], "update", true],
+    ["Uptime Monitor", "glyx.monitor", "U", "#2f9e55", "Ping HTTP endpoints and TCP ports, with latency history.", [["lan","local network",1],["bell","notify"]], "installed", true],
+    ["Crypto & Stocks", "community.markets", "$", "#c99a2e", "Watchlist with sparklines and daily change.", [["globe","api.coingecko.com"]], "install", true],
+    ["Job Queue Status", "acme.job-status", "J", "#5865f2", "Running and failed jobs on your team's servers.", [["lan","local network",1]], "install", false]
+  ];
+
+  // ---- render ----
+  const esc = s => String(s).replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+  const feed = rows => rows.map(([t,s,a]) => `<li><a href="#">${esc(t)}</a><div class="m"><b>${esc(s)}</b> · ${a}</div></li>`).join("");
+  $("#rss").innerHTML = feed(rss);
+  $("#rss2").innerHTML = feed(rss.slice(0,3));
+  $("#hn").innerHTML = hn.map(([t,p,c],i) => `<li><span class="n">${i+1}</span><div><a href="#">${esc(t)}</a><div class="m">${p} points · ${c} comments</div></div></li>`).join("");
+  const srvHtml = srv.map(([n,u,l,ok]) => `<li><span class="dot" style="background:var(--${ok?"ok":"err"})"></span><div class="nm"><b>${n}</b><span>${u}</span></div><span class="pill ${ok?"":"down"}">${l}</span></li>`).join("");
+  $("#srv").innerHTML = srvHtml; $("#srv2").innerHTML = srvHtml;
+  const temps = [[10,27],[12,29],[14,30],[16,29],[18,26],[20,24]];
+  $("#hours").innerHTML = temps.map(([h,t]) => `<div><b>${t}°</b><i style="height:${(t-20)*4}px"></i>${h}h</div>`).join("");
+  $("#cards").innerHTML = cards.map(([name,id,l,col,desc,perms,state,signed]) => `
+    <article class="card">
+      <div class="top"><div class="tile" style="background:${col}">${l}</div>
+        <div><h5>${esc(name)}</h5><div class="by">${id}${signed
+          ? ` <svg class="i ok" style="width:12px;height:12px"><use href="#shield"/></svg>`
+          : ` <span class="warn">· company registry</span>`}</div></div></div>
+      <p>${esc(desc)}</p>
+      <div class="perms">${perms.map(([ic,t,hot]) => `<span class="perm ${hot?"hot":""}"><svg class="i"><use href="#${ic}"/></svg>${t}</span>`).join("")}</div>
+      <div class="foot">${state==="update" ? '<span class="tag">Update 2.1.0</span>' : `<span>${(id.length*3)%70+12} KB</span>`}
+        ${state==="installed" ? '<button class="btn sm" disabled><svg class="i" style="width:13px;height:13px"><use href="#check"/></svg>Installed</button>'
+          : state==="update" ? '<button class="btn sm primary">Update</button>'
+          : `<button class="btn sm primary" data-install="${id}">Install</button>`}</div>
+    </article>`).join("");
+
+  // ---- clock ----
+  const fmt = (tz, opt={hour:"2-digit",minute:"2-digit",hour12:false}) => new Intl.DateTimeFormat("en-GB",{...opt,timeZone:tz}).format(new Date());
+  function tick(){
+    const local = fmt(undefined);
+    $("#time").textContent = local; $("#time2").textContent = local;
+    $("#date").textContent = new Intl.DateTimeFormat("en-GB",{weekday:"long",day:"numeric",month:"long"}).format(new Date());
+    $("#tz-tokyo").textContent = fmt("Asia/Tokyo");
+    $("#tz-london").textContent = fmt("Europe/London");
+    $("#tz-ny").textContent = fmt("America/New_York");
+    $("#tbclock").innerHTML = local + "<br>" + new Date().toLocaleDateString("en-GB");
+  }
+  tick(); setInterval(tick, 15000);
+
+  // ---- screen switching ----
+  const win = $("#win"), desktop = $("#desktop"), browser = $("#browser"), scrim = $("#scrim"), scrimImport = $("#scrimImport");
+  const advOnly = ["store", "permission", "settings"];
+  let minimal = false, current = "dashboard";
+  function go(screen){
+    if (minimal && advOnly.includes(screen)) screen = "configurator";
+    current = screen;
+    const view = {dashboard:"dashboard",widget:"dashboard",import:"dashboard",store:"store",permission:"store",settings:"settings"}[screen];
+    document.body.className = "mode-" + screen + (minimal ? " ed-minimal" : "");
+    win.style.display = screen === "tray" || screen === "configurator" ? "none" : "";
+    desktop.classList.toggle("on", screen === "tray");
+    browser.classList.toggle("on", screen === "configurator");
+    win.classList.toggle("widget-mode", screen === "widget");
+    if (view) $$(".view").forEach(v => v.classList.toggle("on", v.id === "view-" + view));
+    scrim.classList.toggle("on", screen === "permission");
+    scrimImport.classList.toggle("on", screen === "import");
+    $$("#switcher [data-go]").forEach(b => b.classList.toggle("on", b.dataset.go === screen));
+    $$(".titlebar .ibtn[data-go]").forEach(b => b.classList.toggle("on", b.dataset.go === screen));
+    closeMenu();
+    if (screen === "permission") $("#dlgOk").focus();
+    if (screen === "import") $("#impOk").focus();
+  }
+  $("#edBtn").onclick = () => {
+    minimal = !minimal;
+    $("#edBtn").textContent = "Edition: " + (minimal ? "Minimal" : "Advanced");
+    $("#edBadge").textContent = minimal ? "Minimal" : "Advanced";
+    go(current);
+  };
+  document.addEventListener("click", e => {
+    const t = e.target.closest("[data-go]");
+    if (t) { go(t.dataset.go); return; }
+    if (e.target.closest("[data-install]")) { go("permission"); return; }
+    const m = e.target.closest("[data-menu]");
+    if (m) { openMenu(m); return; }
+    if (!e.target.closest("#menu")) closeMenu();
+  });
+  $("#dlgCancel").onclick = () => go("store");
+  $("#dlgOk").onclick = () => go("store");
+  scrim.addEventListener("click", e => { if (e.target === scrim) go("store"); });
+  scrimImport.addEventListener("click", e => { if (e.target === scrimImport) go("dashboard"); });
+  document.addEventListener("keydown", e => {
+    if (e.key !== "Escape") return;
+    closeMenu();
+    if (scrim.classList.contains("on")) go("store");
+    if (scrimImport.classList.contains("on")) go("dashboard");
+  });
+
+  // ---- web configurator ----
+  const catalog = [
+    ["VnExpress – Tin mới nhất", "vnexpress.net", "vi", "Tin Việt Nam", "V", "#a51c30"],
+    ["Tinh tế", "tinhte.vn", "vi", "Tin Việt Nam", "T", "#1e88e5"],
+    ["GenK", "genk.vn", "vi", "Tech", "G", "#e53935"],
+    ["Hacker News – Front page", "hnrss.org", "en", "Tech", "Y", "#ff6600"],
+    ["The Verge", "theverge.com", "en", "Tech", "V", "#5200ff"],
+    ["Ars Technica", "arstechnica.com", "en", "Tech", "A", "#ff4e00"],
+    ["Rust Blog", "blog.rust-lang.org", "en", "Dev", "R", "#ce412b"],
+    ["GitHub Changelog", "github.blog", "en", "Dev", "G", "#6e5494"],
+    ["Krebs on Security", "krebsonsecurity.com", "en", "Security", "K", "#2f4f4f"],
+    ["The Hacker News", "thehackernews.com", "en", "Security", "H", "#1a73e8"],
+    ["Simon Willison's Weblog", "simonwillison.net", "en", "AI", "S", "#3a7d44"]
+  ];
+  const picked = new Set([0, 3, 6]), custom = [];
+  let cat = "All";
+  function renderCatalog(){
+    $("#cats").innerHTML = ["All", ...new Set(catalog.map(f => f[3]))]
+      .map(c => `<button class="${c === cat ? "on" : ""}" data-cat="${c}">${c}</button>`).join("");
+    $("#flist").innerHTML = catalog.map((f, i) => [f, i]).filter(([f]) => cat === "All" || f[3] === cat)
+      .map(([[name, host, lang, , l, col], i]) => `<li><span class="fi" style="background:${col}">${l}</span>
+        <div class="nm"><b>${esc(name)}</b><span>${host} · ${lang.toUpperCase()}</span></div>
+        <button class="btn sm add ${picked.has(i) ? "on" : ""}" data-feed="${i}">${picked.has(i) ? "Added" : "Add"}</button></li>`).join("");
+    const rows = [...picked].map(i => [catalog[i][0], catalog[i][1]]).concat(custom.map(u => ["Custom feed", u]));
+    $("#pvCount").textContent = rows.length;
+    $("#pvFeeds").innerHTML = rows.map(([n, h]) => `<li><b>${esc(n)}</b><span>${esc(h)}</span></li>`).join("");
+  }
+  renderCatalog();
+  browser.addEventListener("click", e => {
+    const c = e.target.closest("[data-cat]");
+    if (c) { cat = c.dataset.cat; renderCatalog(); return; }
+    const f = e.target.closest("[data-feed]");
+    if (f) { const i = +f.dataset.feed; picked.has(i) ? picked.delete(i) : picked.add(i); renderCatalog(); return; }
+    const t = e.target.closest("[data-panel]");
+    if (t) {
+      $$(".subtabs button").forEach(b => b.classList.toggle("on", b === t));
+      $$(".panel").forEach(p => p.classList.toggle("on", p.id === "panel-" + t.dataset.panel));
+    }
+  });
+  $("#addUrl").onclick = () => {
+    const v = $("#urlIn").value.trim();
+    if (!/^https?:\/\/\S+$/.test(v)) return;
+    custom.push(v.replace(/^https?:\/\//, ""));
+    $("#urlIn").value = "";
+    renderCatalog();
+  };
+
+  // ---- widget menu ----
+  const menu = $("#menu");
+  function openMenu(btn){
+    const w = win.getBoundingClientRect(), b = btn.getBoundingClientRect();
+    menu.style.top = (b.bottom - w.top + 4) + "px";
+    menu.style.left = Math.max(8, Math.min(b.right - w.left - 170, w.width - 178)) + "px";
+    menu.classList.add("on");
+  }
+  function closeMenu(){ menu.classList.remove("on"); }
+
+  // ---- theme & accent ----
+  const root = document.documentElement;
+  function setTheme(t){
+    const eff = t === "system" ? (matchMedia("(prefers-color-scheme: light)").matches ? "light" : "dark") : t;
+    root.dataset.theme = eff;
+    $$("#schemeSeg button").forEach(b => b.classList.toggle("on", b.dataset.t === t));
+  }
+  $("#themeBtn").onclick = () => setTheme(root.dataset.theme === "dark" ? "light" : "dark");
+  $$("#schemeSeg button").forEach(b => b.onclick = () => setTheme(b.dataset.t));
+  $$("#swatches button").forEach(b => b.onclick = () => {
+    $$("#swatches button").forEach(x => x.classList.toggle("on", x === b));
+    root.style.setProperty("--accent", b.dataset.c);
+    root.style.setProperty("--accent-soft", b.dataset.c + "24");
+  });
+  $$("#modes .mode").forEach(b => b.onclick = () => $$("#modes .mode").forEach(x => x.classList.toggle("on", x === b)));
+  $$(".toggle").forEach(b => b.onclick = () => b.classList.toggle("on"));
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,122 @@
+# Builds the Windows installer and publishes a GitHub Release with the signed updater
+# files and latest.json, which the in-app updater reads (docs/updates.md).
+# Run it by pushing a tag that matches the version in src-tauri/tauri.conf.json, e.g. v1.0.0.
+# Third-party actions are pinned to commits: this job holds the updater signing key.
+name: Release
+
+on:
+  push:
+    tags: ["v*"]
+
+# Read-only by default: the checks need no more. The build job alone may write the release.
+permissions:
+  contents: read
+
+jobs:
+  # The same checks as every push (ci.yml): a tag on a commit CI never saw is still checked
+  # before it ships, and by the one definition of what "checked" means.
+  check:
+    uses: ./.github/workflows/ci.yml
+
+  windows:
+    needs: check
+    runs-on: windows-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+
+      - name: Check the tag, version and updater key
+        shell: bash
+        run: |
+          version=$(node -p "require('./src-tauri/tauri.conf.json').version")
+          if [ "v$version" != "$GITHUB_REF_NAME" ]; then
+            echo "::error::Tag $GITHUB_REF_NAME does not match tauri.conf.json version $version"; exit 1
+          fi
+          if grep -q REPLACE_WITH_UPDATER_PUBLIC_KEY src-tauri/tauri.conf.json; then
+            echo "::error::Set plugins.updater.pubkey in src-tauri/tauri.conf.json (docs/updates.md)"; exit 1
+          fi
+
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7
+        with:
+          node-version: 22
+          cache: npm
+
+      # The toolchain CI tests with (ci.yml), so the release is built by the compiler that was checked.
+      - uses: dtolnay/rust-toolchain@683b588c487a69d01f6c6ddf40f036ff682cc2c8 # master
+        with:
+          toolchain: 1.99.0
+
+      - uses: swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2
+        with:
+          workspaces: src-tauri
+
+      - run: npm ci
+
+      # The release notes are this version's section of CHANGELOG.md, from its heading to the next.
+      - name: Release notes
+        id: notes
+        shell: bash
+        run: |
+          version="${GITHUB_REF_NAME#v}"
+          notes=$(awk -v v="$version" '/^## \[/ { if (on) exit; on = index($0, "[" v "]") > 0; next } on' CHANGELOG.md)
+          if [ -z "$(echo "$notes" | tr -d '[:space:]')" ]; then
+            echo "::error::CHANGELOG.md has no section for $version"; exit 1
+          fi
+          { echo "body<<GLYX_NOTES_END"; echo "$notes"; echo "GLYX_NOTES_END"; } >> "$GITHUB_OUTPUT"
+
+      # The licenses of every Rust crate in the build (src-tauri/about.toml), shipped beside glyx.exe.
+      - name: Rust crate licenses
+        working-directory: src-tauri
+        run: |
+          cargo install cargo-about --locked --features cli --version 0.9.3
+          cargo about generate --locked about.hbs -o ../THIRD_PARTY_LICENSES.html
+
+      # The Vocabulary packs (docs/packs.md): built here so packs.lock.json, which the app is
+      # built with, names the very zips uploaded below.
+      - name: Build the packs
+        run: |
+          node tools/vocab/fetch.mjs --art --no-words
+          node tools/vocab/build.mjs
+
+      # Authenticode: src-tauri/windows/sign.ps1 signs glyx.exe, the uninstaller and the setup.exe
+      # when the GLYX_SIGN variable is set (docs/install.md §4); left unset, they stay unsigned.
+      - uses: tauri-apps/tauri-action@84b9d35b5fc46c1e45415bdb6144030364f7ebc5 # v0
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
+          TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
+          GLYX_SIGN: ${{ vars.GLYX_SIGN }}
+          GLYX_SIGN_THUMBPRINT: ${{ vars.GLYX_SIGN_THUMBPRINT }}
+          GLYX_SIGN_TIMESTAMP: ${{ vars.GLYX_SIGN_TIMESTAMP }}
+        with:
+          args: --config src-tauri/tauri.release.conf.json
+          tagName: ${{ github.ref_name }}
+          releaseName: Glyx ${{ github.ref_name }}
+          releaseBody: ${{ steps.notes.outputs.body }}
+          releaseDraft: true
+          includeUpdaterJson: true
+
+      # The app downloads a pack from this release when a widget needs it (src-tauri/src/packs.rs).
+      - name: Upload the packs
+        shell: bash
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: gh release upload "$GITHUB_REF_NAME" dist/packs/*.zip --clobber
+
+      # The Microsoft Store links to an installer that needs no download while it runs, so this one
+      # carries WebView2's offline installer (docs/install.md §3). Same app, signed the same way;
+      # its link goes in Partner Center for each version. latest.json keeps the normal installer.
+      - name: Microsoft Store installer
+        shell: bash
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GLYX_SIGN: ${{ vars.GLYX_SIGN }}
+          GLYX_SIGN_THUMBPRINT: ${{ vars.GLYX_SIGN_THUMBPRINT }}
+          GLYX_SIGN_TIMESTAMP: ${{ vars.GLYX_SIGN_TIMESTAMP }}
+        run: |
+          version="${GITHUB_REF_NAME#v}"
+          npx tauri bundle --bundles nsis --config src-tauri/tauri.release.conf.json --config src-tauri/tauri.microsoftstore.conf.json
+          store="Glyx_${version}_x64-store-setup.exe"
+          cp "src-tauri/target/release/bundle/nsis/Glyx_${version}_x64-setup.exe" "$store"
+          gh release upload "$GITHUB_REF_NAME" "$store" --clobber

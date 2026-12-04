@@ -1,0 +1,125 @@
+{
+  "id": "glyx.network",
+  "name": "Network",
+  "version": "0.5.0",
+  "apiVersion": 3,
+  "description": "Download and upload speed now. As an app: when the Internet went down and where (router, provider or international), what is slow and why, Wi-Fi or cable, a speed test on demand, the devices on your home network, and the ports this PC listens on, openable in a browser or on a phone by QR code. Type port 3000 in the command palette to see which program holds it. In the background Glyx checks three servers a minute (about 30 KB an hour) and keeps 30 days on this PC.",
+  "icon": "network",
+  "category": "system",
+  "contributes": {
+    "apps": [
+      {
+        "id": "network",
+        "name": { "en": "Network", "vi": "Mạng" },
+        "widget": {},
+        "screen": {
+          "entry": "index.html",
+          "route": "network",
+          "surfaces": ["page", "window"]
+        }
+      }
+    ],
+    "commands": [
+      {
+        "id": "port",
+        "label": { "en": "Who holds a port", "vi": "Tiến trình nào đang giữ cổng" },
+        "prefix": ["port", "cong"],
+        "input": {
+          "optional": true,
+          "placeholder": {
+            "en": "A port, such as 3000; empty shows the open ports",
+            "vi": "Số cổng, ví dụ 3000; để trống để xem các cổng đang mở"
+          }
+        }
+      }
+    ]
+  },
+  "state": {
+    "devs": { "scope": "plugin", "kind": "user", "sync": "local", "label": { "en": "Devices seen on your network, and the ones you know", "vi": "Thiết bị đã thấy trong mạng, và những thiết bị bạn đã biết" } }
+  },
+  "permissions": {
+    "system": true,
+    "label": true,
+    "netinfo": true,
+    "storage": true
+  },
+  "refresh": { "default": "2s", "min": "1s" },
+  "size": {
+    "priority": 1,
+    "defaultHeight": 200,
+    "shapes": ["3x2", "6x2", "12x2", "6x4", "6x8", "12x4", "12x8"],
+    "layouts": { "standard": "6x4", "medium": "6x4", "minimal": "3x2" },
+    "default": "6x4",
+    "adaptive": true
+  },
+  "config": {
+    "view": {
+      "type": "enum",
+      "values": ["speed", "internet", "lan", "ports"],
+      "default": "speed",
+      "quick": true,
+      "label": { "en": "Show", "vi": "Hiện" },
+      "labels": {
+        "speed": { "en": "Speed now", "vi": "Tốc độ hiện tại" },
+        "internet": { "en": "Internet: outages and ping", "vi": "Internet: mất mạng và ping" },
+        "lan": { "en": "Home network: the devices on it", "vi": "Mạng nhà: các thiết bị" },
+        "ports": { "en": "Open ports of this PC", "vi": "Cổng đang mở của máy này" }
+      }
+    },
+    "unit": {
+      "type": "enum",
+      "values": ["bits", "bytes"],
+      "default": "bits",
+      "label": { "en": "Speed in", "vi": "Tốc độ theo" },
+      "labels": {
+        "bits": { "en": "Bits (Mbps, as a speed test)", "vi": "Bit (Mbps, như khi đo tốc độ)" },
+        "bytes": { "en": "Bytes (MB/s, as a download)", "vi": "Byte (MB/s, như khi tải tệp)" }
+      },
+      "when": { "view": "speed" }
+    },
+    "window": {
+      "type": "enum",
+      "values": ["2m", "5m", "15m"],
+      "default": "5m",
+      "label": { "en": "Chart", "vi": "Biểu đồ" },
+      "labels": {
+        "2m": { "en": "Last 2 minutes", "vi": "2 phút qua" },
+        "5m": { "en": "Last 5 minutes", "vi": "5 phút qua" },
+        "15m": { "en": "Last 15 minutes", "vi": "15 phút qua" }
+      },
+      "when": { "view": "speed" }
+    }
+  },
+  "labels": {
+    "": { "en": "Network speed", "vi": "Tốc độ mạng" }
+  },
+  "presets": [
+    {
+      "name": { "en": "Internet", "vi": "Internet" },
+      "description": {
+        "en": "When the Internet went down in the last 7 days, and the domestic and international ping",
+        "vi": "Mất mạng lúc nào trong 7 ngày qua, ping trong nước và quốc tế"
+      },
+      "title": "Internet",
+      "config": { "view": "internet" }
+    },
+    {
+      "name": { "en": "Home network", "vi": "Mạng nhà" },
+      "description": {
+        "en": "The devices on your network, new ones marked",
+        "vi": "Các thiết bị trong mạng, đánh dấu thiết bị mới"
+      },
+      "title": { "en": "Home network", "vi": "Mạng nhà" },
+      "config": { "view": "lan" }
+    },
+    {
+      "name": { "en": "Open ports", "vi": "Cổng đang mở" },
+      "description": {
+        "en": "The servers running on this PC; click one to open it",
+        "vi": "Các máy chủ đang chạy trên máy này; bấm để mở"
+      },
+      "title": { "en": "Open ports", "vi": "Cổng đang mở" },
+      "config": { "view": "ports" }
+    }
+  ]
+}

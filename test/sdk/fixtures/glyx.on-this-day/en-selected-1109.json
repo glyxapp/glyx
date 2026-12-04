@@ -1,0 +1,340 @@
+{
+ "selected": [
+  {
+   "text": "The Alabama Crimson Tide and LSU Tigers football teams, both with undefeated records thus far that season, played in a \"Game of the Century\".",
+   "pages": [
+    {
+     "type": "standard",
+     "title": "Alabama_Crimson_Tide_football",
+     "titles": {
+      "normalized": "Alabama Crimson Tide football"
+     },
+     "thumbnail": {
+      "source": "https://thumb.wikimedia.org/wikipedia/commons/thumb/1/12/Alabama_Athletics_logo.svg/330px-Alabama_Athletics_logo.svg.png?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail",
+      "width": 330,
+      "height": 317
+     },
+     "description": "University of Alabama football team",
+     "content_urls": {
+      "desktop": {
+       "page": "https://en.wikipedia.org/wiki/Alabama_Crimson_Tide_football"
+      }
+     }
+    },
+    {
+     "type": "standard",
+     "title": "LSU_Tigers_football",
+     "titles": {
+      "normalized": "LSU Tigers football"
+     },
+     "thumbnail": {
+      "source": "https://thumb.wikimedia.org/wikipedia/commons/thumb/4/4a/LSU_Athletics_logo.svg/330px-LSU_Athletics_logo.svg.png?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail",
+      "width": 330,
+      "height": 109
+     },
+     "description": "College football team representing Louisiana State University",
+     "content_urls": {
+      "desktop": {
+       "page": "https://en.wikipedia.org/wiki/LSU_Tigers_football"
+      }
+     }
+    },
+    {
+     "type": "standard",
+     "title": "2019_LSU_vs._Alabama_football_game",
+     "titles": {
+      "normalized": "2019 LSU vs. Alabama football game"
+     },
+     "thumbnail": {
+      "source": "https://thumb.wikimedia.org/wikipedia/commons/thumb/a/a4/President_Trump_and_First_Lady_Melania_Trump_in_Alabama_%2849048699168%29.jpg/330px-President_Trump_and_First_Lady_Melania_Trump_in_Alabama_%2849048699168%29.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail",
+      "width": 330,
+      "height": 220
+     },
+     "description": "American college football game",
+     "content_urls": {
+      "desktop": {
+       "page": "https://en.wikipedia.org/wiki/2019_LSU_vs._Alabama_football_game"
+      }
+     }
+    }
+   ],
+   "year": 2019
+  },
+  {
+   "text": "Pakistani prime minister Imran Khan inaugurated the Kartarpur Corridor, a visa-free border crossing connecting the Gurdwara Darbar Sahib to the India–Pakistan border.",
+   "pages": [
+    {
+     "type": "standard",
+     "title": "Imran_Khan",
+     "titles": {
+      "normalized": "Imran Khan"
+     },
+     "thumbnail": {
+      "source": "https://thumb.wikimedia.org/wikipedia/commons/thumb/f/f1/Prime_Minister_Imran_Khan_Adresses_the_Forum_01.jpg/330px-Prime_Minister_Imran_Khan_Adresses_the_Forum_01.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail",
+      "width": 330,
+      "height": 428
+     },
+     "description": "Prime Minister of Pakistan from 2018 to 2022",
+     "content_urls": {
+      "desktop": {
+       "page": "https://en.wikipedia.org/wiki/Imran_Khan"
+      }
+     }
+    },
+    {
+     "type": "standard",
+     "title": "Kartarpur_Corridor",
+     "titles": {
+      "normalized": "Kartarpur Corridor"
+     },
+     "thumbnail": {
+      "source": "https://thumb.wikimedia.org/wikipedia/commons/thumb/6/66/Gurdwara_Darbar_Sahib_Kartarpur_04.jpg/330px-Gurdwara_Darbar_Sahib_Kartarpur_04.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail",
+      "width": 330,
+      "height": 247
+     },
+     "description": "Border corridor between India and Pakistan",
+     "content_urls": {
+      "desktop": {
+       "page": "https://en.wikipedia.org/wiki/Kartarpur_Corridor"
+      }
+     }
+    },
+    {
+     "type": "standard",
+     "title": "Gurdwara_Darbar_Sahib_Kartarpur",
+     "titles": {
+      "normalized": "Gurdwara Darbar Sahib Kartarpur"
+     },
+     "thumbnail": {
+      "source": "https://thumb.wikimedia.org/wikipedia/commons/thumb/6/66/Gurdwara_Darbar_Sahib_Kartarpur_04.jpg/330px-Gurdwara_Darbar_Sahib_Kartarpur_04.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail",
+      "width": 330,
+      "height": 247
+     },
+     "description": "Sikh temple in Kartarpur, Pakistan",
+     "content_urls": {
+      "desktop": {
+       "page": "https://en.wikipedia.org/wiki/Gurdwara_Darbar_Sahib_Kartarpur"
+      }
+     }
+    },
+    {
+     "type": "standard",
+     "title": "India–Pakistan_border",
+     "titles": {
+      "normalized": "India–Pakistan border"
+     },
+     "thumbnail": {
+      "source": "https://thumb.wikimedia.org/wikipedia/commons/thumb/8/82/India-Pakistan_Border_at_Night.jpg/330px-India-Pakistan_Border_at_Night.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail",
+      "width": 330,
+      "height": 220
+     },
+     "description": "International border",
+     "content_urls": {
+      "desktop": {
+       "page": "https://en.wikipedia.org/wiki/India%E2%80%93Pakistan_border"
+      }
+     }
+    }
+   ],
+   "year": 2019
+  },
+  {
+   "text": "A tram derailment in Croydon, London, killed seven people.",
+   "pages": [
+    {
+     "type": "standard",
+     "title": "2016_Croydon_tram_derailment",
+     "titles": {
+      "normalized": "2016 Croydon tram derailment"
+     },
+     "thumbnail": {
+      "source": "https://thumb.wikimedia.org/wikipedia/commons/thumb/c/c8/Sandilands_Junction_derailed_tram.jpg/330px-Sandilands_Junction_derailed_tram.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail",
+      "width": 330,
+      "height": 220
+     },
+     "description": "Fatal derailment in South London",
+     "content_urls": {
+      "desktop": {
+       "page": "https://en.wikipedia.org/wiki/2016_Croydon_tram_derailment"
+      }
+     }
+    },
+    {
+     "type": "standard",
+     "title": "Croydon",
+     "titles": {
+      "normalized": "Croydon"
+     },
+     "thumbnail": {
+      "source": "https://thumb.wikimedia.org/wikipedia/commons/thumb/7/7a/P1490912_The_Old_Town_Hall%2CKatherine_Street.._Croydon...jpg/330px-P1490912_The_Old_Town_Hall%2CKatherine_Street.._Croydon...jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail",
+      "width": 330,
+      "height": 248
+     },
+     "description": "Town in South London, England",
+     "content_urls": {
+      "desktop": {
+       "page": "https://en.wikipedia.org/wiki/Croydon"
+      }
+     }
+    }
+   ],
+   "year": 2016
+  },
+  {
+   "text": "Bosnian War: Croatian Defence Council forces destroyed the Stari Most, a 16th-century bridge crossing the river Neretva in the city of Mostar (rebuilt bridge pictured).",
+   "pages": [
+    {
+     "type": "standard",
+     "title": "Bosnian_War",
+     "titles": {
+      "normalized": "Bosnian War"
+     },
+     "thumbnail": {
+      "source": "https://thumb.wikimedia.org/wikipedia/commons/thumb/e/e6/Krupa_nakon_rata.JPG/330px-Krupa_nakon_rata.JPG?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail",
+      "width": 330,
+      "height": 230
+     },
+     "description": "1992–1995 armed conflict in Bosnia and Herzegovina",
+     "content_urls": {
+      "desktop": {
+       "page": "https://en.wikipedia.org/wiki/Bosnian_War"
+      }
+     }
+    },
+    {
+     "type": "standard",
+     "title": "Croatian_Defence_Council",
+     "titles": {
+      "normalized": "Croatian Defence Council"
+     },
+     "thumbnail": {
+      "source": "https://thumb.wikimedia.org/wikipedia/commons/thumb/1/12/Logo_of_Croatian_Defence_Council.svg/330px-Logo_of_Croatian_Defence_Council.svg.png?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail",
+      "width": 330,
+      "height": 526
+     },
+     "description": "1992–1996 military of the Croatian Republic of Herzeg-Bosnia",
+     "content_urls": {
+      "desktop": {
+       "page": "https://en.wikipedia.org/wiki/Croatian_Defence_Council"
+      }
+     }
+    },
+    {
+     "type": "standard",
+     "title": "Stari_Most",
+     "titles": {
+      "normalized": "Stari Most"
+     },
+     "thumbnail": {
+      "source": "https://thumb.wikimedia.org/wikipedia/commons/thumb/d/d7/Mostar_Old_Town_Panorama_2007.jpg/330px-Mostar_Old_Town_Panorama_2007.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail",
+      "width": 330,
+      "height": 221
+     },
+     "description": "Bridge in Mostar, Bosnia and Herzegovina",
+     "content_urls": {
+      "desktop": {
+       "page": "https://en.wikipedia.org/wiki/Stari_Most"
+      }
+     }
+    },
+    {
+     "type": "standard",
+     "title": "Neretva",
+     "titles": {
+      "normalized": "Neretva"
+     },
+     "thumbnail": {
+      "source": "https://thumb.wikimedia.org/wikipedia/commons/thumb/2/2e/NERETVA_RIVER_VALLEY_NEAR_POCITELJ.jpg/330px-NERETVA_RIVER_VALLEY_NEAR_POCITELJ.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail",
+      "width": 330,
+      "height": 225
+     },
+     "description": "River in Bosnia and Herzegovina and Croatia",
+     "content_urls": {
+      "desktop": {
+       "page": "https://en.wikipedia.org/wiki/Neretva"
+      }
+     }
+    },
+    {
+     "type": "standard",
+     "title": "Mostar",
+     "titles": {
+      "normalized": "Mostar"
+     },
+     "thumbnail": {
+      "source": "https://thumb.wikimedia.org/wikipedia/commons/thumb/4/45/Stari_Most_viewed_from_North.jpg/330px-Stari_Most_viewed_from_North.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail",
+      "width": 330,
+      "height": 119
+     },
+     "description": "City in Bosnia and Herzegovina",
+     "content_urls": {
+      "desktop": {
+       "page": "https://en.wikipedia.org/wiki/Mostar"
+      }
+     }
+    }
+   ],
+   "year": 1993
+  },
+  {
+   "text": "East German official Günter Schabowski mistakenly announced the immediate opening of the inner German border, resulting in the fall of the Berlin Wall that night (border crossing pictured).",
+   "pages": [
+    {
+     "type": "standard",
+     "title": "Günter_Schabowski",
+     "titles": {
+      "normalized": "Günter Schabowski"
+     },
+     "thumbnail": {
+      "source": "https://thumb.wikimedia.org/wikipedia/commons/thumb/7/7d/Bundesarchiv_Bild_183-1982-0504-421%2C_G%C3%BCnter_Schabowski.jpg/330px-Bundesarchiv_Bild_183-1982-0504-421%2C_G%C3%BCnter_Schabowski.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail",
+      "width": 330,
+      "height": 421
+     },
+     "description": "German politician",
+     "content_urls": {
+      "desktop": {
+       "page": "https://en.wikipedia.org/wiki/G%C3%BCnter_Schabowski"
+      }
+     }
+    },
+    {
+     "type": "standard",
+     "title": "Inner_German_border",
+     "titles": {
+      "normalized": "Inner German border"
+     },
+     "thumbnail": {
+      "source": "https://thumb.wikimedia.org/wikipedia/commons/thumb/3/38/Halt_hier_grenze.jpg/330px-Halt_hier_grenze.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail",
+      "width": 330,
+      "height": 244
+     },
+     "description": "Border separating East and West Germany, 1949–1990",
+     "content_urls": {
+      "desktop": {
+       "page": "https://en.wikipedia.org/wiki/Inner_German_border"
+      }
+     }
+    },
+    {
+     "type": "standard",
+     "title": "Fall_of_the_Berlin_Wall",
+     "titles": {
+      "normalized": "Fall of the Berlin Wall"
+     },
+     "thumbnail": {
+      "source": "https://thumb.wikimedia.org/wikipedia/commons/thumb/1/1c/West_and_East_Germans_at_the_Brandenburg_Gate_in_1989.jpg/330px-West_and_East_Germans_at_the_Brandenburg_Gate_in_1989.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail",
+      "width": 330,
+      "height": 249
+     },
+     "description": "1989 destruction of the Berlin Wall",
+     "content_urls": {
+      "desktop": {
+       "page": "https://en.wikipedia.org/wiki/Fall_of_the_Berlin_Wall"
+      }
+     }
+    }
+   ],
+   "year": 1989
+  }
+ ]
+}

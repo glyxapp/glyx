@@ -1,0 +1,1221 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Glyx — A dashboard that lives on your desktop</title>
+<meta name="description" content="A tiny Windows dashboard configured with one YAML file, where every widget is a sandboxed plugin. 5 MB, no account, no telemetry.">
+<meta property="og:title" content="Glyx — A dashboard that lives on your desktop">
+<meta property="og:description" content="A tiny Windows dashboard configured with one YAML file, where every widget is a sandboxed plugin.">
+<meta property="og:url" content="https://glyx.org/">
+<meta property="og:type" content="website">
+<meta name="theme-color" content="#0d1017">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<script>{ let t = "dark"; try { if (localStorage.getItem("glyx-theme") === "light") t = "light"; } catch {} document.documentElement.dataset.theme = t; }</script>
+<style>
+:root{
+  --font:"Segoe UI Variable Display","Segoe UI",system-ui,-apple-system,"Helvetica Neue",sans-serif;
+  --mono:"Cascadia Code","JetBrains Mono",ui-monospace,Consolas,monospace;
+  --max:1120px;
+  --bg:#0d1017; --bg-2:#11151e; --surface:#171b25; --surface-2:#1e2330;
+  --border:#252c3b; --text:#e3e7f1; --dim:#8f98ad; --faint:#5d6680;
+  --accent:#7aa2f7; --accent-2:#bb9af7; --accent-soft:rgba(122,162,247,.13); --on-accent:#0c1020;
+  --ok:#7fd18b; --warn:#e7c06a; --err:#f2777a;
+  --code-key:#7dcfff; --code-str:#9ece6a; --code-com:#5d6680; --code-num:#ff9e64;
+  --glow:rgba(122,162,247,.22);
+  --float-shadow:0 40px 100px -30px rgba(0,0,0,.55);
+  --skin-art:linear-gradient(135deg,#1c2238,#3a2a5c 55%,#5a3a3a); --skin-pane:rgba(255,255,255,.08); --skin-line:rgba(255,255,255,.18);
+  color-scheme:dark;
+}
+@media (prefers-color-scheme: light){
+  :root:not([data-theme="dark"]){
+    --bg:#f6f7fb; --bg-2:#eef1f7; --surface:#ffffff; --surface-2:#f3f5f9;
+    --border:#e0e4ec; --text:#1a1f2d; --dim:#5f6b82; --faint:#97a0b3;
+    --accent:#3d6fe0; --accent-2:#8a5cf0; --accent-soft:rgba(61,111,224,.1); --on-accent:#fff;
+    --ok:#2f9e55; --warn:#a97a06; --err:#d64545;
+    --code-key:#1f7ab8; --code-str:#3d8a26; --code-com:#97a0b3; --code-num:#c2581d;
+    --glow:rgba(61,111,224,.16);
+    --float-shadow:0 40px 90px -36px rgba(40,60,120,.32);
+    --skin-art:linear-gradient(135deg,#dfe7ff,#ecdfff 55%,#ffe4d8); --skin-pane:rgba(255,255,255,.7); --skin-line:rgba(255,255,255,.95);
+    color-scheme:light;
+  }
+}
+:root[data-theme="light"]{
+  --bg:#f6f7fb; --bg-2:#eef1f7; --surface:#ffffff; --surface-2:#f3f5f9;
+  --border:#e0e4ec; --text:#1a1f2d; --dim:#5f6b82; --faint:#97a0b3;
+  --accent:#3d6fe0; --accent-2:#8a5cf0; --accent-soft:rgba(61,111,224,.1); --on-accent:#fff;
+  --ok:#2f9e55; --warn:#a97a06; --err:#d64545;
+  --code-key:#1f7ab8; --code-str:#3d8a26; --code-com:#97a0b3; --code-num:#c2581d;
+  --glow:rgba(61,111,224,.16);
+  --float-shadow:0 40px 90px -36px rgba(40,60,120,.32);
+  --skin-art:linear-gradient(135deg,#dfe7ff,#ecdfff 55%,#ffe4d8); --skin-pane:rgba(255,255,255,.7); --skin-line:rgba(255,255,255,.95);
+  color-scheme:light;
+}
+
+*{box-sizing:border-box}
+/* One site: changing page keeps the header still and cross-fades the rest. */
+@view-transition{navigation:auto}
+html{scrollbar-gutter:stable}
+.nav{view-transition-name:site-nav}
+::view-transition-old(root),::view-transition-new(root){animation-duration:.22s}
+html{scroll-behavior:smooth}
+body{margin:0;background:var(--bg);color:var(--text);font:16px/1.6 var(--font);-webkit-font-smoothing:antialiased;overflow-x:hidden}
+a{color:inherit}
+code,pre{font-family:var(--mono)}
+.wrap{max-width:var(--max);margin:0 auto;padding:0 24px}
+.i{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;flex:none}
+
+/* Nav */
+.nav{position:sticky;top:0;z-index:10;backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);background:color-mix(in srgb,var(--bg) 78%,transparent);border-bottom:1px solid color-mix(in srgb,var(--border) 60%,transparent)}
+.nav .wrap{display:flex;align-items:center;gap:28px;height:60px}
+.logo{display:flex;align-items:center;gap:10px;font-weight:700;font-size:18px;letter-spacing:.01em;text-decoration:none}
+.logo svg{width:28px;height:28px}
+.nav-links{display:flex;gap:22px;margin-left:auto;font-size:14.5px}
+.nav-links a{color:var(--dim);text-decoration:none}
+.nav-links a:hover{color:var(--text)}
+.gh{display:flex;align-items:center;gap:8px;padding:7px 14px;border:1px solid var(--border);border-radius:9px;font-size:14px;text-decoration:none;color:var(--text)}
+.gh:hover{background:var(--surface)}
+.theme{display:grid;place-items:center;width:36px;height:36px;margin-left:-16px;border:1px solid var(--border);border-radius:9px;background:none;color:var(--dim);cursor:pointer}
+.theme:hover{background:var(--surface);color:var(--text)}
+.theme .sun,:root[data-dark] .theme .moon{display:none}
+:root[data-dark] .theme .sun{display:block}
+
+/* Hero */
+.hero{position:relative;padding:48px 0 40px;text-align:center}
+.space{position:absolute;left:0;right:0;top:-60px;height:820px;width:100%;pointer-events:none;z-index:-1;-webkit-mask-image:linear-gradient(#000 75%,transparent);mask-image:linear-gradient(#000 75%,transparent)}
+.hero-top{display:grid;grid-template-columns:1.05fr 1fr;align-items:center;gap:8px;text-align:left;min-height:560px}
+.hero-top h1{margin:22px 0 20px;max-width:600px;font-size:clamp(46px,5.6vw,70px)}
+.hero-top .lead{margin:0;max-width:520px}
+.hero-top .cta{justify-content:flex-start}
+.ico{display:block;width:100%;max-width:600px;aspect-ratio:1;justify-self:center;margin-right:-40px;cursor:grab;touch-action:pan-y}
+.ico:active{cursor:grabbing}
+@media (max-width:900px){
+  .hero{padding-top:24px}
+  .hero-top{grid-template-columns:1fr;text-align:center;min-height:0}
+  .hero-top .ico{order:-1;width:min(420px,92vw);aspect-ratio:1/.82;margin:0 auto}
+  .hero-top h1{margin:14px auto 18px}
+  .hero-top .lead{margin:0 auto}
+  .hero-top .cta{justify-content:center}
+}
+.hero::before{content:"";position:absolute;inset:-120px 0 auto;height:640px;background:radial-gradient(50% 55% at 70% 32%,var(--glow),transparent 70%);pointer-events:none;z-index:-1}
+.pill{display:inline-flex;align-items:center;gap:8px;padding:5px 12px 5px 6px;border:1px solid var(--border);border-radius:99px;background:var(--surface);font-size:13px;color:var(--dim)}
+.pill b{padding:2px 8px;border-radius:99px;background:var(--accent-soft);color:var(--accent);font-weight:600;font-size:12px}
+h1{margin:22px auto 18px;max-width:820px;font-size:clamp(40px,7vw,72px);line-height:1.04;letter-spacing:-.035em;font-weight:750}
+h1 em{font-style:normal;background:linear-gradient(100deg,var(--accent),var(--accent-2));-webkit-background-clip:text;background-clip:text;color:transparent}
+.lead{max-width:620px;margin:0 auto;color:var(--dim);font-size:clamp(17px,2.2vw,19px)}
+.cta{display:flex;flex-wrap:wrap;justify-content:center;gap:12px;margin:34px 0 14px}
+.btn{display:inline-flex;align-items:center;gap:10px;padding:13px 22px;border-radius:11px;font-weight:600;font-size:15.5px;text-decoration:none;border:1px solid var(--border);transition:transform .15s,background .15s}
+.btn:hover{transform:translateY(-1px)}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:var(--on-accent);box-shadow:0 8px 28px -8px var(--accent)}
+.btn.soon{cursor:default;opacity:.9}
+.btn.soon:hover{transform:none}
+.btn.ghost{background:var(--surface)}
+.btn.ghost:hover{background:var(--surface-2)}
+.meta{font-size:13.5px;color:var(--faint)}
+
+/* The showcase: the app itself, in screenshots from the gallery, playing a short tour. */
+.shot{position:relative;margin:56px auto 0;max-width:1040px}
+.screen{position:relative;aspect-ratio:16/10;border-radius:10px;overflow:hidden;border:1px solid var(--border);background:#0b0e14;box-shadow:var(--float-shadow)}
+.cam{position:absolute;inset:0;transition:transform 1.3s cubic-bezier(.65,0,.35,1)}
+.cam img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:0;transition:opacity .9s ease}
+.cam img.on{opacity:1}
+/* A screenshot arrives with the barest settle and is then shown whole, edge to edge. */
+.cam img.drift{animation:drift .9s ease-out both}
+@keyframes drift{from{transform:scale(1.015)}to{transform:none}}
+.spot{position:absolute;z-index:1;border-radius:12px;opacity:0;pointer-events:none;
+  box-shadow:0 0 0 4000px rgba(5,7,12,.62),0 0 0 2px rgba(255,255,255,.85),0 0 46px 8px rgba(122,162,247,.55);
+  transition:left .9s cubic-bezier(.65,0,.35,1),top .9s cubic-bezier(.65,0,.35,1),width .9s cubic-bezier(.65,0,.35,1),height .9s cubic-bezier(.65,0,.35,1),opacity .5s}
+.spot.on{opacity:1}
+.dim{position:absolute;inset:0;background:rgba(6,8,14,.5);opacity:0;transition:opacity .4s;pointer-events:none}
+.dim.on{opacity:1}
+.label{position:absolute;left:16px;bottom:16px;z-index:2;display:flex;flex-direction:column;gap:1px;max-width:70%;padding:10px 14px;border-radius:12px;background:rgba(10,13,22,.74);border:1px solid rgba(255,255,255,.14);color:#fff;
+  backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);opacity:0;transform:translateY(8px);transition:opacity .35s,transform .35s}
+.label.on{opacity:1;transform:none}
+.label b{font-size:15px;font-weight:650}
+.label span{font-size:12.5px;color:rgba(255,255,255,.72)}
+.pill-o{position:absolute;z-index:3;display:flex;align-items:center;gap:8px;padding:8px 16px 8px 12px;border-radius:99px;font-size:14px;font-weight:650;white-space:nowrap;font-variant-numeric:tabular-nums;
+  background:color-mix(in srgb,var(--surface) 86%,transparent);border:1px solid var(--border);color:var(--text);box-shadow:0 14px 34px -12px rgba(0,0,0,.5);
+  backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);opacity:0;transform:translateY(14px) scale(.85);transition:opacity .45s,transform .5s cubic-bezier(.2,.9,.3,1.35)}
+.pill-o.on{opacity:1;transform:none;animation:bob 3.2s ease-in-out .6s infinite}
+.pill-o .i{width:17px;height:17px}
+.pill-o small{font-weight:500;color:var(--dim);font-size:12.5px}
+@keyframes bob{50%{translate:0 -5px}}
+.pet{position:absolute;z-index:2;bottom:3px;left:-90px;width:69px;height:64px;opacity:0;pointer-events:none;transform-origin:bottom left}
+.pet.walk{opacity:1;background:url(assets/beagle-walk.webp) 0 0/897px 64px no-repeat;animation:walk .8125s steps(13) infinite}
+.pet.wag{opacity:1;width:70.5px;background:url(assets/beagle-wag.webp) 0 0/987px 64px no-repeat;animation:wag .875s steps(14) infinite}
+@keyframes walk{to{background-position:-897px 0}}
+@keyframes wag{to{background-position:-987px 0}}
+.pal{position:absolute;z-index:3;left:50%;top:18%;width:min(460px,84%);translate:-50% 0;border:1px solid rgba(255,255,255,.12);border-radius:12px;background:#141924;color:#e6eaf3;
+  box-shadow:0 30px 70px -20px rgba(0,0,0,.7);opacity:0;transform:translateY(-8px) scale(.98);transition:opacity .3s,transform .3s;overflow:hidden;text-align:left}
+.pal.on{opacity:1;transform:none}
+.pal .q{display:flex;align-items:center;gap:10px;padding:13px 15px;border-bottom:1px solid rgba(255,255,255,.1);font-size:15.5px}
+.pal .q .i{color:#8f98ad}
+.pal .q .k{margin-left:auto;font:11px var(--mono);color:#6b7489;border:1px solid rgba(255,255,255,.14);border-radius:5px;padding:1px 6px}
+.pal .caret{display:inline-block;width:1.5px;height:18px;background:#7aa2f7;margin-left:1px;vertical-align:-3px;animation:caret 1s steps(1) infinite}
+@keyframes caret{50%{opacity:0}}
+.pal .opt{display:flex;align-items:center;gap:10px;padding:10px 15px;font-size:14px;color:#a3abbd}
+.pal .opt b{color:#fff;font-weight:600}
+.pal .opt.hot{background:rgba(122,162,247,.16);color:#fff}
+.pal .opt .tag{margin-left:auto;font-size:12px;color:#6b7489}
+.toast{position:absolute;right:16px;bottom:16px;z-index:3;display:flex;align-items:center;gap:9px;padding:11px 16px;border-radius:12px;background:#141924;color:#e6eaf3;border:1px solid rgba(255,255,255,.12);
+  font-size:14.5px;box-shadow:0 20px 50px -16px rgba(0,0,0,.7);opacity:0;transform:translateY(12px);transition:opacity .35s,transform .45s cubic-bezier(.2,.9,.3,1.3)}
+.toast.on{opacity:1;transform:none}
+.toast .i{color:#7fd18b}
+.tour{display:flex;flex-direction:column;align-items:center;gap:12px;margin-top:22px}
+.tour-cap{margin:0;min-height:1.6em;color:var(--text);font-weight:600;font-size:15.5px;text-align:center}
+.tour-cap span{color:var(--dim);font-weight:400}
+.chips{display:flex;flex-wrap:wrap;justify-content:center;gap:8px}
+.chip{position:relative;overflow:hidden;font:inherit;font-size:13.5px;padding:6px 14px;border-radius:99px;border:1px solid var(--border);background:var(--surface);color:var(--dim);cursor:pointer}
+.chip:hover{color:var(--text)}
+.chip.on{color:var(--accent);border-color:transparent;background:var(--accent-soft);font-weight:600}
+.chip .fill{position:absolute;left:0;bottom:0;height:2px;width:0;background:var(--accent)}
+
+/* Sections */
+section{padding:96px 0}
+.eyebrow{font-size:13px;font-weight:650;letter-spacing:.1em;text-transform:uppercase;color:var(--accent)}
+h2{margin:10px 0 14px;font-size:clamp(30px,4.4vw,44px);line-height:1.1;letter-spacing:-.025em;font-weight:720}
+.sub{max-width:600px;color:var(--dim);font-size:17.5px;margin:0}
+.center{text-align:center}
+.center .sub{margin:0 auto}
+
+.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:1px;margin-top:64px;border:1px solid var(--border);border-radius:16px;overflow:hidden;background:var(--border)}
+.stat{background:var(--bg);padding:26px 24px}
+.stat .n{font-size:38px;font-weight:700;letter-spacing:-.03em;line-height:1.1;background:linear-gradient(100deg,var(--accent),var(--accent-2));-webkit-background-clip:text;background-clip:text;color:transparent}
+.stat .n small{font-size:18px;font-weight:600;color:var(--dim);margin-left:3px}
+.stat .l{color:var(--dim);font-size:14px;margin-top:4px}
+
+.features{display:grid;grid-template-columns:repeat(3,1fr);gap:16px;margin-top:48px}
+.card{padding:26px;border:1px solid var(--border);border-radius:16px;background:var(--surface)}
+.card .ic{width:40px;height:40px;display:grid;place-items:center;border-radius:11px;background:var(--accent-soft);color:var(--accent);margin-bottom:16px}
+.card h3{margin:0 0 6px;font-size:18px;letter-spacing:-.01em}
+.card p{margin:0;color:var(--dim);font-size:15px}
+
+.split{display:grid;grid-template-columns:1fr 1.1fr;gap:56px;align-items:center}
+.code{border:1px solid var(--border);border-radius:14px;background:var(--bg-2);overflow:hidden;min-width:0}
+.code-h{display:flex;align-items:center;gap:8px;padding:10px 16px;border-bottom:1px solid var(--border);font:12.5px var(--mono);color:var(--dim)}
+.code-h .saved{margin-left:auto;display:flex;align-items:center;gap:6px;color:var(--ok);font-family:var(--font)}
+.code pre{margin:0;padding:18px 20px;font-size:13.5px;line-height:1.65;overflow-x:auto}
+.k{color:var(--code-key)}.s{color:var(--code-str)}.c{color:var(--code-com)}.n{color:var(--code-num)}
+.checks{list-style:none;padding:0;margin:26px 0 0}
+.checks li{display:flex;gap:12px;padding:7px 0;color:var(--dim)}
+.checks li b{color:var(--text);font-weight:600}
+.checks .i{color:var(--ok);margin-top:4px}
+
+.widgets{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:12px;margin-top:44px}
+.wg{display:flex;gap:14px;align-items:flex-start;padding:18px;border:1px solid var(--border);border-radius:14px;background:var(--surface)}
+.wg .ic{width:36px;height:36px;display:grid;place-items:center;border-radius:10px;background:var(--surface-2);color:var(--accent);flex:none}
+.wg h4{margin:0;font-size:15.5px}
+.wg p{margin:2px 0 0;font-size:14px;color:var(--dim)}
+.wg code{font-size:11.5px;color:var(--faint)}
+.wg.new{border-style:dashed;background:transparent}
+.wg[hidden]{display:none}
+.cats{display:flex;flex-wrap:wrap;justify-content:center;gap:8px;margin-top:36px}
+.cat{font:inherit;font-size:14px;padding:7px 14px;border-radius:99px;border:1px solid var(--border);background:var(--surface);color:var(--dim);cursor:pointer}
+.cat:hover{color:var(--text)}
+.cat.on{background:var(--accent-soft);border-color:transparent;color:var(--accent);font-weight:600}
+.cat small{margin-left:6px;color:var(--faint);font-weight:500}
+.cats + .widgets{margin-top:24px}
+.more{display:flex;justify-content:center;margin-top:28px}
+.more a{display:inline-flex;align-items:center;gap:8px;color:var(--accent);text-decoration:none;font-weight:600}
+.more a:hover{text-decoration:underline}
+
+.yours{display:grid;grid-template-columns:repeat(3,1fr);gap:16px;margin-top:48px}
+.yours .card{display:flex;flex-direction:column}
+.yours .art{height:132px;margin:-26px -26px 20px;border-bottom:1px solid var(--border);border-radius:16px 16px 0 0;position:relative;overflow:hidden;background:linear-gradient(160deg,var(--bg-2),color-mix(in srgb,var(--accent) 9%,var(--bg-2)))}
+.yours .art span{position:absolute;border-radius:6px;border:1px solid var(--border);background:var(--surface)}
+.yours .art.skin{background:var(--skin-art)}
+.yours .art.skin span{background:var(--skin-pane);border-color:var(--skin-line)}
+.yours .card p{flex:1}
+.yours .card .go{margin-top:16px;color:var(--accent);font-weight:600;font-size:14.5px;text-decoration:none}
+.yours .card .go:hover{text-decoration:underline}
+
+.beyond{display:grid;grid-template-columns:repeat(4,1fr);gap:16px;margin-top:16px}
+.beyond .card{padding:22px}
+.beyond .card h3{font-size:16.5px}
+.beyond .card p{font-size:14.5px}
+
+.modes{display:grid;grid-template-columns:repeat(4,1fr);gap:16px;margin-top:44px}
+.mode{border:1px solid var(--border);border-radius:16px;overflow:hidden;background:var(--surface)}
+.mode .pic{height:150px;background:linear-gradient(160deg,var(--bg-2),color-mix(in srgb,var(--accent) 10%,var(--bg-2)));position:relative;border-bottom:1px solid var(--border)}
+.mode .pic span{position:absolute;border:1px solid var(--border);border-radius:7px;background:var(--surface)}
+.mode .body{padding:20px 22px 22px}
+.mode h3{margin:0 0 4px;font-size:17px}
+.mode h3 code{font-size:13px;color:var(--accent);margin-left:6px}
+.mode p{margin:0;color:var(--dim);font-size:14.5px}
+.kbd{display:inline-block;padding:1px 7px;border:1px solid var(--border);border-bottom-width:2px;border-radius:6px;font:12.5px var(--mono);background:var(--surface)}
+
+.final{position:relative;padding:72px 32px;border:1px solid var(--border);border-radius:24px;background:radial-gradient(70% 90% at 50% 0%,var(--glow),transparent 70%),var(--surface);text-align:center;overflow:hidden}
+
+footer{padding:40px 0 56px;color:var(--faint);font-size:14px}
+footer .wrap{display:flex;flex-wrap:wrap;gap:16px 28px;align-items:center}
+footer .links{display:flex;gap:22px;margin-left:auto}
+footer a{color:var(--dim);text-decoration:none}
+footer a:hover{color:var(--text)}
+
+@media (max-width:900px){
+  .stats{grid-template-columns:repeat(2,1fr)}
+  .features,.yours{grid-template-columns:1fr}
+  .modes,.beyond{grid-template-columns:repeat(2,1fr)}
+  .split{grid-template-columns:1fr;gap:36px}
+  .nav-links{display:none}
+  .gh{margin-left:auto}
+}
+@media (max-width:600px){
+  .wrap{padding:0 16px}
+  .hero{padding-top:16px}
+  section{padding:72px 0}
+  .pet{scale:.7}
+  .label{left:10px;bottom:10px;padding:7px 10px}
+  .label b{font-size:13px}.label span{font-size:11px}
+  .pill-o{font-size:12.5px;padding:6px 12px 6px 9px}
+  .toast{right:10px;bottom:10px;font-size:12.5px;padding:8px 12px}
+  .stat{padding:20px 18px}
+  .stat .n{font-size:30px}
+  .final{padding:52px 20px}
+  .modes,.beyond{grid-template-columns:1fr}
+  footer .links{margin-left:0}
+}
+@media (prefers-reduced-motion:reduce){
+  .pill-o.on,.pet.walk,.pet.wag,.pal .caret,.cam img.drift{animation:none}
+  ::view-transition-group(*),::view-transition-old(*),::view-transition-new(*){animation:none!important}
+  html{scroll-behavior:auto}
+  .btn,.bar i{transition:none}
+}
+</style>
+</head>
+<body>
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="logo" viewBox="0 0 512 512"><path d="M355.1,333.0Q359.8,333.0 362.1,328.9L370.5,314.5Q372.8,310.5 370.5,306.4L271.3,134.7Q269.0,130.7 264.3,130.7L247.7,130.7Q243.0,130.7 240.7,134.7L141.5,306.4Q139.2,310.5 141.5,314.5L149.9,328.9Q152.2,333.0 156.9,333.0Z" fill="#9A54FE"/><path d="M112.8,297.7Q114.1,301.0 117.6,300.5L130.1,298.8Q133.6,298.4 135.3,295.3L227.9,134.9Q229.7,131.9 228.3,128.6L223.6,117.0Q222.3,113.7 218.8,114.2L71.0,134.3Q66.7,134.9 64.6,138.6L56.9,152.0Q54.7,155.7 56.4,159.7Z" fill="#379DFE"/><path d="M455.6,159.7Q457.3,155.7 455.1,152.0L447.4,138.6Q445.3,134.9 441.0,134.3L293.2,114.2Q289.7,113.7 288.4,117.0L283.7,128.6Q282.3,131.9 284.1,134.9L376.7,295.3Q378.4,298.4 381.9,298.8L394.4,300.5Q397.9,301.0 399.2,297.7Z" fill="#B034C9"/><path d="M287.3,24.9Q284.3,23.2 280.8,22.7L268.3,21.0Q264.8,20.5 264.8,24.1L264.8,85.1Q264.8,89.1 268.3,91.1L280.8,98.3Q284.3,100.3 288.3,100.9L438.3,121.3Q439.8,121.5 439.8,120.0L439.8,114.5Q439.8,113.0 438.5,112.2Z" fill="#3957F4"/><path d="M73.5,112.2Q72.2,113.0 72.2,114.5L72.2,120.0Q72.2,121.5 73.7,121.3L223.7,100.9Q227.7,100.3 231.2,98.3L243.7,91.1Q247.2,89.1 247.2,85.1L247.2,24.1Q247.2,20.5 243.7,21.0L231.2,22.7Q227.7,23.2 224.7,24.9Z" fill="#1CC9FD"/><path d="M362.0,362.2Q364.1,359.4 362.0,356.6L354.3,346.7Q352.1,343.9 348.6,343.9L163.4,343.9Q159.9,343.9 157.7,346.7L150.0,356.6Q147.9,359.4 150.0,362.2L241.3,480.1Q244.0,483.5 248.3,483.5L263.7,483.5Q268.0,483.5 270.7,480.1Z" fill="#E43675"/><path d="M38.5,347.5Q38.5,351.0 39.8,354.3L44.5,365.9Q45.9,369.2 48.9,367.4L101.8,336.9Q105.3,334.9 105.3,330.8L105.3,316.5Q105.3,312.4 103.8,308.7L46.5,168.5Q45.9,167.1 44.5,167.9L39.8,170.6Q38.5,171.4 38.5,172.9Z" fill="#1C77F4"/><path d="M220.9,489.0Q222.3,489.8 223.6,489.0L228.3,486.3Q229.7,485.5 228.7,484.3L136.0,364.6Q133.6,361.4 130.1,359.4L117.6,352.2Q114.1,350.2 110.6,352.2L57.8,382.7Q54.7,384.5 56.9,387.3L64.6,397.2Q66.7,400.0 69.8,401.7Z" fill="#9A34CC"/><path d="M473.5,172.9Q473.5,171.4 472.2,170.6L467.5,167.9Q466.1,167.1 465.5,168.5L408.2,308.7Q406.7,312.4 406.7,316.5L406.7,330.8Q406.7,334.9 410.2,336.9L463.1,367.4Q466.1,369.2 467.5,365.9L472.2,354.3Q473.5,351.0 473.5,347.5Z" fill="#E27405"/><path d="M442.2,401.7Q445.3,400.0 447.4,397.2L455.1,387.3Q457.3,384.5 454.2,382.7L401.4,352.2Q397.9,350.2 394.4,352.2L381.9,359.4Q378.4,361.4 376.0,364.6L283.3,484.3Q282.3,485.5 283.7,486.3L288.4,489.0Q289.7,489.8 291.1,489.0Z" fill="#E2A005"/></symbol>
+  <symbol id="github" viewBox="0 0 16 16"><path fill="currentColor" d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z"/></symbol>
+  <symbol id="windows" viewBox="0 0 24 24"><path fill="currentColor" d="M3 5.5l7.5-1v7H3zm0 13l7.5 1v-7H3zm8.5 1.2L21 21v-8.5h-9.5zm0-15.4v7.2H21V3z"/></symbol>
+</svg>
+
+<header class="nav">
+  <div class="wrap">
+    <a class="logo" href="#top"><svg><use href="#logo"/></svg>Glyx</a>
+    <nav class="nav-links">
+      <a href="#features">Features</a>
+      <a href="#config">Config</a>
+      <a href="#plugins">Plugins</a>
+      <a href="/templates/">Templates</a>
+      <a href="/widgets/">Widgets</a>
+    </nav>
+    <a class="gh" href="https://github.com/glyxapp"><svg class="i"><use href="#github"/></svg>GitHub</a>
+    <button class="theme" id="themeBtn" type="button" aria-label="Switch theme"><svg class="i sun"><use href="#i-sun"/></svg><svg class="i moon"><use href="#i-moon"/></svg></button>
+  </div>
+</header>
+
+<main id="top">
+  <div class="hero">
+    <canvas class="space" id="space" aria-hidden="true"></canvas>
+    <div class="wrap">
+      <div class="hero-top">
+        <div class="hero-copy">
+          <span class="pill"><b>v0.1</b> Early preview for Windows 10/11</span>
+          <h1>A dashboard that <em>lives on your desktop.</em></h1>
+          <p class="lead">News, weather, servers, your money and your AI quota in one tiny app. Start from a template, drag widgets where you want them, and every one runs as a sandboxed plugin.</p>
+          <div class="cta">
+            <span class="btn primary soon" aria-disabled="true"><svg class="i"><use href="#windows"/></svg>Coming soon for Windows</span>
+            <a class="btn ghost" href="/try/">Try it in your browser &rarr;</a>
+            <a class="btn ghost" href="https://github.com/glyxapp"><svg class="i"><use href="#github"/></svg>Follow on GitHub</a>
+          </div>
+          <div class="meta">Free and open source · MIT · No account, no telemetry</div>
+        </div>
+        <canvas class="ico" id="ico" role="img" aria-label="The Glyx mark as a spinning icosahedron, twenty tiles in the logo's colours"></canvas>
+      </div>
+
+      <div class="shot">
+        <div class="screen" aria-hidden="true">
+          <div class="cam" id="cam">
+            <img id="sh-ai" class="on" src="catalog/previews/template-ai.jpg" alt="" width="1280" height="800" decoding="async">
+            <img id="sh-homelab" data-src="catalog/previews/template-homelab.jpg" alt="" width="1280" height="800" decoding="async">
+            <img id="sh-rig" data-src="catalog/previews/template-battlestation.jpg" alt="" width="1280" height="800" decoding="async">
+            <img id="sh-crypto" data-src="catalog/previews/template-crypto-desk.jpg" alt="" width="1280" height="800" decoding="async">
+            <img id="sh-study" data-src="catalog/previews/template-study.jpg" alt="" width="1280" height="800" decoding="async">
+            <img id="sh-space" data-src="catalog/previews/template-space.jpg" alt="" width="1280" height="800" decoding="async">
+            <img id="sh-morning" data-src="catalog/previews/template-morning.jpg" alt="" width="1280" height="800" decoding="async">
+            <img id="sh-tet" data-src="catalog/previews/template-tet.jpg" alt="" width="1280" height="800" decoding="async">
+            <img id="sh-chinese" data-src="catalog/previews/template-chinese.jpg" alt="" width="1280" height="800" decoding="async">
+            <img id="sh-minimal" data-src="catalog/previews/template-minimal.jpg" alt="" width="1280" height="800" decoding="async">
+            <img id="sh-night" data-src="catalog/previews/template-night.jpg" alt="" width="1280" height="800" decoding="async">
+            <img id="sh-office" data-src="catalog/previews/template-office.jpg" alt="" width="1280" height="800" decoding="async">
+            <div class="spot" id="spot"></div>
+          </div>
+          <div class="dim" id="dim"></div>
+          <div class="label" id="label"><b></b><span></span></div>
+          <div class="pet" id="pet"></div>
+          <div class="pal" id="pal">
+            <div class="q"><svg class="i"><use href="#i-search"/></svg><span id="palq"></span><span class="caret"></span><span class="k">Ctrl K</span></div>
+            <div class="opt" id="palo1"><svg class="i"><use href="#i-wallet"/></svg><b>Spending</b> log 35,000 ₫ · phở<span class="tag">Food</span></div>
+            <div class="opt"><svg class="i"><use href="#i-note"/></svg><b>Notes</b> add to Inbox<span class="tag">note:</span></div>
+            <div class="opt"><svg class="i"><use href="#i-timer"/></svg><b>Timer</b> start a focus round<span class="tag">focus</span></div>
+          </div>
+          <div class="toast" id="toast"><svg class="i"><use href="#i-check"/></svg>Logged 35,000 ₫ · Food</div>
+        </div>
+        <span class="pill-o" id="pill1" aria-hidden="true" style="left:-14px;top:14%"><svg class="i" style="color:#f5a524"><use href="#i-cpu"/></svg>CPU <span id="pv1">21%</span></span>
+        <span class="pill-o" id="pill2" aria-hidden="true" style="right:-14px;top:42%"><svg class="i" style="color:#5ac8fa"><use href="#i-wifi"/></svg><span id="pv2">488</span> <small>Kbps</small></span>
+        <span class="pill-o" id="pill3" aria-hidden="true" style="left:34%;bottom:-20px"><svg class="i" style="color:#bb9af7"><use href="#i-spark"/></svg>Claude <span id="pv3">63%</span></span>
+      </div>
+      <div class="tour">
+        <p class="tour-cap" id="tourCap" aria-live="polite"></p>
+        <div class="chips" id="chips" role="tablist" aria-label="What Glyx can do"></div>
+      </div>
+    </div>
+  </div>
+
+  <section id="features">
+    <div class="wrap">
+      <div class="center">
+        <div class="eyebrow">Why Glyx</div>
+        <h2>Everything you check every day,<br>in one calm place.</h2>
+        <p class="sub">Stop opening five tabs every morning. Glyx keeps it all on your desktop, and stays light enough that you forget it is running.</p>
+      </div>
+
+      <div class="stats">
+        <div class="stat"><div class="n">5<small>MB</small></div><div class="l">Release exe</div></div>
+        <div class="stat"><div class="n">~120<small>MB</small></div><div class="l">RAM with WebView2</div></div>
+        <div class="stat"><div class="n">0.04<small>%</small></div><div class="l">CPU while idle</div></div>
+        <div class="stat"><div class="n">0</div><div class="l">Accounts or trackers</div></div>
+      </div>
+
+      <div class="features">
+        <div class="card">
+          <div class="ic"><svg class="i"><use href="#i-file"/></svg></div>
+          <h3>Set up your way</h3>
+          <p>Drag and resize widgets in the app, or write <code>glyx.yml</code> by hand. Either way it is one plain file, and a typo never wipes your setup.</p>
+        </div>
+        <div class="card">
+          <div class="ic"><svg class="i"><use href="#i-shield"/></svg></div>
+          <h3>Sandboxed plugins</h3>
+          <p>Every widget runs in its own iframe and can only reach the hosts it declares. The Rust host checks every call.</p>
+        </div>
+        <div class="card">
+          <div class="ic"><svg class="i"><use href="#i-home"/></svg></div>
+          <h3>Local-first</h3>
+          <p>No Glyx server, no telemetry, no sign-in. Widgets only talk to the services they show data from, and <a href="https://github.com/glyxapp/glyx/blob/main/PRIVACY.md">the privacy page</a> lists every request.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section id="config" style="background:var(--bg-2);border-block:1px solid var(--border)">
+    <div class="wrap split">
+      <div>
+        <div class="eyebrow">Configuration</div>
+        <h2>Edit a file.<br>Watch it update.</h2>
+        <p class="sub">Pages, columns and widgets, all in plain YAML. Back it up, diff it, keep it in your dotfiles or share it with a friend.</p>
+        <ul class="checks">
+          <li><svg class="i"><use href="#i-check"/></svg><span><b>Hot reload</b> in under a second, no restart</span></li>
+          <li><svg class="i"><use href="#i-check"/></svg><span><b>Safe errors:</b> keeps the last good config and points to the line</span></li>
+          <li><svg class="i"><use href="#i-check"/></svg><span><b>Themes</b> in dark, light or system, with your own accent</span></li>
+          <li><svg class="i"><use href="#i-check"/></svg><span><b>No file needed:</b> the layout editor and Settings write it for you</span></li>
+        </ul>
+      </div>
+      <div class="code">
+        <div class="code-h">%APPDATA%\Glyx\glyx.yml<span class="saved"><svg class="i" style="width:14px;height:14px"><use href="#i-check"/></svg>Reloaded</span></div>
+<pre><span class="k">theme</span>:
+  <span class="k">preset</span>: <span class="s">dark</span>
+  <span class="k">accent</span>: <span class="s">"#7aa2f7"</span>
+
+<span class="k">window</span>:
+  <span class="k">mode</span>: <span class="s">widget</span>       <span class="c"># normal | top | widget | tray</span>
+
+<span class="k">pages</span>:
+  - <span class="k">name</span>: <span class="s">Home</span>
+    <span class="k">columns</span>:
+      - <span class="k">size</span>: <span class="s">small</span>
+        <span class="k">widgets</span>:
+          - <span class="k">plugin</span>: <span class="s">glyx.clock</span>
+          - <span class="k">plugin</span>: <span class="s">glyx.weather</span>
+            <span class="k">config</span>: { <span class="k">location</span>: <span class="s">Hanoi</span> }
+      - <span class="k">size</span>: <span class="s">full</span>
+        <span class="k">widgets</span>:
+          - <span class="k">plugin</span>: <span class="s">glyx.rss</span>
+            <span class="k">refresh</span>: <span class="s">15m</span>
+            <span class="k">config</span>:
+              <span class="k">feeds</span>:
+                - <span class="s">https://hnrss.org/frontpage</span></pre>
+      </div>
+    </div>
+  </section>
+
+  <section id="plugins">
+    <div class="wrap split">
+      <div class="code">
+        <div class="code-h">my.stars/main.js</div>
+<pre><span class="c">// No build step. Just HTML and JS.</span>
+host.onRefresh(<span class="k">async</span> () => {
+  <span class="k">const</span> { repo } = <span class="k">await</span> host.config();
+  <span class="k">const</span> data = <span class="k">await</span> host.fetchJson(
+    <span class="s">`https://api.github.com/repos/${repo}`</span>
+  );
+  stars.textContent = <span class="s">`★ ${data.stargazers_count}`</span>;
+});</pre>
+        <div class="code-h" style="border-top:1px solid var(--border)">my.stars/manifest.json</div>
+<pre>{
+  <span class="k">"id"</span>: <span class="s">"my.stars"</span>,
+  <span class="k">"apiVersion"</span>: <span class="n">1</span>,
+  <span class="k">"permissions"</span>: { <span class="k">"net"</span>: [<span class="s">"api.github.com"</span>] },
+  <span class="k">"refresh"</span>: { <span class="k">"default"</span>: <span class="s">"10m"</span> }
+}</pre>
+      </div>
+      <div>
+        <div class="eyebrow">Plugins</div>
+        <h2>Every widget is a plugin.<br>Write yours in minutes.</h2>
+        <p class="sub">A plugin is a folder with a manifest and a web page. The SDK gives you fetch with caching, storage, system stats and theme colors.</p>
+        <ul class="checks">
+          <li><svg class="i"><use href="#i-check"/></svg><span><b>Declared permissions:</b> a plugin can only call the hosts it lists</span></li>
+          <li><svg class="i"><use href="#i-check"/></svg><span><b>No direct network:</b> raw <code>fetch</code> and WebSocket are blocked</span></li>
+          <li><svg class="i"><use href="#i-check"/></svg><span><b>Typed SDK</b> with TypeScript definitions</span></li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <section id="widgets" style="padding-top:24px">
+    <div class="wrap">
+      <div class="center">
+        <div class="eyebrow">Built in</div>
+        <h2>46 widgets, from the first launch.</h2>
+        <p class="sub">For the day, for work, for your money and for fun. Most need no account and no API key.</p>
+      </div>
+      <div class="cats" role="tablist" aria-label="Widget categories">
+        <button class="cat on" type="button" data-cat="all">All<small>46</small></button>
+        <button class="cat" type="button" data-cat="day">Everyday<small>14</small></button>
+        <button class="cat" type="button" data-cat="work">Work<small>15</small></button>
+        <button class="cat" type="button" data-cat="money">Money<small>6</small></button>
+        <button class="cat" type="button" data-cat="play">Learn & play<small>4</small></button>
+        <button class="cat" type="button" data-cat="pc">PC & home<small>7</small></button>
+      </div>
+      <div class="widgets" id="wgs">
+        <div class="wg" data-cat="day"><div class="ic"><svg class="i"><use href="#i-clock"/></svg></div><div><h4>Clock</h4><p>Local time and other time zones</p><code>glyx.clock</code></div></div>
+        <div class="wg" data-cat="day"><div class="ic"><svg class="i"><use href="#i-sun"/></svg></div><div><h4>Weather</h4><p>Now, the next hours and 7 days</p><code>glyx.weather</code></div></div>
+        <div class="wg" data-cat="day"><div class="ic"><svg class="i"><use href="#i-mountain"/></svg></div><div><h4>Scene</h4><p>The weather painted as a view, by the hour</p><code>glyx.scene</code></div></div>
+        <div class="wg" data-cat="day"><div class="ic"><svg class="i"><use href="#i-wind"/></svg></div><div><h4>Air quality</h4><p>AQI and pollutants against the WHO guide</p><code>glyx.air</code></div></div>
+        <div class="wg" data-cat="day"><div class="ic"><svg class="i"><use href="#i-cal"/></svg></div><div><h4>Calendar</h4><p>Month, week or tear-off day, with lunar dates</p><code>glyx.calendar</code></div></div>
+        <div class="wg" data-cat="day"><div class="ic"><svg class="i"><use href="#i-hourglass"/></svg></div><div><h4>Countdown</h4><p>Days to your dates, lunar ones too</p><code>glyx.countdown</code></div></div>
+        <div class="wg" data-cat="day"><div class="ic"><svg class="i"><use href="#i-video"/></svg></div><div><h4>Agenda</h4><p>Your meetings, with Join for Teams, Meet, Zoom</p><code>glyx.agenda</code></div></div>
+        <div class="wg" data-cat="day"><div class="ic"><svg class="i"><use href="#i-check"/></svg></div><div><h4>To-do</h4><p>A small checklist kept on your PC</p><code>glyx.todo</code></div></div>
+        <div class="wg" data-cat="day"><div class="ic"><svg class="i"><use href="#i-note"/></svg></div><div><h4>Notes</h4><p>Saved as you type, open in a window of their own</p><code>glyx.notes</code></div></div>
+        <div class="wg" data-cat="day"><div class="ic"><svg class="i"><use href="#i-flag"/></svg></div><div><h4>Habits</h4><p>Daily ticks, streaks and a heatmap</p><code>glyx.habits</code></div></div>
+        <div class="wg" data-cat="day"><div class="ic"><svg class="i"><use href="#i-timer"/></svg></div><div><h4>Timer</h4><p>Pomodoro, a quick timer and a stopwatch</p><code>glyx.timer</code></div></div>
+        <div class="wg" data-cat="day"><div class="ic"><svg class="i"><use href="#i-bookmark"/></svg></div><div><h4>Bookmarks</h4><p>Your links as a list or a grid of tiles</p><code>glyx.bookmarks</code></div></div>
+        <div class="wg" data-cat="day"><div class="ic"><svg class="i"><use href="#i-image"/></svg></div><div><h4>Picture of the day</h4><p>From Bing, NASA or Wikimedia</p><code>glyx.picture-of-the-day</code></div></div>
+        <div class="wg" data-cat="day"><div class="ic"><svg class="i"><use href="#i-book"/></svg></div><div><h4>On this day</h4><p>What happened today in history</p><code>glyx.on-this-day</code></div></div>
+        <div class="wg" data-cat="work"><div class="ic"><svg class="i"><use href="#i-git"/></svg></div><div><h4>GitHub</h4><p>Reviews waiting, your PRs and their checks</p><code>glyx.github</code></div></div>
+        <div class="wg" data-cat="work"><div class="ic"><svg class="i"><use href="#i-git"/></svg></div><div><h4>GitLab</h4><p>Merge requests and pipelines, your instance too</p><code>glyx.gitlab</code></div></div>
+        <div class="wg" data-cat="work"><div class="ic"><svg class="i"><use href="#i-brief"/></svg></div><div><h4>Jira</h4><p>Your issues, or any JQL search</p><code>glyx.jira</code></div></div>
+        <div class="wg" data-cat="work"><div class="ic"><svg class="i"><use href="#i-brief"/></svg></div><div><h4>Linear</h4><p>Issues assigned to you, most urgent first</p><code>glyx.linear</code></div></div>
+        <div class="wg" data-cat="work"><div class="ic"><svg class="i"><use href="#i-bug"/></svg></div><div><h4>Sentry</h4><p>Unresolved issues seen most</p><code>glyx.sentry</code></div></div>
+        <div class="wg" data-cat="work"><div class="ic"><svg class="i"><use href="#i-pulse"/></svg></div><div><h4>Monitor</h4><p>Uptime and latency, LAN included</p><code>glyx.monitor</code></div></div>
+        <div class="wg" data-cat="work"><div class="ic"><svg class="i"><use href="#i-cloud"/></svg></div><div><h4>Status</h4><p>Is Claude, GitHub or Cloudflare up?</p><code>glyx.status</code></div></div>
+        <div class="wg" data-cat="work"><div class="ic"><svg class="i"><use href="#i-lock"/></svg></div><div><h4>Certificates</h4><p>When certs and domains run out</p><code>glyx.certs</code></div></div>
+        <div class="wg" data-cat="work"><div class="ic"><svg class="i"><use href="#i-tag"/></svg></div><div><h4>Releases</h4><p>New GitHub releases, marked until opened</p><code>glyx.releases</code></div></div>
+        <div class="wg" data-cat="work"><div class="ic"><svg class="i"><use href="#i-spark"/></svg></div><div><h4>Claude usage</h4><p>Your Claude Code quota and tokens today</p><code>glyx.claude-usage</code></div></div>
+        <div class="wg" data-cat="work"><div class="ic"><svg class="i"><use href="#i-spark"/></svg></div><div><h4>ChatGPT usage</h4><p>Codex 5-hour and weekly quota</p><code>glyx.chatgpt-usage</code></div></div>
+        <div class="wg" data-cat="work"><div class="ic"><svg class="i"><use href="#i-coin"/></svg></div><div><h4>API cost</h4><p>Claude and OpenAI API spend against a budget</p><code>glyx.ai-cost</code></div></div>
+        <div class="wg" data-cat="work"><div class="ic"><svg class="i"><use href="#i-link"/></svg></div><div><h4>Data link</h4><p>A number, chart or list from any JSON or CSV</p><code>glyx.datalink</code></div></div>
+        <div class="wg" data-cat="work"><div class="ic"><svg class="i"><use href="#i-hn"/></svg></div><div><h4>Hacker News</h4><p>Top, new, Ask and Show stories</p><code>glyx.hackernews</code></div></div>
+        <div class="wg" data-cat="work"><div class="ic"><svg class="i"><use href="#i-rss"/></svg></div><div><h4>RSS</h4><p>RSS, Atom and JSON feeds in one list</p><code>glyx.rss</code></div></div>
+        <div class="wg" data-cat="money"><div class="ic"><svg class="i"><use href="#i-chart"/></svg></div><div><h4>Markets</h4><p>Stocks, currencies and crypto with charts</p><code>glyx.markets</code></div></div>
+        <div class="wg" data-cat="money"><div class="ic"><svg class="i"><use href="#i-pie"/></svg></div><div><h4>Portfolio</h4><p>What you hold, worth now, gain or loss</p><code>glyx.portfolio</code></div></div>
+        <div class="wg" data-cat="money"><div class="ic"><svg class="i"><use href="#i-coin"/></svg></div><div><h4>Gold</h4><p>SJC, DOJI, PNJ and world gold, 30 days</p><code>glyx.gold</code></div></div>
+        <div class="wg" data-cat="money"><div class="ic"><svg class="i"><use href="#i-swap"/></svg></div><div><h4>Rates</h4><p>One currency in others, every 6 hours</p><code>glyx.rates</code></div></div>
+        <div class="wg" data-cat="money"><div class="ic"><svg class="i"><use href="#i-bank"/></svg></div><div><h4>Bank rates</h4><p>Vietcombank buy and sell, with the change</p><code>glyx.bank-rates</code></div></div>
+        <div class="wg" data-cat="money"><div class="ic"><svg class="i"><use href="#i-wallet"/></svg></div><div><h4>Spending</h4><p>Type “35k phở” and it is logged</p><code>glyx.spending</code></div></div>
+        <div class="wg" data-cat="play"><div class="ic"><svg class="i"><use href="#i-book"/></svg></div><div><h4>Vocabulary</h4><p>English, Chinese or Japanese, with spaced review</p><code>glyx.vocab</code></div></div>
+        <div class="wg" data-cat="play"><div class="ic"><svg class="i"><use href="#i-tv"/></svg></div><div><h4>TV</h4><p>Your YouTube channels on a retro set</p><code>glyx.tv</code></div></div>
+        <div class="wg" data-cat="play"><div class="ic"><svg class="i"><use href="#i-ball"/></svg></div><div><h4>Football</h4><p>Your teams' next match and live scores</p><code>glyx.football</code></div></div>
+        <div class="wg" data-cat="play"><div class="ic"><svg class="i"><use href="#i-gift"/></svg></div><div><h4>Free games</h4><p>Games free to keep on Epic, Steam, GOG</p><code>glyx.free-games</code></div></div>
+        <div class="wg" data-cat="pc"><div class="ic"><svg class="i"><use href="#i-cpu"/></svg></div><div><h4>System</h4><p>CPU, memory and disk, with history</p><code>glyx.system</code></div></div>
+        <div class="wg" data-cat="pc"><div class="ic"><svg class="i"><use href="#i-wifi"/></svg></div><div><h4>Network</h4><p>Download and upload speed now</p><code>glyx.network</code></div></div>
+        <div class="wg" data-cat="pc"><div class="ic"><svg class="i"><use href="#i-battery"/></svg></div><div><h4>Battery</h4><p>Charge, time left, a warning when low</p><code>glyx.battery</code></div></div>
+        <div class="wg" data-cat="pc"><div class="ic"><svg class="i"><use href="#i-music"/></svg></div><div><h4>Media</h4><p>What is playing, with play and skip</p><code>glyx.media</code></div></div>
+        <div class="wg" data-cat="pc"><div class="ic"><svg class="i"><use href="#i-key"/></svg></div><div><h4>Keys</h4><p>Words per minute today; never which keys</p><code>glyx.keys</code></div></div>
+        <div class="wg" data-cat="pc"><div class="ic"><svg class="i"><use href="#i-coffee"/></svg></div><div><h4>Breaks</h4><p>A nudge to stand up and rest your eyes</p><code>glyx.breaks</code></div></div>
+        <div class="wg" data-cat="pc"><div class="ic"><svg class="i"><use href="#i-home"/></svg></div><div><h4>Home Assistant</h4><p>Your lights and switches, one tap</p><code>glyx.home-assistant</code></div></div>
+        <div class="wg new" data-cat="all"><div class="ic"><svg class="i"><use href="#i-plus"/></svg></div><div><h4>Your plugin</h4><p>Build one and share it with everyone</p><code>you.anything</code></div></div>
+      </div>
+      <div class="more"><a href="/widgets/">See every widget, with screenshots <span aria-hidden="true">&rarr;</span></a></div>
+    </div>
+  </section>
+
+  <section id="yours" style="padding-top:24px">
+    <div class="wrap">
+      <div class="center">
+        <div class="eyebrow">Make it yours</div>
+        <h2>Start from a template.<br>Then move things around.</h2>
+        <p class="sub">Pick a dashboard someone already arranged, give it a new look, and make it fit your day without opening a file.</p>
+      </div>
+      <div class="yours">
+        <div class="card">
+          <div class="art" aria-hidden="true"><span style="left:22px;top:20px;width:30%;height:40px"></span><span style="left:22px;top:68px;width:30%;height:44px"></span><span style="left:calc(30% + 30px);top:20px;right:22px;height:92px;background:var(--accent-soft);border-color:transparent"></span></div>
+          <h3>Templates</h3>
+          <p>Developer desk, Engineering lead, Market watch, Mission control, Tết &amp; gia đình and more, each built around one job. One click installs it with its widgets.</p>
+          <a class="go" href="/templates/">Browse templates &rarr;</a>
+        </div>
+        <div class="card">
+          <div class="art skin" aria-hidden="true"><span style="left:22px;top:22px;width:40%;height:88px"></span><span style="right:22px;top:22px;width:40%;height:40px"></span><span style="right:22px;top:70px;width:40%;height:40px"></span></div>
+          <h3>Skins</h3>
+          <p>Change the whole look at once: Aurora, Lo-fi Café, Paper, Neon, Phosphor and more restyle the colours, the cards and the details inside each widget.</p>
+          <a class="go" href="/templates/">See them on templates &rarr;</a>
+        </div>
+        <div class="card">
+          <div class="art" aria-hidden="true"><span style="left:22px;top:20px;width:28%;height:92px"></span><span style="left:calc(28% + 30px);top:20px;right:22px;height:40px;border-style:dashed;border-color:var(--accent)"></span><span style="left:calc(28% + 30px);top:68px;width:30%;height:44px"></span></div>
+          <h3>Layout editor</h3>
+          <p>Drag widgets on a 24-column grid, resize them and stack them in tabs. Each one lays itself out for the size you give it.</p>
+          <a class="go" href="#config">Or keep it in YAML &rarr;</a>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section style="padding-top:24px">
+    <div class="wrap">
+      <div class="center">
+        <div class="eyebrow">Window modes</div>
+        <h2>Out of the way until you need it.</h2>
+        <p class="sub">Press <span class="kbd">Ctrl</span> <span class="kbd">Alt</span> <span class="kbd">G</span> anywhere to show or hide your dashboard.</p>
+      </div>
+      <div class="modes">
+        <div class="mode">
+          <div class="pic"><span style="inset:22px 30px 22px 30px"></span><span style="left:30px;right:30px;top:22px;height:16px;border-radius:7px 7px 0 0;background:var(--surface-2)"></span></div>
+          <div class="body"><h3>Window<code>normal</code></h3><p>A regular app window on your taskbar.</p></div>
+        </div>
+        <div class="mode">
+          <div class="pic"><span style="left:22px;top:30px;width:58%;height:84px;opacity:.55"></span><span style="right:24px;top:18px;width:46%;height:76px;box-shadow:0 10px 24px -10px rgba(0,0,0,.45);border-color:var(--accent)"></span></div>
+          <div class="body"><h3>On top<code>top</code></h3><p>A window that stays above your other apps.</p></div>
+        </div>
+        <div class="mode">
+          <div class="pic"><span style="left:22px;top:22px;width:64px;height:46px;opacity:.85"></span><span style="left:22px;top:76px;width:64px;height:52px;opacity:.85"></span><span style="left:94px;top:22px;width:92px;height:106px;opacity:.85"></span></div>
+          <div class="body"><h3>Desktop widget<code>widget</code></h3><p>Borderless and translucent, pinned below your windows like a live wallpaper.</p></div>
+        </div>
+        <div class="mode">
+          <div class="pic"><span style="right:16px;bottom:30px;width:110px;height:92px"></span><span style="left:0;right:0;bottom:0;height:22px;border-radius:0;border-width:1px 0 0"></span><span style="right:22px;bottom:5px;width:12px;height:12px;border-radius:3px;background:var(--accent);border:0"></span></div>
+          <div class="body"><h3>Tray popup<code>tray</code></h3><p>Lives in the tray. One click pops it up, and it hides when you click away.</p></div>
+        </div>
+      </div>
+      <div class="beyond">
+        <div class="card">
+          <div class="ic"><svg class="i"><use href="#i-pill"/></svg></div>
+          <h3>Pills over your apps</h3>
+          <p>Keep a number in sight while you work: the temperature, your Claude quota or a server's ping, floating small over any app.</p>
+        </div>
+        <div class="card">
+          <div class="ic"><svg class="i"><use href="#i-search"/></svg></div>
+          <h3>Command palette</h3>
+          <p><span class="kbd">Ctrl</span> <span class="kbd">K</span> in Glyx, or <span class="kbd">Ctrl</span> <span class="kbd">Shift</span> <span class="kbd">G</span> from any app, to search and act: add a note, log a spend, open a widget.</p>
+        </div>
+        <div class="card">
+          <div class="ic"><svg class="i"><use href="#i-window"/></svg></div>
+          <h3>Mini apps</h3>
+          <p>Notes, Vocabulary and the lunar calendar open full size, in a tab or in a window of their own.</p>
+        </div>
+        <div class="card">
+          <div class="ic"><svg class="i"><use href="#i-spark"/></svg></div>
+          <h3>An assistant</h3>
+          <p>A small helper in the corner that reminds you to take a break and, with your own key, answers about your dashboard.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section style="padding-top:24px">
+    <div class="wrap">
+      <div class="final">
+        <h2>Put your desktop to work.</h2>
+        <p class="sub" style="margin:0 auto">Free, open source and about the size of a photo.</p>
+        <div class="cta" style="margin-bottom:0">
+          <span class="btn primary soon" aria-disabled="true"><svg class="i"><use href="#windows"/></svg>Coming soon for Windows</span>
+          <a class="btn ghost" href="https://github.com/glyxapp"><svg class="i"><use href="#github"/></svg>Follow on GitHub</a>
+        </div>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer>
+  <div class="wrap">
+    <a class="logo" href="#top" style="font-size:15px"><svg style="width:22px;height:22px"><use href="#logo"/></svg>Glyx</a>
+    <span>MIT licensed · Made by Cleon</span>
+    <div class="links">
+      <a href="/try/">Try it</a>
+      <a href="/templates/">Templates</a>
+      <a href="/widgets/">Widgets</a>
+      <a href="https://github.com/glyxapp">GitHub</a>
+    </div>
+  </div>
+</footer>
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="i-file" viewBox="0 0 24 24"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5M9 13h6M9 17h4"/></symbol>
+  <symbol id="i-shield" viewBox="0 0 24 24"><path d="M12 3l8 3v6c0 4.5-3.4 8.3-8 9-4.6-.7-8-4.5-8-9V6z"/><path d="M9 12l2 2 4-4"/></symbol>
+  <symbol id="i-home" viewBox="0 0 24 24"><path d="M4 11l8-7 8 7v8a1 1 0 0 1-1 1h-4v-6H9v6H5a1 1 0 0 1-1-1z"/></symbol>
+  <symbol id="i-check" viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></symbol>
+  <symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></symbol>
+  <symbol id="i-moon" viewBox="0 0 24 24"><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z"/></symbol>
+  <symbol id="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></symbol>
+  <symbol id="i-cpu" viewBox="0 0 24 24"><rect x="6" y="6" width="12" height="12" rx="2"/><path d="M10 10h4v4h-4zM9 2v3M15 2v3M9 19v3M15 19v3M2 9h3M2 15h3M19 9h3M19 15h3"/></symbol>
+  <symbol id="i-rss" viewBox="0 0 24 24"><path d="M5 11a8 8 0 0 1 8 8M5 5a14 14 0 0 1 14 14"/><circle cx="6" cy="18" r="1.2"/></symbol>
+  <symbol id="i-hn" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="3"/><path d="M8 7l4 6 4-6M12 13v4"/></symbol>
+  <symbol id="i-pulse" viewBox="0 0 24 24"><path d="M3 12h4l2-6 4 12 2-6h6"/></symbol>
+  <symbol id="i-spark" viewBox="0 0 24 24"><path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8zM19 16l.8 2.2L22 19l-2.2.8L19 22l-.8-2.2L16 19l2.2-.8z"/></symbol>
+  <symbol id="i-cal" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></symbol>
+  <symbol id="i-chart" viewBox="0 0 24 24"><path d="M3 17l5-5 4 3 8-8"/><path d="M15 7h5v5"/></symbol>
+  <symbol id="i-tag" viewBox="0 0 24 24"><path d="M3 12V4h8l9 9-8 8z"/><circle cx="7.5" cy="8.5" r="1.2"/></symbol>
+  <symbol id="i-bookmark" viewBox="0 0 24 24"><path d="M6 3h12v18l-6-4-6 4z"/></symbol>
+  <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+  <symbol id="i-mountain" viewBox="0 0 24 24"><path d="M3 19l6-9 4 6 2-3 6 6z"/><circle cx="17" cy="6" r="2"/></symbol>
+  <symbol id="i-wind" viewBox="0 0 24 24"><path d="M3 9h11a3 3 0 1 0-3-3M3 15h15a3 3 0 1 1-3 3"/></symbol>
+  <symbol id="i-hourglass" viewBox="0 0 24 24"><path d="M7 3h10M7 21h10M8 3c0 5 8 5 8 9s-8 4-8 9M16 3c0 5-8 5-8 9s8 4 8 9"/></symbol>
+  <symbol id="i-video" viewBox="0 0 24 24"><rect x="3" y="6" width="13" height="12" rx="2"/><path d="M16 10l5-3v10l-5-3"/></symbol>
+  <symbol id="i-note" viewBox="0 0 24 24"><path d="M5 4h14v11l-5 5H5z"/><path d="M14 20v-5h5M8 9h8M8 13h4"/></symbol>
+  <symbol id="i-flag" viewBox="0 0 24 24"><path d="M5 21V4M5 4h11l-2 4 2 4H5"/></symbol>
+  <symbol id="i-timer" viewBox="0 0 24 24"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l2 2M9 2h6"/></symbol>
+  <symbol id="i-image" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="9" cy="10" r="2"/><path d="M21 16l-5-5-9 9"/></symbol>
+  <symbol id="i-book" viewBox="0 0 24 24"><path d="M4 5a2 2 0 0 1 2-2h13v16H6a2 2 0 0 0-2 2z"/><path d="M4 21a2 2 0 0 1 2-2h13v2"/></symbol>
+  <symbol id="i-git" viewBox="0 0 24 24"><circle cx="6" cy="6" r="2"/><circle cx="6" cy="18" r="2"/><circle cx="18" cy="9" r="2"/><path d="M6 8v8M18 11c0 4-6 3-10 6"/></symbol>
+  <symbol id="i-brief" viewBox="0 0 24 24"><rect x="3" y="7" width="18" height="13" rx="2"/><path d="M9 7V5a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2M3 13h18"/></symbol>
+  <symbol id="i-bug" viewBox="0 0 24 24"><rect x="7" y="8" width="10" height="12" rx="5"/><path d="M9 8V6a3 3 0 0 1 6 0v2M3 13h4M17 13h4M4 7l3 3M20 7l-3 3M4 19l3-2M20 19l-3-2"/></symbol>
+  <symbol id="i-cloud" viewBox="0 0 24 24"><path d="M7 18a4 4 0 0 1-.6-8A6 6 0 0 1 18 9.5 4 4 0 0 1 17.5 18z"/></symbol>
+  <symbol id="i-lock" viewBox="0 0 24 24"><rect x="5" y="10" width="14" height="10" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></symbol>
+  <symbol id="i-coin" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M15 9.5c-.5-1-1.6-1.5-3-1.5-1.7 0-3 .9-3 2s1.3 1.7 3 2 3 .9 3 2-1.3 2-3 2c-1.4 0-2.5-.5-3-1.5M12 6v2M12 16v2"/></symbol>
+  <symbol id="i-link" viewBox="0 0 24 24"><path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1"/><path d="M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/></symbol>
+  <symbol id="i-pie" viewBox="0 0 24 24"><path d="M12 3a9 9 0 1 0 9 9h-9z"/><path d="M15 3.5A9 9 0 0 1 20.5 9H15z"/></symbol>
+  <symbol id="i-swap" viewBox="0 0 24 24"><path d="M4 8h14l-3-3M20 16H6l3 3"/></symbol>
+  <symbol id="i-bank" viewBox="0 0 24 24"><path d="M3 10l9-6 9 6M5 10v8M10 10v8M14 10v8M19 10v8M3 20h18"/></symbol>
+  <symbol id="i-wallet" viewBox="0 0 24 24"><path d="M4 7a2 2 0 0 1 2-2h11v4"/><rect x="4" y="9" width="16" height="11" rx="2"/><circle cx="16" cy="14.5" r="1.2"/></symbol>
+  <symbol id="i-tv" viewBox="0 0 24 24"><rect x="3" y="7" width="18" height="13" rx="2"/><path d="M8 3l4 4 4-4"/></symbol>
+  <symbol id="i-ball" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7l4 3-1.5 4.5h-5L8 10zM12 7V3M16 10l4-1M14.5 14.5l2 4M9.5 14.5l-2 4M8 10L4 9"/></symbol>
+  <symbol id="i-gift" viewBox="0 0 24 24"><rect x="4" y="9" width="16" height="11" rx="1"/><path d="M3 9h18M12 9v11M12 9c-2-4-6-4-6-1.5S10 9 12 9c2 0 6 1 6-1.5S14 5 12 9"/></symbol>
+  <symbol id="i-wifi" viewBox="0 0 24 24"><path d="M2 9a15 15 0 0 1 20 0M5 12.5a10 10 0 0 1 14 0M8.5 16a5 5 0 0 1 7 0"/><circle cx="12" cy="19" r="1"/></symbol>
+  <symbol id="i-battery" viewBox="0 0 24 24"><rect x="3" y="7" width="16" height="10" rx="2"/><path d="M22 11v2M6 10v4M9.5 10v4"/></symbol>
+  <symbol id="i-music" viewBox="0 0 24 24"><path d="M9 18V5l11-2v13"/><circle cx="6.5" cy="18" r="2.5"/><circle cx="17.5" cy="16" r="2.5"/></symbol>
+  <symbol id="i-key" viewBox="0 0 24 24"><rect x="2" y="6" width="20" height="12" rx="2"/><path d="M6 10h1M10 10h1M14 10h1M18 10h0M7 14h10"/></symbol>
+  <symbol id="i-coffee" viewBox="0 0 24 24"><path d="M4 9h13v5a5 5 0 0 1-5 5H9a5 5 0 0 1-5-5zM17 10h1.5a2.5 2.5 0 0 1 0 5H17M8 3v3M12 3v3"/></symbol>
+  <symbol id="i-pill" viewBox="0 0 24 24"><rect x="3" y="8" width="18" height="8" rx="4"/><circle cx="8" cy="12" r="1.5"/><path d="M12 12h5"/></symbol>
+  <symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></symbol>
+  <symbol id="i-window" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 9h18M7 6.5h.01M10 6.5h.01"/></symbol>
+</svg>
+
+<script>
+(() => {
+  // Dark unless the visitor has chosen light with the button; the choice is kept.
+  // The button shows the theme it switches to.
+  const root = document.documentElement;
+  const isDark = () => root.dataset.theme !== "light";
+  const mark = () => {
+    root.toggleAttribute("data-dark", isDark());
+    const btn = document.getElementById("themeBtn");
+    if (btn) btn.setAttribute("aria-label", isDark() ? "Switch to light mode" : "Switch to dark mode");
+  };
+  mark();
+  document.getElementById("themeBtn")?.addEventListener("click", () => {
+    root.dataset.theme = isDark() ? "light" : "dark";
+    try { localStorage.setItem("glyx-theme", root.dataset.theme); } catch {}
+    mark();
+  });
+
+
+  // Widget categories: show one group, or all of them.
+  const cats = document.querySelectorAll(".cat"), cards = document.querySelectorAll("#wgs .wg");
+  cats.forEach((b) => b.addEventListener("click", () => {
+    const k = b.dataset.cat;
+    cats.forEach((x) => { x.classList.toggle("on", x === b); x.setAttribute("aria-selected", x === b); });
+    cards.forEach((c) => { c.hidden = k !== "all" && c.dataset.cat !== k && c.dataset.cat !== "all"; });
+  }));
+
+  const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  tour(still);
+  space(still);
+  if (still) return;
+
+  // The showcase plays a tour of the real app, in screenshots from the gallery: skins, widgets
+  // up close, pills, the pet and the command palette, each a scene with a caption and a chip
+  // to jump to it. It runs only while on screen; under reduced motion it waits for the chips.
+  function tour(still) {
+    const $ = (id) => document.getElementById(id);
+    const cam = $("cam"), cap = $("tourCap"), chipBox = $("chips"), label = $("label");
+    if (!cam || !cap || !chipBox) return;
+    const say = (title, more) => { cap.innerHTML = more ? `${title} <span>· ${more}</span>` : title; };
+    const on = (id, yes) => $(id).classList.toggle("on", yes);
+    const fetchShot = (id) => { const img = $("sh-" + id); if (img && !img.src && img.dataset.src) img.src = img.dataset.src; };
+    function show(id) {
+      fetchShot(id);
+      for (const img of cam.querySelectorAll("img")) {
+        const it = img.id === "sh-" + id;
+        img.classList.toggle("on", it);
+        if (it && !still) { img.classList.remove("drift"); void img.offsetWidth; img.classList.add("drift"); }
+      }
+    }
+    function tag(title, more) {
+      if (!title) { label.classList.remove("on"); return; }
+      label.firstChild.textContent = title; label.lastChild.textContent = more;
+      label.classList.remove("on"); void label.offsetWidth; label.classList.add("on");
+    }
+    // Look closely at a part of the screenshot (its box in the 1280 x 800 image), or let go.
+    function zoom(box, most = 2.2) {
+      if (!box) { cam.style.transform = ""; return; }
+      const [x0, y0, x1, y1] = box, cx = (x0 + x1) / 2 / 12.8, cy = (y0 + y1) / 2 / 8;
+      const s = Math.max(1, Math.min(most, 86 / ((x1 - x0) / 12.8), 86 / ((y1 - y0) / 8)));
+      const lim = (s - 1) * 50, tx = Math.max(-lim, Math.min(lim, -s * (cx - 50))), ty = Math.max(-lim, Math.min(lim, -s * (cy - 50)));
+      cam.style.transform = `translate(${tx}%, ${ty}%) scale(${s})`;
+    }
+    // Put one card in the light: everything else dims, the camera leans in a little.
+    const spot = $("spot");
+    function light(box) {
+      if (!box) { spot.classList.remove("on"); zoom(null); return; }
+      const [x0, y0, x1, y1] = box, place = { left: x0 / 12.8 + "%", top: y0 / 8 + "%", width: (x1 - x0) / 12.8 + "%", height: (y1 - y0) / 8 + "%" };
+      // Out of the light, it jumps to the new card and fades in there; it only glides between
+      // cards of one picture.
+      if (!spot.classList.contains("on")) { spot.style.transition = "none"; Object.assign(spot.style, place); void spot.offsetWidth; spot.style.transition = ""; }
+      else Object.assign(spot.style, place);
+      spot.classList.add("on");
+      zoom(box, 1.4);
+    }
+    const pet = $("pet");
+    function petTo(x, secs) { pet.style.transition = `left ${secs}s linear`; pet.style.left = x; }
+    function reset() {
+      zoom(null); tag(null); spot.classList.remove("on");
+      ["pill1", "pill2", "pill3", "pal", "dim", "toast"].forEach((id) => on(id, false));
+      pet.className = "pet"; pet.style.transition = "none"; pet.style.left = "-90px";
+      $("palq").textContent = ""; $("palo1").classList.remove("hot");
+    }
+
+    // The pills' numbers keep moving while they are out.
+    let ticking = false, lastTick = 0;
+    const pv = { cpu: 21, net: 488, ai: 63 };
+    function tickPills(at) {
+      if (!ticking || at - lastTick < 0.7) return;
+      lastTick = at;
+      pv.cpu = Math.max(6, Math.min(48, pv.cpu + Math.round((Math.random() - 0.5) * 9)));
+      pv.net = Math.max(120, Math.min(980, pv.net + Math.round((Math.random() - 0.45) * 160)));
+      if (Math.random() < 0.3) pv.ai = Math.min(99, pv.ai + 1);
+      $("pv1").textContent = pv.cpu + "%"; $("pv2").textContent = pv.net; $("pv3").textContent = pv.ai + "%";
+    }
+
+    const typed = "chi 35k phở";
+    const SCENES = [
+      { key: "overview", label: "Overview", shots: ["ai", "homelab", "rig", "crypto", "study"], len: 11, cues: [
+        [0, () => { show("ai"); say("Overview: everything at a glance", "balanced, nothing louder than the rest"); tag("AI desk", "Neon skin"); }],
+        [2.2, () => { show("homelab"); tag("Home lab", "Phosphor skin"); }],
+        [4.4, () => { show("rig"); tag("Battle station", "Mecha skin"); }],
+        [6.6, () => { show("crypto"); tag("Crypto", "Liquid skin"); }],
+        [8.8, () => { show("study"); tag("Study desk", "Mochi skin"); }],
+      ] },
+      { key: "specific", label: "Specific", shots: ["space", "morning", "tet", "chinese", "minimal"], len: 12.5, cues: [
+        [0, () => { show("space"); say("Specific: one thing up front", "the rest steps back"); }],
+        [0.4, () => { light([16, 60, 632, 784]); tag("Viewscreen", "Mission control · live Earth from the ISS"); }],
+        [2.6, () => { light(null); show("morning"); }],
+        [2.9, () => { light([648, 60, 1264, 784]); tag("Tin chính", "Buổi sáng · five Vietnamese papers"); }],
+        [5.1, () => { light(null); show("tet"); }],
+        [5.4, () => { light([16, 60, 632, 784]); tag("Lịch âm", "Tết & gia đình · the lunar month, Tết counted down"); }],
+        [7.6, () => { light(null); show("chinese"); }],
+        [7.9, () => { light([16, 60, 632, 784]); tag("HSK 1", "Học tiếng Trung · the whole character sheet"); }],
+        [10.1, () => { light(null); show("minimal"); }],
+        [10.4, () => { light([16, 60, 1264, 414]); tag("Picture of the day", "Minimal desk · a photo across the top"); }],
+      ] },
+      { key: "pills", label: "Pills", shots: ["rig"], len: 7, cues: [
+        [0, () => { show("rig"); say("Pills keep a number in sight", "floating over any app"); ticking = true; }],
+        [0.4, () => on("pill1", true)], [0.9, () => on("pill2", true)], [1.4, () => on("pill3", true)],
+        [6.6, () => { ticking = false; }],
+      ] },
+      { key: "pet", label: "Pet", shots: ["night"], len: 7.5, cues: [
+        [0, () => { show("night"); say("Beagle, a pet that lives on your dashboard"); }],
+        [0.3, () => { pet.className = "pet walk"; petTo("58%", 3.6); }],
+        [3.9, () => { pet.className = "pet wag"; }],
+      ] },
+      { key: "palette", label: "Ctrl K", shots: ["office"], len: 7.5, cues: [
+        [0, () => { show("office"); say("Ctrl K from any app", "type it the way you say it"); }],
+        [0.3, () => { on("dim", true); on("pal", true); }],
+        ...[...typed].map((_, i) => [0.8 + i * 0.12, () => { $("palq").textContent = typed.slice(0, i + 1); }]),
+        [2.4, () => $("palo1").classList.add("hot")],
+        [3.2, () => { on("pal", false); on("dim", false); on("toast", true); say("Ctrl K from any app", "logged to Spending"); }],
+        [6.4, () => on("toast", false)],
+      ] },
+    ];
+
+    let scene = 0, at = 0, done = 0, visible = false, last = 0;
+    const chips = SCENES.map((s, i) => {
+      const b = document.createElement("button");
+      b.className = "chip"; b.type = "button"; b.setAttribute("role", "tab");
+      b.innerHTML = `${s.label}<span class="fill"></span>`;
+      b.addEventListener("click", () => go(i));
+      chipBox.appendChild(b);
+      return b;
+    });
+    function go(i) {
+      for (const k of [i, (i + 1) % SCENES.length]) SCENES[k].shots.forEach(fetchShot);
+      reset();
+      scene = i; at = 0; done = 0; ticking = false;
+      chips.forEach((c, k) => { c.classList.toggle("on", k === i); c.setAttribute("aria-selected", k === i); c.lastChild.style.width = "0"; });
+      if (still) SCENES[i].cues.slice(0, i === 1 ? 2 : undefined).forEach(([, f]) => f()); // a scene at rest, no motion
+      else step(0);
+    }
+    function step(dt) {
+      const s = SCENES[scene];
+      at += dt;
+      while (done < s.cues.length && s.cues[done][0] <= at) s.cues[done++][1]();
+      tickPills(at);
+      chips[scene].lastChild.style.width = Math.min(100, (at / s.len) * 100) + "%";
+      if (at >= s.len) go((scene + 1) % SCENES.length);
+    }
+    function frame(now) {
+      if (!visible) return;
+      step(Math.min(0.1, (now - last) / 1000)); last = now;
+      requestAnimationFrame(frame);
+    }
+    go(0);
+    if (still) return;
+    new IntersectionObserver(([e]) => {
+      visible = e.isIntersecting;
+      if (visible) { last = performance.now(); requestAnimationFrame(frame); }
+    }, { threshold: 0.25 }).observe(cam);
+  }
+
+  // Hero: the mark as an icosahedron tumbling through a field of stars.
+  function space(still) {
+    const ico = document.getElementById("ico"), sky = document.getElementById("space");
+    if (!ico || !sky || !ico.getContext) return;
+    const g = ico.getContext("2d"), s = sky.getContext("2d");
+    const rgb = (h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16));
+
+    // Geometry: 12 vertices, 20 faces found as the triples whose sides are all 2.
+    const P = (1 + Math.sqrt(5)) / 2, V = [];
+    for (const a of [-1, 1]) for (const b of [-P, P]) V.push([0, a, b], [a, b, 0], [b, 0, a]);
+    const n = Math.hypot(1, P);
+    V.forEach((v) => { v[0] /= n; v[1] /= n; v[2] /= n; });
+    const d2 = (a, b) => (a[0] - b[0]) ** 2 + (a[1] - b[1]) ** 2 + (a[2] - b[2]) ** 2;
+    const edge = d2([0, 1, P].map((x) => x / n), [1, P, 0].map((x) => x / n)) + 1e-6;
+    const F = [], E = [];
+    for (let i = 0; i < 12; i++) for (let j = i + 1; j < 12; j++) {
+      if (d2(V[i], V[j]) > edge) continue;
+      E.push([i, j]);
+      for (let k = j + 1; k < 12; k++) if (d2(V[i], V[k]) <= edge && d2(V[j], V[k]) <= edge) F.push({ v: [i, j, k] });
+    }
+    // The logo's own rule (tools/brand/mark.py and hexball.py), so that the turning mark and
+    // the logo are one thing. The logo is this solid seen down a 3-fold axis, face 0 in front with
+    // its first corner up (VIEW). Each face takes its colour from the brand gradient by where it
+    // sits along the diagonal in that view (x - y, spread over the faces seen there), and is shaded
+    // as the logo shades it: towards navy as it turns from the light at the top left, a touch of
+    // white where it catches it, and lightened when it looks straight at you (the logo's FOCUS).
+    // Colours are worked out from each face's normal every frame, so whenever the mark comes back
+    // to VIEW its colours are the logo's, tile for tile.
+    const STOPS = [[0, "#00D4FF"], [0.24, "#2563FF"], [0.48, "#8B3DFF"], [0.7, "#FF2D9A"], [0.86, "#FF7A00"], [1, "#FFC400"]].map(([s, h]) => [s, rgb(h)]);
+    const grad = (x) => {
+      x = Math.min(1, Math.max(0, x));
+      for (let i = 1; i < STOPS.length; i++) if (x <= STOPS[i][0]) {
+        const [t0, c0] = STOPS[i - 1], [t1, c1] = STOPS[i], k = (x - t0) / (t1 - t0);
+        return c0.map((v, j) => v * (1 - k) + c1[j] * k);
+      }
+      return STOPS[STOPS.length - 1][1];
+    };
+    const unit = (v) => { const m = Math.hypot(...v); return v.map((x) => x / m); };
+    const apply = (A, q) => [0, 1, 2].map((i) => A[i][0] * q[0] + A[i][1] * q[1] + A[i][2] * q[2]);
+    const mul = (A, B) => A.map((row) => [0, 1, 2].map((j) => row[0] * B[0][j] + row[1] * B[1][j] + row[2] * B[2][j]));
+    const rotAbout = (axis, a) => {
+      const [x, y, z] = unit(axis), co = Math.cos(a), si = Math.sin(a), k = 1 - co;
+      return [[k * x * x + co, k * x * y - si * z, k * x * z + si * y], [k * x * y + si * z, k * y * y + co, k * y * z - si * x], [k * x * z - si * y, k * y * z + si * x, k * z * z + co]];
+    };
+    const VIEW = (() => {
+      const f = F[0].v, c = [0, 1, 2].map((k) => V[f[0]][k] + V[f[1]][k] + V[f[2]][k]), z = unit(c);
+      const up = V[f[0]].map((x, k) => x - c[k] / 3), d = up[0] * z[0] + up[1] * z[1] + up[2] * z[2];
+      const y = unit(up.map((x, k) => x - z[k] * d));
+      return [[y[1] * z[2] - y[2] * z[1], y[2] * z[0] - y[0] * z[2], y[0] * z[1] - y[1] * z[0]], y, z];
+    })();
+    {
+      const cents = F.map((f) => apply(VIEW, [0, 1, 2].map((k) => (V[f.v[0]][k] + V[f.v[1]][k] + V[f.v[2]][k]) / 3)));
+      const ds = cents.map((m) => m[0] - m[1]), seen = ds.filter((_, i) => cents[i][2] > 0.02);
+      const lo = Math.min(...seen), hi = Math.max(...seen);
+      F.forEach((f, i) => { f.col = grad(0.03 + 0.94 * (ds[i] - lo) / (hi - lo)); });
+    }
+    const NAVY = [11, 16, 38], SHADE = 0.12, FOCUS = 0.12, LOGO_LIGHT = unit([-0.45, 0.6, 0.66]);
+    // How much a face looks straight at you: 0 below 0.86, 1 from 0.96 (the logo's front face is 1).
+    const facing = (n) => Math.max(0, Math.min(1, (n[2] - 0.86) / 0.1));
+    function logoColour(base, n) {
+      const lam = Math.max(0, n[0] * LOGO_LIGHT[0] + n[1] * LOGO_LIGHT[1] + n[2] * LOGO_LIGHT[2]);
+      const sp = Math.max(lam - 0.8, 0) / 0.2;
+      const shaded = base.map((x, j) => { const y = x + (NAVY[j] - x) * (1 - lam) * SHADE; return y + (255 - y) * sp * 0.18; });
+      const front = base.map((x) => x + (255 - x) * FOCUS), f = facing(n);
+      return shaded.map((x, j) => Math.round(x + (front[j] - x) * f));
+    }
+
+    // It turns about the logo's own up: the line through the top corner of the logo's hexagon.
+    // It starts as the logo, and every time a turn brings it back there it slows, so the
+    // logo is a moment you can catch.
+    const TOP = V.map((v) => apply(VIEW, v)).reduce((a, b) => (b[1] > a[1] ? b : a));
+    const AXIS = unit(TOP[2] >= 0 ? TOP : TOP.map((x) => -x));
+    const SPIN = 0.32; // radians per second, away from the logo
+    let M = VIEW, theta = 0, nudge = [0, 0, 0], drag = null;
+    // A sideways drag turns it about its own axis and, let go, it keeps turning and slows back
+    // to its cruise (fling). An up-or-down drag turns it head over heels, as far as you like, and
+    // keeps going the same way (flingUp); once that has slowed it rolls back upright by the
+    // shorter way. The stars sweep the way you drag, as fast as you drag, and drift to a stop
+    // after you let go (flow, px a second).
+    let fling = 0, flingUp = 0, flow = [0, 0];
+
+    ico.addEventListener("pointerdown", (e) => { drag = { x: e.clientX, y: e.clientY, t: e.timeStamp }; ico.setPointerCapture(e.pointerId); });
+    // Its pose: the turn along its path, then the tip a drag gave it.
+    const I3 = [[1, 0, 0], [0, 1, 0], [0, 0, 1]];
+    const pose = () => {
+      const k = Math.hypot(...nudge), Rn = k > 1e-6 ? rotAbout(nudge, k) : I3;
+      M = mul(Rn, mul(rotAbout(AXIS, -theta), VIEW));
+    };
+    ico.addEventListener("pointermove", (e) => {
+      if (!drag) return;
+      const dx = e.clientX - drag.x, dy = e.clientY - drag.y, span = Math.max(8, e.timeStamp - drag.t) / 1000;
+      drag = { x: e.clientX, y: e.clientY, t: e.timeStamp };
+      theta += dx * 0.01;
+      nudge = [nudge[0] + dy * 0.01, 0, 0];
+      // Speed of the hand: it becomes the fling and the sky's flow, smoothed over a few moves.
+      fling += ((dx * 0.01) / span - fling) * 0.5;
+      flingUp += ((dy * 0.01) / span - flingUp) * 0.5;
+      flow = [flow[0] + (dx / span - flow[0]) * 0.5, flow[1] + (dy / span - flow[1]) * 0.5];
+    });
+    const up = () => { drag = null; };
+    ico.addEventListener("pointerup", up);
+    ico.addEventListener("pointercancel", up);
+
+    let W = 0, Hh = 0, dpr = 1, SW = 0, SH = 0, SX = 0, SY = 0, ink = "#fff", dark = true;
+    function size() {
+      dpr = Math.min(devicePixelRatio || 1, 2);
+      const r = ico.getBoundingClientRect(), q = sky.getBoundingClientRect();
+      W = r.width; Hh = r.height; SW = q.width; SH = q.height;
+      ico.width = W * dpr; ico.height = Hh * dpr;
+      sky.width = SW * dpr; sky.height = SH * dpr;
+      SX = r.left - q.left + W / 2; SY = r.top - q.top + Hh / 2; // stars stream out from the mark
+      const cs = getComputedStyle(document.documentElement);
+      dark = cs.colorScheme !== "light";
+      // Stars: the text colour at night; on the light page a soft periwinkle, not black specks.
+      ink = dark ? cs.getPropertyValue("--text").trim() || "#fff" : "#7d8fd8";
+    }
+
+    // Light travels the mark's own edges. Each light picks its next edge at every vertex, and
+    // picks to keep the lights apart and in view: it will not take an edge another light is on
+    // or has just left, it prefers the turn that leads furthest from the other lights' heads,
+    // and it leans towards edges facing you. They start as far from each other as they can.
+    // The colours of the faces are left alone; this is light on top of them.
+    const NEXT = V.map((_, i) => E.filter((e) => e.includes(i)).map((e) => (e[0] === i ? e[1] : e[0])));
+    const LIGHTS = 3, TRAIL = 1.0, PACE = 0.45; // lights; trail in edges; edges a second
+    const starts = [0];
+    while (starts.length < LIGHTS) {
+      let best = -1, far = -1;
+      V.forEach((v, i) => { const d = Math.min(...starts.map((s) => d2(v, V[s]))); if (d > far) { far = d; best = i; } });
+      starts.push(best);
+    }
+    const RUN = starts.map((a, k) => ({ hist: [NEXT[a][(k + 2) % 5]], a, b: NEXT[a][k % 5], s: k / LIGHTS, speed: PACE * (0.9 + 0.2 * k / LIGHTS) }));
+    const sameEdge = (i, j, p, q) => (i === p && j === q) || (i === q && j === p);
+    function turnFrom(r0, rv) {
+      const others = RUN.filter((o) => o !== r0);
+      const options = NEXT[r0.b].filter((n) => n !== r0.a && !others.some((o) => sameEdge(r0.b, n, o.a, o.b) || sameEdge(r0.b, n, o.hist[o.hist.length - 1], o.a)));
+      const list = options.length ? options : NEXT[r0.b].filter((n) => n !== r0.a);
+      let best = list[0], top = -Infinity;
+      for (const n of list) {
+        const apart = Math.min(...others.map((o) => Math.min(d2(V[n], V[o.b]), d2(V[n], V[o.a]))));
+        const score = apart + 1.6 * rv[n][2] + Math.random() * 0.35;
+        if (score > top) { top = score; best = n; }
+      }
+      return best;
+    }
+    const flashes = []; // a ring where a light turns at a vertex
+    const GRID = 10; // grid lines across each face
+    let lastT = 0;
+
+    function tri(pts, shrink) {
+      const cx = (pts[0][0] + pts[1][0] + pts[2][0]) / 3, cy = (pts[0][1] + pts[1][1] + pts[2][1]) / 3;
+      g.beginPath();
+      pts.forEach((p, i) => { const x = cx + (p[0] - cx) * shrink, y = cy + (p[1] - cy) * shrink; i ? g.lineTo(x, y) : g.moveTo(x, y); });
+      g.closePath();
+    }
+
+    function draw(t) {
+      g.setTransform(dpr, 0, 0, dpr, 0, 0);
+      g.clearRect(0, 0, W, Hh);
+      const R = Math.min(W * 0.25, Hh * 0.36), cx = W / 2, cy = Hh / 2 + (still ? 0 : Math.sin(t * 0.9) * 6);
+      // Soft halo, like a planet's atmosphere.
+      const halo = g.createRadialGradient(cx, cy, R * 0.6, cx, cy, R * 1.7);
+      halo.addColorStop(0, "rgba(122,162,247,.28)"); halo.addColorStop(1, "rgba(122,162,247,0)");
+      g.fillStyle = halo; g.fillRect(0, 0, W, Hh);
+      // A soft atmosphere just outside the mark: no edge to it, it only thins away.
+      const rim = g.createRadialGradient(cx, cy, R * 0.95, cx, cy, R * 1.4);
+      const peak = dark ? 0.14 : 0.16;
+      rim.addColorStop(0, "rgba(150,180,255,0)"); rim.addColorStop(0.18, `rgba(150,180,255,${peak})`);
+      rim.addColorStop(0.5, `rgba(150,180,255,${peak * 0.4})`); rim.addColorStop(1, "rgba(150,180,255,0)");
+      g.fillStyle = rim; g.beginPath(); g.arc(cx, cy, R * 1.4, 0, 6.283); g.fill();
+
+      const D = 4;
+      const rv = V.map((v) => [0, 1, 2].map((i) => M[i][0] * v[0] + M[i][1] * v[1] + M[i][2] * v[2]));
+      const pv = rv.map((v) => { const f = D / (D - v[2]); return [cx + v[0] * R * f, cy - v[1] * R * f, v[2]]; });
+      const faces = F.map((f) => {
+        const a = rv[f.v[0]], b = rv[f.v[1]], c2 = rv[f.v[2]];
+        let nx = (a[0] + b[0] + c2[0]) / 3, ny = (a[1] + b[1] + c2[1]) / 3, nz = (a[2] + b[2] + c2[2]) / 3;
+        const m = Math.hypot(nx, ny, nz); nx /= m; ny /= m; nz /= m;
+        return { f, z: nz, n: [nx, ny, nz], p: f.v.map((i) => pv[i]) };
+      }).sort((x, y) => x.z - y.z);
+
+      g.lineJoin = "round";
+      for (const o of faces) {
+        if (o.z < 0) { // far side, seen through the glass
+          tri(o.p, 0.86);
+          g.fillStyle = `rgba(${o.f.col.map(Math.round)},.16)`; g.fill();
+          continue;
+        }
+        const col = logoColour(o.f.col, o.n);
+        // The face looking at you is a little larger, as the logo's front tile is.
+        tri(o.p, 0.9 * (1 + 0.08 * facing(o.n)));
+        g.fillStyle = `rgb(${col})`; g.strokeStyle = g.fillStyle; g.lineWidth = 3;
+        g.fill(); g.stroke();
+        // The surface: a fine triangular grid in a light tint of the face's own colour, lines
+        // parallel to the face's three sides; the colour beneath stays as it is. A slow, soft
+        // ring of light spreads through it now and then.
+        const [A, B, C] = o.p, tint = col.map((x) => Math.round(x + (255 - x) * 0.6));
+        const sx = cx + Math.cos(t * 0.45) * R * 0.7, sy = cy + Math.sin(t * 0.62) * R * 0.55;
+        const at = (a, b) => { a = (a - 1 / 3) * 0.86 + 1 / 3; b = (b - 1 / 3) * 0.86 + 1 / 3; const c = 1 - a - b; return [A[0] * a + B[0] * b + C[0] * c, A[1] * a + B[1] * b + C[1] * c]; };
+        g.strokeStyle = `rgb(${tint})`; g.lineWidth = 0.6 * (0.7 + 0.4 * o.z);
+        for (let k = 1; k < GRID; k++) {
+          const s = k / GRID;
+          // One line of each family: a = s, b = s, and c = s (that is, a + b = 1 - s).
+          for (const [p0, p1] of [[at(s, 1 - s), at(s, 0)], [at(1 - s, s), at(0, s)], [at(1 - s, 0), at(0, 1 - s)]]) {
+            const mx = (p0[0] + p1[0]) / 2, my = (p0[1] + p1[1]) / 2;
+            const ring = still ? 0.3 : Math.pow(0.5 + 0.5 * Math.cos(Math.hypot(mx - sx, my - sy) / R * 3.5 - t * 1.4), 4);
+            g.globalAlpha = (0.2 + 0.22 * ring) * (0.5 + 0.5 * o.z);
+            g.beginPath(); g.moveTo(p0[0], p0[1]); g.lineTo(p1[0], p1[1]); g.stroke();
+          }
+        }
+        g.globalAlpha = 1;
+      }
+      // The globe's wire: edges and nodes on the near side.
+      g.lineWidth = 0.8;
+      for (const [i, j] of E) {
+        const z = (rv[i][2] + rv[j][2]) / 2;
+        if (z < -0.05) continue;
+        g.strokeStyle = `rgba(255,255,255,${0.12 + 0.25 * z})`;
+        g.beginPath(); g.moveTo(pv[i][0], pv[i][1]); g.lineTo(pv[j][0], pv[j][1]); g.stroke();
+      }
+      for (const p of pv) {
+        if (p[2] < 0) continue;
+        g.fillStyle = `rgba(255,255,255,${0.35 + 0.6 * p[2]})`;
+        g.beginPath(); g.arc(p[0], p[1], 1.2 + 1.4 * p[2], 0, 7); g.fill();
+      }
+      const dt = Math.min(0.05, Math.max(0, t - lastT)); lastT = t;
+      if (!still) {
+        const vis = (z) => Math.max(0, Math.min(1, (z + 0.12) / 0.22)); // fade out behind the mark
+        const at = (i, j, s) => [pv[i][0] + (pv[j][0] - pv[i][0]) * s, pv[i][1] + (pv[j][1] - pv[i][1]) * s, rv[i][2] + (rv[j][2] - rv[i][2]) * s];
+        const ease = (s) => s - Math.sin(2 * Math.PI * s) / (2 * Math.PI) * 0.55; // a little slower at the vertices
+        g.save();
+        if (dark) g.globalCompositeOperation = "lighter";
+        g.lineCap = "round";
+        const glowCol = dark ? "150,200,255" : "61,111,224";
+        for (const r0 of RUN) {
+          r0.s += r0.speed * dt;
+          while (r0.s >= 1) {
+            r0.s -= 1;
+            flashes.push({ v: r0.b, age: 0 });
+            const n = turnFrom(r0, rv);
+            r0.hist.push(r0.a); if (r0.hist.length > 4) r0.hist.shift();
+            r0.a = r0.b; r0.b = n;
+          }
+          // The trail: from the head back along the path it came, TRAIL edges long.
+          const u = ease(r0.s), pts = [[...at(r0.a, r0.b, u), 0]];
+          const first = Math.min(u, TRAIL);
+          pts.push([...at(r0.a, r0.b, u - first), first]);
+          let dist = first, to = r0.a;
+          for (let k = r0.hist.length - 1; k >= 0 && dist < TRAIL - 1e-6; k--) {
+            const p = r0.hist[k], take = Math.min(1, TRAIL - dist);
+            dist += take;
+            pts.push([...at(p, to, 1 - take), dist]);
+            to = p;
+          }
+          // pts: [x, y, z, distance from head]; draw from the tail to the head, brighter towards it.
+          for (let i = pts.length - 1; i > 0; i--) {
+            const [x0, y0, z0, d0] = pts[i], [x1, y1, z1, d1] = pts[i - 1];
+            const a0 = (1 - d0 / TRAIL) ** 2 * vis(z0), a1 = (1 - d1 / TRAIL) ** 2 * vis(z1);
+            if (a0 + a1 < 0.02) continue;
+            const gr = g.createLinearGradient(x0, y0, x1, y1);
+            gr.addColorStop(0, `rgba(${glowCol},${0.18 * a0})`); gr.addColorStop(1, `rgba(${glowCol},${0.18 * a1})`);
+            g.strokeStyle = gr; g.lineWidth = 4; g.beginPath(); g.moveTo(x0, y0); g.lineTo(x1, y1); g.stroke();
+            const core = g.createLinearGradient(x0, y0, x1, y1);
+            core.addColorStop(0, `rgba(255,255,255,${0.55 * a0})`); core.addColorStop(1, `rgba(255,255,255,${0.55 * a1})`);
+            g.strokeStyle = core; g.lineWidth = 1.1; g.stroke();
+          }
+          const [hx, hy, hz] = pts[0], hv = vis(hz);
+          if (hv > 0.02) {
+            const glow = g.createRadialGradient(hx, hy, 0, hx, hy, 8);
+            glow.addColorStop(0, `rgba(${glowCol},${0.3 * hv})`); glow.addColorStop(1, `rgba(${glowCol},0)`);
+            g.fillStyle = glow; g.beginPath(); g.arc(hx, hy, 8, 0, 6.283); g.fill();
+            g.fillStyle = `rgba(255,255,255,${0.75 * hv})`; g.beginPath(); g.arc(hx, hy, 1.5, 0, 6.283); g.fill();
+          }
+        }
+        // Where a light turns, a small ring spreads from the vertex and fades.
+        for (let i = flashes.length - 1; i >= 0; i--) {
+          const f = flashes[i]; f.age += dt;
+          if (f.age > 0.7) { flashes.splice(i, 1); continue; }
+          const k = f.age / 0.7, v = vis(rv[f.v][2]);
+          if (v < 0.02) continue;
+          g.strokeStyle = `rgba(${glowCol},${(1 - k) * 0.35 * v})`; g.lineWidth = 1;
+          g.beginPath(); g.arc(pv[f.v][0], pv[f.v][1], 2 + 10 * k, 0, 6.283); g.stroke();
+        }
+        g.restore();
+      }
+    }
+
+    // Stars come towards you, as if the mark were travelling through them.
+    const STARS = Array.from({ length: 170 }, () => ({ x: Math.random() * 2 - 1, y: Math.random() * 2 - 1, z: Math.random() }));
+    function stars(dt) {
+      s.setTransform(dpr, 0, 0, dpr, 0, 0);
+      s.clearRect(0, 0, SW, SH);
+      const cx = SX, cy = SY, k = Math.max(SW, SH) * 0.5;
+      s.fillStyle = ink;
+      const rush = Math.min(2.5, Math.hypot(...flow) / 900);
+      for (const st of STARS) {
+        st.z -= dt * 0.045 * (1 + rush);
+        // Swept with the drag: a near star (small z) slides further across the screen.
+        const slide = (0.35 + 0.65 * (1 - st.z)) * dt * st.z / (k * 0.35);
+        st.x += flow[0] * slide; st.y += flow[1] * slide;
+        if (st.z <= 0.02) { st.x = Math.random() * 2 - 1; st.y = Math.random() * 2 - 1; st.z = 1; }
+        let x = cx + (st.x / st.z) * k * 0.35, y = cy + (st.y / st.z) * k * 0.35;
+        // Swept off one side, a star comes back in on the other, so the sky stays full.
+        if (flow[0] && (x < -8 || x > SW + 8)) { x = x < -8 ? SW + 8 : -8; st.x = ((x - cx) / (k * 0.35)) * st.z; }
+        if (flow[1] && (y < -8 || y > SH + 8)) { y = y < -8 ? SH + 8 : -8; st.y = ((y - cy) / (k * 0.35)) * st.z; }
+        if (x < 0 || x > SW || y < 0 || y > SH) continue;
+        s.globalAlpha = Math.min(1, (1 - st.z) * 1.3) * (dark ? 0.85 : 0.35);
+        s.beginPath(); s.arc(x, y, 0.4 + (1 - st.z) * 1.5, 0, 7); s.fill();
+      }
+      s.globalAlpha = 1;
+    }
+
+    size();
+    addEventListener("resize", size);
+    new MutationObserver(size).observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme"] });
+    matchMedia("(prefers-color-scheme: light)").addEventListener?.("change", size);
+    // Under reduced motion it still turns, at an even third of its cruise (about a minute a
+    // turn, no slowing at the logo): no bobbing, no lights running its edges, no rings through
+    // its grid, and the stars stand still.
+    let on = true, last = performance.now();
+    new IntersectionObserver(([e]) => { on = e.isIntersecting; if (on) { last = performance.now(); requestAnimationFrame(frame); } }).observe(ico);
+    function frame(now) {
+      if (!on) return;
+      const dt = Math.min(0.05, (now - last) / 1000); last = now;
+      // Slow near the logo, at cruise away from it.
+      const away = Math.abs(Math.atan2(Math.sin(theta), Math.cos(theta))), e = Math.min(1, away / 0.8);
+      if (!drag) {
+        theta += dt * ((still ? SPIN * 0.35 : SPIN * (0.3 + 0.7 * e * e * (3 - 2 * e))) + fling);
+        fling *= Math.exp(-dt * 1.1);
+        let up = nudge[0] + flingUp * dt;
+        flingUp *= Math.exp(-dt * 1.1);
+        up = Math.atan2(Math.sin(up), Math.cos(up)); // the same turn, by the shorter way back
+        up *= Math.exp(-dt * 1.5 * Math.max(0, 1 - Math.abs(flingUp) / 1.5)); // rights itself as the fling dies
+        nudge = [up, 0, 0];
+      } else { fling *= Math.exp(-dt * 6); flingUp *= Math.exp(-dt * 6); } // held still, the hand's speed fades
+      flow = flow.map((x) => x * Math.exp(-dt * (drag ? 6 : 1.6)));
+      pose();
+      draw(now / 1000);
+      stars(still ? 0 : dt);
+      requestAnimationFrame(frame);
+    }
+  }
+})();
+</script>
+</body>
+</html>

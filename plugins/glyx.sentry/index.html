@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<link rel="stylesheet" href="/_sdk/glyx-sdk.css">
+<style>
+  /* One row per issue: a bar in its level's colour, its title, short id and where it happens with
+     a New mark, then its events and when it was last seen. */
+  ul{list-style:none;margin:0;padding:0}
+  #rows li+li{border-top:1px solid var(--border)}
+  .row{display:grid;grid-template-columns:3px minmax(0,1fr) auto;align-items:center;gap:9px;padding:6px;margin:0 -6px;color:inherit;text-decoration:none}
+  .row:hover{background:var(--hover);border-radius:8px;color:inherit}
+  .row:hover .tx b{color:var(--accent)}
+  .lv{width:3px;height:28px;border-radius:2px;background:var(--err)}
+  .lv-warning .lv{background:var(--warn)}
+  .lv-info .lv,.lv-debug .lv{background:var(--accent)}
+  .lv-fatal .lv{background:#b4002d}
+  .tx{display:flex;flex-direction:column;min-width:0}
+  .tx b{font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .tx small{display:flex;align-items:center;gap:5px;font-size:11.5px;color:var(--faint);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .sid{flex:none;font-family:var(--mono);font-size:10.5px;color:var(--dim)}
+  .new{flex:none;padding:0 6px;border-radius:99px;font-size:10px;line-height:15px;font-weight:600;color:var(--warn);background:color-mix(in srgb,var(--warn) 15%,transparent)}
+  .nums{display:flex;flex-direction:column;align-items:flex-end;font-variant-numeric:tabular-nums}
+  .nums b{font-weight:600}
+  .nums small{font-size:11px;color:var(--faint)}
+  .clear{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;flex:1 1 auto;padding:12px 0;color:var(--dim);text-align:center}
+  .clear b{font-size:26px;line-height:1}
+  .foot{margin-top:6px;font-size:11.5px;color:var(--faint)}
+  html[data-density="compact"] .tx small{display:none}
+  html:is([data-w="half"],[data-w="full"]) #rows{columns:2;column-gap:24px}
+  html:is([data-w="half"],[data-w="full"]) #rows li{break-inside:avoid}
+</style>
+</head>
+<body>
+<ul id="rows" data-part="collection" data-fit data-min-w="narrow" data-min-h="short"></ul>
+<div class="clear" id="clear" data-part="notice" data-min-w="narrow" data-min-h="short" hidden><b>✨</b><span id="clearText"></span></div>
+<div class="foot" id="foot" data-part="footer" data-bottom data-min-h="tall"></div>
+<script src="/_sdk/glyx-sdk.js"></script>
+<script src="main.js"></script>
+</body>
+</html>

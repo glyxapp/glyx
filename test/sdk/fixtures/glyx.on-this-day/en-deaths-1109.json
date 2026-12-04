@@ -1,0 +1,57 @@
+{
+ "deaths": [
+  {
+   "text": "Bobby Allison, American race car driver and businessman (born 1937)",
+   "pages": [
+    {
+     "type": "standard",
+     "title": "Bobby_Allison",
+     "titles": {
+      "normalized": "Bobby Allison"
+     },
+     "thumbnail": {
+      "source": "https://thumb.wikimedia.org/wikipedia/commons/thumb/e/e8/Bobby_Allison_Martinsville_2022_%28cropped%29.jpg/330px-Bobby_Allison_Martinsville_2022_%28cropped%29.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail",
+      "width": 330,
+      "height": 440
+     },
+     "description": "American racing driver (1937–2024)",
+     "content_urls": {
+      "desktop": {
+       "page": "https://en.wikipedia.org/wiki/Bobby_Allison"
+      }
+     }
+    }
+   ],
+   "year": 2024
+  },
+  {
+   "text": "Lou Donaldson, American saxophonist (born 1926)",
+   "pages": [
+    {
+     "type": "standard",
+     "title": "Lou_Donaldson",
+     "titles": {
+      "normalized": "Lou Donaldson"
+     },
+     "thumbnail": {
+      "source": "https://thumb.wikimedia.org/wikipedia/commons/thumb/9/9a/Lou_Donaldson_Quartet_2015_%2820259143008%29.jpg/330px-Lou_Donaldson_Quartet_2015_%2820259143008%29.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail",
+      "width": 330,
+      "height": 495
+     },
+     "description": "American jazz saxophonist (1926–2024)",
+     "content_urls": {
+      "desktop": {
+       "page": "https://en.wikipedia.org/wiki/Lou_Donaldson"
+      }
+     }
+    }
+   ],
+   "year": 2024
+  },
+  {
+   "text": "Roger Northwode, English statesman (born 1230)",
+   "pages": [],
+   "year": 1286
+  }
+ ]
+}

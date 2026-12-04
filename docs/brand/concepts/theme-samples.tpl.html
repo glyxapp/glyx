@@ -1,0 +1,307 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Facet by skin</title>
+<link rel="stylesheet" href="../../../sdk/fonts/paper.css"><link rel="stylesheet" href="../../../sdk/fonts/ocean.css">
+<link rel="stylesheet" href="../../../sdk/fonts/nasa.css"><link rel="stylesheet" href="../../../sdk/fonts/aurora.css">
+<link rel="stylesheet" href="../../../sdk/fonts/neon.css"><link rel="stylesheet" href="../../../sdk/fonts/liquid.css">
+<link rel="stylesheet" href="../../../sdk/fonts/lofi.css"><link rel="stylesheet" href="../../../sdk/fonts/mecha.css">
+<link rel="stylesheet" href="../../../sdk/fonts/project.css"><link rel="stylesheet" href="../../../sdk/fonts/hextech.css">
+<link rel="stylesheet" href="../../../sdk/fonts/mochi.css"><link rel="stylesheet" href="../../../sdk/fonts/nature.css">
+<link rel="stylesheet" href="../../../sdk/fonts/tet.css"><link rel="stylesheet" href="../../../sdk/fonts/phosphor.css">
+<style>
+  /* Icon và logo theo skin, bản 2 (design-language.md): cùng một bộ hình cho mọi skin; khung,
+     chất liệu và logo theo ngôn ngữ hình của từng skin. Mỗi mẫu đặt trong một thẻ widget dựng
+     từ biến thật của skin (src/themes/skins.css: bề mặt, chữ, nhấn, viền, góc bo, phông).
+     Sinh từ theme-samples.tpl.html bằng theme-samples.build.mjs (nhúng path của mark). */
+  *{box-sizing:border-box}
+  body{margin:0;font:14px/1.45 "Segoe UI Variable Text","Segoe UI",system-ui,sans-serif;background:#05081a;color:#E0E7FF}
+  main{max-width:1280px;margin:0 auto;padding:28px 16px 60px}
+  h1{font-size:22px;margin:0 0 4px}
+  .lead{color:#94a3b8;margin:0 0 22px;max-width:920px}
+  .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(390px,1fr));gap:18px}
+  /* The skin's window behind its card. */
+  .win{padding:18px;border-radius:14px;background:var(--bg);position:relative;overflow:hidden}
+  .win::before{content:"";position:absolute;inset:0;background:var(--wash,none);pointer-events:none}
+  .card{position:relative;padding:14px 16px 12px;background:var(--surface);color:var(--text);border:1px solid var(--border);border-radius:var(--r);font-family:var(--font);
+    box-shadow:var(--shadow,none);clip-path:var(--clip,none);backdrop-filter:var(--blur,none)}
+  .top{display:flex;align-items:center;gap:10px}
+  .top svg{width:34px;height:34px;flex:none;overflow:visible}
+  .top .word{font-family:var(--display);font-weight:var(--dw,600);font-size:21px;letter-spacing:var(--dt,0);line-height:1}
+  .top .skin{margin-left:auto;font-size:10.5px;font-weight:600;letter-spacing:.1em;text-transform:uppercase;color:var(--accent);opacity:.9}
+  .apps{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-top:14px}
+  .app{display:flex;flex-direction:column;align-items:center;gap:6px;font-size:11.5px;color:var(--dim)}
+  .app svg{width:56px;height:56px;overflow:visible}
+  .list{margin-top:12px;border-top:1px solid var(--border)}
+  .li{display:flex;align-items:center;gap:9px;padding:6px 0;font-size:12.5px;border-bottom:1px solid var(--border)}
+  .li:last-child{border-bottom:0}
+  .li svg{width:20px;height:20px;flex:none;overflow:visible}
+  .li small{margin-left:auto;color:var(--dim);font-size:11px}
+  .li .lg{width:20px;height:20px}
+</style>
+</head>
+<body>
+<main>
+  <h1>Icon và logo theo skin, bản 2</h1>
+  <p class="lead">Cùng một bộ hình (máy tính, sách, tay cầm, trăng) ở mọi skin để dễ nhận ra; khung, chất liệu và logo theo ngôn ngữ hình của từng skin. Mỗi mẫu nằm trong một thẻ widget dựng từ biến thật của skin: bề mặt, viền, góc bo và phông chữ. Hàng danh sách bên dưới là cỡ 20 px.</p>
+  <div class="grid" id="grid"></div>
+</main>
+<script>
+const MARK = /*MARK*/[];
+
+// ---- the shared glyphs: filled pieces (48 grid) and the same things as lines (24 grid) ----
+const G = [
+  { label: "Lập trình", fill: [{ d: "M12 11h24a4 4 0 0 1 4 4v14a4 4 0 0 1-4 4H12a4 4 0 0 1-4-4V15a4 4 0 0 1 4-4z", k: "body" }, { d: "M19.5 35.5h9a1.75 1.75 0 0 1 0 3.5h-9a1.75 1.75 0 0 1 0-3.5z", k: "accent" }],
+    mark: "M19.5 17.5l-4.5 4.5 4.5 4.5M28.5 17.5l4.5 4.5-4.5 4.5M26 16.5l-4 11",
+    line: "M5 5.5h14a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-8a2 2 0 0 1 2-2zM9.5 21h5M9.5 9.5L7.5 11.5l2 2M14.5 9.5l2 2-2 2" },
+  { label: "Học tập", fill: [{ d: "M8.5 13.5c5.2-1.4 10-.9 14 2.2v19.8c-4-3-8.8-3.6-14-2.2z", k: "body" }, { d: "M39.5 13.5c-5.2-1.4-10-.9-14 2.2v19.8c4-3 8.8-3.6 14-2.2z", k: "body2" }, { d: "M31 14.2h4.2v9.6l-2.1-1.7-2.1 1.7z", k: "accent" }],
+    line: "M12 6.5c-1.8-1.6-4.6-2.2-7.5-2v13c2.9-.2 5.7.4 7.5 2 1.8-1.6 4.6-2.2 7.5-2v-13c-2.9-.2-5.7.4-7.5 2zM12 6.5v13" },
+  { label: "Chơi game", fill: [{ d: "M15 14h18a8 8 0 0 1 7.8 9.6l-1.7 7.6a4.2 4.2 0 0 1-7.4 1.8L28.6 29h-9.2l-3.1 4a4.2 4.2 0 0 1-7.4-1.8l-1.7-7.6A8 8 0 0 1 15 14z", k: "body" }, { d: "M15 18.5h3v3h3v3h-3v3h-3v-3h-3v-3h3z", k: "cut" }, { d: "M31.2 17.6a2.3 2.3 0 1 1 0 4.6 2.3 2.3 0 1 1 0-4.6zM35 22a2.3 2.3 0 1 1 0 4.6 2.3 2.3 0 1 1 0-4.6z", k: "accent" }],
+    line: "M7.5 7.5h9a4.5 4.5 0 0 1 4.4 5.4l-.8 3.8a2.3 2.3 0 0 1-4 1L14.4 15.5H9.6l-1.7 2.2a2.3 2.3 0 0 1-4-1l-.8-3.8A4.5 4.5 0 0 1 7.5 7.5zM8 10.5v3M6.5 12h3M15.5 11h.01M17.5 13h.01" },
+  { label: "Nhẹ nhàng", fill: [{ d: "M27 8.5a15.5 15.5 0 1 0 12.5 25A12.5 12.5 0 0 1 27 8.5z", k: "body" }, { d: "M35 10l1.4 3.4 3.4 1.4-3.4 1.4L35 19.6l-1.4-3.4-3.4-1.4 3.4-1.4z", k: "accent" }],
+    line: "M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5zM18 3.5v3M16.5 5h3" },
+];
+const LIST = ["Đồng hồ", "Ghi chú", "Thời tiết", "Lịch âm"];
+
+// ---- colour helpers ----
+const h2 = (h) => { const x = h.length === 4 ? `#${[...h.slice(1)].map((c) => c + c).join("")}` : h; return [1, 3, 5].map((i) => parseInt(x.slice(i, i + 2), 16)); };
+const rgb = (c) => `#${c.map((v) => Math.round(Math.max(0, Math.min(255, v))).toString(16).padStart(2, "0")).join("")}`;
+const mix = (x, y, t) => rgb(h2(x).map((v, i) => v + (h2(y)[i] - v) * t));
+let uid = 0;
+const id = (p) => `${p}${++uid}`;
+
+// ---- frames on a 48 grid ----
+const rr = (r) => `M${r} 0h${48 - 2 * r}a${r} ${r} 0 0 1 ${r} ${r}v${48 - 2 * r}a${r} ${r} 0 0 1-${r} ${r}H${r}a${r} ${r} 0 0 1-${r}-${r}V${r}a${r} ${r} 0 0 1 ${r}-${r}z`;
+const HEX = "M21 1.7a6 6 0 0 1 6 0l15.7 9.1a6 6 0 0 1 3 5.2v18a6 6 0 0 1-3 5.2L27 48.3a6 6 0 0 1-6 0L5.3 39.2a6 6 0 0 1-3-5.2V16a6 6 0 0 1 3-5.2z";
+const CHAMFER = "M0 0H38L48 10V48H10L0 38z";
+const CIRCLE = "M24 1a23 23 0 1 1 0 46 23 23 0 1 1 0-46z";
+const LEAF = "M24 2c12 0 22 8 22 21 0 14-10 23-22 23S2 37 2 23C2 10 12 2 24 2z";
+
+/** Filled glyph inside a frame: `fills` maps a piece's kind to a fill; the code glyph's mark in `ink`. */
+function glyph(g, fills, ink, t = "translate(6 6) scale(.75)") {
+  const p = g.fill.map((x) => `<path d="${x.d}" fill="${fills[x.k] ?? fills.body}"/>`).join("");
+  const m = g.mark ? `<path d="${g.mark}" fill="none" stroke="${ink}" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/>` : "";
+  return `<g transform="${t}">${p}${m}</g>`;
+}
+/** The glyph as lines (24 grid), in `stroke`, optionally glowing. */
+function lines(g, stroke, width, glow, t = "translate(8 8) scale(1.333)") {
+  const f = glow ? id("w") : null;
+  return `${f ? `<defs><filter id="${f}" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="${glow}" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter></defs>` : ""}
+    <g transform="${t}" fill="none" stroke="${stroke}" stroke-width="${width}" stroke-linecap="round" stroke-linejoin="round" ${f ? `filter="url(#${f})"` : ""}><path d="${g.line}"/></g>`;
+}
+const shadow = (c, dy, sd, op) => { const f = id("s"); return [f, `<filter id="${f}" x="-40%" y="-40%" width="180%" height="190%"><feDropShadow dx="0" dy="${dy}" stdDeviation="${sd}" flood-color="${c}" flood-opacity="${op}"/></filter>`]; };
+const grad = (a, b, x2 = 1, y2 = 1) => { const g = id("g"); return [g, `<linearGradient id="${g}" x1="0" y1="0" x2="${x2}" y2="${y2}"><stop offset="0" stop-color="${a}"/><stop offset="1" stop-color="${b}"/></linearGradient>`]; };
+
+// ---- the skins: their real tokens, and how their icons and mark are made ----
+const BRAND = [["#7C3AED", "#FF2D9A"], ["#FFC400", "#FF7A00"], ["#FF2D9A", "#FF7A00"], ["#00D4FF", "#2563FF"]];
+const SKINS = [
+  { id: "glyx", name: "Glyx", bg: "#0f1219", surface: "#171b25", text: "#dde2ee", dim: "#8b93a7", accent: "#7aa2f7", border: "#262c3a", r: "10px", font: "'Segoe UI Variable Text',sans-serif", display: "'Outfit','Segoe UI',sans-serif", dw: 700,
+    icon(g, i) {
+      const [a, b] = BRAND[i]; const [gg, gd] = grad(a, b); const [s, sd] = shadow(b, 3, 3, .45); const cl = id("c"); const deep = mix(b, "#0B1026", .55);
+      return `<defs>${gd}${sd}<clipPath id="${cl}"><path d="${HEX}"/></clipPath></defs><path d="${HEX}" fill="url(#${gg})" filter="url(#${s})"/>
+        <g clip-path="url(#${cl})"><path d="M24 24L2 11.3V0h22z" fill="#fff" fill-opacity=".26"/><path d="M24 24v26h24V36.7z" fill="${deep}" fill-opacity=".34"/><path d="M24 24v26H0V36.7z" fill="${deep}" fill-opacity=".16"/></g>
+        ${glyph(g, { body: "#fff", body2: "rgba(255,255,255,.8)", accent: "rgba(255,255,255,.55)", cut: a }, a, "translate(9.5 9.5) scale(.6)")}`;
+    },
+    mark: { kind: "brand" } },
+  { id: "ocean", name: "Ocean", bg: "linear-gradient(180deg,#0d4a7a,#06223f)", surface: "rgba(11,58,99,.82)", text: "#e6f7ff", dim: "#8fc3e0", accent: "#3ee6d0", border: "#1d4e73", r: "16px", font: "'Manrope Variable',sans-serif", display: "'Manrope Variable',sans-serif", dw: 300, dt: "-.04em",
+    icon(g) {
+      const [gg, gd] = grad("#3ee6d0", "#1b6fd1", .3, 1); const [s, sd] = shadow("#3ee6d0", 2, 3, .35); const hl = id("h");
+      return `<defs>${gd}${sd}<radialGradient id="${hl}" cx=".35" cy=".25" r=".6"><stop offset="0" stop-color="#fff" stop-opacity=".55"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></radialGradient></defs>
+        <path d="${CIRCLE}" fill="url(#${gg})" filter="url(#${s})"/><path d="${CIRCLE}" fill="url(#${hl})"/><path d="M11 15a16 16 0 0 1 9-7" stroke="#fff" stroke-opacity=".7" stroke-width="2" fill="none" stroke-linecap="round"/>
+        ${glyph(g, { body: "#fff", body2: "rgba(255,255,255,.78)", accent: "#bff8ef", cut: "#2a9fd6" }, "#2a9fd6", "translate(10 10.5) scale(.58)")}`;
+    },
+    mark: { kind: "tint", a: "#3ee6d0", b: "#1b6fd1", glow: "#3ee6d0" } },
+  { id: "nasa", name: "Mission Control", bg: "#050b14", wash: "linear-gradient(rgba(79,209,255,.06) 1px,transparent 1px) 0 0/100% 14px,linear-gradient(90deg,rgba(79,209,255,.06) 1px,transparent 1px) 0 0/14px 100%", surface: "#08111e", text: "#d9e7f7", dim: "#7f9bb8", accent: "#ffb547", border: "#1b3351", r: "3px", font: "'Chakra Petch',sans-serif", display: "'Orbitron Variable','Chakra Petch',sans-serif", dw: 600, dt: ".12em",
+    icon(g) {
+      const br = "M2 12V2h10M36 2h10v10M46 36v10H36M12 46H2V36";
+      return `<path d="M3 3h42v42H3z" fill="#ffb547" fill-opacity=".06"/><path d="${br}" fill="none" stroke="#ffb547" stroke-width="2.2"/>
+        <circle cx="41" cy="7" r="1.6" fill="#4fd1ff"/>${lines(g, "#ffb547", 1.6, 1.2)}`;
+    },
+    mark: { kind: "wire", c: "#ffb547", glow: 6 } },
+  { id: "aurora", name: "Aurora", bg: "linear-gradient(180deg,#0a1f3a,#040c1a)", wash: "radial-gradient(80% 50% at 30% 0%,rgba(93,255,192,.18),transparent 70%),radial-gradient(60% 50% at 90% 10%,rgba(160,123,255,.18),transparent 70%)", surface: "rgba(13,29,56,.85)", text: "#eaf6ff", dim: "#9bb6cc", accent: "#5dffc0", border: "#1c3149", r: "18px", font: "'Manrope Variable',sans-serif", display: "'Outfit Variable','Outfit',sans-serif", dw: 200,
+    icon(g, i) {
+      const [gg, gd] = grad(["#5dffc0", "#3fe0d0", "#7f9cff", "#a07bff"][i], ["#2a8fbf", "#5d6fe0", "#a07bff", "#5dffc0"][i], .2, 1); const [s, sd] = shadow("#5dffc0", 0, 3.5, .45);
+      return `<defs>${gd}${sd}</defs><path d="${rr(14)}" fill="url(#${gg})" filter="url(#${s})"/><path d="${rr(14)}" fill="none" stroke="#fff" stroke-opacity=".25"/>
+        ${glyph(g, { body: "#fff", body2: "rgba(255,255,255,.8)", accent: "rgba(255,255,255,.55)", cut: "#2f9fc0" }, "#2f9fc0", "translate(10 10) scale(.58)")}`;
+    },
+    mark: { kind: "tint", a: "#5dffc0", b: "#a07bff", glow: "#5dffc0" } },
+  { id: "neon", name: "Neon 84", bg: "linear-gradient(180deg,#2a0b4d,#0d0420)", wash: "linear-gradient(transparent 60%,rgba(255,63,216,.12))", surface: "rgba(26,11,51,.9)", text: "#fbeaff", dim: "#c79bd9", accent: "#ff3fd8", border: "#4f2888", r: "10px", font: "'Exo 2 Variable',sans-serif", display: "'Audiowide',sans-serif", dw: 400, shadow: "0 0 0 1px rgba(255,63,216,.25),0 0 24px rgba(255,63,216,.25)",
+    icon(g, i) {
+      const c = i % 2 ? "#2de2e6" : "#ff3fd8"; const o = i % 2 ? "#ff3fd8" : "#2de2e6";
+      return `<path d="${rr(10)}" fill="#1a0630" stroke="${o}" stroke-opacity=".7" stroke-width="1.4"/>${lines(g, c, 2, 1.8)}${lines(g, "#fff", .8, 0)}`;
+    },
+    mark: { kind: "tint", a: "#ff3fd8", b: "#2de2e6", glow: "#ff3fd8", strong: true } },
+  { id: "liquid", name: "Liquid Glass", bg: "#141416", wash: "radial-gradient(38% 45% at 12% 18%,rgba(61,123,255,.75),transparent 70%),radial-gradient(35% 40% at 88% 22%,rgba(255,79,163,.6),transparent 70%),radial-gradient(45% 45% at 70% 92%,rgba(255,138,74,.65),transparent 70%),radial-gradient(30% 30% at 30% 85%,rgba(139,61,255,.55),transparent 70%)", surface: "rgba(255,255,255,.12)", text: "#ffffff", dim: "#e2e4ea", accent: "#ffffff", border: "rgba(255,255,255,.35)", r: "26px", font: "'Inter Variable',sans-serif", display: "'Inter Variable',sans-serif", dw: 200, blur: "blur(14px) saturate(1.4)", shadow: "inset 0 1px 0 rgba(255,255,255,.45),0 20px 40px rgba(0,0,0,.35)",
+    icon(g, i) {
+      const tint = ["#5b8cff", "#ff9a5a", "#ff5fae", "#9b6bff"][i];
+      const body = id("b"), rim = id("r"), spec = id("p"), glow = id("w"); const [s, sd] = shadow("#000", 5, 5, .32); const [gs, gsd] = shadow("#000", 1, 1, .25);
+      return `<defs>${sd}${gsd}
+        <linearGradient id="${body}" x1="0" y1="0" x2=".4" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".38"/><stop offset=".55" stop-color="${tint}" stop-opacity=".22"/><stop offset="1" stop-color="${tint}" stop-opacity=".5"/></linearGradient>
+        <linearGradient id="${rim}" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".95"/><stop offset=".45" stop-color="#fff" stop-opacity=".25"/><stop offset="1" stop-color="#fff" stop-opacity=".6"/></linearGradient>
+        <radialGradient id="${glow}" cx=".5" cy="1" r=".7"><stop offset="0" stop-color="${tint}" stop-opacity=".75"/><stop offset="1" stop-color="${tint}" stop-opacity="0"/></radialGradient>
+        <linearGradient id="${spec}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".75"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient></defs>
+        <g filter="url(#${s})"><path d="${rr(15)}" fill="url(#${body})"/></g><path d="${rr(15)}" fill="url(#${glow})"/>
+        <path d="M9 4.5h30a8 8 0 0 1 7 5c-6 3-14 4.5-22 4.5S8 12.5 2.5 9.5A8 8 0 0 1 9 4.5z" fill="url(#${spec})"/>
+        <path d="${rr(15)}" fill="none" stroke="url(#${rim})" stroke-width="1.3"/>
+        <g filter="url(#${gs})">${glyph(g, { body: "#fff", body2: "rgba(255,255,255,.82)", accent: "rgba(255,255,255,.6)", cut: tint }, tint, "translate(10 10.5) scale(.58)")}</g>`;
+    },
+    mark: { kind: "glass" } },
+  { id: "mecha", name: "Forge", bg: "linear-gradient(160deg,#1d1f22,#0c0d0f)", wash: "radial-gradient(70% 45% at 50% 110%,rgba(255,106,19,.28),transparent 70%)", surface: "linear-gradient(180deg,#2b2f34,#1f2226)", text: "#ecebe6", dim: "#a3a8ae", accent: "#ff6a13", border: "#4a5058", r: "2px", font: "'Chakra Petch',sans-serif", display: "'Saira Stencil One','Chakra Petch',sans-serif", dw: 400, dt: ".04em", clip: "polygon(0 0,calc(100% - 16px) 0,100% 16px,100% 100%,16px 100%,0 calc(100% - 16px))",
+    icon(g) {
+      const iron = id("i"), hot = id("h"), st = id("p"), glow = id("w");
+      return `<defs><linearGradient id="${iron}" x1="0" y1="0" x2=".3" y2="1"><stop offset="0" stop-color="#4b5159"/><stop offset=".5" stop-color="#2d3136"/><stop offset="1" stop-color="#1b1d21"/></linearGradient>
+        <linearGradient id="${hot}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff1b8"/><stop offset=".35" stop-color="#ffc61a"/><stop offset=".7" stop-color="#ff6a13"/><stop offset="1" stop-color="#c2300a"/></linearGradient>
+        <filter id="${glow}" x="-40%" y="-40%" width="180%" height="180%"><feGaussianBlur stdDeviation="1.8" result="b"/><feFlood flood-color="#ff6a13" flood-opacity=".9"/><feComposite in2="b" operator="in" result="g"/><feMerge><feMergeNode in="g"/><feMergeNode in="g"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+        <pattern id="${st}" width="5" height="5" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="2.5" height="5" fill="#ffc61a"/><rect x="2.5" width="2.5" height="5" fill="#111"/></pattern></defs>
+        <path d="${CHAMFER}" fill="url(#${iron})"/>
+        <path d="M0 38V0H38" fill="none" stroke="#7a828c" stroke-width="1.2"/><path d="M48 10V48H10" fill="none" stroke="#0c0d0f" stroke-width="1.2"/>
+        <path d="M10 48L6 44h36v4z" fill="url(#${st})"/>
+        <circle cx="5" cy="5" r="1.4" fill="#9aa1aa"/><circle cx="5" cy="5" r=".6" fill="#2d3136"/><circle cx="43" cy="14" r="1.4" fill="#9aa1aa"/><circle cx="43" cy="14" r=".6" fill="#2d3136"/>
+        <g filter="url(#${glow})">${glyph(g, { body: `url(#${hot})`, body2: `url(#${hot})`, accent: "#fff1b8", cut: "#2d3136" }, "#3a1405", "translate(8 7) scale(.66)")}</g>`;
+    },
+    mark: { kind: "molten" } },
+  { id: "project", name: "PROJECT", bg: "#07080c", wash: "repeating-linear-gradient(0deg,rgba(0,229,255,.035) 0 1px,transparent 1px 4px),radial-gradient(60% 50% at 100% 0%,rgba(255,46,77,.18),transparent 70%)", surface: "#101219", text: "#f1f3f8", dim: "#8c93a6", accent: "#ff2e4d", border: "#272b38", r: "0px", font: "'Exo 2 Variable',sans-serif", display: "'Oxanium Variable','Exo 2 Variable',sans-serif", dw: 700, dt: ".06em", clip: "polygon(0 0,calc(100% - 18px) 0,100% 18px,100% 100%,0 100%)", shadow: "inset 0 0 0 1px rgba(255,46,77,.25),inset 3px 0 0 #ff2e4d",
+    icon(g) {
+      const P = "M0 0H38L48 10V48H10L0 38z"; const fill = id("f"), glow = id("w"), sl = id("l");
+      const body = (c, t) => glyph(g, { body: c, body2: c, accent: c, cut: "#12060a" }, "#12060a", t);
+      return `<defs><linearGradient id="${fill}" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#4a0b1c"/><stop offset=".6" stop-color="#22070f"/><stop offset="1" stop-color="#140810"/></linearGradient>
+        <filter id="${glow}" x="-40%" y="-40%" width="180%" height="180%"><feGaussianBlur stdDeviation="1.6" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+        <pattern id="${sl}" width="48" height="3" patternUnits="userSpaceOnUse"><rect width="48" height="1" fill="#00e5ff" fill-opacity=".07"/></pattern></defs>
+        <path d="${P}" fill="url(#${fill})"/><path d="${P}" fill="url(#${sl})"/><path d="${P}" fill="none" stroke="#ff2e4d" stroke-opacity=".45" stroke-width="1"/>
+        <path d="M38 0L48 10V30" fill="none" stroke="#00e5ff" stroke-width="1.8" filter="url(#${glow})"/><path d="M10 48L0 38V20" fill="none" stroke="#ff2e4d" stroke-width="1.8" filter="url(#${glow})"/>
+        <path d="M4 4h9v2.2H4z" fill="#00e5ff"/>
+        <g opacity=".6">${body("#00e5ff", "translate(6.8 7) scale(.66)")}</g>
+        <g filter="url(#${glow})">${body("#ff2e4d", "translate(8 7) scale(.66)")}</g>`;
+    },
+    mark: { kind: "glitch" } },
+  { id: "hextech", name: "Hextech", bg: "radial-gradient(80% 60% at 50% 0%,#14324a,#08141e)", surface: "#0f2130", text: "#efe6d0", dim: "#b4a888", accent: "#3fd0ff", border: "#5b4a26", r: "6px", font: "'Josefin Sans Variable',sans-serif", display: "'Cinzel Variable','Cinzel',serif", dw: 600, dt: ".08em", shadow: "inset 0 0 0 1px rgba(216,178,90,.35)",
+    icon(g) {
+      const [gg, gd] = grad("#7fe6ff", "#1677b8", .3, 1); const [s, sd] = shadow("#3fd0ff", 0, 3, .6);
+      return `<defs>${gd}${sd}</defs><path d="${HEX}" fill="#3b2f14" stroke="#d8b25a" stroke-width="2"/><g transform="translate(24 24) scale(.78) translate(-24 -24)"><path d="${HEX}" fill="url(#${gg})" filter="url(#${s})"/></g>
+        <path d="M24 4.5v3M24 40.5v3" stroke="#d8b25a" stroke-width="1.4"/>
+        ${glyph(g, { body: "#fff6dc", body2: "rgba(255,246,220,.8)", accent: "#d8b25a", cut: "#1f8fcf" }, "#1677b8", "translate(13 13) scale(.46)")}`;
+    },
+    mark: { kind: "hextech" } },
+  { id: "phosphor", name: "Phosphor", bg: "#010703", wash: "repeating-linear-gradient(0deg,rgba(57,255,106,.05) 0 1px,transparent 1px 3px)", surface: "#020e06", text: "#b8ffc9", dim: "#5fb377", accent: "#39ff6a", border: "#1a5c2c", r: "0px", font: "'JetBrains Mono Variable',monospace", display: "'VT323',monospace", dw: 400, dt: ".04em",
+    icon(g) {
+      return `<path d="M2 2h44v44H2z" fill="#39ff6a" fill-opacity=".05"/><path d="M8 2H2v44h6M40 2h6v44h-6" fill="none" stroke="#39ff6a" stroke-opacity=".6" stroke-width="1.4"/>${lines(g, "#39ff6a", 1.8, 1.6)}`;
+    },
+    mark: { kind: "wire", c: "#39ff6a", glow: 8 } },
+  { id: "lofi", name: "Lo-fi Café", bg: "linear-gradient(180deg,#2c1f17,#140d09)", wash: "radial-gradient(60% 50% at 80% 0%,rgba(232,161,92,.22),transparent 70%)", surface: "#2a1f19", text: "#f3e6d3", dim: "#b89c80", accent: "#e8a15c", border: "#4a382d", r: "12px", font: "'Be Vietnam Pro',sans-serif", display: "'Space Mono',monospace", dw: 700,
+    icon(g, i) {
+      const body = id("b"); const [s, sd] = shadow("#000", 3, 2.5, .5); const c = ["#f0b06a", "#f4c98a", "#b5cc96", "#f6d28e"][i];
+      return `<defs>${sd}<radialGradient id="${body}" cx=".3" cy=".25" r="1"><stop offset="0" stop-color="${mix(c, "#fff", .5)}"/><stop offset=".55" stop-color="${mix(c, "#fff", .1)}"/><stop offset="1" stop-color="${mix(c, "#2a1f19", .28)}"/></radialGradient></defs>
+        <path d="${rr(12)}" fill="#4a3729" stroke="#7a5d45"/><path d="${rr(12)}" fill="none" stroke="#e8a15c" stroke-opacity=".25" transform="translate(2 2) scale(.917)"/><ellipse cx="24" cy="41.5" rx="12" ry="2" fill="#000" fill-opacity=".35"/>
+        <g filter="url(#${s})">${glyph(g, { body: `url(#${body})`, body2: `url(#${body})`, accent: "#f6e3c4", cut: "#3a2b21" }, "#3a2b21", "translate(7 6) scale(.71)")}</g>`;
+    },
+    mark: { kind: "soft", a: "#f0c27a", b: "#c0703a" } },
+  { id: "nature", name: "Grove", bg: "#f1f0e2", wash: "radial-gradient(60% 50% at 90% 0%,rgba(255,214,120,.35),transparent 70%)", surface: "#fffdf6", text: "#2c3a2a", dim: "#7a8574", accent: "#4a7c48", border: "#e0ddc8", r: "14px", font: "'Nunito Variable',sans-serif", display: "'Fraunces Variable','Fraunces',Georgia,serif", dw: 500, light: true,
+    icon(g, i) {
+      const body = id("b"); const [s, sd] = shadow("#4a6a2a", 2.5, 2, .3); const c = ["#5f9a4c", "#c4553b", "#d9a441", "#4a7c48"][i];
+      return `<defs>${sd}<radialGradient id="${body}" cx=".3" cy=".25" r="1"><stop offset="0" stop-color="${mix(c, "#fff", .4)}"/><stop offset=".55" stop-color="${c}"/><stop offset="1" stop-color="${mix(c, "#1e2a1a", .4)}"/></radialGradient></defs>
+        <path d="${LEAF}" fill="#eef1dc" stroke="#d6dcbc"/><path d="M38 6c3 0 5 2 5 5-3 0-5-2-5-5z" fill="#7fae5a"/>
+        <g filter="url(#${s})">${glyph(g, { body: `url(#${body})`, body2: `url(#${body})`, accent: "#f6d27a", cut: "#eef1dc" }, "#fffdf6", "translate(8 8) scale(.67)")}</g>`;
+    },
+    mark: { kind: "soft", a: "#8fc06a", b: "#3f6e3d" } },
+  { id: "tet", name: "Tết", bg: "#fdeed2", wash: "radial-gradient(50% 40% at 85% 5%,rgba(242,194,48,.35),transparent 70%)", surface: "#fffaf0", text: "#4a1a12", dim: "#93624a", accent: "#c8102e", border: "#ebc77a", r: "12px", font: "'Be Vietnam Pro',sans-serif", display: "'Playfair Display Variable','Playfair Display',Georgia,serif", dw: 700, light: true,
+    icon(g) {
+      const body = id("b"); const [s, sd] = shadow("#8a0a1e", 2.5, 2, .35);
+      return `<defs>${sd}<radialGradient id="${body}" cx=".3" cy=".25" r="1"><stop offset="0" stop-color="#ff5a5a"/><stop offset=".55" stop-color="#c8102e"/><stop offset="1" stop-color="#7a0716"/></radialGradient></defs>
+        <path d="${rr(12)}" fill="#fff3da" stroke="#e2b04a" stroke-width="1.4"/><path d="${rr(12)}" transform="translate(3 3) scale(.875)" fill="none" stroke="#f2c230" stroke-opacity=".45" stroke-width=".9"/>
+        <g filter="url(#${s})">${glyph(g, { body: `url(#${body})`, body2: `url(#${body})`, accent: "#f2c230", cut: "#fff3da" }, "#f2c230", "translate(8 8) scale(.67)")}</g>`;
+    },
+    mark: { kind: "lacquer" } },
+  { id: "mochi", name: "Mochi", bg: "#ffd9ec", wash: "radial-gradient(40% 40% at 10% 10%,rgba(255,255,255,.6),transparent 70%)", surface: "#ffffff", text: "#5b3a5e", dim: "#a07a9e", accent: "#ff6fa8", border: "#f8d3e4", r: "22px", font: "'Nunito Variable',sans-serif", display: "'Fredoka Variable','Fredoka',sans-serif", dw: 600, light: true, shadow: "0 6px 0 #f6bcd6",
+    icon(g, i) {
+      const ink = "#5b3a5e"; const [a, b] = [["#ff8fbf", "#b3a6ff"], ["#ffd27a", "#ff8fbf"], ["#b3a6ff", "#ff8fbf"], ["#8fd8ff", "#ffd27a"]][i];
+      const parts = g.fill.map((x) => `<path d="${x.d}" fill="${x.k === "cut" ? "#fff" : x.k === "accent" ? b : x.k === "body2" ? mix(a, "#fff", .3) : a}" stroke="${ink}" stroke-width="1.8" stroke-linejoin="round"/>`).join("");
+      const out = g.fill.map((x) => `<path d="${x.d}" fill="#fff" stroke="#fff" stroke-width="7" stroke-linejoin="round"/>`).join("") + (g.mark ? `<path d="${g.mark}" stroke="#fff" stroke-width="9" fill="none" stroke-linecap="round"/>` : "");
+      const m = g.mark ? `<path d="${g.mark}" fill="none" stroke="${ink}" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/><path d="${g.mark}" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>` : "";
+      const [s, sd] = shadow("#f19cc0", 2.5, .3, .8);
+      return `<defs>${sd}</defs><g transform="rotate(${[-6, 4, -3, 6][i]} 24 24) translate(2 2) scale(.92)"><g filter="url(#${s})">${out}</g>${parts}${m}</g>
+        <path d="M41 4l.9 2.3 2.3.9-2.3.9L41 10.4l-.9-2.3-2.3-.9 2.3-.9z" fill="#ffd27a" stroke="${ink}" stroke-width=".8"/>`;
+    },
+    mark: { kind: "sticker", ink: "#5b3a5e", a: "#ff8fbf", b: "#b3a6ff" } },
+  { id: "paper", name: "Paper", bg: "#f7f7f5", surface: "#ffffff", text: "#17171a", dim: "#77777f", accent: "#17171a", border: "#e4e4e0", r: "8px", font: "'Inter Variable',sans-serif", display: "'Inter Variable',sans-serif", dw: 300, dt: "-.02em", light: true,
+    icon(g, i) {
+      return `<path d="${rr(8)}" fill="#fff" stroke="#e4e4e0"/><path d="M8 40.5h${[18, 26, 14, 22][i]}" stroke="#2563eb" stroke-opacity=".35" stroke-width="5" stroke-linecap="round"/>${lines(g, "#17171a", 1.5, 0)}
+        <circle cx="${[36, 35, 37, 35][i]}" cy="12" r="2.2" fill="#2563eb"/>`;
+    },
+    mark: { kind: "ink" } },
+];
+
+// ---- the mark, the same 20-faced form in each skin's material ----
+function markSvg(s) {
+  const m = s.mark;
+  const paths = (attr) => MARK.map((p, i) => `<path d="${p.d}" ${attr(i, p)}/>`).join("");
+  const t = (p) => Math.max(0, Math.min(1, (p.cx + p.cy - 220) / 520));
+  const shade = (c, p, dark) => mix(c, dark, Math.max(0, (p.cy - 256) / 512) * .5);
+  if (m.kind === "brand") { const [f, d] = shadow("#8B3DFF", 10, 14, .35); return `<defs>${d}</defs><g filter="url(#${f})">${paths((i, p) => `fill="${p.fill}"`)}</g>`; }
+  if (m.kind === "tint") {
+    const [f, d] = shadow(m.glow, 0, m.strong ? 26 : 18, m.strong ? .9 : .6);
+    return `<defs>${d}</defs><g filter="url(#${f})">${paths((i, p) => `fill="${i === 0 ? mix(mix(m.a, m.b, t(p)), "#fff", .2) : shade(mix(m.a, m.b, t(p)), p, "#0B1026")}"`)}</g>`;
+  }
+  if (m.kind === "wire") {
+    const [f, d] = shadow(m.c, 0, m.glow, .9);
+    return `<defs>${d}</defs><g filter="url(#${f})">${paths((i) => `fill="${m.c}" fill-opacity="${i === 0 ? .35 : .06}" stroke="${m.c}" stroke-width="12" stroke-linejoin="round"`)}</g>`;
+  }
+  if (m.kind === "glass") {
+    const [f, d] = shadow("#000", 14, 16, .35); const sp = id("p"), cl = id("c");
+    const RAIN = ["#5b8cff", "#9b6bff", "#ff5fae", "#ff9a5a", "#ffd166", "#4fd1ff"];
+    return `<defs>${d}<linearGradient id="${sp}" x1="0" y1="0" x2=".3" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".7"/><stop offset=".45" stop-color="#fff" stop-opacity="0"/></linearGradient><clipPath id="${cl}">${paths(() => "")}</clipPath></defs>
+      <g filter="url(#${f})">${paths((i, p) => `fill="${i === 0 ? "rgba(255,255,255,.9)" : RAIN[Math.floor(t(p) * 5.99)]}" fill-opacity="${i === 0 ? 1 : .42}" stroke="rgba(255,255,255,.9)" stroke-width="6" stroke-linejoin="round"`)}</g>
+      <rect width="512" height="300" fill="url(#${sp})" clip-path="url(#${cl})"/>`;
+  }
+  if (m.kind === "molten") {
+    const glow = id("w");
+    const HOT = ["#fff3c4", "#ffe08a", "#ffc61a", "#ff9a1f", "#ff6a13", "#d9420c", "#a8280a"];
+    return `<defs><filter id="${glow}" x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur stdDeviation="14" result="b"/><feFlood flood-color="#ff6a13" flood-opacity=".85"/><feComposite in2="b" operator="in" result="g"/><feMerge><feMergeNode in="g"/><feMergeNode in="SourceGraphic"/></feMerge></filter></defs>
+      <g filter="url(#${glow})">${paths((i, p) => `fill="${i === 0 ? "#fffbe6" : HOT[1 + Math.floor(t(p) * 5.99)]}" stroke="#16181b" stroke-width="12" stroke-linejoin="round"`)}</g>`;
+  }
+  if (m.kind === "glitch") {
+    const glow = id("w");
+    const body = (fill, dx, op) => `<g transform="translate(${dx} 0)" opacity="${op}">${paths((i, p) => `fill="${fill(i, p)}"`)}</g>`;
+    return `<defs><filter id="${glow}" x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur stdDeviation="10" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter></defs>
+      ${body(() => "#00e5ff", -16, .8)}
+      <g filter="url(#${glow})">${body((i, p) => (i === 0 ? "#ffffff" : shade(mix("#ff2e4d", "#8a0a20", t(p)), p, "#07080c")), 0, 1)}</g>
+      <rect x="60" y="230" width="230" height="14" fill="#07080c"/><rect x="250" y="330" width="200" height="10" fill="#07080c"/>`;
+  }
+  if (m.kind === "steel") {
+    return paths((i, p) => `fill="${i === 0 ? "#ff6a13" : shade(mix("#8a9099", "#4a5058", t(p)), p, "#16181b")}" stroke="#16181b" stroke-width="4"`);
+  }
+  if (m.kind === "hextech") {
+    const [f, d] = shadow("#3fd0ff", 0, 16, .6);
+    return `<defs>${d}</defs><g filter="url(#${f})">${paths((i, p) => `fill="${i === 0 ? "#bff2ff" : shade(mix("#7fe6ff", "#1677b8", t(p)), p, "#08141e")}" stroke="#d8b25a" stroke-width="8" stroke-linejoin="round"`)}</g>`;
+  }
+  if (m.kind === "soft" || m.kind === "lacquer") {
+    const [a, b] = m.kind === "lacquer" ? ["#ff4a4a", "#9a0a20"] : [m.a, m.b];
+    const [f, d] = shadow(mix(b, "#000", .4), 14, 12, .4); const sp = id("p"), cl = id("c");
+    return `<defs>${d}<radialGradient id="${sp}" cx=".33" cy=".25" r=".5"><stop offset="0" stop-color="#fff" stop-opacity=".55"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></radialGradient><clipPath id="${cl}">${paths(() => "")}</clipPath></defs>
+      <g filter="url(#${f})">${paths((i, p) => `fill="${i === 0 ? mix(a, "#fff", .25) : shade(mix(a, b, t(p)), p, "#2a0a06")}" ${m.kind === "lacquer" ? 'stroke="#f2c230" stroke-width="7" stroke-linejoin="round"' : ""}`)}</g>
+      <rect width="512" height="512" fill="url(#${sp})" clip-path="url(#${cl})"/>`;
+  }
+  if (m.kind === "sticker") {
+    const [f, d] = shadow("#f19cc0", 12, 1, .9);
+    return `<defs>${d}</defs><g transform="rotate(-5 256 256)"><g filter="url(#${f})">${paths(() => 'fill="#fff" stroke="#fff" stroke-width="46" stroke-linejoin="round"')}</g>
+      ${paths((i, p) => `fill="${i === 0 ? "#ffd27a" : mix(m.a, m.b, t(p))}" stroke="${m.ink}" stroke-width="11" stroke-linejoin="round"`)}</g>`;
+  }
+  // ink
+  return paths((i) => `fill="${i === 0 ? "#2563eb" : "#ffffff"}" stroke="#17171a" stroke-width="10" stroke-linejoin="round"`);
+}
+
+const grid = document.getElementById("grid");
+for (const s of SKINS) {
+  const icon = (g, i) => `<svg viewBox="0 0 48 48">${s.icon(g, i)}</svg>`;
+  const vars = `--bg:${s.bg};--wash:${s.wash || "none"};--surface:${s.surface};--text:${s.text};--dim:${s.dim};--accent:${s.accent};--border:${s.border};--r:${s.r};--font:${s.font};--display:${s.display};--dw:${s.dw};--dt:${s.dt || 0};--clip:${s.clip || "none"};--shadow:${s.shadow || "none"};--blur:${s.blur || "none"}`;
+  grid.insertAdjacentHTML("beforeend", `<div class="win" style="${vars}"><div class="card">
+    <div class="top"><svg viewBox="0 0 512 512">${markSvg(s)}</svg><span class="word">Glyx</span><span class="skin">${s.name}</span></div>
+    <div class="apps">${G.map((g, i) => `<div class="app">${icon(g, i)}<span>${g.label}</span></div>`).join("")}</div>
+    <div class="list">${G.map((g, i) => `<div class="li">${icon(g, i)}<span>${LIST[i]}</span><small>${["09:41", "3 mục", "29°", "8/10 ÂL"][i]}</small></div>`).join("")}
+      <div class="li"><svg class="lg" viewBox="0 0 512 512">${markSvg(s)}</svg><span>Glyx · khay hệ thống</span><small>20 px</small></div></div>
+  </div></div>`);
+}
+</script>
+</body>
+</html>

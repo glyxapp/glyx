@@ -1,0 +1,19 @@
+{
+  "id": "cleon.dusk",
+  "name": "Dusk",
+  "version": "0.1.0",
+  "apiVersion": 3,
+  "description": "A skin of the hour after sunset: violet cards, an orange accent and a sky of faint stars",
+  "icon": "☾",
+  "contributes": {
+    "themes": [{
+      "id": "dusk",
+      "name": "Dusk",
+      "description": "The hour after sunset: violet cards, an orange accent, faint stars behind the dashboard.",
+      "schemes": ["dark"],
+      "swatches": ["#ff9a5c", "#c49bff", "#1d1430"],
+      "icon": "☾",
+      "css": "theme.css"
+    }]
+  }
+}

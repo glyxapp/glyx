@@ -1,0 +1,32 @@
+{
+  "id": "glyx.media",
+  "name": "Now playing",
+  "version": "0.1.0",
+  "apiVersion": 2,
+  "description": "What is playing in any app (Spotify, a browser, Media Player…) with its cover and progress, and buttons to play, pause and skip",
+  "icon": "music",
+  "category": "fun",
+  "permissions": {
+    "media": true,
+    "label": true
+  },
+  "refresh": { "default": "2s", "min": "1s" },
+  "size": {
+    "priority": 2,
+    "defaultHeight": 140,
+    "shapes": ["3x2", "6x2", "12x2", "6x4", "12x4", "6x8"],
+    "layouts": { "standard": "6x4", "medium": "6x4", "minimal": "6x2" },
+    "default": "6x4",
+    "adaptive": true
+  },
+  "config": {
+    "backdrop": {
+      "type": "boolean",
+      "default": true,
+      "label": { "en": "The cover, blurred, behind the card", "vi": "Ảnh bìa làm mờ phía sau thẻ" }
+    }
+  },
+  "labels": {
+    "": { "en": "Now playing", "vi": "Đang phát" }
+  }
+}

@@ -1,0 +1,1171 @@
+/* The app's screen and the panel (host.mode "panel"): a card never reads this file. main.js adds
+   it with the screen's scripts (index.html, data-screen on main.js's <script>), before vocab.css,
+   where these rules were, so the order of the rules is the one it was.
+
+   The study screen's exercises (practice.js), its ⋯ menu (settings.js) and their motion. After
+   index.html's own styles; theme variables only, tints mixed with the surface, so dark and
+   light both work. Prefixes: dr- drills. Motion stops for prefers-reduced-motion and for Calm
+   (html[data-calm]), and pauses while the page is hidden (html[data-hidden], sfx.js; the rule
+   is vocab.css's, as a card's motion pauses too). */
+
+/* ---- The step's kind, in the card's top-left corner ---- */
+.dr-tag{display:inline-flex;align-items:center;gap:4px;padding:1px 7px;border-radius:99px;background:var(--accent-soft);color:var(--accent);font-size:10.5px;line-height:16px;font-weight:600;letter-spacing:.05em;text-transform:uppercase;white-space:nowrap;min-width:0;overflow:hidden;text-overflow:ellipsis}
+.dr-tag .emo{font-size:11px;letter-spacing:0}
+.st-tags{min-width:0}
+.st-tags .pos{overflow:hidden;text-overflow:ellipsis}
+
+/* ---- The card of an exercise: the prompt, then what answers it ---- */
+.dr-card{gap:10px}
+.dr-prompt{display:flex;flex-direction:column;align-items:center;gap:4px;max-width:100%;min-width:0}
+.dr-prompt .st-head{max-width:100%}
+.dr-mn{font-size:clamp(18px,min(5.4vw,7vh),28px);line-height:1.3;color:var(--text);font-weight:550;max-width:30ch}
+.dr-pic{width:96px;height:96px;display:grid;place-items:center;border-radius:20px;background:color-mix(in srgb,var(--accent) 8%,var(--surface));font-size:64px;line-height:1}
+.dr-pic img{width:1em;height:1em}
+.dr-jw{font-size:26px;line-height:1.2;font-weight:500}
+.dr-plain{font-weight:500}
+.dr-tip{margin:2px 0 0;font-size:12px;color:var(--dim)}
+
+/* Listening: a round play button in the accent, Play again and Slower under it. */
+.dr-listen{display:flex;flex-direction:column;align-items:center;gap:2px}
+.dr-play{width:64px;height:64px;display:grid;place-items:center;padding:0;border:0;border-radius:50%;background:var(--accent-soft);color:var(--accent);cursor:pointer}
+.dr-play svg{width:30px;height:30px}
+.dr-play:hover{background:color-mix(in srgb,var(--accent) 22%,var(--surface))}
+.dr-play.on{box-shadow:0 0 0 3px color-mix(in srgb,var(--accent) 30%,transparent)}
+.dr-play:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.dr-listen-row{display:flex;gap:2px}
+.dr-listen-row .btn{font-size:12px;padding:2px 6px}
+html[data-mute] .dr-listen{display:none}
+
+/* A sentence with a gap as wide as the word. */
+.dr-sent{margin:0;max-width:46ch;font-size:clamp(15px,min(4.2vw,5.4vh),20px);line-height:1.55;color:var(--text)}
+.dr-gap{display:inline-block;min-width:calc(var(--len,4) * .62em + .5em);height:1.15em;margin:0 3px;vertical-align:-.2em;border-bottom:2px dashed var(--accent)}
+html:is([data-script=Hani],[data-script=Jpan]) .dr-gap{min-width:calc(var(--len,2) * 1em + .3em)}
+.dr-gap.hint{min-width:0;padding:0 2px;font:500 .8em/1.15 var(--mono);color:var(--faint);letter-spacing:.06em;text-align:center}
+.dr-gap.filled{height:auto;vertical-align:baseline;border-bottom-style:solid;border-color:var(--ok);color:var(--ok);font-weight:650;min-width:0;padding:0 2px}
+.dr-sent rt{font-size:.5em}
+.dr-tr{margin:0;font-size:12.5px;color:var(--dim);max-width:46ch}
+.dr-card .dr-sent+.dr-tr{margin-top:-4px}
+
+/* ---- Options: two by two ---- */
+.dr-opts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;width:min(100%,560px)}
+.dr-opt{position:relative;display:flex;align-items:center;gap:8px;min-width:0;min-height:44px;padding:6px 10px;border:1px solid var(--border);border-radius:8px;background:var(--surface);color:var(--text);font:inherit;font-size:14px;line-height:1.25;text-align:left;cursor:pointer;transition:background-color .12s,border-color .12s,opacity .15s}
+.dr-opt:hover:not([aria-disabled]){background:var(--hover)}
+.dr-opt:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
+.dr-opt kbd{flex:none}
+.dr-ot{flex:1 1 auto;min-width:0;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;overflow-wrap:anywhere}
+.dr-opt .dr-w{display:block;font-size:16px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+html:is([data-script=Hani],[data-script=Jpan]) .dr-opt .dr-w{font-size:20px;font-weight:500}
+.dr-or{display:block;font-size:11.5px;color:var(--dim);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.dr-om{flex:none;font-weight:700}
+.dr-opt[aria-disabled]{cursor:default}
+.dr-opt.ok{border-color:var(--ok);background:color-mix(in srgb,var(--ok) 16%,var(--surface))}
+.dr-opt.ok .dr-om{color:var(--ok)}
+.dr-opt.bad{border-color:var(--err);background:color-mix(in srgb,var(--err) 16%,var(--surface))}
+.dr-opt.bad .dr-om{color:var(--err)}
+.dr-opt.dim{opacity:.45}
+html:is([data-w=narrow],[data-w=mini]) .dr-opt kbd{display:none}
+
+/* ---- Tiles: the slots to fill, the letters (characters, kana) to fill them with ---- */
+.dr-slots{display:flex;flex-wrap:wrap;justify-content:center;gap:6px}
+.dr-slot{position:relative;min-width:34px;height:40px;padding:0 4px;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;border-radius:7px;border:1px solid var(--border);border-bottom-width:2px;background:var(--surface);font:600 19px/1 var(--mono);cursor:default}
+html:is([data-script=Hani],[data-script=Jpan]) .dr-slot{font:500 22px/1 var(--font)}
+html[data-script=Hani] .dr-slot{font-family:"Microsoft YaHei UI","Microsoft YaHei","PingFang SC","Noto Sans SC",var(--font)}
+html[data-script=Jpan] .dr-slot{font-family:"Yu Gothic UI","Meiryo UI","Yu Gothic",Meiryo,"Hiragino Sans","Noto Sans JP",var(--font)}
+.dr-slot .dr-st{padding-bottom:6px}
+/* An empty slot is a hole, not one more tile; the next to fill is marked (.now, below). */
+.dr-card .dr-slot:not(.full){background:transparent;border-style:dashed;border-color:color-mix(in srgb,var(--faint) 70%,transparent)}
+.dr-slot.full{border-color:color-mix(in srgb,var(--accent) 55%,var(--border));cursor:pointer}
+.dr-slot.ok{border-color:var(--ok);background:color-mix(in srgb,var(--ok) 14%,var(--surface));cursor:default}
+.dr-slot.bad{border-color:var(--err);background:color-mix(in srgb,var(--err) 14%,var(--surface));cursor:default}
+.dr-py{position:absolute;top:3px;left:0;right:0;font:400 10.5px/1 var(--font);color:var(--dim);text-align:center}
+html[data-script=Hani] .dr-slot:has(.dr-py){height:50px}
+.dr-tiles,.dr-tonepick{display:flex;flex-wrap:wrap;justify-content:center;gap:6px;max-width:100%}
+.dr-tile{position:relative;min-width:36px;height:38px;padding:0 9px;display:inline-flex;align-items:center;justify-content:center;border:1px solid var(--border);border-radius:8px;background:var(--surface-2);color:var(--text);font:600 18px/1 var(--mono);cursor:pointer;box-shadow:0 1px 0 var(--border);transition:opacity .12s,transform .12s}
+html:is([data-script=Hani],[data-script=Jpan]) .dr-tile{font:500 20px/1 inherit}
+.dr-tile:hover:not(:disabled){background:var(--hover)}
+.dr-tile:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
+.dr-tile.used{opacity:.28;cursor:default;box-shadow:none}
+.dr-tile kbd{position:absolute;top:-6px;right:-5px;padding:0 3px;font-size:9.5px;line-height:1.3}
+html:is([data-w=narrow],[data-w=mini]) .dr-tile kbd{display:none}
+.st-card.dr-card{background:var(--surface-2)}
+.dr-card .dr-slot{background:var(--surface)}
+.dr-card .dr-tile{background:var(--surface)}
+
+/* Tones: a slot per syllable (bare, then with the tone picked); the syllable in each tone to pick. */
+.dr-tones .dr-slot{min-width:58px;height:44px;padding:0 10px;justify-content:center;font:600 20px/1 var(--font)}
+.dr-tones .dr-st{padding:0;color:var(--faint)}
+.dr-tones .dr-slot.full .dr-st{color:var(--text)}
+/* The tone colours of index.html, over the plain text above (the marks carry the tone too). */
+html[data-tones] .dr-tones .dr-st.t1{color:var(--err)}
+html[data-tones] .dr-tones .dr-st.t2{color:var(--series-5)}
+html[data-tones] .dr-tones .dr-st.t3{color:var(--series-2)}
+html[data-tones] .dr-tones .dr-st.t4{color:var(--series-1)}
+html[data-tones] .dr-tones .dr-st.t5{color:var(--dim)}
+/* Answered: plain text, so the slot's green or red alone says right or wrong. */
+.dr-card.back .dr-tones .dr-st{color:var(--text)!important}
+.dr-card .dr-slot.now{border-style:solid;border-color:var(--accent);box-shadow:0 0 0 2px var(--accent-soft)}
+/* What was placed in a wrong slot (a tone, a tile), struck, under the right one, in the flow. */
+.dr-was{position:static;margin-top:2px;font:400 12px/1.1 var(--font);color:var(--err)}
+.dr-card.back .dr-slot:has(.dr-was){height:auto;padding-top:6px;padding-bottom:4px}
+.dr-card.back .dr-slot:has(.dr-was) .dr-st{padding-bottom:0}
+.dr-card.back .dr-slot:has(.dr-py):has(.dr-was){padding-top:16px}
+.dr-tonebtn{min-width:52px;font:600 18px/1 var(--font)}
+.dr-tone-mn{font-size:13px;color:var(--dim)}
+html[data-h=short] .dr-tone-mn{display:none}
+
+/* ---- The row under the card ---- */
+.dr-acts{align-items:center}
+.dr-acts .btn{flex:0 1 auto}
+.dr-acts .btn.primary{flex:0 1 150px}
+.dr-quiet{font-size:12px;color:var(--dim);align-self:center}
+.dr-res{flex:1 1 auto;min-width:0;align-self:center;font-size:13.5px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.dr-res.ok{color:var(--ok)}
+.dr-res.bad{color:var(--err)}
+.dr-res.bad b{color:var(--text)}
+.dr-res small{font-weight:400;color:var(--dim);font-size:12px}
+/* Next fills from the left while a right answer moves on by itself; its animationend commits. */
+.dr-next{position:relative;overflow:hidden;isolation:isolate}
+.dr-fill{position:absolute;inset:0;z-index:-1;background:color-mix(in srgb,var(--on-accent,#fff) 26%,transparent);transform:scaleX(0);transform-origin:left center;pointer-events:none}
+.dr-next.dr-auto .dr-fill{animation:dr-fill .7s linear forwards;animation-delay:var(--dr-delay,0ms)}
+.dr-next:not(.dr-auto) .dr-fill{display:none}
+@keyframes dr-fill{to{transform:scaleX(1)}}
+
+/* ---- The step pills in the bar (from half wide) ---- */
+.dr-steps{flex:1 1 60px;display:flex;align-items:center;gap:3px;min-width:24px;max-width:320px;margin-right:auto}
+.dr-steps i{flex:1 1 0;max-width:22px;min-width:6px;height:4px;border-radius:99px;background:var(--border)}
+.dr-steps i.ok{background:var(--ok)}
+.dr-steps i.bad{background:var(--err)}
+.dr-steps i.hard{background:var(--warn)}
+.dr-steps i.intro{background:color-mix(in srgb,var(--accent) 45%,var(--border))}
+.dr-steps i.now{background:var(--accent);height:6px}
+
+/* ---- The ⋯ menu ---- */
+.dr-dots svg{width:16px;height:16px}
+.dr-dots[aria-expanded=true]{background:var(--accent-soft);color:var(--accent)}
+.dr-menu{position:absolute;top:38px;right:0;z-index:5;width:240px;max-width:calc(100% - 8px);max-height:calc(100% - 44px);overflow:auto;padding:4px;border:1px solid var(--border);border-radius:10px;background:var(--surface);box-shadow:0 10px 28px rgba(0,0,0,.28),0 2px 6px rgba(0,0,0,.12)}
+.dr-menu-h{padding:6px 8px 3px;font-size:10.5px;font-weight:600;color:var(--faint);text-transform:uppercase;letter-spacing:.06em}
+.dr-menu-sep{height:1px;margin:4px 6px;background:var(--border)}
+.dr-mi{width:100%;display:flex;align-items:flex-start;gap:9px;padding:6px 8px;border:0;border-radius:6px;background:none;color:var(--text);font:inherit;font-size:13px;text-align:left;cursor:pointer}
+.dr-mi:hover,.dr-mi.at{background:var(--hover)}
+.dr-mi:focus-visible{outline:2px solid var(--accent);outline-offset:-2px}
+.dr-mi[aria-disabled=true]{color:var(--faint);cursor:default}
+.dr-ml{display:flex;flex-direction:column;min-width:0}
+.dr-ml small{font-size:11.5px;color:var(--faint)}
+.dr-mark{flex:none;width:15px;height:15px;margin-top:1px;display:grid;place-items:center;border:1.5px solid var(--faint);border-radius:4px}
+.dr-mark.radio{border-radius:50%}
+.dr-mi[aria-checked=true] .dr-mark{border-color:var(--accent);background:var(--accent)}
+.dr-mi[aria-checked=true] .dr-mark.check::after{content:"";width:7px;height:4px;margin-top:-2px;border:2px solid var(--on-accent,#fff);border-top:0;border-right:0;transform:rotate(-45deg)}
+.dr-mi[aria-checked=true] .dr-mark.radio{background:none}
+.dr-mi[aria-checked=true] .dr-mark.radio::after{content:"";width:7px;height:7px;border-radius:50%;background:var(--accent)}
+
+/* ---- A full page: more room for each part ---- */
+html:is([data-w=half],[data-w=full]):is([data-h=tall],[data-h=screen]) .dr-opt{min-height:56px;font-size:16px;padding:8px 14px}
+html:is([data-w=half],[data-w=full]):is([data-h=tall],[data-h=screen]) .dr-opt .dr-w{font-size:19px}
+html:is([data-w=half],[data-w=full]):is([data-h=tall],[data-h=screen]):is([data-script=Hani],[data-script=Jpan]) .dr-opt .dr-w{font-size:24px}
+html:is([data-w=half],[data-w=full]):is([data-h=tall],[data-h=screen]) .dr-opts{gap:10px}
+html:is([data-w=half],[data-w=full]):is([data-h=tall],[data-h=screen]) .dr-slot{min-width:44px;height:52px;font-size:24px}
+html:is([data-w=half],[data-w=full]):is([data-h=tall],[data-h=screen]) .dr-tile{min-width:44px;height:46px;font-size:22px}
+html:is([data-w=half],[data-w=full]):is([data-h=tall],[data-h=screen]) .dr-pic{width:128px;height:128px;font-size:84px;border-radius:26px}
+html:is([data-w=half],[data-w=full]):is([data-h=tall],[data-h=screen]) .dr-play{width:76px;height:76px}
+/* Each option, tile and tone shows its key from half wide: "Press 1–4" says it twice. */
+html:is([data-w=half],[data-w=full]) .dr-quiet{display:none}
+/* A page: the card hugs the exercise with the row under it, both in the middle, and the prompt reads first. */
+html[data-w=full] .st-main>.st-card.dr-card{flex:0 1 auto;margin-top:auto;min-height:min(100%,460px)}
+html[data-w=full] .st-main>.st-card.dr-card~.st-acts{margin-bottom:auto}
+html[data-w=full]:not([data-h=short]) .dr-sent{font-size:clamp(20px,2.2vw,30px)}
+html[data-w=full]:not([data-h=short]):is([data-script=Hani],[data-script=Jpan]) .dr-sent{font-size:clamp(22px,2.6vw,34px)}
+html[data-w=full] .dr-mn{font-size:clamp(20px,min(5.4vw,7vh),34px)}
+html[data-w=full]:is([data-h=tall],[data-h=screen]) .dr-play{width:96px;height:96px}
+html[data-w=full]:is([data-h=tall],[data-h=screen]) .dr-play svg{width:40px;height:40px}
+
+/* ---- A low window (420x320): the prompt and the options fit; the picture and the example go ---- */
+html[data-h=short] .dr-card{gap:7px}
+html[data-h=short] .dr-card .st-word{font-size:clamp(26px,min(10vw,13vh),40px)}
+html[data-h=short]:is([data-script=Hani],[data-script=Jpan]) .dr-card .st-word{font-size:clamp(34px,min(14vw,17vh),56px)}
+html[data-h=short] .dr-card :is(.st-ex,.st-pic,.st-tools){display:none}
+html[data-h=short] .dr-tr{font-size:12px;max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+html[data-h=short] .dr-card.back .dr-tr{display:none}
+html[data-h=short] .dr-card.front .dr-prompt .rd{display:none}
+html[data-h=short] .dr-pic{width:64px;height:64px;font-size:44px;border-radius:16px}
+html[data-h=short] .dr-play{width:52px;height:52px}
+html[data-h=short] .dr-play svg{width:24px;height:24px}
+/* Play again and Slower beside the button, where under it they would not fit. */
+html[data-h=short] .dr-listen{flex-direction:row;gap:6px}
+html[data-h=short] .dr-listen-row{flex-direction:column;align-items:flex-start}
+html[data-h=short] .dr-opts{gap:6px}
+html[data-h=short] .dr-opt{min-height:40px;padding:4px 9px;font-size:13.5px}
+html[data-h=short] .dr-opt .dr-or{display:none}
+html[data-h=short] .dr-mn{font-size:clamp(17px,6vh,22px)}
+html[data-h=short] .dr-sent{font-size:16px;line-height:1.45}
+html[data-h=short]:is([data-script=Hani],[data-script=Jpan]) .dr-sent{font-size:19px}
+html:is([data-script=Hani],[data-script=Jpan]) .dr-sent{font-size:clamp(18px,min(5vw,6.4vh),26px)}
+html[data-h=short] .dr-card.back .dr-answer .st-mn{font-size:14.5px;display:-webkit-box;-webkit-line-clamp:1;-webkit-box-orient:vertical;overflow:hidden}
+html[data-h=short] .dr-card.back .dr-answer :is(.hv,.rd){display:none}
+/* Pick the meaning: the ✓ option is the meaning, so the card does not say it again. */
+html[data-h=short] .dr-k-meaning.back .dr-answer .st-mn{display:none}
+/* The back keeps the option picked and the right one: the others are faded anyway. */
+html[data-h=short] .dr-card.back .dr-opt.dim{display:none}
+html[data-h=short] .dr-card.back .dr-opts{display:flex;justify-content:center}
+html[data-h=short] .dr-card.back .dr-opt{flex:0 1 calc(50% - 3px)}
+html[data-h=short] .dr-card.back .st-word{font-size:clamp(24px,min(9vw,11vh),36px)}
+html[data-h=short]:is([data-script=Hani],[data-script=Jpan]) .dr-card.back .st-word{font-size:clamp(30px,min(12vw,14vh),48px)}
+html[data-h=short] .dr-slot{height:36px;min-width:30px;font-size:17px}
+html[data-h=short] .dr-tile{height:34px;min-width:32px;font-size:16px}
+html[data-h=short] .dr-tones .dr-slot{height:38px}
+
+.dr-answer{display:flex;flex-direction:column;align-items:center;gap:2px;max-width:100%;min-width:0}
+.dr-answer .st-mn{font-size:16px}
+.dr-card.back .st-word{font-size:clamp(28px,min(10vw,12vh),64px)}
+html:is([data-script=Hani],[data-script=Jpan]) .dr-card.back .st-word{font-size:clamp(34px,min(13vw,15vh),80px)}
+
+/* ---- Motion: a right option grows a little, a wrong one shakes, a tile slides in ---- */
+.dr-opt.ok{animation:dr-pop .15s ease-out}
+.dr-opt.bad{animation:dr-shake .24s ease-in-out}
+.dr-slot.full:not(.ok):not(.bad) .dr-st{animation:dr-in .12s ease-out}
+@keyframes dr-pop{50%{transform:scale(1.03)}}
+@keyframes dr-shake{20%{transform:translateX(-3px)}40%{transform:translateX(3px)}60%{transform:translateX(-3px)}80%{transform:translateX(2px)}}
+@keyframes dr-in{from{transform:translateY(-6px);opacity:0}}
+
+/* The Speed round's clock (play.js) is the exception: it carries the time, so it keeps going, a second at a time. */
+@media (prefers-reduced-motion:reduce){
+  [class*="fx-"],[class*="dr-"],[class*="gm-"]:not(.gm-time),[class*="dr-"] *{animation:none!important;transition:none!important}
+  .gm-time{animation-timing-function:steps(60),step-end!important}
+}
+html[data-calm] :is([class*="fx-"],[class*="dr-"],[class*="gm-"]:not(.gm-time)),html[data-calm] [class*="dr-"] *{animation:none!important;transition:none!important}
+html[data-calm] .gm-time{animation-timing-function:steps(60),step-end!important}
+
+/* ---- A full page: the card keeps a readable width, the day beside it ---- */
+html[data-w=full] .st{width:100%;max-width:940px;margin:0 auto}
+html[data-w=full] .st-side{flex-basis:240px}
+
+/* ==== Home, the summary, Progress (home.js, progress.js) and their effects (fx.js) ====
+   Prefixes: hm- Home and the summary, pg- Progress, fx- effects. Decorative surfaces carry
+   .sk-deco for skins. Every hm-, pg- and fx- motion stops for reduced motion and Calm (below). */
+@property --hm-p{syntax:'<percentage>';inherits:true;initial-value:0%}
+@property --xp{syntax:'<integer>';inherits:false;initial-value:0}
+
+/* ---- Home: one column in a window, scrolling only when it must ---- */
+/* The empty part of a ring or a dot: visible on the page in both themes. */
+:root{--hm-track:color-mix(in srgb,var(--faint) 24%,var(--surface-2))}
+.st-main.hm{gap:8px;overflow:auto;justify-content:safe center}
+.hm-hero{flex:none;display:flex;align-items:center;gap:14px;min-width:0}
+.hm-hcol{flex:1 1 auto;min-width:0;display:flex;flex-direction:column;gap:6px}
+.hm-title{font-size:15px;font-weight:650;line-height:1.25;overflow:hidden;text-overflow:ellipsis;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+.hm-sub{font-size:12px;color:var(--dim);line-height:1.3}
+.hm-faint{margin:0;font-size:12px;color:var(--dim)}
+
+/* The goal's ring: --ok over the second surface, 7 px wide, the count in the middle. */
+.hm-ring{--hm-p:0%;position:relative;flex:none;width:84px;height:84px;display:grid;place-items:center;transition:--hm-p .6s ease-out}
+.hm-ring::before{content:"";position:absolute;inset:0;border-radius:50%;background:conic-gradient(var(--ok) var(--hm-p),var(--hm-track) 0);-webkit-mask:radial-gradient(farthest-side,transparent calc(100% - 7px),#000 calc(100% - 6px));mask:radial-gradient(farthest-side,transparent calc(100% - 7px),#000 calc(100% - 6px))}
+.hm-ring-in{position:relative;display:flex;flex-direction:column;align-items:center;line-height:1.1}
+.hm-ring-in b{display:block;max-width:60px;overflow:hidden;text-align:center;font-size:18px;font-weight:650;font-variant-numeric:tabular-nums;white-space:nowrap}
+.hm-ring-in small{font-size:10.5px;color:var(--faint)}
+.hm-tick{color:var(--ok);font-weight:700}
+.hm-ring.met .hm-ring-in small{color:var(--ok)}
+
+/* The streak and its week: done days filled, today hollow (amber while the streak waits), the rest to come faded. */
+.hm-streak{display:flex;align-items:center;gap:6px;font-size:12.5px;color:var(--dim);min-width:0;white-space:nowrap}
+.hm-streak .emo{font-size:13px}
+.hm-sn{overflow:hidden;text-overflow:ellipsis;min-width:0}
+.hm-streak.risk .hm-sn{color:var(--warn)}
+.hm-dots{display:inline-flex;gap:4px;flex:none;margin-left:2px}
+.hm-dot{width:10px;height:10px;box-sizing:border-box;border-radius:50%;background:var(--hm-track)}
+.hm-dot.on{background:var(--ok);box-shadow:none}
+.hm-dot.today:not(.on){background:none;box-shadow:none;border:1.5px dashed var(--accent)}
+.hm-dot.today.risk{border-color:var(--warn)}
+.hm-dot.later{opacity:.35}
+
+/* Quests and this week's XP: two chips, Q and P. */
+.hm-chips{display:flex;gap:6px;flex-wrap:wrap;min-width:0}
+.hm-chip{display:inline-flex;align-items:center;gap:5px;min-width:0;max-width:100%;padding:3px 9px;border:1px solid var(--border);border-radius:99px;background:var(--surface-2);color:var(--text);font:inherit;font-size:12px;line-height:16px;white-space:nowrap;cursor:pointer}
+.hm-chip span:last-child{overflow:hidden;text-overflow:ellipsis}
+.hm-chip:hover{background:var(--hover)}
+.hm-chip.done{border-color:color-mix(in srgb,var(--ok) 55%,var(--border));color:var(--ok)}
+:is(.hm-chip,.hm-wotd,.hm-q,.hm-wchip,.hm-say,.hm-x,.hm-start,.pg-heat,.pg-back,.hm-newbadge):focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+
+/* The word of the day, a strip. */
+.hm-wotd{flex:none;display:flex;align-items:center;gap:10px;min-height:44px;padding:5px 6px 5px 8px;border:1px solid var(--border);border-radius:10px;background:color-mix(in srgb,var(--accent) 6%,var(--surface-2));cursor:pointer;min-width:0}
+.hm-wotd:hover{background:color-mix(in srgb,var(--accent) 10%,var(--surface-2))}
+.hm-pic{flex:none;width:32px;height:32px;display:grid;place-items:center;font-size:24px;line-height:1;border-radius:8px}
+.hm-pic img{width:1em;height:1em}
+.hm-pic.mono{background:var(--accent-soft);color:var(--accent);font-size:16px;font-weight:650}
+.hm-pic.big{width:72px;height:72px;font-size:56px;border-radius:16px}
+.hm-pic.big.mono{font-size:32px}
+.hm-wtext{flex:1 1 auto;min-width:0;display:flex;align-items:baseline;gap:8px;overflow:hidden;white-space:nowrap}
+.hm-w{font-size:17px;font-weight:650;line-height:1.25}
+html:is([data-script=Hani],[data-script=Jpan]) .hm-w{font-weight:500;font-size:19px}
+.hm-w rt{font-size:10.5px}
+.hm-rd{font-size:12px}
+.hm-mn{min-width:0;overflow:hidden;text-overflow:ellipsis;color:var(--dim);font-size:13px}
+.hm-say{flex:none;width:28px;height:28px;padding:0;border:0;border-radius:7px;background:none;font-size:14px;cursor:pointer}
+.hm-say:hover{background:var(--hover)}
+html[data-mute] .hm-say{display:none}
+
+/* The quests, as three chips. */
+.hm-quests{flex:none;display:flex;gap:6px;min-width:0}
+.hm-q{flex:1 1 0;min-width:0;display:inline-flex;align-items:center;justify-content:center;gap:5px;height:28px;padding:0 8px;border-radius:8px;background:var(--surface-2);font-size:12px;color:var(--dim);font-variant-numeric:tabular-nums;white-space:nowrap}
+.hm-q.done{background:color-mix(in srgb,var(--ok) 14%,var(--surface));color:var(--ok)}
+.hm-qtick{font-weight:700}
+
+/* Start (and Review known) under it all. */
+.hm-acts{flex:none;display:flex;gap:8px;margin-top:auto;padding-top:2px}
+.hm-acts .btn{min-height:40px;font-size:13.5px;min-width:0}
+.hm-acts .hm-start{flex:1 1 auto}
+.hm-start span:not(.hm-play){overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.hm-play{display:inline-grid;place-items:center}
+html:is([data-w=narrow],[data-w=mini]) .hm-acts kbd{display:none}
+
+/* The banner for progress made before 0.8. */
+.hm-banner{flex:none;display:flex;align-items:center;gap:8px;min-height:32px;padding:3px 4px 3px 10px;border-radius:9px;background:color-mix(in srgb,var(--warn) 13%,var(--surface));border:1px solid color-mix(in srgb,var(--warn) 35%,var(--border));font-size:12.5px}
+.hm-bicons{flex:none;font-size:15px;letter-spacing:1px}
+.hm-btext{flex:1 1 auto;min-width:0;overflow:hidden;line-height:1.25;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+.hm-banner .btn{flex:none;padding:2px 6px;font-size:12px}
+.hm-x{width:26px;height:26px;font-size:12px}
+/* A short window drops the quests row for the banner (the Q chip still opens them). */
+html[data-h=short] .hm-banner~.hm-quests{display:none}
+
+/* The quests sheet (Q): over the screen, under the bar. */
+.hm-sheet{position:absolute;left:0;right:0;top:40px;z-index:4;max-height:calc(100% - 44px);overflow:auto;padding:8px 10px 10px;border:1px solid var(--border);border-radius:12px;background:var(--surface);box-shadow:0 10px 28px rgba(0,0,0,.28),0 2px 6px rgba(0,0,0,.12)}
+html:is([data-w=half],[data-w=full]) .hm-sheet{left:auto;width:360px}
+.hm-sheet-h{display:flex;align-items:center;justify-content:space-between;margin-bottom:4px;font-size:13px}
+.hm-qlist{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:8px}
+.hm-qrow{display:flex;align-items:center;gap:10px}
+.hm-qi{flex:none;width:30px;height:30px;display:grid;place-items:center;border-radius:8px;background:var(--surface-2);font-size:15px}
+.hm-qrow.done .hm-qi{background:color-mix(in srgb,var(--ok) 16%,var(--surface))}
+.hm-qmain{flex:1 1 auto;min-width:0;display:flex;flex-direction:column;gap:4px}
+.hm-qname{display:flex;justify-content:space-between;gap:8px;font-size:13px}
+.hm-qn{color:var(--dim);font-variant-numeric:tabular-nums;white-space:nowrap}
+.hm-qrow.done .hm-qn{color:var(--ok);font-weight:700}
+.hm-qbar{height:5px}
+.hm-qbar i{background:var(--accent)}
+.hm-qrow.done .hm-qbar i{background:var(--ok)}
+.hm-qxp{flex:none;font-size:11.5px;color:var(--faint);font-variant-numeric:tabular-nums}
+.hm-qrow.done .hm-qxp{color:var(--ok)}
+
+/* ---- Home on a page: two columns of cards ---- */
+.st-main.hm.big{justify-content:flex-start}
+.hm-grid{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(260px,1fr);gap:14px;align-items:start;width:100%;max-width:940px;margin:0 auto}
+.hm-col{display:flex;flex-direction:column;gap:14px;min-width:0}
+.hm-card{padding:14px 16px;border:1px solid var(--border);border-radius:var(--r,10px);background:var(--surface-2);min-width:0}
+.hm-card h3{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:0 0 10px;font-size:11.5px;color:var(--faint);text-transform:uppercase;letter-spacing:.06em;font-weight:600}
+.hm-card .hm-date{text-transform:none;letter-spacing:0;font-weight:400}
+
+.hm-acts.big{margin-top:0}
+.hm-acts.big .btn{min-height:44px;font-size:14px}
+.hm-acts.big .hm-start{flex:0 1 260px}
+.hm-wcard .hm-whead{display:flex;align-items:center;gap:16px}
+.hm-wcard .hm-wtext{flex-direction:column;align-items:flex-start;gap:2px;white-space:normal}
+.hm-wline{display:flex;align-items:center;gap:6px;max-width:100%}
+.hm-wcard .hm-w{font-size:32px;line-height:1.2}
+html:is([data-script=Hani],[data-script=Jpan]) .hm-wcard .hm-w{font-size:38px}
+.hm-wcard .hm-w rt{font-size:13px}
+.hm-wcard .hm-mn{font-size:15px;color:var(--text);white-space:normal}
+.hm-ex{margin:12px 0 0}
+.hm-wacts{display:flex;align-items:center;gap:8px;margin-top:12px}
+.hm-state{font-size:12.5px;color:var(--dim)}
+.hm-risk{color:var(--warn);font-size:12.5px;margin-top:4px}
+.hm-xtotal{display:flex;align-items:baseline;justify-content:space-between;gap:8px;font-size:12.5px;color:var(--dim)}
+.hm-xtotal b{font-size:16px;color:var(--text);font-variant-numeric:tabular-nums}
+.hm-xbars{display:flex;align-items:flex-end;gap:6px;height:56px;margin-top:10px}
+.hm-xbars i{flex:1;border-radius:3px 3px 0 0;background:var(--accent)}
+.hm-xbars i.zero{opacity:.22}
+.hm-xbars i.today{background:var(--ok)}
+.hm-xbars i.later{opacity:0}
+.hm-xdays{display:flex;gap:6px;margin-top:4px;font-size:10.5px;color:var(--faint)}
+.hm-xdays span{flex:1;text-align:center}
+.hm-xdays .today{color:var(--text);font-weight:600}
+.hm-all{padding:0;font-size:11.5px;text-transform:none;letter-spacing:0;font-weight:500;color:var(--accent)}
+.hm-brow{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.hm-badge{display:flex;flex-direction:column;align-items:center;gap:5px;text-align:center;font-size:11.5px;color:var(--dim);min-width:0}
+.hm-bc{width:40px;height:40px;display:grid;place-items:center;border-radius:50%;background:var(--accent-soft);font-size:21px}
+.hm-bn{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+/* Two keys a row: the side column fits a standard page without a scroll. */
+.hm-keys .st-keys{display:grid;grid-template-columns:auto minmax(0,1fr) auto minmax(0,1fr);gap:4px 10px;font-size:12px;align-items:center}
+.hm-keys .st-keys dd{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+
+/* ---- The loading skeleton: static blocks, no shimmer ---- */
+.hm-sk{display:block;border-radius:8px;background:var(--surface-2)}
+.hm-sk.ring{width:84px;height:84px;border-radius:50%;flex:none}
+.hm-sk.l1{height:16px;width:70%}
+.hm-sk.l2{height:12px;width:55%}
+.hm-sk.l3{height:22px;width:80%;border-radius:99px}
+.hm-sk.strip{height:44px;border-radius:10px;flex:none}
+.hm-sk.btn{height:40px;margin-top:auto;flex:none}
+.hm-sk.bc{width:40px;height:40px;border-radius:50%;background:var(--surface)}
+.hm-sk.bn{width:60%;height:10px;background:var(--surface)}
+
+/* ---- The bar on a card: the combo; the memory pips in the card's corner ---- */
+.hm-combo{flex:none;display:inline-flex;align-items:center;gap:2px;padding:0 7px;border-radius:99px;background:var(--accent-soft);color:var(--accent);font-size:12px;font-weight:700;line-height:20px;font-variant-numeric:tabular-nums;white-space:nowrap}
+.hm-combo.hot{background:color-mix(in srgb,var(--warn) 18%,var(--surface));color:var(--warn)}
+.hm-combo.pop{animation:st-pop .2s ease-out}
+.hm-pips{margin-left:auto;flex:none;display:inline-flex;align-items:flex-end;gap:2px;height:10px}
+.hm-pips i{width:4px;height:10px;border-radius:1.5px;background:color-mix(in srgb,var(--faint) 40%,transparent)}
+.hm-pips i.on{background:var(--accent)}
+.hm-pip-k{width:1px;height:12px;margin:0 1px;background:var(--faint);opacity:.6}
+.st-tags .hm-combo{line-height:16px;font-size:11px;padding:0 6px}
+.st-tags .hm-combo+.hm-pips{margin-left:6px}
+.st-tags .hm-combo:not(:last-child){margin-left:auto}
+.st-tags .hm-combo:last-child{margin-left:auto}
+/* "Learnt ✓" over the card's corner (a narrow window) takes the place of what is there. */
+html:is([data-w=narrow],[data-w=mini]) .st:has(.st-note) .st-tags :is(.hm-pips,.hm-combo){visibility:hidden}
+
+/* ---- The summary ---- */
+.st-done.hm-sum{justify-content:safe center;gap:6px;overflow:auto;min-height:0}
+.hm-eyebrow{font-size:10.5px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:var(--faint)}
+.done-card .hm-stitle{font-size:19px}
+.hm-stitle.flawless{color:var(--ok)}
+.hm-xp{display:inline-flex;align-items:baseline;gap:.3em;font-size:22px;font-weight:700;color:var(--accent);font-variant-numeric:tabular-nums}
+.hm-xp .emo{font-size:18px}
+.hm-xpu{font-size:.7em;font-weight:650}
+.hm-xpn{font-weight:700}
+.fx-count{counter-reset:xp var(--xp);animation:fx-count .9s cubic-bezier(.2,.7,.2,1) both;animation-delay:var(--fx-delay,0ms)}
+@keyframes fx-count{from{--xp:0}}
+.fx-count::after{content:counter(xp)}
+.hm-mini{display:flex;flex-wrap:wrap;justify-content:center;gap:4px 14px;font-size:12.5px;color:var(--dim)}
+.hm-ms{display:inline-flex;align-items:center;gap:6px;white-space:nowrap}
+.hm-ms b{color:var(--accent);font-weight:700}
+.hm-mring{--hm-p:0%;position:relative;width:16px;height:16px;flex:none}
+.hm-mring::before{content:"";position:absolute;inset:0;border-radius:50%;background:conic-gradient(var(--ok) var(--hm-p),var(--hm-track) 0);-webkit-mask:radial-gradient(farthest-side,transparent calc(100% - 4px),#000 calc(100% - 3px));mask:radial-gradient(farthest-side,transparent calc(100% - 4px),#000 calc(100% - 3px))}
+.hm-sline{display:inline-flex;align-items:center;gap:6px;font-size:12.5px;color:var(--dim)}
+.hm-newbadge{position:relative;overflow:hidden;display:inline-flex;align-items:center;gap:8px;padding:4px 12px;border-radius:99px;background:color-mix(in srgb,var(--warn) 14%,var(--surface));border:1px solid color-mix(in srgb,var(--warn) 40%,var(--border));color:var(--text);font:inherit;font-size:13px;font-weight:600;cursor:pointer}
+.hm-newbadge small{font-weight:400;color:var(--dim)}
+.hm-nbe{font-size:17px}
+.hm-watch{display:flex;align-items:center;gap:8px;flex-wrap:wrap;justify-content:center;max-width:100%}
+.hm-wlab{font-size:11.5px;color:var(--faint);white-space:nowrap}
+.hm-watch-row{display:flex;flex-wrap:wrap;gap:4px;justify-content:center}
+.hm-wpair{display:inline-flex;align-items:center;border-radius:99px;background:var(--surface-2);padding-left:2px}
+.hm-wchip{border:0;background:none;color:var(--text);font:inherit;font-size:13px;font-weight:600;padding:2px 2px 2px 8px;cursor:pointer}
+.hm-wchip:hover{color:var(--accent)}
+.hm-wpair .hm-say{width:24px;height:24px;font-size:12px}
+.hm-sacts{margin-top:6px}
+/* A short window: the summary keeps its title, XP, stats, badge and buttons; the rest gives way. */
+html[data-h=short] .hm-sum .d-sub.faint,html[data-h=short] .hm-sum .hm-eyebrow{display:none}
+html[data-h=short] .hm-sum{gap:5px;padding-top:0}
+html[data-h=short] .done-card .hm-stitle{font-size:16px}
+html[data-h=short] .hm-sum .hm-xp{font-size:19px}
+html[data-h=short] .hm-sum .hm-sacts{margin-top:2px}
+
+/* A page: the summary is a card in the middle, its numbers at the page's scale. */
+html:is([data-w=half],[data-w=full]):not([data-h=short]) .st-done.hm-sum{flex:0 1 auto;margin:auto;width:min(100%,560px);gap:10px;padding:28px 24px 24px;border:1px solid var(--border);border-radius:16px;background:radial-gradient(120% 80% at 50% 0%,color-mix(in srgb,var(--accent) 10%,var(--surface-2)),var(--surface-2) 70%)}
+html:is([data-w=half],[data-w=full]):not([data-h=short]) .done-card .hm-stitle{font-size:26px}
+html:is([data-w=half],[data-w=full]):not([data-h=short]) .hm-sum .hm-xp{font-size:36px}
+html:is([data-w=half],[data-w=full]):not([data-h=short]) .hm-sum .hm-xp .emo{font-size:28px}
+html:is([data-w=half],[data-w=full]):not([data-h=short]) .hm-sum :is(.hm-mini,.hm-sline){font-size:14px}
+html:is([data-w=half],[data-w=full]):not([data-h=short]) .hm-sum .hm-mring{width:20px;height:20px}
+html:is([data-w=half],[data-w=full]):not([data-h=short]) .hm-sum .hm-dot{width:12px;height:12px}
+html:is([data-w=half],[data-w=full]):not([data-h=short]) .hm-sum .d-sub{font-size:13px}
+html:is([data-w=half],[data-w=full]):not([data-h=short]) .hm-sum .btn{font-size:13.5px;padding:7px 16px;min-height:38px}
+html:is([data-w=half],[data-w=full]):not([data-h=short]) .hm-sum .hm-wpair{background:var(--surface)}
+
+/* ---- Effects (fx.js): over the screen, never in the way ---- */
+.fx-float,.fx-burst{position:absolute;z-index:6;pointer-events:none;transform:translate(-50%,-50%)}
+.fx-float{font-size:12.5px;font-weight:700;color:var(--ok);white-space:nowrap;animation:fx-up .7s ease-out forwards}
+@keyframes fx-up{from{opacity:0;transform:translate(-50%,-30%)}20%{opacity:1}to{opacity:0;transform:translate(-50%,calc(-50% - 28px))}}
+.fx-burst{width:0;height:0}
+.fx-burst i{position:absolute;left:-3px;top:-3px;width:6px;height:6px;border-radius:50%;background:var(--c,var(--ok));animation:fx-burst .65s cubic-bezier(.15,.7,.3,1) forwards}
+@keyframes fx-burst{from{transform:rotate(var(--a)) translateX(0) scale(1);opacity:1}to{transform:rotate(var(--a)) translateX(var(--r)) scale(.4);opacity:0}}
+.fx-glow{animation:fx-glow .3s ease-out}
+@keyframes fx-glow{50%{box-shadow:0 0 0 3px color-mix(in srgb,var(--fx-glow,var(--ok)) 45%,transparent)}}
+.hm-dot.fx-pop{animation:fx-pop .4s .3s cubic-bezier(.3,1.6,.5,1) both}
+@keyframes fx-pop{from{transform:scale(0)}}
+.fx-shine::after{content:"";position:absolute;inset:0;background:linear-gradient(105deg,transparent 35%,color-mix(in srgb,#fff 40%,transparent) 50%,transparent 65%);transform:translateX(-100%);animation:fx-shine 1.2s .2s ease-in-out forwards;pointer-events:none}
+@keyframes fx-shine{to{transform:translateX(100%)}}
+
+/* ---- Progress (route "progress"): a page that scrolls, like the word list ---- */
+.pg-bar{display:flex;align-items:center;gap:10px;flex-wrap:wrap;max-width:940px;margin:0 auto}
+.pg-bar h2{margin:0;font-size:15px;font-weight:650}
+.pg-back{padding:4px 6px;font-size:13px;color:var(--accent)}
+.pg-main{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;max-width:940px;margin:12px auto 0;outline:none}
+.pg-sec{padding:14px 16px;border:1px solid var(--border);border-radius:var(--r,10px);background:var(--surface-2);min-width:0}
+.pg-sec h3{display:flex;align-items:center;justify-content:space-between;margin:0 0 10px;font-size:11.5px;color:var(--faint);text-transform:uppercase;letter-spacing:.06em;font-weight:600}
+.pg-count{text-transform:none;letter-spacing:0;color:var(--dim);font-weight:500;font-variant-numeric:tabular-nums}
+.pg-badges{grid-column:1/-1}
+.pg-xbars{height:72px}
+/* The heatmap: 12 px cells, 3 px apart, a column a week. */
+.pg-heatwrap{overflow-x:auto;padding:2px}
+.pg-hgrid{display:inline-grid;grid-template-columns:auto auto;grid-template-rows:auto auto;gap:4px 6px}
+.pg-months{display:grid;grid-template-columns:repeat(12,12px);gap:3px;font-size:10px;color:var(--faint);white-space:nowrap;height:13px}
+.pg-wd{display:grid;grid-template-rows:repeat(7,12px);gap:3px;font-size:9.5px;line-height:12px;color:var(--faint);text-align:right}
+.pg-heat{display:grid;grid-template-rows:repeat(7,12px);grid-auto-flow:column;grid-auto-columns:12px;gap:3px;border-radius:4px;outline-offset:3px}
+.pg-heat i{border-radius:3px;cursor:pointer}
+.pg-heat i.later{visibility:hidden}
+.pg-heat .b0,.pg-legend .b0{background:var(--surface);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--border) 70%,transparent)}
+.pg-heat .b1,.pg-legend .b1{background:color-mix(in srgb,var(--ok) 25%,var(--surface))}
+.pg-heat .b2,.pg-legend .b2{background:color-mix(in srgb,var(--ok) 45%,var(--surface))}
+.pg-heat .b3,.pg-legend .b3{background:color-mix(in srgb,var(--ok) 70%,var(--surface))}
+.pg-heat .b4,.pg-legend .b4{background:var(--ok)}
+.pg-heat i.today{box-shadow:inset 0 0 0 1.5px var(--accent)}
+.pg-heat i.at{outline:2px solid var(--text);outline-offset:1px}
+.pg-heat:not(:focus-visible) i.at{outline:none}
+.pg-legend{display:flex;align-items:center;gap:3px;margin-top:8px;font-size:10.5px;color:var(--faint)}
+.pg-legend i{width:10px;height:10px;border-radius:2px}
+.pg-legend span:first-child{margin-right:3px}
+.pg-legend span:last-child{margin-left:3px}
+.pg-empty{margin:8px 0 0;font-size:12.5px;color:var(--dim)}
+/* Badges: earned in an accent-soft circle with the day; locked in grey, with how far along. */
+.pg-bgrid{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(84px,1fr));gap:12px 8px}
+.pg-badge{display:flex;flex-direction:column;align-items:center;gap:4px;text-align:center;min-width:0}
+.pg-bc{width:40px;height:40px;display:grid;place-items:center;border-radius:50%;background:var(--accent-soft);font-size:21px}
+.pg-bn{font-size:12px;font-weight:600;max-width:100%;line-height:1.2}
+.pg-badge small{font-size:10.5px;color:var(--faint);font-variant-numeric:tabular-nums}
+/* Locked: the circle stays solid and outlined, only the glyph fades (legible on dark). */
+.pg-badge.locked .pg-bc{background:var(--surface);box-shadow:inset 0 0 0 1px var(--border)}
+.pg-badge.locked .pg-bg{filter:grayscale(1);opacity:.55}
+.pg-badge.locked .pg-bn{color:var(--dim);font-weight:500}
+.pg-bbar{width:56px;height:4px}
+.pg-bbar{background:var(--surface)}
+.pg-recs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.pg-rec{display:grid;grid-template-columns:auto 1fr;grid-template-rows:auto auto;column-gap:8px;align-items:center}
+.pg-rec .emo{grid-row:1/3;font-size:20px}
+.pg-rec b{font-size:17px;font-weight:650;font-variant-numeric:tabular-nums}
+.pg-rec span:last-child{font-size:11.5px;color:var(--dim)}
+.pg-lbar{display:flex;height:10px;border-radius:99px;overflow:hidden;background:var(--surface)}
+.pg-lbar .k{background:var(--ok)}
+.pg-lbar .l{background:var(--accent)}
+.pg-lkey{margin-top:8px;font-size:12px;color:var(--dim)}
+html:is([data-w=narrow],[data-w=mini]) .pg-main{grid-template-columns:minmax(0,1fr);gap:10px}
+html:is([data-w=narrow],[data-w=mini]) .pg-sec{padding:10px 12px}
+
+/* ---- Calm and reduced motion: none of the above moves ---- */
+@media (prefers-reduced-motion:reduce){
+  [class*="hm-"],[class*="pg-"],[class*="fx-"],[class*="fx-"]::after,[class*="fx-"] *{animation:none!important;transition:none!important}
+}
+html[data-calm] :is([class*="hm-"],[class*="pg-"],[class*="fx-"]),html[data-calm] [class*="fx-"]::after,html[data-calm] [class*="fx-"] *{animation:none!important;transition:none!important}
+
+
+/* ==== Play (play.js, games.js) and the Difficult words (difficult.js) ====
+   Prefix gm-. The tab fills its window as the study screen does (no page scroll); Home's cards,
+   the summary's card and chips are reused for the hub's side, the results and the word chips. */
+html[data-route=play],html[data-route=play] body{height:100%}
+html[data-route=play][data-mode=panel] body{padding:10px 14px 12px}
+html[data-route=play] #panel{flex:1 1 auto;display:flex;flex-direction:column;min-height:0}
+
+/* ---- The tabs: Study, Play, Words; in a narrow window the tabs not shown are icons ---- */
+.gm-tabs button{position:relative}
+.st-ti{display:none;line-height:0}
+.st-ti svg{display:block}
+html:is([data-w=narrow],[data-w=mini]) .gm-tabs button[aria-selected=false] .st-ti{display:inline-flex}
+html:is([data-w=narrow],[data-w=mini]) .gm-tabs button[aria-selected=false] .st-tl{display:none}
+html:is([data-w=narrow],[data-w=mini]) .gm-tabs button[aria-selected=false]{padding-left:7px;padding-right:7px}
+.gm-tdot{position:absolute;top:2px;right:2px;width:6px;height:6px;border-radius:50%;background:var(--accent);box-shadow:0 0 0 1.5px var(--surface-2)}
+.gm-bar .gm-pool{flex:0 1 auto;padding:2px 8px}
+.gm-caret{font-size:9px;color:var(--faint)}
+.gm-bar .gm-lvl{flex:none}
+
+/* ---- The hub ---- */
+.st-main.gm-hub{gap:8px;overflow:auto}
+.gm-qline{flex:none;display:flex;align-items:center;gap:4px 6px;flex-wrap:wrap;font-size:12px;color:var(--dim);min-height:20px}
+.gm-qlab{color:var(--faint)}
+.gm-qi{white-space:nowrap}
+.gm-qi b{font-weight:600;color:var(--faint)}
+.gm-qi.on{color:var(--text)}
+.gm-qi.on b{color:var(--ok)}
+.gm-qsep{color:var(--faint)}
+.gm-qline .gm-qfix{padding:0 2px;font-size:12px;min-height:0;color:var(--accent)}
+.gm-note{flex:none;margin:0;padding:5px 10px;border-radius:8px;background:color-mix(in srgb,var(--accent) 7%,var(--surface-2));font-size:12px;line-height:1.35;color:var(--dim)}
+.gm-err{margin:0}
+.gm-tiles{flex:1 1 auto;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));grid-auto-rows:minmax(84px,1fr);gap:8px;min-height:0}
+.gm-tile{--gm-c:var(--accent);position:relative;display:flex;flex-direction:column;align-items:flex-start;gap:1px;min-width:0;min-height:0;padding:10px 12px;border:1px solid var(--border);border-radius:var(--r,10px);background:var(--surface-2);color:var(--text);font:inherit;text-align:left;cursor:pointer;overflow:hidden;transition:background-color .12s,border-color .12s,transform .1s}
+.gm-tile:hover:not(.off){background:color-mix(in srgb,var(--gm-c) 7%,var(--surface-2));border-color:color-mix(in srgb,var(--gm-c) 45%,var(--border))}
+.gm-tile:active:not(.off){transform:scale(.985)}
+/* The ring inside the tile: the hub scrolls, flush with the tiles, and would cut one outside. */
+.gm-tile:focus-visible,.gm-tile.at{outline:2px solid var(--accent);outline-offset:-2px}
+/* Off: the tile dims, its reason (.gm-ts) stays readable. */
+.gm-tile.off{cursor:default}
+.gm-tile.off :is(.gm-ic,.gm-tt,.gm-tr,kbd){opacity:.45}
+.gm-ic{flex:none;width:32px;height:32px;display:grid;place-items:center;margin-bottom:5px;border-radius:9px;background:color-mix(in srgb,var(--gm-c) 16%,transparent);color:var(--gm-c);font-size:17px;font-weight:700}
+.gm-tt{max-width:100%;font-size:13.5px;font-weight:650;line-height:1.25;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.gm-ts{max-width:100%;font-size:12px;line-height:1.3;color:var(--dim);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.gm-tr{max-width:100%;margin-top:auto;padding-top:2px;font-size:11.5px;color:var(--dim);font-variant-numeric:tabular-nums;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.gm-tile kbd{position:absolute;top:8px;right:8px}
+html:is([data-w=narrow],[data-w=mini]) .gm-tile kbd{display:none}
+html[data-h=short] .gm-tile{padding:8px 10px}
+html[data-h=short] .gm-ic{width:26px;height:26px;margin-bottom:3px;border-radius:8px;font-size:15px}
+/* A page: four tiles in a row, the Difficult words under them, Records and Keys at the side. */
+.gm-hub.big{justify-content:flex-start}
+.hm-grid.gm-grid{grid-template-columns:minmax(0,1fr) 260px;max-width:940px}
+.gm-hub.big .gm-tiles{flex:none;grid-auto-rows:132px}
+html[data-w=full] .gm-hub.big .gm-tiles{grid-template-columns:repeat(4,minmax(0,1fr));grid-auto-rows:180px}
+.gm-hub.big .gm-tile{padding:14px 14px 12px}
+html[data-w=full] .gm-hub.big .gm-ic{width:44px;height:44px;margin-bottom:12px;border-radius:12px;font-size:23px}
+.gm-hub.big .gm-tt{font-size:14.5px;white-space:normal}
+.gm-hub.big .gm-ts{white-space:normal;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+.gm-diff h3 .btn{text-transform:none;letter-spacing:0;font-size:12.5px;font-weight:600;padding:4px 10px}
+.gm-diff .hm-watch-row{justify-content:flex-start}
+.gm-diff .hm-wpair,.gm-res .hm-wpair{background:var(--surface)}
+.gm-reclist{grid-template-columns:minmax(0,1fr)}
+.gm-side .pg-rec span:last-child{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+/* How often a word was missed: a small red count. */
+.gm-x{display:inline-block;margin-left:5px;padding:0 5px;border-radius:99px;background:color-mix(in srgb,var(--err) 14%,var(--surface));color:var(--err);font-size:10.5px;font-weight:650;line-height:16px;font-variant-numeric:tabular-nums;vertical-align:1px}
+
+/* ---- A game's bar ---- */
+.gm-gbar .gm-back svg{width:16px;height:16px}
+.gm-title{overflow:hidden;text-overflow:ellipsis}
+.gm-meta{font-size:12px;color:var(--dim);font-variant-numeric:tabular-nums;white-space:nowrap}
+.gm-rec{font-size:11.5px;color:var(--dim);font-variant-numeric:tabular-nums;white-space:nowrap}
+.gm-by button{font-size:12px;padding:2px 8px}
+html:is([data-w=narrow],[data-w=mini]) .gm-gbar:has(.gm-by) .gm-rec{display:none}
+
+/* ---- Match pairs: words on the left (1-6), their meanings on the right (A-F) ---- */
+.st-main.gm-match{justify-content:safe center}
+.gm-board{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;width:100%;max-width:520px;margin:0 auto}
+.gm-board.big{max-width:620px;gap:14px}
+.gm-col{display:flex;flex-direction:column;gap:6px;min-width:0}
+.gm-mt{position:relative;display:flex;align-items:center;gap:8px;height:40px;min-width:0;padding:0 10px;border:1px solid var(--border);border-radius:8px;background:var(--surface-2);color:var(--text);font:inherit;font-size:13.5px;text-align:left;cursor:pointer;transition:background-color .12s,border-color .12s,box-shadow .12s}
+.gm-board.big .gm-mt{height:52px;padding:0 14px;font-size:14.5px;gap:10px}
+.gm-mt:hover:not([aria-disabled]){background:var(--hover)}
+.gm-mt:focus-visible{outline:2px solid var(--accent);outline-offset:-2px}
+.gm-mt kbd{flex:none}
+.gm-mx{flex:1 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.gm-mw{font-size:15px;font-weight:650}
+.gm-board.big .gm-mw{font-size:17px}
+html:is([data-script=Hani],[data-script=Jpan]) .gm-mw{font-size:19px;font-weight:500}
+.gm-mt.on{border-color:var(--accent);background:var(--accent-soft);box-shadow:0 0 0 1px var(--accent)}
+.gm-board.kb .gm-mt.cur:not(.on){border-color:color-mix(in srgb,var(--accent) 60%,var(--border));border-style:dashed}
+.gm-mt.ok{border-color:var(--ok);background:color-mix(in srgb,var(--ok) 18%,var(--surface));animation:gm-ok .2s ease-in .12s forwards}
+@keyframes gm-ok{to{opacity:0;transform:scale(.92)}}
+/* A pair made leaves its place empty: nothing below moves up. */
+.gm-mt.gone{visibility:hidden}
+/* A wrong pair shakes, red, then goes back to plain (it stays red where nothing moves). */
+.gm-mt.bad{border-color:var(--err);background:color-mix(in srgb,var(--err) 14%,var(--surface));animation:dr-shake .24s ease-in-out,gm-bad .5s ease-out .5s forwards}
+@keyframes gm-bad{to{border-color:var(--border);background:var(--surface-2)}}
+html[data-h=short] .gm-mt{height:36px}
+html[data-h=short] .gm-col{gap:5px}
+
+/* ---- Speed round: the clock, the question, four options, the last answer ---- */
+.st-main.gm-speed{gap:8px}
+.gm-score{min-width:2ch;font-size:18px;font-weight:700;text-align:right;font-variant-numeric:tabular-nums}
+.gm-combo small{font-weight:500;opacity:.8}
+.gm-track{flex:none;height:4px;border-radius:99px;background:var(--hm-track);overflow:hidden}
+/* 60 s, as long as the round: a redraw resumes it (--gm-at, minus the time played); its end ends the round. */
+.gm-time{display:block;width:100%;height:100%;border-radius:inherit;background:var(--accent);transform-origin:left center;animation:gm-time 60s linear forwards,gm-time-c 60s step-end forwards;animation-delay:var(--gm-at,0ms),var(--gm-at,0ms)}
+.gm-time.paused{animation-play-state:paused}
+@keyframes gm-time{from{transform:scaleX(1)}to{transform:scaleX(0)}}
+@keyframes gm-time-c{0%{background:var(--accent)}83%{background:var(--warn)}92%{background:var(--err)}100%{background:var(--err)}}
+.gm-stage{position:relative;flex:1 1 auto;min-height:0;display:flex;flex-direction:column;align-items:center;justify-content:safe center;gap:10px;padding:12px;border:1px solid var(--border);border-radius:var(--r,10px);background:var(--surface-2);overflow:hidden}
+.gm-prompt{flex:none;display:flex;flex-direction:column;align-items:center;gap:2px;max-width:100%;min-width:0}
+.gm-pline{display:flex;align-items:center;justify-content:center;gap:10px;max-width:100%;min-width:0}
+.gm-pic{flex:none;width:40px;height:40px;display:grid;place-items:center;border-radius:10px;font-size:30px;line-height:1}
+.gm-pic.mono{background:var(--accent-soft);color:var(--accent);font-size:19px;font-weight:650}
+.gm-pic img,.gm-bigpic img{width:1em;height:1em}
+.gm-word{min-width:0;overflow:hidden;font-size:clamp(28px,min(8vw,10vh),40px);line-height:1.15;font-weight:650}
+html:is([data-script=Hani],[data-script=Jpan]) .gm-word{font-size:clamp(36px,min(10vw,13vh),52px);font-weight:500}
+.gm-word rt{font-size:max(11px,.3em)}
+.gm-mean{max-width:34ch;font-size:clamp(16px,min(5vw,6.5vh),24px);font-weight:600;line-height:1.3;text-align:center;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+.gm-bigpic{width:72px;height:72px;display:grid;place-items:center;border-radius:16px;background:color-mix(in srgb,var(--accent) 8%,var(--surface));font-size:52px;line-height:1}
+.gm-ask{font-size:11.5px;color:var(--dim)}
+.gm-opts{flex:none}
+.gm-opt{min-height:40px}
+html:is([data-w=half],[data-w=full]) .gm-opt{min-height:56px;font-size:15px}
+.gm-rd{font-size:16px}
+.gm-last{flex:none;max-width:100%;min-height:18px;font-size:12.5px;color:var(--faint);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.gm-last.ok{color:var(--ok)}
+.gm-last.bad{color:var(--err)}
+.gm-last b{color:var(--text);font-weight:650}
+.gm-last .gm-gain{font-weight:700;color:var(--ok)}
+.gm-lpic{display:inline-block;margin-right:4px;font-weight:400;line-height:1}
+.gm-lpic img{width:1.1em;height:1.1em;vertical-align:-2px}
+.gm-nocount{color:var(--dim)}
+.gm-last.fx-new{animation:st-pop .2s ease-out}
+html[data-h=short] .gm-stage{gap:6px;padding:8px 10px}
+html[data-h=short] .gm-word{font-size:clamp(24px,min(7vw,9vh),34px)}
+html[data-h=short]:is([data-script=Hani],[data-script=Jpan]) .gm-word{font-size:clamp(30px,min(9vw,11vh),42px)}
+html[data-h=short] .gm-bigpic{width:56px;height:56px;font-size:40px;border-radius:12px}
+/* Paused: the question is hidden under the card, the clock still. */
+.gm-pause{position:absolute;inset:0;z-index:4;display:grid;place-items:center;background:color-mix(in srgb,var(--surface-2) 70%,transparent);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px)}
+.gm-pcard{display:flex;flex-direction:column;align-items:center;gap:4px;max-width:calc(100% - 24px);padding:14px 18px;border:1px solid var(--border);border-radius:12px;background:var(--surface);box-shadow:0 10px 28px rgba(0,0,0,.22);text-align:center}
+.gm-pcard b{font-size:16px}
+.gm-pcard>span{font-size:12px;color:var(--dim)}
+.gm-pacts{display:flex;gap:8px;margin-top:8px}
+.gm-pacts .btn{min-width:96px}
+
+/* ---- Results ---- */
+.gm-res .gm-big{font-size:30px}
+html:is([data-w=half],[data-w=full]):not([data-h=short]) .gm-res .gm-big{font-size:44px}
+.gm-recline{color:var(--dim)}
+.gm-newrec{cursor:default}
+html[data-h=short] .gm-res .gm-big{font-size:24px}
+html[data-h=short] .gm-res .hm-eyebrow{display:none}
+
+/* ---- The Difficult words: the word list's filter, a Drill's chip and its end ---- */
+.p-list li.gm-dhead{display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:4px 0 10px;border-top:0;cursor:default}
+.p-list li.gm-dhead:hover,.p-list li.gm-dempty:hover{background:none}
+/* A Drill waiting for the session under way to finish (main.js sessionUnderWay). */
+.btn[aria-disabled=true]{opacity:.5;cursor:default}
+.gm-busy{font-size:12px;color:var(--dim)}
+.gm-undo{display:inline-flex;align-items:center;gap:4px;font-size:12px;color:var(--dim)}
+.gm-when{display:block;font-size:11px;color:var(--faint)}
+.p-list .acts .gm-x{align-self:center;margin:0 4px 0 0}
+.p-list li.gm-dempty{display:flex;flex-direction:column;align-items:center;gap:4px;padding:30px 12px;border-top:0;text-align:center;color:var(--dim);cursor:default}
+.gm-dempty b{font-size:14px;color:var(--text)}
+.gm-dico{width:44px;height:44px;display:grid;place-items:center;margin-bottom:4px;border-radius:50%;background:var(--accent-soft);color:var(--accent);font-size:21px}
+.gm-drill{flex:none;display:inline-flex;align-items:center;gap:4px;padding:0 8px;border-radius:99px;background:color-mix(in srgb,var(--series-1) 16%,transparent);color:var(--series-1);font-size:11px;font-weight:650;line-height:18px;white-space:nowrap}
+.gm-drill .emo{font-size:10.5px}
+.gm-dicon{width:44px;height:44px;display:grid;place-items:center;border-radius:50%;background:color-mix(in srgb,var(--series-1) 16%,transparent);font-size:22px}
+.gm-fixed{color:var(--ok)!important;font-weight:600}
+.gm-sumlinks{display:flex;flex-wrap:wrap;justify-content:center;gap:2px 10px}
+.gm-sumlinks .btn{padding:2px 6px;font-size:12.5px}
+html[data-h=short] .gm-sumlinks{display:none}
+:is(.gm-pool,.gm-qfix,.gm-forget,.gm-dtab):focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.gm-side .hm-keys .st-keys{grid-template-columns:auto minmax(0,1fr)}
+/* A meaning on the right: two lines at most, at the board's size (never shrunk). */
+.gm-mx.gm-mm{white-space:normal;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;line-height:1.25}
+.gm-hint{flex:none;margin:12px 0 0;font-size:12px;color:var(--faint);text-align:center}
+html[data-h=short] .gm-hint{display:none}
+/* A page: the round in a card of its own size in the middle, its word at the page's scale. */
+/* The bar, the clock and the stage in one column (Match: the board's width): the clock under the bar, the stage under the clock. */
+html:is([data-w=half],[data-w=full])[data-route=play] .gm-gbar{width:100%;max-width:760px;margin-inline:auto}
+html:is([data-w=half],[data-w=full])[data-route=play] .gm-gbar.match{max-width:620px}
+html:is([data-w=half],[data-w=full]) .st-main.gm-speed{width:100%;max-width:760px;margin:0 auto;justify-content:flex-start;padding-top:clamp(0px,3vh,24px)}
+html:is([data-w=half],[data-w=full]) .gm-stage{flex:0 1 auto;min-height:min(100%,400px);margin:0;padding:28px 24px;gap:16px}
+html:is([data-w=half],[data-w=full]) .gm-word{font-size:clamp(36px,6vh,56px)}
+html:is([data-w=half],[data-w=full]):is([data-script=Hani],[data-script=Jpan]) .gm-word{font-size:clamp(44px,8vh,72px)}
+html:is([data-w=half],[data-w=full]) .gm-pic{width:56px;height:56px;font-size:42px;border-radius:14px}
+html:is([data-w=half],[data-w=full]) .gm-pic.mono{font-size:26px}
+html:is([data-w=half],[data-w=full]) .gm-bigpic{width:112px;height:112px;font-size:80px;border-radius:22px}
+html:is([data-w=half],[data-w=full]) .gm-mean{font-size:clamp(20px,3.4vh,28px)}
+html:is([data-w=half],[data-w=full]) .gm-last{font-size:13.5px}
+html:is([data-w=half],[data-w=full]) .gm-ask{font-size:12.5px}
+/* A narrow window: a Difficult row keeps its count, Known and Forget; speech and Learning give way. */
+html:is([data-w=narrow],[data-w=mini]) .gm-drow .acts :is(.say,.learn){display:none}
+html:is([data-w=narrow],[data-w=mini]) .gm-drill{padding:0 5px}
+html:is([data-w=narrow],[data-w=mini]) .gm-drill span:last-child{display:none}
+/* A tile's lines keep their height; a low window drops "No record yet" and keeps the notice to one line. */
+.gm-tile>*{flex:none}
+html[data-h=short] .gm-tr.nil{display:none}
+html[data-h=short] .gm-note{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+
+/* ==== 0.11: the word map (wordmap.js), and a livelier look ====
+   Prefix wm-. The map's squares are painted on a canvas from the theme's tokens; what is here is
+   its frame, its legend and the stacked bar, in the same colours: new faint, learning in the
+   accent, known in green, long-term in full green. */
+:root{--wm-neu:color-mix(in srgb,var(--faint) 22%,var(--surface));--wm-learning:color-mix(in srgb,var(--accent) 66%,var(--surface));--wm-known:color-mix(in srgb,var(--ok) 70%,var(--surface));--wm-strong:var(--ok)}
+.wm-neu{--wm-c:var(--wm-neu)}
+.wm-learning{--wm-c:var(--wm-learning)}
+.wm-known{--wm-c:var(--wm-known)}
+.wm-strong{--wm-c:var(--wm-strong)}
+.wm-bar{display:flex;height:8px;gap:2px;border-radius:99px;overflow:hidden;background:var(--wm-neu)}
+.wm-bar i{flex:0 0 auto;min-width:3px;background:var(--wm-c)}
+.wm-legend{display:flex;flex-wrap:wrap;gap:4px 12px;font-size:12px;color:var(--dim)}
+.wm-key{display:inline-flex;align-items:center;gap:5px;white-space:nowrap;padding:0;border:0;background:none;color:inherit;font:inherit}
+button.wm-key{padding:3px 8px;border-radius:99px;cursor:pointer}
+button.wm-key:hover{background:var(--hover)}
+button.wm-key[aria-pressed=true]{background:var(--accent-soft);color:var(--text)}
+button.wm-key:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
+.wm-key b{color:var(--text);font-weight:650;font-variant-numeric:tabular-nums}
+.wm-sw{width:10px;height:10px;border-radius:3px;background:var(--wm-c)}
+.wm-minibtn{display:block;width:100%;padding:0;margin:10px 0 8px;border:0;background:none;cursor:pointer;line-height:0;border-radius:6px}
+.wm-minibtn:hover canvas{filter:brightness(1.12)}
+.wm-minibtn:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
+.wm-mini{display:block;max-width:100%;margin:0 auto}
+.wm-head{display:flex;align-items:baseline;gap:8px;margin-bottom:8px;font-size:12.5px;color:var(--dim)}
+.wm-pct{font-size:24px;font-weight:700;color:var(--ok);font-variant-numeric:tabular-nums;line-height:1}
+.wm-side .wm-bar{margin-top:2px}
+/* Home in a window: the card between the quests and Start, gone where the window is low. */
+.st-main.hm:not(.big) .wm-card{flex:none;padding:10px 12px}
+.st-main.hm:not(.big) .wm-card h3{margin-bottom:6px}
+.st-main.hm:not(.big) .wm-card .wm-minibtn{margin:8px 0 6px}
+html[data-h=short] .st-main.hm:not(.big) .wm-card{display:none}
+.wm-side .wm-legend{gap:2px 10px;font-size:11.5px}
+/* The Words tab's Map */
+.wm-seg button{display:inline-flex;align-items:center;gap:5px}
+.wm-si{font-size:12px;line-height:1;opacity:.8}
+.wm-view{display:flex;flex-direction:column;gap:14px;padding:16px 18px;border:1px solid var(--border);border-radius:14px;background:var(--surface-2)}
+.wm-top{display:flex;align-items:center;gap:14px 28px;flex-wrap:wrap}
+.wm-hero{display:flex;align-items:center;gap:12px}
+.wm-pct.big{font-size:44px;letter-spacing:-.02em}
+.wm-hsub{display:flex;flex-direction:column;gap:2px;font-size:12.5px;color:var(--dim)}
+.wm-hsub span:first-child{font-size:14px;font-weight:650;color:var(--text)}
+.wm-hright{flex:1 1 280px;display:flex;flex-direction:column;gap:10px;min-width:0}
+.wm-hright .wm-bar{height:10px}
+.wm-stage{position:relative;line-height:0}
+.wm-big{display:block;max-width:100%;margin:0 auto;cursor:pointer;border-radius:4px}
+.wm-big:focus-visible{outline:2px solid var(--accent);outline-offset:4px}
+.wm-tip{position:absolute;z-index:3;display:flex;align-items:center;gap:10px;max-width:300px;padding:8px 12px 8px 8px;border:1px solid var(--border);border-radius:10px;background:var(--surface);box-shadow:0 10px 28px rgba(0,0,0,.28);line-height:1.3;pointer-events:none;white-space:nowrap}
+.wm-tpic{flex:none;width:40px;height:40px;display:grid;place-items:center;border-radius:10px;background:var(--surface-2);font-size:28px;line-height:1}
+.wm-tpic img{width:1em;height:1em}
+.wm-ttxt{display:flex;flex-direction:column;min-width:0}
+.wm-ttxt .w{font-size:17px}
+.wm-tmn{color:var(--accent);font-size:13px;overflow:hidden;text-overflow:ellipsis}
+.wm-tst{margin-top:2px;font-size:11px;color:var(--dim)}
+.wm-tst::before{content:"";display:inline-block;width:8px;height:8px;margin-right:5px;border-radius:2px;background:var(--wm-c)}
+.wm-hint{margin:0;font-size:12px;color:var(--faint)}
+/* A word's memory: six bars in its group's colour. */
+.wm-meter{display:inline-flex;align-items:flex-end;gap:2px;height:12px;margin-right:8px;align-self:center}
+.wm-meter i{width:4px;border-radius:1.5px;background:var(--wm-neu)}
+.wm-meter i:nth-child(1){height:5px}
+.wm-meter i:nth-child(2){height:6px}
+.wm-meter i:nth-child(3){height:7px}
+.wm-meter i:nth-child(4){height:9px}
+.wm-meter i:nth-child(5){height:10px}
+.wm-meter i:nth-child(6){height:12px}
+.wm-meter i.on{background:var(--wm-c)}
+html:is([data-w=narrow],[data-w=mini]) .wm-meter{display:none}
+
+/* Keys, folded: a line that opens them. */
+.wm-keys>summary{display:flex;align-items:center;gap:7px;list-style:none;cursor:pointer;font-size:12px;color:var(--dim);user-select:none}
+.wm-keys>summary::-webkit-details-marker{display:none}
+.wm-keys>summary::after{content:"▸";margin-left:auto;font-size:10px;color:var(--faint);transition:transform .15s}
+.wm-keys[open]>summary::after{transform:rotate(90deg)}
+.wm-keys>summary:hover{color:var(--text)}
+.wm-keys>summary:focus-visible{outline:2px solid var(--accent);outline-offset:2px;border-radius:4px}
+.wm-keys[open]>summary{margin-bottom:10px}
+.hm-card.wm-keys{padding:10px 16px;background:transparent;box-shadow:none}
+.st-keysbox{padding-top:8px;border-top:1px solid var(--border)}
+.st-keysbox[open] .st-keys{display:grid;grid-template-columns:auto minmax(0,1fr);gap:4px 10px;align-items:center}
+
+/* ---- The look: cards with some depth, headings that read, colour where it says something ---- */
+.hm-card,.pg-sec{border-radius:14px;box-shadow:0 1px 2px rgba(0,0,0,.06),0 8px 24px -12px rgba(0,0,0,.25)}
+.hm-card h3,.pg-sec h3{color:var(--dim);letter-spacing:.07em}
+.hm-ring::before{background:conic-gradient(var(--accent),var(--ok) var(--hm-p),var(--hm-track) 0)}
+.hm-ring.met::before{background:conic-gradient(var(--ok) var(--hm-p),var(--hm-track) 0)}
+/* The streak in warm colours, the week's XP bars in the accent going to violet. */
+.hm-xbars i{background:linear-gradient(to top,var(--accent),var(--series-4))}
+.hm-xbars i.today{background:linear-gradient(to top,var(--ok),color-mix(in srgb,var(--ok) 60%,var(--series-6)))}
+.hm-bc{background:radial-gradient(circle at 35% 30%,color-mix(in srgb,var(--series-3) 35%,var(--surface)),color-mix(in srgb,var(--series-5) 18%,var(--surface)))}
+
+/* Play's tiles: each game in its colour, a wash behind it, the icon larger. */
+.gm-tile{border-radius:14px;background:radial-gradient(120% 100% at 0% 0%,color-mix(in srgb,var(--gm-c) 14%,transparent),transparent 70%),var(--surface-2);transition:background-color .12s,border-color .12s,transform .12s,box-shadow .12s}
+.gm-tile:hover:not(.off){transform:translateY(-2px);box-shadow:0 10px 24px -12px color-mix(in srgb,var(--gm-c) 70%,transparent);background:radial-gradient(120% 100% at 0% 0%,color-mix(in srgb,var(--gm-c) 22%,transparent),transparent 70%),var(--surface-2)}
+.gm-ic{background:color-mix(in srgb,var(--gm-c) 22%,var(--surface));box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--gm-c) 30%,transparent)}
+.gm-hub.big .gm-tt{font-size:16px}
+html[data-w=full] .gm-hub.big .gm-ic{width:52px;height:52px;border-radius:14px;font-size:27px}
+
+/* The word list: a picture, the word, its meaning, its memory, then the buttons. */
+.p-list li{grid-template-columns:40px minmax(90px,auto) minmax(0,1fr) auto;gap:4px 14px;padding:8px 10px;border-top:0;border-radius:10px;margin-bottom:2px}
+.p-list li:nth-child(odd){background:color-mix(in srgb,var(--surface-2) 55%,transparent)}
+.p-list li:hover{background:var(--hover)}
+.p-list li:is(.gm-dhead,.gm-dempty,.p-empty){background:none}
+.p-pic{width:40px;height:40px;display:grid;place-items:center;border-radius:10px;background:var(--surface-2);font-size:26px;line-height:1}
+.p-list li:nth-child(odd) .p-pic{background:var(--surface)}
+.p-pic img{width:1em;height:1em}
+.p-pic.mono{font-size:18px;font-weight:650;background:var(--accent-soft);color:var(--accent)}
+.p-list .w{font-size:19px}
+.p-list .acts{align-items:center}
+.p-list li.known .p-pic{box-shadow:inset 0 0 0 2px color-mix(in srgb,var(--ok) 55%,transparent)}
+html:is([data-w=narrow],[data-w=mini]) .p-list li{grid-template-columns:32px minmax(70px,auto) minmax(0,1fr) auto;gap:4px 10px;padding:6px}
+html:is([data-w=narrow],[data-w=mini]) .p-pic{width:32px;height:32px;font-size:20px;border-radius:8px}
+.p-bar .p-q{border-radius:10px;padding:7px 12px}
+@media (prefers-reduced-motion:reduce){.gm-tile:hover:not(.off){transform:none}}
+html[data-calm] .gm-tile:hover:not(.off){transform:none}
+
+/* ==== Listen (listen.js): prefix ls-. Play's card, then the round in a stage of its own ==== */
+.ls-card{position:relative;flex:none;display:flex;align-items:center;gap:12px;min-width:0;padding:12px 14px;border:1px solid color-mix(in srgb,var(--series-6) 35%,var(--border));border-radius:14px;background:radial-gradient(120% 140% at 0% 0%,color-mix(in srgb,var(--series-6) 22%,transparent),transparent 60%),radial-gradient(90% 120% at 100% 100%,color-mix(in srgb,var(--series-4) 18%,transparent),transparent 65%),var(--surface-2);color:var(--text);font:inherit;text-align:left;cursor:pointer;overflow:hidden;transition:transform .12s,box-shadow .12s}
+.ls-card:hover{transform:translateY(-2px);box-shadow:0 12px 28px -14px color-mix(in srgb,var(--series-6) 80%,transparent)}
+.ls-card:focus-visible{outline:2px solid var(--accent);outline-offset:-2px}
+.ls-ic{flex:none;width:44px;height:44px;display:grid;place-items:center;border-radius:12px;background:color-mix(in srgb,var(--series-6) 24%,var(--surface));font-size:24px;line-height:1}
+.ls-ic.big{width:72px;height:72px;border-radius:20px;font-size:40px}
+.ls-ctext{flex:1 1 auto;min-width:0;display:flex;flex-direction:column;gap:2px}
+.ls-ct{font-size:15px;font-weight:700}
+.ls-cs{font-size:12px;color:var(--dim);line-height:1.35;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.ls-go{flex:none;padding:7px 14px;border-radius:99px;background:var(--accent);color:var(--on-accent,#fff);font-size:13px;font-weight:650;white-space:nowrap}
+.ls-card kbd{position:absolute;top:6px;right:8px}
+.ls-card.big{padding:18px 20px;gap:16px}
+.ls-card.big .ls-ic{width:56px;height:56px;font-size:30px;border-radius:16px}
+.ls-card.big .ls-ct{font-size:18px}
+.ls-card.big .ls-cs{font-size:13px}
+html:is([data-w=narrow],[data-w=mini]) :is(.ls-go,.ls-card kbd,.ls-card .ls-eq){display:none}
+/* Bars that move while a voice speaks (on the card, always; on the stage, while it speaks). */
+.ls-eq{flex:none;display:inline-flex;align-items:flex-end;gap:3px;height:22px}
+.ls-eq i{width:4px;height:30%;border-radius:2px;background:var(--series-6);animation:ls-eq 1s ease-in-out infinite}
+.ls-eq i:nth-child(2){animation-delay:-.3s}
+.ls-eq i:nth-child(3){animation-delay:-.6s}
+.ls-eq i:nth-child(4){animation-delay:-.15s}
+.ls-eq i:nth-child(5){animation-delay:-.45s}
+@keyframes ls-eq{0%,100%{height:25%}50%{height:100%}}
+.ls-eq.big{position:absolute;top:16px;right:18px;height:26px;opacity:.25;transition:opacity .2s}
+.ls-eq.big i{animation-play-state:paused}
+.ls-eq.big.on{opacity:1}
+.ls-eq.big.on i{animation-play-state:running}
+
+/* The round */
+.st-main.ls-main{gap:12px;align-items:center;justify-content:safe center;overflow:auto}
+.ls-dots{flex:none;display:flex;gap:4px;width:min(100%,560px)}
+.ls-dots i{flex:1 1 0;height:4px;border-radius:99px;background:var(--hm-track)}
+.ls-dots i.on{background:color-mix(in srgb,var(--series-6) 60%,var(--surface))}
+.ls-dots i.now{background:var(--series-6)}
+.ls-stage{position:relative;flex:0 1 auto;display:flex;flex-direction:column;align-items:center;gap:8px;width:min(100%,640px);min-height:min(100%,300px);padding:22px 24px 26px;border:1px solid var(--border);border-radius:18px;background:radial-gradient(100% 80% at 50% 0%,color-mix(in srgb,var(--series-6) 12%,transparent),transparent 70%),var(--surface-2);text-align:center;overflow:hidden}
+.ls-stage.big{min-height:min(100%,380px);padding:28px 32px 32px}
+.ls-steps{display:flex;gap:6px;margin-bottom:6px}
+.ls-step{padding:2px 10px;border-radius:99px;background:var(--surface);color:var(--faint);font-size:11px;font-weight:600;letter-spacing:.05em;text-transform:uppercase}
+.ls-step.on{color:var(--dim)}
+.ls-step.now{background:color-mix(in srgb,var(--series-6) 22%,var(--surface));color:var(--text)}
+.ls-pic{width:96px;height:96px;display:grid;place-items:center;border-radius:24px;background:color-mix(in srgb,var(--series-6) 10%,var(--surface));font-size:68px;line-height:1}
+.ls-pic img{width:1em;height:1em}
+.ls-pic.mono{font-size:40px;font-weight:650}
+.ls-stage.big .ls-pic{width:120px;height:120px;font-size:86px;border-radius:28px}
+.ls-wline{max-width:100%;min-width:0}
+.ls-word{display:block;font-size:clamp(34px,7vh,60px);font-weight:700;line-height:1.15;overflow:hidden}
+html:is([data-script=Hani],[data-script=Jpan]) .ls-word{font-size:clamp(44px,9vh,76px);font-weight:500}
+.ls-rd{font-size:14px}
+.ls-mean{min-height:1.4em;font-size:clamp(18px,3.2vh,26px);font-weight:600;color:var(--faint);max-width:34ch}
+.ls-mean.in{color:var(--accent);animation:ls-in .3s ease-out}
+.ls-ex{margin:6px 0 0;max-width:46ch}
+.ls-ex.in{animation:ls-in .3s ease-out}
+.ls-s{margin:0;font-size:clamp(15px,2.4vh,19px);line-height:1.5}
+.ls-tr{margin:4px 0 0;font-size:13px;color:var(--dim)}
+@keyframes ls-in{from{opacity:0;transform:translateY(6px)}}
+/* The wait of a silent step: a line along the stage's foot; a voice's watchdog is not seen. */
+.ls-wait{position:absolute;left:0;right:0;bottom:0;height:3px;background:color-mix(in srgb,var(--series-6) 15%,transparent)}
+.ls-wait i{display:block;height:100%;background:var(--series-6);transform-origin:left center;animation:ls-wait var(--ls-d,2s) linear forwards}
+.ls-wait.wd{visibility:hidden}
+@keyframes ls-wait{from{transform:scaleX(0)}to{transform:scaleX(1)}}
+.ls-pausedtag{position:absolute;top:14px;left:16px;padding:2px 8px;border-radius:99px;background:color-mix(in srgb,var(--warn) 18%,var(--surface));color:var(--warn);font-size:11px;font-weight:650}
+.ls-ctls{flex:none;display:flex;align-items:center;gap:14px}
+.ls-ctl{display:grid;place-items:center;width:44px;height:44px;padding:0;border:1px solid var(--border);border-radius:50%;background:var(--surface-2);color:var(--text);cursor:pointer}
+.ls-ctl:hover{background:var(--hover)}
+.ls-ctl:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+/* Play and pause in the accent, whose text colour every skin pairs with it (on-accent). */
+.ls-ctl.ls-play{width:64px;height:64px;border:0;background:var(--accent);color:var(--on-accent,#fff);box-shadow:0 10px 24px -10px color-mix(in srgb,var(--accent) 80%,transparent)}
+.ls-ctl.ls-play:hover{background:color-mix(in srgb,var(--accent) 88%,var(--text))}
+.ls-under{flex:none;display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:6px 14px;font-size:12.5px}
+.ls-state{color:var(--dim)}
+.ls-note{color:var(--faint);font-size:12px}
+.ls-keys{flex:none;margin:0;font-size:11.5px;color:var(--faint);text-align:center}
+.ls-loop{display:inline-flex;align-items:center;gap:5px}
+.ls-loop[aria-pressed=true]{background:color-mix(in srgb,var(--series-6) 20%,var(--surface));border-color:color-mix(in srgb,var(--series-6) 50%,var(--border))}
+.ls-heard{max-width:520px}
+.ls-done .ls-ic{margin-bottom:6px}
+html[data-h=short] :is(.ls-keys,.ls-steps,.ls-dots){display:none}
+html[data-h=short] .ls-pic{width:56px;height:56px;font-size:40px;border-radius:14px}
+html[data-h=short] .ls-stage{padding:12px 16px 16px;min-height:0}
+html:is([data-w=narrow],[data-w=mini]) .ls-keys{display:none}
+/* Reduced motion and Calm: the bars and the fades stand still; the wait still runs (it times the step). */
+@media (prefers-reduced-motion:reduce){
+  :is(.ls-eq i,.ls-mean.in,.ls-ex.in){animation:none!important}
+  .ls-card:hover{transform:none}
+}
+html[data-calm] :is(.ls-eq i,.ls-mean.in,.ls-ex.in){animation:none!important}
+html[data-calm] .ls-card:hover{transform:none}
+
+html[data-w=full] .st:has(.gm-hub.big){max-width:1200px}
+/* The keys, a menu in the bar. */
+.hm-kpop{position:relative}
+.hm-kpop>summary{padding:4px 8px;border-radius:7px}
+.hm-kpop>summary:hover{background:var(--hover)}
+.hm-kpop>summary::after{display:none}
+.hm-kpop[open]>summary{margin:0;background:var(--accent-soft);color:var(--text)}
+.hm-kpop[open] .st-keys{position:absolute;right:0;top:calc(100% + 6px);z-index:5;width:280px;margin:0;padding:12px 14px;border:1px solid var(--border);border-radius:12px;background:var(--surface);box-shadow:0 10px 28px rgba(0,0,0,.28);display:grid;grid-template-columns:auto minmax(0,1fr);gap:6px 12px;align-items:center;font-size:12.5px}
+
+/* ---- The tabs and the level: larger, as the screen's way around ---- */
+.st-tabs button{font-size:13.5px;padding:4px 11px}
+.st-badge{font-size:11px;line-height:17px;min-width:17px}
+.st-bar .st-lvl{font-size:14px}
+html:is([data-w=half],[data-w=full]) .st-bar{min-height:40px;gap:10px}
+html:is([data-w=half],[data-w=full]) .st-tabs{padding:3px;border-radius:10px}
+html:is([data-w=half],[data-w=full]) .st-tabs button{font-size:15px;font-weight:550;padding:6px 16px;border-radius:8px}
+html:is([data-w=half],[data-w=full]) .st-tabs .st-badge{font-size:11.5px;line-height:18px;min-width:18px}
+html:is([data-w=half],[data-w=full]) .st-bar .st-lvl{font-size:17px;margin-left:4px}
+html:is([data-w=half],[data-w=full]) .p-bar .g-seg:not(.st-tabs) button{font-size:13.5px;padding:4px 11px}
+html:is([data-w=half],[data-w=full]) .p-bar h2{font-size:18px}
+
+/* Play's hub as wide as Home. */
+html[data-w=full] .hm-grid.gm-grid{max-width:1200px;grid-template-columns:minmax(0,1fr) 300px}
+/* The map's heading, numbers, legend and link on one line. */
+.wm-card.wide .wm-row{margin-bottom:8px;justify-content:flex-start}
+.wm-card.wide .wm-row h3{margin:0}
+.wm-card.wide .wm-row .wm-legend{margin-left:auto}
+.wm-card.wide .wm-minibtn.fit{margin-top:8px}
+
+/* ==== 0.12: a page is a tool, not a dashboard ====
+   From half wide. Home is one focus, the day's session in large type with one primary button
+   and the word of the day under it, and a quiet column beside it; the study screen keeps the
+   exercise in the middle, the day's column slim and plain beside it; the summary and Progress
+   lose their boxes. Grouped by space and thin --border lines: no card fills, shadows or washes
+   (a popover keeps its shadow). A window keeps its compact layout above. */
+
+/* ---- Home on a page ---- */
+html[data-w=full] .st:has(.hm-page){max-width:1160px}
+.st-main.hm.big:has(.hm-page){justify-content:flex-start}
+.hm-page{flex:1 1 auto;min-height:0;display:flex;flex-direction:column;gap:12px;width:100%}
+.hm-split{flex:1 1 auto;min-height:0;display:grid;grid-template-columns:minmax(0,1fr) minmax(260px,320px);column-gap:clamp(32px,5vw,64px)}
+.hm-focus{display:flex;flex-direction:column;gap:clamp(18px,3.4vh,30px);min-width:0;padding:clamp(4px,3vh,26px) 0 8px 6px}
+
+/* The session: the date, a headline, three figures, Start. */
+.hm-session{display:flex;flex-direction:column;align-items:flex-start;gap:6px;min-width:0}
+.hm-session .hm-eyebrow{font-size:12px;letter-spacing:.09em;color:var(--accent)}
+.hm-head{margin:0;max-width:100%;font-family:var(--display);font-size:clamp(28px,5vh,42px);font-weight:700;line-height:1.12;letter-spacing:-.02em;color:var(--text);overflow-wrap:anywhere}
+.hm-lede{margin:0;font-size:15px;color:var(--dim)}
+.hm-figs{display:flex;flex-wrap:wrap;gap:10px clamp(28px,5vw,64px);margin:clamp(8px,2.4vh,20px) 0 clamp(6px,1.6vh,14px)}
+.hm-fig{display:flex;flex-direction:column;min-width:0;line-height:1.1}
+.hm-fig b{font-family:var(--display);font-size:clamp(30px,5.4vh,44px);font-weight:650;letter-spacing:-.02em;font-variant-numeric:tabular-nums}
+.hm-fig span{margin-top:4px;font-size:13.5px;color:var(--dim)}
+.hm-session .hm-acts.big{align-self:stretch;flex-wrap:wrap;align-items:center;gap:10px;margin:2px 0 0;padding:0}
+.hm-session .hm-acts.big .btn{min-height:46px;font-size:14px}
+.hm-session .hm-acts.big .hm-start{flex:0 1 auto;min-width:min(100%,240px);padding:0 24px;font-size:15px;font-weight:650;border-radius:10px}
+/* The others are outlined, not filled: one primary button on the page. */
+.hm-session .hm-acts.big .btn:not(.primary){padding:0 16px;background:none}
+.hm-session .hm-acts.big .btn:not(.primary):hover{background:var(--hover)}
+
+/* The word of the day: a plain section under the session, apart by a line. */
+.hm-page .hm-wcard{display:flex;flex-direction:column;gap:4px;min-width:0;max-width:720px;padding-top:clamp(14px,3vh,26px);border-top:1px solid var(--border)}
+.hm-page .hm-wcard>h3{margin:0 0 6px}
+.hm-page .hm-wcard .hm-whead{gap:18px}
+.hm-page .hm-wcard .hm-pic.big{width:64px;height:64px;font-size:48px;border-radius:16px}
+.hm-page .hm-wcard .hm-pic.big.mono{font-size:28px}
+.hm-page .hm-wcard .hm-w{font-family:var(--display);font-size:clamp(28px,5vh,40px);font-weight:700;letter-spacing:-.02em}
+html:is([data-script=Hani],[data-script=Jpan]) .hm-page .hm-wcard .hm-w{font-size:clamp(34px,6vh,46px);font-weight:500}
+.hm-page .hm-wcard .hm-rd{font-size:14px}
+.hm-page .hm-wcard .hm-mn{font-size:17px}
+.hm-page .hm-ex.ex{align-self:stretch;margin:8px 0 0}
+.hm-page .hm-wacts{margin-top:10px}
+
+/* The column beside it: sections apart by thin lines. */
+.hm-aside{display:flex;flex-direction:column;min-width:0;min-height:0;padding-left:clamp(20px,2.6vw,32px);border-left:1px solid var(--border)}
+.hm-sec{flex:none;display:flex;flex-direction:column;gap:8px;min-width:0;padding:12px 0;border-top:1px solid var(--border)}
+.hm-sec:first-child{padding-top:2px;border-top:0}
+.hm-sec:last-child{padding-bottom:0}
+.hm-sh{display:flex;align-items:center;justify-content:space-between;gap:8px;min-width:0}
+.hm-aside h3{display:flex;align-items:center;gap:6px;min-width:0;margin:0;font-size:14px;font-weight:650;line-height:1.3;color:var(--text);text-transform:none;letter-spacing:0}
+.hm-aside h3>span:not(.emo){overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.hm-aside h3 .emo{font-size:14px}
+.hm-aside .hm-faint{font-size:12px}
+/* The day's goal, a line filling from where it was (fillRing, as the ring of a window). */
+.hm-gn{font-size:13.5px;font-weight:600;font-variant-numeric:tabular-nums;white-space:nowrap}
+.hm-gbar{--hm-p:0%;height:6px;background:var(--hm-track);transition:--hm-p .6s ease-out}
+.hm-gbar i{width:var(--hm-p);background:var(--accent);transition:none}
+.hm-gbar.met i{background:var(--ok)}
+.hm-met{color:var(--ok)}
+/* The streak and its week. */
+.hm-streak2.risk h3{color:var(--warn)}
+.hm-streak2 .hm-chip{flex:none;background:none}
+.hm-streak2 .hm-chip:hover{background:var(--hover)}
+.hm-streak2 .hm-dots{display:flex;justify-content:space-between;gap:0;margin:2px 0}
+.hm-streak2 .hm-dot{width:16px;height:16px}
+.hm-streak2 .hm-risk{margin:0}
+/* The quests: rows with thin bars, no tiles. */
+.hm-qsec .hm-qn{font-size:13px}
+.hm-qsec .hm-qn.done{color:var(--ok);font-weight:650}
+.hm-qsec .hm-qlist{gap:7px}
+.hm-qsec .hm-qrow{gap:8px}
+.hm-qsec .hm-qi,.hm-qsec .hm-qrow.done .hm-qi{width:22px;height:22px;font-size:14px;background:none}
+.hm-qsec .hm-qbar{height:4px;background:var(--hm-track)}
+/* The word map: the column's height left, its squares sized to fill it (wordmap.js fitCell). */
+.hm-aside .wm-card{flex:1 1 0;min-height:150px;display:flex;flex-direction:column;padding:12px 0;border:0;border-top:1px solid var(--border);border-radius:0;background:none;box-shadow:none}
+.hm-aside .wm-card h3{justify-content:space-between;margin:0 0 6px}
+.hm-aside .wm-head{margin-bottom:6px}
+.hm-aside .wm-pct{font-size:20px}
+.hm-aside .wm-legend{gap:2px 10px;font-size:11.5px}
+.wm-minibtn.fit{position:relative;flex:1 1 0;min-height:44px;margin:8px 0}
+.wm-minibtn.fit canvas{position:absolute;top:0;left:50%;transform:translateX(-50%)}
+/* The badges: three, small. */
+.hm-aside .hm-badges h3{justify-content:space-between}
+.hm-aside .hm-brow{gap:6px}
+.hm-aside :is(.hm-bc,.hm-sk.bc){width:32px;height:32px;font-size:17px}
+.hm-aside .hm-badge{gap:4px;font-size:11px}
+
+/* Half a screen: the focus, then the column under it, in two columns. */
+html[data-w=half] .hm-split{grid-template-columns:minmax(0,1fr);row-gap:20px}
+html[data-w=half] .hm-focus{padding:4px 0 0}
+html[data-w=half] .hm-aside{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));align-content:start;column-gap:28px;padding:16px 0 0;border-left:0;border-top:1px solid var(--border)}
+html[data-w=half] .hm-aside>*{padding:0 0 16px;border-top:0}
+html[data-w=half] .hm-aside .wm-card{min-height:190px}
+
+/* ---- The study screen on a page: the exercise alone in the middle ----
+   The card loses its box (the answer tiles and options keep theirs); the day's column is slim,
+   plain and quiet; on a full page the room beside the column is mirrored at the left, so the
+   exercise stands in the page's middle where there is room for it. */
+html:is([data-w=half],[data-w=full]) .st-card,html:is([data-w=half],[data-w=full]) .st-card.dr-card{border-color:transparent;background:none}
+html:is([data-w=half],[data-w=full]) .st-side{flex:0 0 200px;gap:14px;padding-left:18px;border-left:1px solid var(--border);font-size:12px;color:var(--dim)}
+html:is([data-w=half],[data-w=full]) .st-side h3{font-size:10.5px}
+html:is([data-w=half],[data-w=full]) .st-ring{width:48px;height:48px;font-size:12px}
+html:is([data-w=half],[data-w=full]) .st-bars{height:28px}
+html[data-w=full] .st:has(.st-side){max-width:1200px}
+html[data-w=full] .st-body:has(>.st-side){padding-left:clamp(0px,calc(100% - 900px),218px)}
+/* The place in the session: a thin line near the top, not across the whole bar. */
+html:is([data-w=half],[data-w=full]) .st-prog{flex:1 1 60px;max-width:420px;height:4px;margin-right:auto}
+html[data-w=full] .dr-steps{max-width:420px}
+
+/* ---- The summary on a page: in the middle, without a box ---- */
+html:is([data-w=half],[data-w=full]):not([data-h=short]) .st-done.hm-sum{border-color:transparent;background:none}
+html:is([data-w=half],[data-w=full]):not([data-h=short]) .hm-sum .hm-wpair{background:var(--surface-2)}
+
+/* ---- Progress on a page: sections apart by lines, not cards ---- */
+html:is([data-w=half],[data-w=full]) .pg-main{gap:6px 48px}
+html:is([data-w=half],[data-w=full]) .pg-sec{padding:14px 0 18px;border:0;border-top:1px solid var(--border);border-radius:0;background:none;box-shadow:none}
+html:is([data-w=half],[data-w=full]) :is(.pg-bbar,.pg-lbar){background:var(--hm-track)}
+
+/* ---- The screen kit (docs/sdk-kit.md §2): the header, the selected look, the level menu ----
+   The header is the SDK's .g-apphead (the app's name, the tabs, one primary action), inside the
+   page's own padding; the tabs are a .g-seg; a selected item is a plain fill (--sel-bg,
+   --sel-bg-quiet), never an accent edge or ring. The app's name gives way where the window is
+   narrow: the tabs need the room. */
+.st-bar.g-apphead{flex-wrap:nowrap;min-height:32px;padding:0;gap:8px}
+html:is([data-w=half],[data-w=full]) .st-bar.g-apphead{min-height:40px;gap:12px}
+.st-app{flex:none}
+html:is([data-w=narrow],[data-w=mini]) .st-app{display:none}
+html:is([data-w=half],[data-w=full]) .st-app{margin-right:6px}
+.p-head{margin-bottom:12px}
+.st-tabs button{height:28px;padding:0 11px}
+html:is([data-w=half],[data-w=full]) .st-tabs button{height:32px;padding:0 14px;font-size:14px;font-weight:500}
+.st-tabs button[aria-selected=true]{background:var(--sel-bg-quiet)}
+.g-seg button[aria-pressed=true]{background:var(--sel-bg-quiet)}
+/* The level: a button with a chevron, its levels in a menu under it. */
+.lv-pick{position:relative;display:inline-flex;flex:none}
+.lv-btn{display:inline-flex;align-items:center;gap:4px;height:28px;padding:0 6px 0 8px;border:0;border-radius:7px;background:none;color:var(--text);font:inherit;font-weight:650;cursor:pointer;white-space:nowrap}
+html:is([data-w=half],[data-w=full]) .lv-btn{height:32px}
+.lv-btn:hover{background:var(--hover)}
+.lv-btn[aria-expanded=true]{background:var(--sel-bg-quiet)}
+.lv-chev{color:var(--dim)}
+.lv-menu{top:calc(100% + 4px);left:0;min-width:140px}
+.lv-mark{display:inline-flex;width:16px;flex:none;color:var(--accent)}
+.lv-mark .ic svg,.lv-menu .g-mi .lv-mark svg{color:var(--accent)}
+:is(.lv-btn,.p-open,.lv-menu .g-mi):focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.lv-menu .g-mi:focus-visible{outline-offset:-2px}
+/* The ⋯ menu is the kit's menu: its look, its focus ring; open, ⋯ has the quiet fill. */
+.dr-dots[aria-expanded=true]{background:var(--sel-bg-quiet);color:var(--text)}
+.g-menu.dr-menu{background:var(--surface-2)}
+.g-mi.dr-mi{align-items:flex-start;min-height:0;white-space:normal}
+.g-mi.dr-mi.at{background:var(--hover)}
+.hm-kpop[open]>summary{background:var(--sel-bg-quiet)}
+/* Match pairs: the tile picked is filled, with no accent rim. */
+.gm-mt.on{border-color:transparent;background:var(--sel-bg);box-shadow:none}
+/* The one big answer of Home (its session) is the kit's answer size, not the heaviest type of the apps. */
+.hm-head{font-size:clamp(28px,5vh,var(--answer-size));font-weight:600}
+/* The word map's figure: 0% in the text's colour, green once something is known. */
+.wm-pct.zero{color:var(--text)}
+.wm-empty{margin:8px 0 0}
+.wm-ttl{display:inline-flex;align-items:center;gap:6px;min-width:0}
+.hm-aside .wm-card.empty{flex:none;min-height:0}
+/* Its legend two by two, so "Long-term 0" is never alone on a line of its own. */
+:is(.wm-side,.hm-aside,.st-main.hm:not(.big)) .wm-card:not(.wide) .wm-legend,.wm-side .wm-legend{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
+/* The streak's week: a day's letter under each dot, today's in bold. */
+.hm-dlabels{display:flex;justify-content:space-between;margin-top:3px;font-size:10px;line-height:1;color:var(--faint)}
+.hm-dlabels span{width:16px;text-align:center}
+.hm-dlabels .today{color:var(--text);font-weight:600}
+.hm-aside h3 .hm-sn,.hm-aside h3>span{white-space:normal}
+/* Icons in place of emoji: the size and colour of the text beside them. */
+:is(.hm-aside,.st-side) h3 .ic{color:var(--dim)}
+.hm-streak .ic,.hm-sn .ic,.hm-streak2 h3 .ic{color:var(--warn)}
+.hm-chip .ic{color:var(--dim)}
+.hm-qi .ic svg{width:15px;height:15px}
+.hm-xp .ic svg{width:.85em;height:.85em}
+.pg-rec .pg-ri{grid-row:1/3;color:var(--dim)}
+.gm-ic .ic svg,.ls-ic .ic svg{width:55%;height:55%}
+.gm-ic .ic,.ls-ic .ic{width:100%;height:100%}
+.ls-ic{color:var(--series-6)}
+.gm-dicon,.gm-dico{color:var(--series-1)}
+.d-icon .ic{color:inherit}
+.st-chip{display:inline-flex;align-items:center;gap:3px}
+.st-chip .ic{color:var(--warn)}
+.dr-tag .ic svg{width:12px;height:12px}
+.hm-start .hm-play{display:inline-flex}
+.btn .ic{margin-right:-1px}
+/* A word in the list: its name is the button that opens it. */
+.p-open{display:block;min-width:0;padding:0;border:0;border-radius:4px;background:none;color:inherit;font:inherit;text-align:left;cursor:pointer}
+/* The page's side padding and width, as the other apps (--page-px, --page-max). */
+html[data-mode=panel]:is([data-w=half],[data-w=full]) body{padding-left:var(--page-px);padding-right:var(--page-px)}
+html[data-w=full] .st:has(.hm-page),html[data-w=full] .st:has(.st-side),html[data-w=full] .st:has(.gm-hub.big){max-width:var(--page-max)}
+html[data-w=full] .hm-grid.gm-grid{max-width:var(--page-max)}
+/* The daily goal's four choices, a segmented control on its line (their names in the tooltips). */
+.g-mi.dr-goal{flex-wrap:wrap;align-items:center;gap:6px 9px}
+.dr-goal .dr-ml{flex:1 1 auto}
+.dr-seg button{height:24px;padding:0 9px}
+.dr-seg small{display:none}
+.g-seg button .ic{margin-right:5px}
+/* Every route's header at the same height from the top. */
+html[data-mode=panel]:is([data-w=half],[data-w=full]) body{padding-top:12px}
+/* The shell's type scale (--fs-*): the menu's group names and the side column's headings are tags. */
+.dr-menu-h,html:is([data-w=half],[data-w=full]) .st-side h3{font-size:var(--fs-tag)}
+/* Nothing to study yet, or the words could not load: the kit's empty state, in the card's room. */
+.st .g-empty{flex:1 1 auto;justify-content:center}

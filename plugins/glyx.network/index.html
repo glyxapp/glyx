@@ -1,0 +1,313 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<link rel="stylesheet" href="/_sdk/glyx-sdk.css">
+<style>
+  /* Down and up side by side, big; the last minutes of both as lines under them (down filled);
+     the adapter, its address and what moved since Windows started at the foot. */
+  :root{--rx:var(--series-1);--tx:var(--series-2)}
+  .hero{display:grid;grid-template-columns:1fr 1fr;gap:12px;padding:2px 0 8px}
+  .sp{min-width:0}
+  .sp small.l{display:flex;align-items:center;gap:5px;font-size:11px;font-weight:600;letter-spacing:.05em;text-transform:uppercase;color:var(--dim)}
+  .sp small.l::before{content:"";width:8px;height:8px;border-radius:2px;background:var(--c)}
+  .sp.down{--c:var(--rx)}
+  .sp.up{--c:var(--tx)}
+  .sp .v{display:flex;align-items:baseline;gap:5px;margin-top:3px;white-space:nowrap}
+  .sp .hero-num{font-size:min(var(--hero-size),40px)}
+  .sp .u{font-size:12px;color:var(--dim)}
+  .chart{position:relative;flex:1 1 auto;min-height:48px;margin-bottom:6px}
+  .chart svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
+  .chart .l-rx{fill:none;stroke:var(--rx);stroke-width:1.6;stroke-linejoin:round}
+  .chart .l-tx{fill:none;stroke:var(--tx);stroke-width:1.3;stroke-linejoin:round;opacity:.9}
+  .chart .a-rx{fill:color-mix(in srgb,var(--rx) 16%,transparent)}
+  .c-top,.c-peak{position:absolute;top:-2px;font-size:10.5px;color:var(--faint);font-variant-numeric:tabular-nums;padding:0 3px;border-radius:3px;background:color-mix(in srgb,var(--surface) 70%,transparent)}
+  .c-top{left:0}
+  .c-peak{right:0}
+  .foot{display:flex;flex-direction:column;gap:1px;font-size:11.5px;color:var(--faint);white-space:nowrap;overflow:hidden}
+  .foot span{overflow:hidden;text-overflow:ellipsis}
+  .offline{color:var(--warn);font-size:12.5px;margin-bottom:6px}
+
+  /* Half wide or more: the speeds on the left, the chart on the right. Short: the totals go. */
+  html:is([data-w="half"],[data-w="full"]) body{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.4fr);grid-template-rows:auto minmax(0,1fr) auto;column-gap:22px}
+  html:is([data-w="half"],[data-w="full"]) .hero{grid-column:1;grid-row:1/3;align-content:center}
+  html:is([data-w="half"],[data-w="full"]) .chart{grid-column:2;grid-row:1/3;margin:4px 0}
+  html:is([data-w="half"],[data-w="full"]) .offline{grid-column:1/-1}
+  html:is([data-w="half"],[data-w="full"]) .foot{grid-column:1/-1;flex-direction:row;justify-content:space-between;gap:12px}
+  html[data-h="short"] #totals{display:none}
+  /* Short and narrow (6×4): smaller speeds and a lower chart, so both fit with the adapter. */
+  html[data-h="short"]:not([data-w="half"]):not([data-w="full"]) .hero{padding-bottom:4px}
+  html[data-h="short"]:not([data-w="half"]):not([data-w="full"]) .sp .hero-num{font-size:min(var(--hero-size),28px)}
+  html[data-h="short"]:not([data-w="half"]):not([data-w="full"]) .chart{min-height:24px;margin-bottom:4px}
+  html[data-h="short"]:not([data-w="half"]):not([data-w="full"]) :is(.c-top,.c-peak){display:none}
+  html[data-h="short"]:is([data-w="half"],[data-w="full"]) #totals{display:inline}
+
+  /* The app's side (net.js): the cards of views "internet", "lan" and "ports", and the app's
+     screen. The speed's parts are hidden then, and the body is a plain column again. */
+  html.inet body{display:flex!important;flex-direction:column}
+  #inet[hidden]{display:none}
+  /* The theme's series colors, so a skin reaches the charts: domestic, international (its outages
+     too, so one idea has one color), the router; lost and slow as the theme says them. */
+  #inet{display:flex;flex-direction:column;flex:1 1 auto;min-height:0;--lost:var(--err);--slow:var(--warn);--c-dom:var(--series-1);--c-intl:var(--series-5);--c-gw:var(--faint);--c-out:var(--err)}
+  #inet .ico{fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;flex:none}
+  /* A state as a tag (.g-chip): tinted by what it says. */
+  .g-chip.st{border-color:transparent;background:var(--surface-2);font-weight:600}
+  .g-chip.st.ok{background:color-mix(in srgb,var(--ok) 15%,transparent);color:var(--ok)}
+  .g-chip.st.warn{background:color-mix(in srgb,var(--warn) 16%,transparent);color:var(--warn)}
+  .g-chip.st.err{background:color-mix(in srgb,var(--err) 15%,transparent);color:var(--err)}
+  :is(.chead,.rows,.devs) .g-chip{height:20px;padding:0 8px;font-size:var(--fs-tag)}
+  .mono{font-family:var(--mono,ui-monospace,Consolas,monospace);font-size:.92em}
+  .dim{color:var(--dim)}
+  .small{font-size:11.5px}
+  .notice{color:var(--warn);font-size:12.5px}
+  .hint{margin:6px 0 0;font-size:12.5px;color:var(--faint)}
+
+  /* Cards. */
+  html.inet:not(.panel) #inet{cursor:pointer}
+  .chead{display:flex;align-items:center;gap:7px;min-width:0;font-size:12px;font-weight:600;color:var(--dim)}
+  .chead .g-chip,.chead .count{margin-left:auto}
+  .chead .count{font-size:12px;color:var(--text)}
+  .ihero{display:flex;flex-direction:column;gap:6px;padding-bottom:6px}
+  .pings{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:12px}
+  .pg small{font-size:11px;color:var(--dim)}
+  .pg .v{display:flex;align-items:baseline;gap:4px;white-space:nowrap}
+  .pg .hero-num{font-size:min(var(--hero-size),30px)}
+  .pg .u,.tile .u,.spd .u{font-size:12px;color:var(--dim)}
+  .pg.slow .hero-num{color:var(--slow)}
+  .pg.lost .hero-num{color:var(--lost)}
+  .ifoot{font-size:11.5px;color:var(--faint);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .rows{list-style:none;margin:6px 0 0;padding:0;display:flex;flex-direction:column;min-height:0}
+  .rows li{display:flex;align-items:center;gap:8px;padding:5px 0;border-top:1px solid var(--border);font-size:13px;min-width:0}
+  .rows li:first-child{border-top:0}
+  .rows .nm{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .rows .port{min-width:48px}
+  .rows .lanmark{color:var(--accent);display:grid}
+  .rows .g-chip,.rows .mono.dim{margin-left:auto}
+  html:is([data-w="mini"],[data-h="line"]) .pg small{display:none}
+
+  .cspark{flex:1 1 auto;min-height:24px;display:flex;align-items:stretch;margin:2px 0 6px}
+  .cspark svg{width:100%;height:100%;min-height:24px}
+  .rows .nm span{white-space:nowrap}
+
+  /* Charts: domestic, international and the router in the colors set on #inet. */
+  .lines-svg text{font-size:10.5px;fill:var(--faint);font-family:var(--font)}
+  .lines-svg .grid{stroke:var(--grid-line,var(--border));stroke-width:1}
+  .lines-svg .ln{fill:none;stroke-width:2;stroke-linejoin:round;stroke-linecap:round}
+  .lines-svg .ln.dom{stroke:var(--c-dom)}
+  .lines-svg .ln.intl{stroke:var(--c-intl)}
+  .lines-svg .ln.gw{stroke:var(--c-gw)}
+  .lines-svg .dot.dom{fill:var(--c-dom)}
+  .lines-svg .dot.intl{fill:var(--c-intl)}
+  .lines-svg .dot.gw{fill:var(--c-gw)}
+  .lines-svg .ln.gap{stroke-width:1.4;stroke-dasharray:1 4;opacity:.8}
+
+  /* The screen. On a wide page the app's name and the three parts in a left column, as Settings'
+     sections (.g-nav); narrower, the same as a row over the part. The part is a column of
+     sections split by thin lines, with no boxes, as wide as every app's page (.g-page). The page
+     scrolls itself, so the left column stays. */
+  html.panel body{padding:0;height:100%;overflow:auto;box-sizing:border-box}
+  html.panel #inet{display:grid;grid-template-columns:minmax(0,1fr);align-items:start;align-content:start;flex:none;min-height:100%;cursor:default}
+  .side{display:flex;align-items:center;flex-wrap:wrap;gap:6px 14px;padding:10px var(--page-px);border-bottom:1px solid var(--border)}
+  .side .g-apphead{min-height:0;padding:0}
+  .side .g-grow{flex:1 1 auto}
+  .side .g-nav{flex-direction:row;width:auto}
+  .side .g-nav button{width:auto;height:34px;padding:0 12px}
+  .side .pause{width:auto;padding:0 8px;gap:8px}
+  .side .pause .pl{display:none}
+  .main{display:flex;flex-direction:column;gap:20px;width:100%;padding-top:18px;padding-bottom:32px;box-sizing:border-box;min-width:0}
+  .main>*{flex:none}
+  .top{display:flex;align-items:center;flex-wrap:wrap;gap:8px 10px;min-height:28px;margin-bottom:-8px;font-size:var(--fs-meta)}
+  .tbar .grow,.linkline .grow{flex:1}
+  @media (min-width:900px){
+    html.panel #inet{grid-template-columns:216px minmax(0,1fr)}
+    .side{flex-direction:column;align-items:stretch;flex-wrap:nowrap;gap:10px;position:sticky;top:0;height:100vh;box-sizing:border-box;padding:18px 12px;border-bottom:0;border-right:1px solid var(--border)}
+    .side .g-apphead{padding:2px 10px 0}
+    .side .g-nav{flex-direction:column;width:100%}
+    .side .g-nav button{width:100%;height:36px;gap:11px;font-size:var(--fs-text)}
+    .side .pause{display:flex;justify-content:flex-start;width:100%;height:32px;padding:0 10px;gap:9px;font-size:var(--fs-label)}
+    .side .pause .pl{display:inline}
+  }
+
+  .cap{display:block;margin:0 0 6px;font-size:12px;color:var(--dim);line-height:1.4}
+  p.cap b{color:var(--text);font-weight:600;font-size:14px}
+  .cap .sep{color:var(--faint)}
+  .cap .lg{margin-left:0}
+  .part{display:flex;flex-direction:column;min-width:0;padding-top:18px;border-top:1px solid var(--border)}
+  .part .plot svg{width:100%;height:auto;display:block}
+  .phead{display:flex;align-items:center;flex-wrap:wrap;gap:8px 16px;margin-bottom:14px}
+  .phead .cap{margin:0;flex:1 1 300px;min-width:0}
+  .lg{display:inline-flex;align-items:center;gap:5px;margin-left:10px}
+  .lg::before{content:"";width:10px;height:3px;border-radius:2px}
+  .lg.dom{color:var(--c-dom)}
+  .lg.dom::before{background:var(--c-dom)}
+  .lg.intl{color:var(--c-intl)}
+  .lg.intl::before{background:var(--c-intl)}
+  .banner{display:flex;align-items:flex-start;gap:8px;font-size:13px;line-height:1.45}
+  .banner .ico{margin-top:2px}
+  .banner.warn{color:color-mix(in srgb,var(--warn) 75%,var(--text))}
+  .banner.err{color:color-mix(in srgb,var(--err) 75%,var(--text))}
+  .part .banner{margin-top:10px}
+
+  /* Internet: the answer, a dot and a few words in large type and a sentence under them; the
+     speed test, the tab's one filled button, on their right with its numbers as they come. */
+  .nhead{display:flex;align-items:flex-start;justify-content:space-between;flex-wrap:wrap;gap:14px 28px}
+  .answer{flex:1 1 440px;min-width:0}
+  .answer .big{display:flex;align-items:center;gap:14px;margin:0;color:var(--text)}
+  .answer .big .dot{align-self:flex-start;width:14px;height:14px;margin-top:.38em;border-radius:50%;background:var(--faint);flex:none}
+  .answer .big.ok .dot{background:var(--ok)}
+  .answer .big.warn .dot{background:var(--warn)}
+  .answer .big.err .dot{background:var(--err)}
+  .answer .say{margin:6px 0 0 28px;font-size:var(--fs-text);line-height:1.45;color:var(--dim);max-width:64ch}
+  .test{display:flex;flex-direction:column;align-items:flex-end;gap:7px;max-width:100%;margin-left:auto;padding-top:4px}
+  .trow{display:flex;align-items:center;flex-wrap:wrap;justify-content:flex-end;gap:10px 22px}
+  .tres{display:flex;flex-wrap:wrap;gap:4px 18px}
+  .tf{display:flex;align-items:baseline;gap:4px;white-space:nowrap}
+  .tf small{margin-right:3px;font-size:11.5px;color:var(--dim)}
+  .tf b{font-family:var(--display);font-size:19px;font-weight:600;font-variant-numeric:tabular-nums}
+  .tf .u{font-size:11.5px;color:var(--dim)}
+  .tf.on b{color:var(--accent)}
+  .test .btn.primary{height:32px;padding:0 14px;font-size:var(--fs-label);gap:8px}
+  .test>small{max-width:360px;font-size:var(--fs-meta);line-height:1.35;color:var(--faint);text-align:right;text-wrap:balance}
+  .test>small.err{color:var(--err)}
+  .test.running>small{color:var(--accent)}
+  @media (max-width:640px){.test{align-items:flex-start}.trow{justify-content:flex-start}.test>small{text-align:left}.answer .big{font-size:30px}}
+
+  /* The way out: four hops on a line, a dot each for how it answers. */
+  .hops{list-style:none;margin:0;padding:4px 0 2px;display:flex;align-items:center;gap:14px}
+  .hop{display:flex;align-items:center;gap:12px;min-width:0;flex:0 1 auto}
+  .hop .hi{position:relative;display:grid;place-items:center;width:38px;height:38px;flex:none;color:var(--text)}
+  .hop .hi .dot{position:absolute;right:-2px;bottom:0;width:10px;height:10px;border-radius:50%;background:var(--faint)}
+  .hop.ok .dot{background:var(--ok)}
+  .hop.slow .dot{background:var(--warn)}
+  .hop.lost .dot{background:var(--err)}
+  /* Not reached or not read: quieter, in --faint (still 4.5:1), not by fading the text. */
+  .hop:is(.dep,.none) :is(.hi,.ht b,.ht small){color:var(--faint)}
+  .hop .ht{display:flex;flex-direction:column;min-width:0}
+  .hop .ht b{font-size:15px;font-weight:600;white-space:nowrap}
+  .hop .ht small{font-size:12.5px;color:var(--dim);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .wire{flex:1 1 24px;min-width:16px;border-top:1.5px solid var(--border)}
+  .wire.cut{border-top-style:dashed;border-top-color:color-mix(in srgb,var(--err) 65%,transparent)}
+  @media (max-width:720px){.hops{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.wire{display:none}}
+
+  /* The outages: a row a hop, a line that is cut where the hop stopped answering. */
+  .tl{display:grid;grid-template-columns:auto minmax(0,1fr);align-items:center;column-gap:18px;row-gap:16px}
+  .tl-name{font-size:13px;color:var(--dim);white-space:nowrap}
+  .tl-track{position:relative;height:5px;border-radius:3px;background:color-mix(in srgb,var(--ok) 50%,transparent)}
+  .tl-grid{position:absolute;top:-8px;bottom:-8px;border-left:1px dashed var(--grid-line,var(--border))}
+  .tl-pre{position:absolute;left:0;top:0;bottom:0;border-radius:3px 0 0 3px;background:var(--surface-2)}
+  .tl-cut{position:absolute;top:-3px;bottom:-3px;min-width:4px;border-radius:2px;background:var(--err)}
+  .tl-cut.intl{background:var(--c-intl)}
+  .tl-cut.dep{top:0;bottom:0;background:var(--faint)}
+  .tl-axis{position:relative;height:14px;margin-top:-6px;font-size:11px;color:var(--faint);font-variant-numeric:tabular-nums}
+  .tl-axis span{position:absolute;top:0;transform:translateX(-50%);white-space:nowrap}
+  .tl.week .tl-axis span{transform:none;padding-left:5px}
+  .events{list-style:none;margin:14px 0 0;padding:0;display:flex;flex-direction:column}
+  .events li{display:grid;grid-template-columns:10px minmax(130px,auto) 80px minmax(0,1fr);align-items:baseline;column-gap:10px;padding:5px 0;border-top:1px solid var(--border);font-size:12.5px;color:var(--dim)}
+  .events .dot{width:7px;height:7px;border-radius:50%;background:var(--err);align-self:center}
+  .events .dot.intl{background:var(--c-intl)}
+  .events li.latest{color:var(--text);font-weight:600}
+  .events li.latest .why{font-weight:400}
+  .events .len{font-variant-numeric:tabular-nums}
+  .events .why{grid-column:4;font-size:12px;color:var(--faint)}
+
+  /* Figures: a label, a large number and its unit, side by side with no box. */
+  .figs{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:16px 24px}
+  .fig{display:flex;flex-direction:column;min-width:0}
+  .fig .cap{margin:0 0 2px;font-size:12.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .fig .v{display:flex;align-items:baseline;gap:6px;white-space:nowrap}
+  .fig .v b{font-family:var(--display);font-size:34px;font-weight:500;line-height:1.1;letter-spacing:-.01em;font-variant-numeric:tabular-nums}
+  .fig .u{font-size:14px;color:var(--dim)}
+  .fig .gr{margin-left:2px;font-size:12px;font-weight:600}
+  .gr.ok{color:var(--ok)}
+  .gr.warn{color:var(--warn)}
+  .gr.err{color:var(--err)}
+  .fig.slow .v b{color:var(--slow)}
+  .fig.lost .v b{color:var(--lost)}
+  .spark{height:22px;margin-top:6px;max-width:200px}
+  .spark svg{width:100%;height:22px;display:block}
+  .figs.sm{grid-template-columns:repeat(auto-fill,minmax(150px,210px));margin-top:4px}
+  .figs.sm .v b{font-size:24px}
+  .figs.sm .u{font-size:12.5px}
+  .linkline{flex-direction:row;align-items:center;flex-wrap:wrap;gap:6px 10px;font-size:13px;color:var(--dim)}
+  .linkline b{font-weight:600;color:var(--text)}
+  .bars{display:inline-flex;align-items:flex-end;gap:2px;height:12px;vertical-align:-1px}
+  .bars i{width:3px;border-radius:1px;background:var(--border)}
+  .bars i:nth-child(1){height:4px}.bars i:nth-child(2){height:6px}.bars i:nth-child(3){height:9px}.bars i:nth-child(4){height:12px}
+  .bars.s1 i:nth-child(-n+1),.bars.s2 i:nth-child(-n+2),.bars.s3 i:nth-child(-n+3),.bars.s4 i{background:var(--text)}
+  .foot2{display:flex;align-items:center;flex-wrap:wrap;gap:8px 18px;margin-top:14px;font-size:12px;color:var(--faint)}
+  /* A switch of the kit (.g-switch) with its label. */
+  .swl{display:inline-flex;align-items:center;gap:9px;font-size:var(--fs-label);color:var(--dim);cursor:pointer;user-select:none}
+
+  /* Home network and This computer: a line with the count over a table of rows split by lines. */
+  .tbar{display:flex;align-items:center;flex-wrap:wrap;gap:8px 12px;font-size:13px}
+  .tbar .count{margin-right:4px;font-family:var(--display);font-size:22px;font-weight:600;color:var(--text)}
+  .tbar .btn{display:inline-flex;align-items:center;gap:6px;height:32px}
+  .table{display:flex;flex-direction:column;font-size:13px}
+  .tr{display:grid;align-items:center;column-gap:12px;min-height:38px;padding:4px 8px;border-top:1px solid var(--border)}
+  .tr.th{min-height:26px;border-top:0;font-size:12px;color:var(--faint)}
+  .devs .tr{grid-template-columns:minmax(0,1.6fr) 130px minmax(0,1fr) 34px}
+  .devs .nm{display:flex;align-items:center;flex-wrap:wrap;column-gap:8px;min-width:0}
+  .devs .nm>.ico{color:var(--dim)}
+  .devs .nm .t{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
+  .devs .nm small{flex-basis:100%;padding-left:24px;font-size:11.5px}
+  .devs .tr.new{background:color-mix(in srgb,var(--warn) 6%,transparent)}
+  .devs .acts .g-icon-btn{opacity:0}
+  .devs .tr:hover .acts .g-icon-btn,.devs .acts .g-icon-btn:focus-visible{opacity:1}
+  .rename{flex:1;min-width:0;height:28px;padding:0 8px;border-radius:6px;border:1px solid var(--field-border);background:var(--surface);color:var(--text);font:inherit;font-size:13px}
+  .rename:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
+
+  /* This computer: the ports, their numbers large; the one picked beside them in a plain column
+     (its QR code, who holds it, open and stop). */
+  .pcgrid{display:grid;grid-template-columns:minmax(0,1fr) 260px;gap:0 28px;align-items:stretch}
+  .pcleft{display:flex;flex-direction:column;gap:10px;min-width:0}
+  .ports .tr{grid-template-columns:100px minmax(0,1.4fr) minmax(0,1fr) 150px;min-height:54px;cursor:pointer;border-radius:0}
+  .ports .tr.th{min-height:26px;cursor:default}
+  .ports .tr:not(.th):hover{background:var(--hover)}
+  /* The port picked: the open item of a list, a plain fill (--sel-bg). */
+  .ports .tr.picked{background:var(--sel-bg);border-radius:var(--radius-sm,8px)}
+  .ports .tr.picked+.tr{border-top-color:transparent}
+  .ports .port{padding:0 4px;margin-left:-4px;border:0;border-radius:6px;background:none;cursor:pointer;font-family:var(--display);font-size:23px;font-weight:500;font-variant-numeric:tabular-nums;color:var(--text)}
+  .ports .port:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
+  .ports .port .colon{font-style:normal;font-weight:400;color:var(--faint)}
+  .ports .tr.picked .port{color:var(--accent)}
+  .ports .proc{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:14px}
+  .ports .proc b{font-weight:600}
+  .ports .on{color:var(--dim)}
+  .acc{display:inline-flex;align-items:center;gap:6px;font-size:12.5px;color:var(--dim);white-space:nowrap}
+  .acc.lan{color:var(--text)}
+  .acc.lan .ico{color:var(--accent)}
+  .hint.loop{display:flex;align-items:flex-start;gap:6px;color:var(--dim)}
+  .hint.loop .ico{margin-top:2px;flex:none}
+  .hint code{font-family:var(--mono,ui-monospace,Consolas,monospace);font-size:12px;padding:1px 5px;border-radius:4px;background:var(--surface-2);color:var(--text)}
+  .qrbox{display:flex;flex-direction:column;align-items:center;text-align:center;gap:4px;padding:6px 0 6px 26px;border-left:1px solid var(--border);min-width:0}
+  .qrbox .qr{width:160px;height:160px;border-radius:8px}
+  .qrbox .qr-bg{fill:#fff}
+  .qrbox .qr-fg{fill:#111}
+  .qrbox .url{margin:8px 0 0;font-size:13px;color:var(--text)}
+  .qrbox p{margin:0;font-size:12px}
+  .qr-empty{display:grid;place-items:center;width:160px;height:160px;border-radius:8px;border:1.5px dashed var(--border);color:var(--faint)}
+  .who{display:flex;flex-direction:column;gap:3px;width:100%;margin-top:12px;padding-top:12px;border-top:1px solid var(--border);text-align:left;font-size:13px;min-width:0}
+  .who small{font-size:11.5px}
+  .who .path,.who .cmd{color:var(--faint);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:11px}
+  .qrbox .acts{display:flex;gap:6px;width:100%;margin-top:10px}
+  .qrbox .acts .btn{flex:1;display:inline-flex;align-items:center;justify-content:center;gap:6px}
+  .btn.danger:hover{color:var(--err)}
+  .hint.err{color:var(--err)}
+  @media (max-width:760px){.pcgrid{grid-template-columns:1fr}.qrbox{border-left:0;border-top:1px solid var(--border);padding:18px 0 0;margin-top:14px}}
+</style>
+</head>
+<body>
+<div class="offline" id="offline" data-part="notice" hidden></div>
+<section class="hero" data-part="hero">
+  <div class="sp down"><small class="l" id="rxL"></small><div class="v"><b class="hero-num" id="rx">–</b><span class="u" id="rxU"></span></div></div>
+  <div class="sp up"><small class="l" id="txL"></small><div class="v"><b class="hero-num" id="tx">–</b><span class="u" id="txU"></span></div></div>
+</section>
+<div class="chart" id="chart" data-part="chart" data-min-w="narrow" data-min-h="short"></div>
+<div class="foot" data-part="footer" data-bottom data-min-w="narrow"><span id="iface"></span><span id="totals"></span></div>
+<main id="inet" hidden></main>
+<script src="/_sdk/glyx-sdk.js"></script>
+<script src="qr.js"></script>
+<script src="net.js"></script>
+<script src="main.js"></script>
+</body>
+</html>

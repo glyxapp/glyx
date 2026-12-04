@@ -1,0 +1,245 @@
+<!doctype html>
+<html lang="vi" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Glyx widget anatomy</title>
+<style>
+/* Mockup of the widget architecture (docs/widget-architecture.md): one widget at every shape
+   it declares, its parts outlined by role, the header's actions laid out by the room left and
+   spilling into ⋯, and the panel that opens for search. Sizes are true px at a 1282 px window. */
+:root{
+  --font:"Segoe UI Variable Text","Segoe UI",system-ui,-apple-system,sans-serif;
+  --r:10px; --cell:38.83px; --row:29px; --gap:14px;
+  --wall:linear-gradient(180deg,#8fa6d6 0%,#5b6f9a 40%,#2c3550 100%);
+  --card:#141821; --surface-2:#1e2330; --border:#283041;
+  --text:#dde2ee; --dim:#8a93a8; --faint:#596178;
+  --accent:#7aa2f7; --ok:#7fd18b; --warn:#e7c06a; --err:#f2777a;
+  --p-glance:#c4a7e7; --p-hero:#7aa2f7; --p-detail:#9ccfd8; --p-series:#7fd18b; --p-collection:#e7c06a; --p-chart:#f6a26b; --p-controls:#f2777a; --p-footer:#8a93a8;
+}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{background:var(--wall);background-attachment:fixed;color:var(--text);font:13.5px/1.45 var(--font);padding:64px 16px 40px}
+button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
+.switcher{position:fixed;top:12px;left:50%;transform:translateX(-50%);z-index:100;display:flex;flex-wrap:wrap;justify-content:center;gap:2px;padding:4px;border-radius:18px;background:rgba(0,0,0,.6);backdrop-filter:blur(12px);color:#cfd5e4;font-size:13px;max-width:calc(100% - 24px)}
+.switcher button{padding:5px 12px;border-radius:999px;white-space:nowrap}
+.switcher button.on{background:#fff;color:#111}
+.switcher .sepr{width:1px;background:rgba(255,255,255,.15);margin:4px 2px}
+.sheet{max-width:1320px;margin:0 auto;background:rgba(16,19,27,.6);border:1px solid rgba(255,255,255,.08);border-radius:14px;padding:18px 20px 24px}
+.sheet h1{font-size:17px;margin:0 0 4px;font-weight:600}
+.sheet .lead{color:var(--dim);margin:0 0 14px;max-width:900px}
+.legend{display:flex;flex-wrap:wrap;gap:6px 14px;margin:0 0 18px;font-size:12px;color:var(--dim)}
+.legend span::before{content:"";display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:6px;vertical-align:-1px;background:var(--c)}
+.shelf{display:flex;flex-wrap:wrap;gap:22px 18px;align-items:flex-start}
+.slot{display:flex;flex-direction:column;gap:6px}
+.slot .cap{font-size:12px;color:var(--dim)}
+.slot .cap b{color:var(--text);font-weight:600}
+
+.w{background:var(--card);border:1px solid var(--border);border-radius:var(--r);overflow:visible;display:flex;flex-direction:column;position:relative}
+.head{display:flex;align-items:center;gap:6px;height:30px;flex:none;padding:6px 8px 0 14px;font-size:11.5px;font-weight:600;letter-spacing:.07em;text-transform:uppercase;color:var(--dim);white-space:nowrap}
+.head .t{overflow:hidden;text-overflow:ellipsis;min-width:0}
+.head .dot{width:7px;height:7px;border-radius:50%;background:var(--ok);flex:none}
+.head .acts{display:flex;gap:2px;margin-left:auto;align-items:center;text-transform:none;letter-spacing:0;font-weight:500}
+.act{height:22px;min-width:22px;padding:0 6px;border-radius:6px;display:inline-flex;align-items:center;justify-content:center;white-space:nowrap;color:var(--dim);font-size:11.5px;background:transparent}
+.act.seg{background:var(--surface-2)}
+.act.on{color:var(--accent);background:rgba(122,162,247,.14)}
+.act.sys{color:var(--faint)}
+.act .badge{margin-left:4px;padding:0 5px;border-radius:99px;background:var(--accent);color:#0c1020;font-weight:700;font-size:10.5px}
+.w.line .head{position:absolute;inset:0 0 auto 0;z-index:3;opacity:.0;background:linear-gradient(var(--card) 65%,transparent)}
+.show-hover .w.line .head{opacity:1}
+.b{flex:1;min-height:0;padding:4px 14px 12px;display:flex;flex-direction:column;gap:8px;overflow:hidden}
+.w.line .b{padding:0 12px;justify-content:center;flex-direction:row;align-items:center;gap:10px}
+
+/* parts, outlined by role */
+[data-part]{position:relative;border-radius:6px;min-width:0}
+.show-parts [data-part]{outline:1.5px dashed var(--pc);outline-offset:2px}
+.show-parts [data-part]::after{content:attr(data-part);position:absolute;top:-8px;right:4px;font-size:9.5px;line-height:1;padding:2px 4px;border-radius:4px;background:var(--pc);color:#0c1020;font-weight:700;letter-spacing:.02em;z-index:2}
+[data-part="glance"]{--pc:var(--p-glance)} [data-part="hero"]{--pc:var(--p-hero)} [data-part="detail"]{--pc:var(--p-detail)}
+[data-part="series"]{--pc:var(--p-series)} [data-part="collection"]{--pc:var(--p-collection)} [data-part="chart"]{--pc:var(--p-chart)}
+[data-part="controls"]{--pc:var(--p-controls)} [data-part="footer"]{--pc:var(--p-footer)}
+.toolbar-flag{position:absolute;left:0;right:0;top:0;height:30px;pointer-events:none}
+.show-parts .acts{outline:1.5px dashed #fff;outline-offset:1px;border-radius:6px}
+
+.muted{color:var(--dim)} .faint{color:var(--faint)} .small{font-size:12px}
+.num{font-variant-numeric:tabular-nums}
+.row{display:flex;align-items:center;gap:10px;min-width:0}
+.sp{flex:1}
+.big{font-weight:300;letter-spacing:-.02em;line-height:1}
+.card{border-radius:8px;background:var(--surface-2)}
+.grid2{display:grid;gap:8px}
+.list{display:flex;flex-direction:column;flex:1;min-height:0}
+.list>div{flex:1;display:flex;align-items:center;gap:10px;border-top:1px solid var(--border);min-height:0}
+.list>div:first-child{border-top:0}
+.sk{height:9px;border-radius:5px;background:var(--surface-2)}
+.spark{height:22px;flex:1;min-width:30px;background:linear-gradient(180deg,rgba(127,209,139,.25),transparent);border-top:2px solid var(--ok);clip-path:polygon(0 60%,15% 40%,30% 55%,45% 20%,60% 45%,75% 30%,100% 10%,100% 100%,0 100%)}
+.spark.dn{border-top-color:var(--err);background:linear-gradient(180deg,rgba(242,119,122,.25),transparent)}
+.up{color:var(--ok)} .dn{color:var(--err)}
+.thumb{border-radius:6px;background:linear-gradient(135deg,#3a4766,#26304a);flex:none}
+.img{background:linear-gradient(135deg,#44557a,#27314a);border-radius:8px 8px 0 0;flex:1;min-height:0}
+.search{display:flex;align-items:center;gap:8px;height:30px;border-radius:8px;border:1px solid var(--border);background:var(--surface-2);padding:0 10px;color:var(--faint);font-size:12.5px;flex:none}
+
+/* ⋯ menu and panel */
+.menu{position:absolute;right:8px;top:30px;z-index:6;min-width:170px;background:#1b2030;border:1px solid var(--border);border-radius:9px;box-shadow:0 12px 30px rgba(0,0,0,.45);padding:4px;font-size:12.5px;display:none}
+.show-menu .menu{display:block}
+.w.line .menu{top:24px}
+.menu div{padding:6px 10px;border-radius:6px;display:flex;gap:8px;align-items:center}
+.menu div:hover{background:var(--surface-2)}
+.menu .sepm{height:1px;background:var(--border);padding:0;margin:4px 0}
+.menu .k{color:var(--faint);margin-left:auto;font-size:11.5px}
+.panel-wrap{position:relative;border-radius:12px;padding:18px;background:rgba(0,0,0,.35);border:1px dashed rgba(255,255,255,.18)}
+.panel{width:560px;height:520px;background:var(--card);border:1px solid var(--border);border-radius:12px;box-shadow:0 24px 60px rgba(0,0,0,.5);display:flex;flex-direction:column;overflow:hidden}
+.panel .ph{display:flex;align-items:center;gap:10px;padding:12px 14px;border-bottom:1px solid var(--border);font-weight:600}
+.panel .pb{flex:1;padding:12px 14px;display:flex;flex-direction:column;gap:10px;overflow:auto}
+.note{font-size:12px;color:var(--dim);max-width:560px}
+</style>
+</head>
+<body>
+<div class="switcher" id="sw"></div>
+<div class="sheet">
+  <h1 id="h1"></h1>
+  <p class="lead" id="lead"></p>
+  <div class="legend">
+    <span style="--c:var(--p-glance)">glance</span><span style="--c:var(--p-hero)">hero</span><span style="--c:var(--p-detail)">detail</span><span style="--c:var(--p-series)">series</span><span style="--c:var(--p-collection)">collection</span><span style="--c:var(--p-chart)">chart</span><span style="--c:var(--p-controls)">controls</span><span style="--c:var(--p-footer)">footer</span><span style="--c:#fff">actions (host vẽ)</span>
+  </div>
+  <div class="shelf" id="shelf"></div>
+</div>
+
+<script>
+const CELL = 38.83, ROW = 29, GAP = 14;
+const px = (w, h) => [Math.round(w * CELL + (w - 1) * GAP), h * ROW + (h - 1) * GAP];
+const wClass = (w) => (w <= 5 ? "mini" : w <= 9 ? "narrow" : w <= 17 ? "half" : "full");
+const hClass = (h) => (h <= 3 ? "line" : h <= 7 ? "short" : h <= 15 ? "tall" : "screen");
+const TIERS = ["mini", "tiny", "small", "medium", "large", "huge", "gigantic"];
+const tierOf = (w, h) => TIERS[["mini", "narrow", "half", "full"].indexOf(wClass(w)) + ["line", "short", "tall", "screen"].indexOf(hClass(h))];
+const n = (k, f) => Array.from({ length: k }, (_, i) => f(i)).join("");
+const P = (role, html, style = "") => `<div data-part="${role}" style="${style}">${html}</div>`;
+
+// Header actions: declared in priority order; the host shows what fits after the title, the
+// rest goes into ⋯ (docs/widget-architecture.md §5.3). Widths are estimates of the rendered buttons.
+function header(title, acts, w, h) {
+  const [W] = px(w, h);
+  const sys = 3 * 24; // ⤢ ↻ ⚙ (on hover) — counted, drawn as one ⋯ when space is short
+  const room = W - 14 - 12 - Math.min(110, title.length * 8.5) - sys - 26;
+  const narrow = wClass(w) === "narrow";
+  let used = 0;
+  const shown = [], over = [];
+  for (const a of acts) {
+    if (a.minH && ["line", "short", "tall", "screen"].indexOf(hClass(h)) < ["line", "short", "tall", "screen"].indexOf(a.minH)) { over.push(a); continue; }
+    const text = narrow || !a.wide ? a.icon : a.wide;
+    const width = a.seg ? a.seg.length * (narrow ? 24 : 30) : String(text).length * 7 + 14 + (a.badge ? 22 : 0);
+    if (hClass(h) !== "line" && wClass(w) !== "mini" && used + width <= room) { used += width; shown.push({ ...a, text }); } else over.push(a);
+  }
+  const btn = (a) => a.seg
+    ? `<span class="row" style="gap:2px">${a.seg.map((s, i) => `<span class="act seg ${i === 0 ? "on" : ""}">${narrow ? s[0] : s[1]}</span>`).join("")}</span>`
+    : `<span class="act">${a.text}${a.badge ? `<span class="badge">${a.badge}</span>` : ""}</span>`;
+  const menu = over.length ? `<div class="menu">${over.map((a) => `<div>${a.icon} ${a.label}<span class="k">${a.seg ? a.seg.map((s) => s[1]).join(" / ") : ""}</span></div>`).join("")}<div class="sepm"></div><div>⤢ Mở rộng</div><div>↻ Refresh</div><div>⚙ Settings</div></div>` : "";
+  return { html: `<div class="head"><span class="dot"></span><span class="t">${title}</span><span class="acts">${shown.map(btn).join("")}<span class="act sys">${over.length ? "⋯" : "⤢ ↻ ⚙"}</span></span></div>${menu}`, over };
+}
+
+const W = {
+  weather: {
+    title: "Weather",
+    lead: "Thang nội dung: mini chỉ có nhiệt độ; small thêm H/L và vài giờ tới; medium thêm số liệu; ngang thì thêm 7 ngày; large có biểu đồ 12 giờ và cả tuần. Hành động: đổi thành phố (mở panel tìm), °C/°F (vào ⋯ khi hẹp).",
+    shapes: [[3, 2], [6, 2], [6, 4], [12, 2], [6, 8], [12, 4], [12, 8], [24, 4]],
+    acts: [{ icon: "⌕", wide: "⌕ Hà Nội", label: "Đổi thành phố" }, { icon: "°", label: "Đơn vị", seg: [["C", "°C"], ["F", "°F"]] }],
+    body(w, h) {
+      const wc = wClass(w), hc = hClass(h);
+      const glance = P("glance", `<span style="font-size:22px">☁</span><span class="big num" style="font-size:${wc === "mini" ? 26 : 28}px">28°</span>`, "display:flex;gap:6px;align-items:center");
+      if (hc === "line") return glance + (wc !== "mini" ? P("hero", `<span>Hà Nội</span>${wc !== "narrow" ? ` <span class="muted small">Overcast · H30 L25 · mưa 65%</span>` : ""}`) : "");
+      const hero = (size) => P("hero", `<div class="row"><span style="font-size:${size}px">☁</span><span class="big num" style="font-size:${size + 6}px">28°</span><div><b>Hà Nội</b> <span class="muted">Overcast</span>${P("detail", `<span class="faint small">H 30° · L 25° · Feels 34°</span>`)}</div></div>`);
+      const hours = (k) => P("series", `<div class="row" style="justify-content:space-between">${n(k, (i) => `<div class="card small num" style="padding:5px 0;text-align:center;flex:1">${i ? 10 + 2 * i + "h" : "Now"}<br><b>${28 + (i % 3)}°</b></div>`)}</div>`);
+      const days = P("collection", `<div class="row" style="justify-content:space-between">${n(7, (i) => `<div class="small num" style="text-align:center;flex:1"><span class="muted">${["T7", "CN", "T2", "T3", "T4", "T5", "T6"][i]}</span><br>☁<br>${31 - (i % 3)}°</div>`)}</div>`);
+      const stats = P("detail", `<div class="grid2" style="grid-template-columns:repeat(3,1fr)">${n(6, (i) => `<div class="card small" style="padding:5px 8px"><span class="faint">${["Rain", "Humidity", "Wind", "UV", "Sunrise", "Sunset"][i]}</span><br><b>${["65%", "79%", "5 km/h", "7", "05:58", "17:22"][i]}</b></div>`)}</div>`);
+      const foot = P("footer", `<span class="faint small">Weather data by Open-Meteo.com</span>`, "margin-top:auto");
+      const chart = P("chart", `<svg viewBox="0 0 100 30" preserveAspectRatio="none" style="width:100%;height:100%;display:block"><polyline fill="none" stroke="var(--accent)" stroke-width="1.2" points="${Array.from({ length: 13 }, (_, i) => `${(i * 8.3).toFixed(1)},${(15 - Math.sin(i / 2) * 9).toFixed(1)}`).join(" ")}"/></svg>`, "flex:1;min-height:40px");
+      if (wc === "mini") return P("glance", `<div style="font-size:28px;text-align:center">☁</div><div class="big num" style="font-size:36px;text-align:center">28°</div>`) + P("detail", `<div class="faint small" style="text-align:center">30° / 25°</div>`);
+      if (wc === "full") return `<div class="row" style="flex:1;gap:18px;align-items:stretch">${hero(30)}${hours(6)}${days}</div>${foot}`;
+      if (wc === "half" && hc === "short") return `<div class="row" style="flex:1;gap:18px">${hero(30)}<div style="flex:1">${days}</div></div>${foot}`;
+      if (wc === "half") return `<div class="row" style="flex:1;gap:16px;align-items:stretch"><div style="flex:1;display:flex;flex-direction:column;gap:10px">${hero(32)}${stats}</div><div style="flex:1.2;display:flex;flex-direction:column;gap:10px">${chart}${days}</div></div>${foot}`;
+      if (hc === "short") return `${hero(30)}${hours(4)}`;
+      return `${hero(32)}${stats}${hours(6)}${foot}`;
+    },
+  },
+  markets: {
+    title: "Markets",
+    lead: "Hành động: tìm mã (rộng thì ô tìm nằm trong thân, hẹp thì 🔍 mở panel), khoảng biểu đồ 1D/5D/1M/1Y (ghi config.range), List/Cards (ghi variant). Bấm một mã mở panel detail. Panel tìm kiếm ở cuối hàng.",
+    shapes: [[3, 2], [3, 4], [6, 2], [6, 4], [12, 2], [6, 8], [12, 4], [12, 8], [6, 16], [24, 8]],
+    acts: [{ icon: "🔍", label: "Tìm mã" }, { icon: "1D", label: "Khoảng", seg: [["1D", "1D"], ["5D", "5D"], ["1M", "1M"], ["1Y", "1Y"]] }, { icon: "☰", label: "List / Cards", seg: [["☰", "List"], ["▦", "Cards"]] }],
+    body(w, h) {
+      const wc = wClass(w), hc = hClass(h);
+      const sy = [["VN-Index", "1,731", "-1.39%", 0], ["FPT", "53,200", "+0.95%", 1], ["HPG", "21,300", "+0.47%", 1], ["VCB", "61,800", "+0.21%", 1], ["BTC", "71,240", "-0.80%", 0], ["Gold", "2,415", "+0.30%", 1], ["USD/VND", "25,410", "+0.02%", 1], ["MSFT", "512.3", "+0.40%", 1], ["NVDA", "182.1", "+1.10%", 1], ["AAPL", "231.5", "-0.25%", 0], ["ETH", "3,880", "-1.20%", 0], ["VN30", "1,812", "-1.10%", 0]];
+      const pc = (u, c) => `<span class="small ${u ? "up" : "dn"}">${c}</span>`;
+      if (hc === "line") {
+        const k = wc === "mini" ? 1 : wc === "narrow" ? 1 : wc === "half" ? 3 : 7;
+        return P(k === 1 ? "glance" : "collection", `<div class="row small num" style="gap:16px">${sy.slice(0, k).map(([a, p, c, u]) => `<span><b>${a}</b> ${wc === "mini" ? "" : p} ${pc(u, c)}</span>`).join("")}</div>`);
+      }
+      if (wc === "mini") return P("glance", `<b>FPT</b><div class="big num" style="font-size:22px;margin-top:4px">53,200</div>${pc(1, "+0.95%")}`) + P("chart", `<div class="spark"></div>`);
+      const search = wc !== "narrow" && hc !== "short" ? `<div class="search">🔍 Tìm mã: FPT, VNINDEX, BTC-USD…</div>` : "";
+      if (wc !== "narrow") {
+        const cols = wc === "full" ? 6 : 3, rows = hc === "short" ? 1 : 2;
+        return `${search}${P("collection", `<div class="grid2" style="grid-template-columns:repeat(${cols},1fr);grid-template-rows:repeat(${rows},1fr);height:100%">${sy.slice(0, cols * rows).map(([a, p, c, u]) => `<div class="card" style="padding:10px;display:flex;flex-direction:column;gap:4px"><b>${a}</b><span class="num">${p} ${pc(u, c)}</span><div class="spark ${u ? "" : "dn"}" style="flex:1"></div></div>`).join("")}</div>`, "flex:1;min-height:0")}${P("footer", `<span class="faint small">Today · as of 10:10</span>`)}`;
+      }
+      const k = Math.max(1, Math.floor((h * ROW + (h - 1) * GAP - 46 - (hc === "short" ? 0 : 22)) / 50));
+      return `${P("collection", `<div class="list">${sy.slice(0, k).map(([a, p, c, u]) => `<div><div style="width:72px"><b>${a}</b><div class="faint small">VN stock</div></div><div class="spark ${u ? "" : "dn"}"></div><div style="text-align:right" class="num"><b>${p}</b><div>${pc(u, c)}</div></div></div>`).join("")}</div>`, "flex:1;min-height:0;display:flex")}${hc !== "short" ? P("footer", `<span class="faint small">Today · as of 10:10</span>`) : ""}`;
+    },
+    panel() {
+      return `<div class="panel"><div class="ph">🔍 <span style="flex:1;font-weight:400" class="search">FP|</span><span class="faint">Esc</span></div><div class="pb">
+        <div class="faint small">KẾT QUẢ · Yahoo + DNSE</div>
+        ${[["FPT", "FPT Corp · HOSE", "53,200", "+0.95%", 1], ["FPTS", "Chứng khoán FPT · HOSE", "41,050", "-0.36%", 0], ["FPT.VN", "FPT Corporation · Yahoo", "53,200", "+0.95%", 1]].map(([a, d, p, c, u], i) => `<div class="row card" style="padding:10px 12px;${i ? "" : "outline:1.5px solid var(--accent)"}"><div style="flex:1"><b>${a}</b><div class="faint small">${d}</div></div><div class="spark ${u ? "" : "dn"}" style="max-width:120px"></div><div class="num" style="text-align:right;width:80px"><b>${p}</b><div class="small ${u ? "up" : "dn"}">${c}</div></div></div>`).join("")}
+        <div class="faint small" style="margin-top:6px">CHI TIẾT · FPT</div>
+        <div class="card" style="flex:1;min-height:150px;padding:10px;display:flex;flex-direction:column;gap:8px"><div class="row small"><span class="act seg on">1D</span><span class="act seg">5D</span><span class="act seg">1M</span><span class="act seg">1Y</span><span class="sp"></span><span class="faint">H 53,600 · L 52,700 · Vol 4.2M</span></div><div class="spark" style="flex:1;height:auto"></div></div>
+        <div class="row"><span class="sp"></span><button class="act seg" style="height:30px;padding:0 14px">Xem</button><button class="act" style="height:30px;padding:0 14px;background:var(--accent);color:#0c1020;font-weight:600">+ Thêm vào danh sách</button></div>
+      </div></div>`;
+    },
+  },
+  rss: {
+    title: "Tech news",
+    lead: "Toolbar khai báo theo ưu tiên: '12 mới' (badge), pager, List/Grid. Rộng thì hiện hết; hẹp thì còn '12 mới' và pager, List/Grid vào ⋯; cao 2 hàng thì mọi thứ vào ⋯ và bấm vào tin mở panel 'all'. Bật 'Mở ⋯' để xem menu tràn.",
+    shapes: [[6, 4], [12, 2], [6, 8], [12, 4], [12, 8], [6, 16], [24, 4], [12, 16]],
+    acts: [{ icon: "●", wide: "Mới", label: "Tin mới", badge: 12 }, { icon: "‹›", wide: "‹ 2 / 42 ›", label: "Trang" }, { icon: "☰", label: "Bố cục", seg: [["☰", "List"], ["▦", "Grid"]], minH: "short" }],
+    body(w, h) {
+      const wc = wClass(w), hc = hClass(h);
+      if (hc === "line") return P("glance", `<span class="faint small">vnexpress · 35m</span> <b>Ukraine tuyên bố phá hủy hai máy bay Su-34</b>`);
+      const card = (lead) => `<div class="card" style="display:flex;flex-direction:column;overflow:hidden;min-height:0"><div class="img"></div><div style="padding:8px 10px;display:flex;flex-direction:column;gap:6px"><div class="sk" style="width:85%"></div>${lead ? `<div class="sk" style="width:60%"></div>` : ""}<span class="faint small">vnexpress.net · 35m</span></div></div>`;
+      if (wc === "narrow") {
+        const rowH = hc === "short" ? 34 : 64;
+        const k = Math.floor((h * ROW + (h - 1) * GAP - 30 - 18) / rowH);
+        return P("collection", `<div class="list">${n(k, (i) => `<div>${hc !== "short" ? `<div class="thumb" style="width:64px;height:44px"></div>` : ""}<div style="flex:1;display:flex;flex-direction:column;gap:5px"><div class="sk" style="width:${70 + (i * 13) % 25}%"></div>${hc !== "short" ? `<div class="sk" style="width:40%"></div>` : ""}</div></div>`)}</div>`, "flex:1;min-height:0;display:flex");
+      }
+      if (hc === "short") return P("collection", `<div class="grid2" style="grid-template-columns:repeat(${wc === "full" ? 4 : 2},1fr);height:100%">${n(wc === "full" ? 4 : 2, () => card(0))}</div>`, "flex:1;min-height:0");
+      if (hc === "screen") return P("collection", `<div class="grid2" style="grid-template-columns:1fr 1fr;grid-template-rows:1.4fr 1fr 1fr;height:100%"><div style="grid-column:span 2;display:grid">${card(1)}</div>${n(4, () => card(0))}</div>`, "flex:1;min-height:0");
+      return P("collection", `<div class="grid2" style="grid-template-columns:1fr 1fr;grid-template-rows:1fr 1fr;height:100%">${n(4, () => card(0))}</div>`, "flex:1;min-height:0") + P("footer", `<span class="faint small">More stories</span>`);
+    },
+  },
+};
+
+let cur = "weather";
+function draw() {
+  const def = W[cur];
+  document.getElementById("h1").textContent = `${def.title}: các phần theo cỡ`;
+  document.getElementById("lead").textContent = def.lead;
+  const shelf = document.getElementById("shelf");
+  shelf.innerHTML = def.shapes.map(([w, h]) => {
+    const [pw, ph] = px(w, h);
+    const head = header(def.title, def.acts, w, h);
+    const line = hClass(h) === "line" || wClass(w) === "mini";
+    return `<div class="slot"><div class="cap"><b>${w}×${h}</b> · ${tierOf(w, h)} · ${wClass(w)} × ${hClass(h)}${head.over.length ? ` · ⋯ ${head.over.length}` : ""}</div>
+      <div class="w ${line ? "line" : ""}" style="width:${pw}px;height:${ph}px">${head.html}<div class="b">${def.body(w, h)}</div></div></div>`;
+  }).join("") + (def.panel ? `<div class="slot"><div class="cap"><b>Panel</b> · route search → detail · cuộn được</div><div class="panel-wrap">${def.panel()}</div></div>` : "");
+}
+const sw = document.getElementById("sw");
+sw.innerHTML = Object.entries(W).map(([k, v], i) => `<button data-k="${k}" class="${i ? "" : "on"}">${v.title}</button>`).join("")
+  + `<span class="sepr"></span><button data-t="show-parts" class="on">Tô phần</button><button data-t="show-hover">Hiện header ẩn</button><button data-t="show-menu">Mở ⋯</button>`;
+document.body.classList.add("show-parts");
+sw.addEventListener("click", (e) => {
+  const b = e.target.closest("button");
+  if (!b) return;
+  if (b.dataset.k) { cur = b.dataset.k; sw.querySelectorAll("[data-k]").forEach((x) => x.classList.toggle("on", x === b)); draw(); }
+  if (b.dataset.t) { document.body.classList.toggle(b.dataset.t); b.classList.toggle("on"); }
+});
+const start = location.hash.slice(1);
+if (W[start]) sw.querySelector(`[data-k="${start}"]`).click();
+draw();
+</script>
+</body>
+</html>

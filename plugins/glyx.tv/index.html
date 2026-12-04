@@ -1,0 +1,418 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<link rel="stylesheet" href="/_sdk/glyx-sdk.css">
+<style>
+  /* The set: a cabinet with the screen in its bezel and a control panel, at the right when the
+     card is wide, under the screen when it is tall. The picture is the host's player over
+     #screen (host.video.screen); what is drawn in #screen shows while a channel loads, fails or
+     the set is off: static, a test card, black. */
+  html{container-type:size}
+  .tv{--ar:4/3;--cab:#5b3720;--cab-2:#3c2414;--grain:rgb(0 0 0/.13);--bezel:#16110d;--panel:#c9c3b8;--panel-2:#8e877c;--knob:#262320;--knob-2:#4a4540;--mark:#e9e2d4;--lcd:#120c06;--lcd-text:#ffb340;--grille:#2a1a10}
+  /* The set fills the frame (position:fixed, inside the page's margins), whatever rows the card
+     has; so it is not what the SDK measures as the page's content (glyx-sdk.js naturalHeight
+     leaves out what is fixed). That is .sizer: as tall as a set of that width wants, 4 rows at
+     6 cells (with the card's title; 2.3:1 made it 5, which Smart layout took up to 8) and 7 at
+     12 (its 8-row size), so "fits its content" means a TV of its width. Before, the set was
+     the content and as tall as the frame, so the content was whatever the card was: a card let
+     go at 6×4 as "fits its content" came back at the manifest's default height, 6×8. */
+  body{--pt:4px;--px:10px;--pb:10px;padding:var(--pt) var(--px) var(--pb)}
+  .sizer{width:100%;aspect-ratio:2.8/1;visibility:hidden;pointer-events:none}
+  html[data-mode="panel"] .sizer{display:none}
+  /* Focused (the window shrunk to the TV, a bare focus): the set alone, to the edges. */
+  html[data-focused] body{--pt:0px;--px:0px;--pb:0px}
+  .tv{position:fixed;top:var(--pt);left:var(--px);right:var(--px);bottom:var(--pb);display:flex;gap:6px;padding:6px;border-radius:10px;
+    background:repeating-linear-gradient(97deg,transparent 0 7px,var(--grain) 7px 8px,transparent 8px 19px),linear-gradient(180deg,var(--cab),var(--cab-2));
+    box-shadow:inset 0 1px 0 rgb(255 255 255/.18),inset 0 -2px 0 rgb(0 0 0/.35),0 2px 6px rgb(0 0 0/.3)}
+  .bezel{flex:1;min-width:0;min-height:0;display:grid;place-items:center;padding:4px;border-radius:8px;container-type:size;
+    background:radial-gradient(ellipse at 50% 30%,#2a221c,var(--bezel) 70%);box-shadow:inset 0 2px 10px rgb(0 0 0/.8),0 1px 0 rgb(255 255 255/.12)}
+  .screen{position:relative;overflow:hidden;width:min(100cqw,calc(100cqh * (var(--ar))));height:min(100cqh,calc(100cqw / (var(--ar))));
+    border-radius:var(--sr,14px);background:#050505;cursor:pointer;box-shadow:0 0 0 2px #000,0 0 14px rgb(0 0 0/.9)}
+  .screen > *{position:absolute;inset:0;border-radius:inherit}
+  #snow{width:100%;height:100%;filter:contrast(1.3)}
+  /* Scanlines and the glass's rim over what the page draws; the host draws its own over the picture. */
+  .glass{pointer-events:none;background:radial-gradient(120% 90% at 30% 18%,rgb(255 255 255/.10),transparent 42%),
+    radial-gradient(ellipse at center,transparent 58%,rgb(0 0 0/.55) 100%),repeating-linear-gradient(to bottom,rgb(0 0 0/.22) 0 1px,transparent 1px 3px);
+    box-shadow:inset 0 0 18px rgb(0 0 0/.6)}
+  /* SMPTE bars with a box for why there is no picture. */
+  .card{display:none;align-content:center;justify-items:center;background:
+    linear-gradient(to bottom,transparent 67%,#0a1d4f 67% 75%,#141414 75%),
+    linear-gradient(90deg,#c0c0c0 0 14.28%,#c0c000 0 28.57%,#00c0c0 0 42.85%,#00c000 0 57.14%,#c000c0 0 71.42%,#c00000 0 85.71%,#0000c0 0)}
+  .card span{max-width:80%;padding:.35em .8em;background:#000;color:#fff;font:600 clamp(9px,7cqh,15px)/1.3 ui-monospace,Consolas,monospace;letter-spacing:.08em;text-align:center;text-transform:uppercase}
+  .tv[data-show="card"] .card{display:grid}
+  .tv[data-show="card"] #snow{visibility:hidden}
+  /* Where there is no player (the Widget lab, a new widget's preview): the channel's still. */
+  .still{display:none;width:100%;height:100%;object-fit:cover}
+  .tv[data-show="still"] .still{display:block}
+  .tv[data-show="still"] #snow{visibility:hidden}
+  .tv[data-look="mono"] .still{filter:grayscale(1) contrast(1.2)}
+  /* Off: black, and for a moment the line and dot a tube leaves. */
+  .tv[data-show="off"] #snow{visibility:hidden}
+  .off-line{display:none;background:#000}
+  .tv[data-show="off"] .off-line{display:block}
+  .tv.switching-off .off-line::after{content:"";position:absolute;left:10%;right:10%;top:50%;height:2px;margin-top:-1px;background:#fff;box-shadow:0 0 12px 3px #cfe;animation:tube .45s ease-in forwards}
+  @keyframes tube{60%{left:46%;right:46%;opacity:1}100%{left:50%;right:50%;opacity:0}}
+
+  .panel{flex:none;display:flex;flex-direction:column;align-items:center;gap:7px;width:clamp(60px,18cqw,104px);padding:6px 5px;border-radius:7px;
+    background:linear-gradient(180deg,var(--panel),var(--panel-2));box-shadow:inset 0 1px 0 rgb(255 255 255/.5),inset 0 -1px 0 rgb(0 0 0/.25)}
+  .lcd{width:100%;display:flex;flex-direction:column;align-items:center;padding:4px 4px 3px;border-radius:5px;background:var(--lcd);box-shadow:inset 0 1px 4px rgb(0 0 0/.9)}
+  .lcd b{font:600 22px/1 ui-monospace,Consolas,monospace;color:var(--lcd-text);text-shadow:0 0 8px color-mix(in srgb,var(--lcd-text) 70%,transparent);letter-spacing:.05em}
+  .tv:not(.names) .lcd span{display:none}
+  .lcd span{max-width:100%;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;font-size:10px;line-height:14px;color:color-mix(in srgb,var(--lcd-text) 70%,#000)}
+  .knobs{display:flex;gap:10px;justify-content:center;flex-wrap:wrap}
+  .kn{display:flex;flex-direction:column;align-items:center;gap:3px}
+  :is(.kn small,.ch small,.vlabel){font:700 9px/1 var(--font);letter-spacing:.12em;color:rgb(0 0 0/.55)}
+  /* The volume control: one of five, by the look (below); the VOL label mutes. */
+  .vol-ctl{display:flex;flex-direction:column;align-items:center;gap:4px}
+  .vol-ctl > :is(.vk,.vwheel,.vbtns,.vslide){display:none}
+  .tv:is(:not([data-look]),[data-look="wood"],[data-look="space"]) .vk{display:block}
+  .tv[data-look="mono"] .vwheel{display:block}
+  .tv[data-look="silver"] .vbtns{display:flex}
+  .tv[data-look="modern"] .vslide{display:block}
+  .tv[data-look="modern"] .leds{display:none}
+  .vlabel{padding:2px 4px;border:0;border-radius:3px;background:none;cursor:pointer}
+  .vlabel:hover{background:rgb(0 0 0/.08)}
+  /* Thumbwheel: a ridged wheel seen edge on, its ridges move as it turns. */
+  .vwheel{--v:60;width:16px;height:38px;border-radius:5px;cursor:ns-resize;touch-action:none;
+    background:repeating-linear-gradient(to bottom,rgb(0 0 0/.35) 0 1px,transparent 1px 4px) 0 calc(var(--v) * .4px)/100% 4px,
+      linear-gradient(90deg,var(--knob) 0,var(--knob-2) 45%,var(--knob) 100%);
+    box-shadow:inset 0 6px 6px -4px rgb(0 0 0/.5),inset 0 -6px 6px -4px rgb(0 0 0/.5),0 0 0 2px rgb(0 0 0/.15)}
+  .vwheel:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+  /* − + buttons, the channel buttons' plastic, the sign in it. */
+  .vbtns{gap:5px}
+  .pb.vb{font:700 14px/20px var(--font);color:var(--arrow)}
+  /* Fader and slider: the range input drawn as the set's own. */
+  .vslide{--v:60%;width:84px;height:18px;margin:0;background:none;appearance:none;cursor:pointer}
+  .vslide::-webkit-slider-runnable-track{height:6px;border-radius:3px;background:linear-gradient(90deg,var(--lcd-text) var(--v),rgb(0 0 0/.45) var(--v));box-shadow:inset 0 1px 2px rgb(0 0 0/.6)}
+  .vslide::-webkit-slider-thumb{appearance:none;width:12px;height:18px;margin-top:-6px;border-radius:2px;
+    background:linear-gradient(90deg,#9a9a9a,#eee 45%,#bdbdbd 55%,#777);box-shadow:0 1px 3px rgb(0 0 0/.6),inset 0 0 0 1px rgb(0 0 0/.35)}
+  .tv.muted .vslide::-webkit-slider-runnable-track{background:rgb(0 0 0/.45)}
+  .knob{--a:0deg;position:relative;width:38px;height:38px;padding:0;border:0;border-radius:50%;cursor:pointer;
+    background:radial-gradient(circle at 35% 30%,var(--knob-2),var(--knob) 65%);box-shadow:0 2px 3px rgb(0 0 0/.45),inset 0 1px 1px rgb(255 255 255/.18),0 0 0 3px rgb(0 0 0/.12)}
+  .knob::before{content:"";position:absolute;inset:4px;border-radius:50%;background:repeating-conic-gradient(rgb(255 255 255/.06) 0 6deg,transparent 6deg 12deg)}
+  .knob i{position:absolute;inset:0;transform:rotate(var(--a));transition:transform .15s}
+  .knob i::after{content:"";position:absolute;left:50%;top:4px;width:3px;height:11px;margin-left:-1.5px;border-radius:2px;background:var(--mark)}
+  .knob:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+  /* The channel buttons: CH ◀ ▶ push buttons, in each look's plastic. */
+  .ch{display:flex;flex-direction:column;align-items:center;gap:4px}
+  .steps{display:flex;gap:5px}
+  .pb{--b1:#f1ead9;--b2:#c9bea6;--arrow:#3a2a1c;position:relative;width:30px;height:20px;padding:0;border:0;border-radius:4px;cursor:pointer;
+    background:linear-gradient(180deg,var(--b1),var(--b2));box-shadow:0 2px 0 rgb(0 0 0/.35),inset 0 1px 0 rgb(255 255 255/.55)}
+  .pb:hover{filter:brightness(1.06)}
+  .pb:active{transform:translateY(1px);box-shadow:0 1px 0 rgb(0 0 0/.35),inset 0 1px 0 rgb(255 255 255/.55)}
+  .pb i{position:absolute;left:50%;top:50%;width:0;height:0;margin:-3px 0 0 -5px;border-style:solid;border-color:transparent;border-width:0 5px 6px;border-bottom-color:var(--arrow)}
+  /* ◀ ▶: the channel before at the left, the next at the right (the arrow points up, turned). */
+  .steps .pb i{transform:rotate(90deg)}
+  .steps .pb i.dn{transform:rotate(-90deg)}
+  .pb:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+  /* The volume as ten lamps; muted, the label is red. */
+  .leds{display:flex;gap:2px;height:6px;width:100%;max-width:90px}
+  .leds i{flex:1;border-radius:1px;background:rgb(0 0 0/.35)}
+  .leds i.lit{background:var(--lcd-text);box-shadow:0 0 4px var(--lcd-text)}
+  .tv.muted .leds i.lit{background:rgb(0 0 0/.35);box-shadow:none}
+  .tv.muted .vlabel{color:#d33}
+  .knob{touch-action:none}
+  .grille{flex:1;min-height:6px;width:100%;border-radius:6px;background:repeating-linear-gradient(to bottom,var(--grille) 0 2px,transparent 2px 5px)}
+  .power{flex:none;width:18px;height:18px;padding:0;border:0;border-radius:50%;cursor:pointer;background:radial-gradient(circle at 40% 35%,#ff7a6a,#9b1c12);box-shadow:0 1px 2px rgb(0 0 0/.5)}
+  .tv[data-power="off"] .power{background:radial-gradient(circle at 40% 35%,#6a5a58,#2c2322);box-shadow:0 1px 2px rgb(0 0 0/.5),0 0 0 2px rgb(255 90 70/.35)}
+  /* Pause / play and power side by side; pause is the look's own channel-button plastic, two
+     bars, a triangle while paused, and greyed while the set is off. */
+  .pw{display:flex;align-items:center;gap:8px;flex:none}
+  .pb.pp{width:24px;height:18px}
+  .pp i{border:0;width:8px;height:9px;margin:-4.5px 0 0 -4px;background:linear-gradient(90deg,var(--arrow) 0 3px,transparent 3px 5px,var(--arrow) 5px)}
+  .tv.paused .pp i{width:0;height:0;margin:-5px 0 0 -3px;background:none;border-style:solid;border-color:transparent;border-width:5px 0 5px 8px;border-left-color:var(--arrow)}
+  .tv[data-power="off"] .pp{opacity:.4;pointer-events:none}
+  .vol{display:none}
+
+  @container (max-aspect-ratio:5/4) and (max-width:360px){
+    .tv:not([data-look="space"]) .leds{display:none}
+    .panel{gap:7px}
+  }
+  /* Tall (6×8, 12×16): the panel under the screen, the knobs in a row. */
+  @container (max-aspect-ratio:5/4){
+    .tv{flex-direction:column}
+    .panel{flex-direction:row;width:auto;height:auto;padding:4px 8px}
+    .lcd{width:auto;min-width:0;flex:1;max-width:46%;align-items:flex-start}
+    /* Only the number on an old set: its window keeps its size. */
+    .tv:not([data-look="modern"],[data-look="space"]) .lcd{flex:none;align-items:center}
+    /* What gives way is the grille, then the lamps on a narrow card. */
+    .ch{flex:none}
+    .grille{min-width:0}
+    .lcd b{font-size:18px}
+    .knobs{flex-wrap:nowrap}
+    .knob{width:32px;height:32px}
+    .leds{width:46px;flex:none;flex-direction:column-reverse;height:30px;gap:1px}
+    .grille{min-width:12px;height:30px;flex:1;background:repeating-linear-gradient(90deg,var(--grille) 0 2px,transparent 2px 5px)}
+  }
+  /* Short (6×4): the screen as large as the card lets it, and a slim strip at its right: the
+     channel's number, ◀ ▶, pause and power. Every look, the modern and starship ones too. */
+  @container (max-height:200px){
+    body{--pt:0px;--px:6px;--pb:6px}
+    .tv.tv.tv{padding:3px;gap:3px;flex-direction:row}
+    .bezel{padding:2px}
+    .tv.tv.tv .panel{flex-direction:column;justify-content:center;width:auto;height:auto;padding:4px 3px;gap:4px;align-self:stretch;margin:0;clip-path:none}
+    .tv.tv.tv .lcd{flex:none;flex-direction:column;width:auto;padding:1px 4px}
+    .tv[data-look="modern"] .lcd b{font-size:12px}
+    .lcd{max-width:none;align-items:center;padding:2px 4px}
+    .lcd b{font-size:15px}
+    .lcd span,.knobs,.grille,.leds,.ch small{display:none}
+    .hud,.ticker{display:none!important}
+    .tv.tv[data-look="space"]{flex-direction:row}
+    .tv[data-look="space"] .bezel{--sw:min(100cqw,calc(100cqh * 16 / 9));padding:0;background:none}
+    .tv[data-look="space"] .leds{display:none}
+    .pw{flex-direction:column;gap:4px}
+    .panel{gap:4px}
+    .pb,.pb.pp{width:24px!important;height:14px!important}
+    .steps .pb i{transform:rotate(90deg) scale(.8)}
+    .steps .pb i.dn{transform:rotate(-90deg) scale(.8)}
+    .power{width:14px;height:14px}
+    .ch .steps{display:flex!important}
+    .steps{flex-direction:column}
+  }
+
+  /* Starship: a bridge's viewscreen, laid out as a cockpit, not as a set: a HUD line over it,
+     the screen a pane of glass on a ruler that runs across the hull, a trapezoid console
+     under it (a power ring for the volume, ◀ ▶ for the channel, a spectrum that moves while
+     the picture plays), and telemetry crawling along the bottom. */
+  .hud,.ticker{display:none}
+  .tv[data-look="space"]{--ar:16/9;--holo:#5ff3ff;--holo-2:#ff7ad9;--knob:#0b1a26;--knob-2:#1d3a50;--mark:var(--holo);
+    flex-direction:column;gap:2px;padding:3px 4px 1px;border-radius:5px;
+    background:radial-gradient(ellipse at 50% 120%,rgb(0 140 255/.22),transparent 60%),radial-gradient(ellipse at 50% -20%,rgb(255 122 217/.10),transparent 55%),linear-gradient(180deg,#070b16,#03050a);
+    box-shadow:none}
+  .tv[data-look="space"] .hud{display:flex;align-items:center;gap:10px;flex:none;font:600 9.5px/1 ui-monospace,Consolas,monospace;letter-spacing:.18em;text-transform:uppercase;color:rgb(95 243 255/.8);white-space:nowrap;overflow:hidden}
+  .hud b{color:var(--holo);text-shadow:0 0 6px var(--holo)}
+  .hud span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;color:rgb(223 252 255/.85)}
+  .hud .sig{display:flex;align-items:flex-end;gap:2px;height:9px}
+  .hud .sig i{width:3px;background:var(--holo);box-shadow:0 0 4px var(--holo);animation:sig 1.6s steps(2) infinite}
+  .hud .sig i:nth-child(1){height:3px}.hud .sig i:nth-child(2){height:5px;animation-delay:.2s}.hud .sig i:nth-child(3){height:7px;animation-delay:.4s}.hud .sig i:nth-child(4){height:9px;animation-delay:.6s}
+  @keyframes sig{50%{opacity:.35}}
+  .tv[data-look="space"][data-power="off"] :is(.hud .sig i,.leds i){animation:none;opacity:.25}
+  /* The screen's frame: a chamfered plate, its rim lit, on a ruler across the hull. */
+  .tv[data-look="space"] .bezel{position:relative;padding:2px 0;border-radius:0;box-shadow:none;
+    --sw:min(100cqw - 4px,calc(100cqh * 16 / 9));--sh:calc(var(--sw) * 9 / 16);
+    background:linear-gradient(rgb(95 243 255/.35),rgb(95 243 255/.35)) center/100% 1px no-repeat,
+      repeating-linear-gradient(90deg,rgb(95 243 255/.45) 0 1px,transparent 1px 10px) center/100% 7px no-repeat,
+      repeating-linear-gradient(90deg,rgb(95 243 255/.6) 0 1px,transparent 1px 50px) center/100% 13px no-repeat}
+  /* The screen is a pane of glass: a hairline of light round it, cyan to pink, and a soft glow. */
+  .tv[data-look="space"] .bezel::before{content:"";position:absolute;left:50%;top:50%;pointer-events:none;width:calc(var(--sw) + 2px);height:calc(var(--sh) + 2px);
+    transform:translate(-50%,-50%);border-radius:6px;background:linear-gradient(135deg,var(--holo),rgb(95 243 255/.2) 35%,rgb(255 122 217/.35) 65%,var(--holo-2));
+    box-shadow:0 0 16px rgb(0 190 255/.22),0 0 2px rgb(95 243 255/.5)}
+  .tv[data-look="space"] .screen{z-index:1;width:var(--sw);height:var(--sh);--sr:5px;background:#010306;box-shadow:none}
+  .tv[data-look="space"] #snow{filter:sepia(1) hue-rotate(150deg) saturate(3) brightness(.5) contrast(1.4)}
+  .tv[data-look="space"] .glass{background:repeating-linear-gradient(to bottom,rgb(95 243 255/.05) 0 1px,transparent 1px 4px);box-shadow:inset 0 0 26px rgb(0 0 0/.6)}
+  .tv[data-look="space"] .card{filter:hue-rotate(160deg) saturate(.6) brightness(.8)}
+  /* The console: a trapezoid of dark glass, wider at the bottom. */
+  .tv[data-look="space"] .panel{flex-direction:row;justify-content:center;align-self:center;width:auto;max-width:100%;height:auto;gap:12px;padding:4px 24px 4px;border-radius:0;
+    clip-path:polygon(16px 0,calc(100% - 16px) 0,100% 100%,0 100%);
+    background:linear-gradient(180deg,rgb(95 243 255/.35),rgb(95 243 255/.05) 2px,rgb(14 34 52/.85) 3px,rgb(4 10 18/.95));box-shadow:none}
+  .tv[data-look="space"] :is(.lcd,.grille,.ch small,.vlabel){display:none}
+  .tv[data-look="space"] .knobs{order:-1}
+  /* Channels: ◀ ▶ outlined in light. */
+  .tv[data-look="space"] .pb{--b1:transparent;--b2:transparent;--arrow:var(--holo);width:22px;height:18px;border-radius:0;box-shadow:inset 0 0 0 1px rgb(95 243 255/.5)}
+  .tv[data-look="space"] .pb:active{transform:none}
+  /* Volume: a power ring, the level as an arc, the number in it; drag it as a knob. */
+  .tv[data-look="space"] .knob{--p:60;width:30px;height:30px;
+    background:radial-gradient(circle,#04101a 58%,transparent 60%),conic-gradient(from -135deg,var(--holo) calc(var(--p) * 2.7deg),rgb(95 243 255/.14) 0 270deg,transparent 0);
+    box-shadow:0 0 8px rgb(0 190 255/.35)}
+  .tv[data-look="space"] .knob::before{content:attr(data-v);inset:0;display:grid;place-items:center;background:none;border-radius:0;font:700 9px/1 ui-monospace,Consolas,monospace;color:#dffcff}
+  .tv[data-look="space"] .knob i{display:none}
+  .tv[data-look="space"].muted .knob::before{content:"M";color:var(--holo-2)}
+  /* A spectrum that moves while the picture plays. */
+  .tv[data-look="space"] .leds{display:flex;width:auto;max-width:none;height:22px;align-items:flex-end;gap:2px;flex-direction:row}
+  .tv[data-look="space"] .leds i{flex:none;width:3px;height:30%;border-radius:0;background:linear-gradient(0deg,var(--holo),var(--holo-2));box-shadow:none;opacity:.35}
+  .tv[data-look="space"].live:not(.muted) .leds i{opacity:1;animation:eq .9s ease-in-out infinite alternate}
+  .tv[data-look="space"] .leds i:nth-child(2n){animation-duration:.7s}.tv[data-look="space"] .leds i:nth-child(3n){animation-duration:1.1s}
+  .tv[data-look="space"] .leds i:nth-child(4n+1){animation-delay:-.4s}.tv[data-look="space"] .leds i:nth-child(5n){animation-delay:-.2s}
+  @keyframes eq{0%{height:20%}50%{height:95%}100%{height:45%}}
+  .tv[data-look="space"] .power{width:16px;height:16px;background:none;box-shadow:inset 0 0 0 2px var(--holo),0 0 8px var(--holo)}
+  .tv[data-look="space"][data-power="off"] .power{box-shadow:inset 0 0 0 2px var(--holo-2),0 0 6px var(--holo-2)}
+  .tv[data-look="space"] .pb.pp{width:22px;height:18px}
+  /* Telemetry, crawling. */
+  .tv[data-look="space"] .ticker{display:block;flex:none;overflow:hidden;white-space:nowrap;font:500 8.5px/12px ui-monospace,Consolas,monospace;letter-spacing:.2em;color:rgb(95 243 255/.55);
+    mask-image:linear-gradient(90deg,transparent,#000 8%,#000 92%,transparent)}
+  .ticker span{display:inline-block;padding-left:100%;animation:crawl 28s linear infinite}
+  @keyframes crawl{to{transform:translateX(-100%)}}
+  /* A wide card: the height goes to the screen. The console splits into wings on the ruler
+     either side of it: the power ring and the spectrum at the left, the channel cells and the
+     power at the right. The page is a grid; the console's parts are its cells. */
+  @container (min-aspect-ratio:5/4) and (min-height:201px){
+    .tv[data-look="space"]{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);grid-template-rows:auto 1fr 1fr auto;column-gap:14px;row-gap:3px;
+      background:linear-gradient(rgb(95 243 255/.35),rgb(95 243 255/.35)) 0 calc(50% + 2px)/100% 1px no-repeat,
+        repeating-linear-gradient(90deg,rgb(95 243 255/.45) 0 1px,transparent 1px 10px) 0 calc(50% + 2px)/100% 7px no-repeat,
+        radial-gradient(ellipse at 50% 120%,rgb(0 140 255/.22),transparent 60%),radial-gradient(ellipse at 50% -20%,rgb(255 122 217/.10),transparent 55%),linear-gradient(180deg,#070b16,#03050a)}
+    .tv[data-look="space"] .hud{grid-column:1/-1;grid-row:1}
+    .tv[data-look="space"] .ticker{grid-column:1/-1;grid-row:4}
+    .tv[data-look="space"] .bezel{grid-column:2;grid-row:2/4;padding:3px 0;background:none;
+      width:min(100cqw - 110px,calc((100cqh - 26px) * 16 / 9 + 4px))}
+    .tv[data-look="space"] .panel{display:contents}
+    .tv[data-look="space"] .knobs{grid-column:1;grid-row:2;align-self:end;justify-self:end;margin-bottom:8px}
+    .tv[data-look="space"] .leds{grid-column:1;grid-row:3;align-self:start;justify-self:end;margin-top:8px}
+    .tv[data-look="space"] .ch{grid-column:3;grid-row:2;align-self:end;justify-self:start;margin-bottom:8px}
+    .tv[data-look="space"] .pw{grid-column:3;grid-row:3;align-self:start;justify-self:start;margin-top:8px}
+    .tv[data-look="space"] .knob{width:36px;height:36px}
+  }
+  /* A narrow card: a smaller console, no spectrum, the cells closer. */
+  @container (max-width:360px){
+    .tv[data-look="space"] .panel{gap:8px;padding:5px 20px 6px}
+    .tv[data-look="space"] .leds{display:none}
+  }
+  /* Monochrome: black plastic, the picture in grey (host.video.screen mono). */
+  .tv[data-look="mono"]{--cab:#2b2b2b;--cab-2:#151515;--grain:rgb(255 255 255/.03);--panel:#3a3a3a;--panel-2:#232323;--knob:#0d0d0d;--knob-2:#3a3a3a;--lcd:#050505;--lcd-text:#d8f0ff;--grille:#0a0a0a}
+  .tv[data-look="mono"] :is(.kn small,.ch small,.vlabel){color:rgb(255 255 255/.45)}
+  .tv[data-look="mono"] .steps{gap:0;border-radius:11px;overflow:hidden;box-shadow:0 2px 0 #000,0 0 0 1px #000}
+  .tv[data-look="mono"] .pb{--b1:#f2f2f2;--b2:#8c8c8c;--arrow:#222;width:26px;height:20px;border-radius:0;box-shadow:inset 0 1px 0 #fff}
+  .tv[data-look="mono"] .pb + .pb{box-shadow:inset 1px 0 0 #555,inset 0 1px 0 #fff}
+  .tv[data-look="mono"] .pb:active{transform:none;--b1:#bdbdbd;--b2:#7a7a7a}
+  .tv[data-look="mono"] .pb.pp{border-radius:9px;box-shadow:0 2px 0 #000,inset 0 1px 0 #fff}
+  .tv[data-look="mono"] .card{filter:grayscale(1)}
+  /* Silver: 80s brushed plastic, a black bezel and black knobs. */
+  .tv[data-look="silver"]{--cab:#cfd2d6;--cab-2:#9ea3a9;--grain:transparent;--bezel:#121314;--panel:#2c2e31;--panel-2:#1b1c1e;--knob:#101112;--knob-2:#3b3d40;--mark:#ff5a3c;--lcd:#080a08;--lcd-text:#59ff7a;--grille:#0c0d0e}
+  .tv[data-look="silver"]{border-radius:8px;background:repeating-linear-gradient(0deg,transparent 0 2px,rgb(255 255 255/.07) 2px 3px),linear-gradient(180deg,var(--cab),var(--cab-2))}
+  .tv[data-look="silver"] .bezel{border-radius:6px;background:var(--bezel)}
+  .tv[data-look="silver"] :is(.kn small,.ch small,.vlabel){color:rgb(255 255 255/.5)}
+  .tv[data-look="silver"] .steps{gap:1px;padding:2px;border-radius:3px;background:#0b0c0d;box-shadow:inset 0 1px 2px #000,0 1px 0 rgb(255 255 255/.12)}
+  .tv[data-look="silver"] .pb{--b1:#1c1d20;--b2:#16171a;--arrow:#ff5a3c;width:28px;height:16px;border-radius:2px;box-shadow:none}
+  .tv[data-look="silver"] .pb:active{transform:none;--b1:#2a1512;--b2:#2a1512}
+  .tv[data-look="silver"] .pb.vb{color:#cfd2d6;font-size:12px;line-height:16px}
+  /* Modern: a flat 16:9 screen in a thin frame that stands on the card itself, no cabinet; the
+     controls a slim bar under it in the theme's colours, so it reads on a light theme too. */
+  .tv[data-look="modern"]{--ar:16/9;--knob:#1d1f22;--knob-2:#3a3d42;--mark:#fff;
+    flex-direction:column;gap:8px;padding:6px 6px 0;border-radius:0;background:none;box-shadow:none}
+  .tv[data-look="modern"] .bezel{padding:0;border-radius:0;background:none;box-shadow:none}
+  .tv[data-look="modern"] .screen{--sr:3px;box-shadow:0 0 0 5px #141518,0 0 0 6px #2f3034,0 10px 22px rgb(0 0 0/.45)}
+  .tv[data-look="modern"] #snow{opacity:.12}
+  .tv[data-look="modern"] .panel{flex-direction:row;justify-content:center;align-self:center;width:auto;max-width:100%;height:auto;padding:0 6px 2px;gap:12px;background:none;box-shadow:none}
+  .tv[data-look="modern"] .lcd{flex-direction:row;align-items:baseline;gap:8px;flex:0 1 auto;min-width:0;width:auto;max-width:240px;padding:0;background:none;box-shadow:none}
+  .tv[data-look="modern"] .lcd b{font:600 12px/1 var(--font);color:var(--text);text-shadow:none;letter-spacing:0}
+  .tv[data-look="modern"] .lcd span{font-size:11.5px;color:var(--dim)}
+  .tv[data-look="modern"] :is(.grille,.ch small){display:none}
+  .tv[data-look="modern"] .pb{--b1:transparent;--b2:transparent;--arrow:var(--dim);width:22px;height:18px;box-shadow:none}
+  .tv[data-look="modern"] .pb:hover{--b1:var(--hover);--b2:var(--hover)}
+  .tv[data-look="modern"] .vol-ctl{flex-direction:row-reverse;gap:6px}
+  .tv[data-look="modern"] .vlabel{color:var(--dim)}
+  .tv[data-look="modern"] .vslide{width:90px;height:14px}
+  .tv[data-look="modern"] .vslide::-webkit-slider-runnable-track{height:3px;background:linear-gradient(90deg,var(--text) var(--v),var(--surface-2) var(--v));box-shadow:none}
+  .tv[data-look="modern"] .vslide::-webkit-slider-thumb{width:11px;height:11px;margin-top:-4px;border-radius:50%;background:var(--text);box-shadow:0 1px 3px rgb(0 0 0/.4)}
+  .tv[data-look="modern"].muted .vslide::-webkit-slider-runnable-track{background:var(--surface-2)}
+  .tv[data-look="modern"] .knob{width:20px;height:20px;box-shadow:0 0 0 1px var(--border)}
+  .tv[data-look="modern"] .knob::before{display:none}
+  .tv[data-look="modern"] .knob i::after{top:2px;width:2px;height:6px;margin-left:-1px}
+  .tv[data-look="modern"] .leds{width:60px;flex:none;flex-direction:row;height:4px;gap:2px}
+  .tv[data-look="modern"] .leds i{background:var(--surface-2)}
+  .tv[data-look="modern"] .leds i.lit{background:var(--text);box-shadow:none}
+  .tv[data-look="modern"].muted .leds i.lit{background:var(--surface-2)}
+  .tv[data-look="modern"] .power{width:10px;height:10px;background:#e33;box-shadow:0 0 6px #e33}
+  .tv[data-look="modern"][data-power="off"] .power{background:none;box-shadow:inset 0 0 0 2px #e33}
+  /* Modern: the controls are a remote, a bar of dark glass that shows while the pointer is over
+     the set (or a control has the keyboard's focus) and is out of sight otherwise. Its colours
+     are its own, so it reads on any card and on the desktop of a bare focus. */
+  .tv[data-look="modern"] .panel{opacity:0;transition:opacity .2s;padding:3px 12px;border-radius:999px;
+    background:rgb(18 19 22/.86);box-shadow:0 4px 14px rgb(0 0 0/.35),inset 0 0 0 1px rgb(255 255 255/.08)}
+  .tv[data-look="modern"]:hover .panel,.tv[data-look="modern"] .panel:focus-within{opacity:1}
+  .tv[data-look="modern"] .lcd b{color:#fff}
+  .tv[data-look="modern"] :is(.lcd span,.vlabel){color:#b9bdc6}
+  .tv[data-look="modern"] .vlabel:hover{background:rgb(255 255 255/.1)}
+  .tv[data-look="modern"] .pb{--arrow:#e8eaed}
+  .tv[data-look="modern"] .pb:hover{--b1:rgb(255 255 255/.12);--b2:rgb(255 255 255/.12)}
+  .tv[data-look="modern"] .vslide::-webkit-slider-runnable-track{background:linear-gradient(90deg,#fff var(--v),rgb(255 255 255/.18) var(--v))}
+  .tv[data-look="modern"] .vslide::-webkit-slider-thumb{background:#fff}
+  .tv[data-look="modern"].muted .vslide::-webkit-slider-runnable-track{background:rgb(255 255 255/.18)}
+  /* No scanlines (the option): a flat screen under the picture too. */
+  .tv.flat .glass{display:none}
+
+  /* The panel (panel.js): tabs, then search, new videos, a link to add, or the channels. */
+  #panel{display:none}
+  html[data-mode="panel"] body > .tv{display:none}
+  /* TV style: the four looks as small sets, the one in use marked. */
+  .looks{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:12px}
+  .look{display:flex;flex-direction:column;gap:6px;padding:8px;border:2px solid transparent;border-radius:12px;background:var(--surface-2);color:var(--text);font:inherit;text-align:left;cursor:pointer}
+  .look:hover{border-color:var(--border)}
+  .look.on{border-color:var(--accent)}
+  .look-box{container-type:size;width:100%;aspect-ratio:6/5;display:flex}
+  .look-box .tv{position:relative;inset:auto;height:100%;width:100%}
+  .look-name{display:flex;align-items:center;gap:8px}
+  .look small{color:var(--faint);font-size:12px;line-height:1.35}
+  .shot{object-fit:cover;width:100%;height:100%}
+  .shot.mono{filter:grayscale(1) contrast(1.2)}
+  /* The style tab: the sets, then the effects, each under its heading. */
+  .sect{margin:16px 0 8px;font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--faint)}
+  .sect:first-child{margin-top:2px}
+  .checks{display:flex;flex-direction:column;gap:6px}
+  .check{display:flex;align-items:flex-start;gap:10px;padding:8px 10px;border-radius:10px;background:var(--surface-2);cursor:pointer}
+  .check input{margin-top:3px}
+  .check b{display:block;font-weight:600;color:var(--text)}
+  .check small{display:block;color:var(--faint);font-size:12px}
+  html[data-mode="panel"] body{padding:12px 18px 18px;height:auto;overflow:auto}
+  html[data-mode="panel"] #panel{display:block}
+  #ptabs{display:flex;gap:4px;margin-bottom:12px;flex-wrap:wrap}
+  #ptabs .tab{border-color:transparent;background:none;color:var(--dim)}
+  #ptabs .tab.on{background:var(--surface-2);color:var(--text);font-weight:600}
+  .find{width:100%;height:36px;padding:0 12px;border-radius:9px;border:1px solid var(--border);background:var(--surface-2);color:var(--text);font:inherit;font-size:14px;outline:none}
+  .find:focus{border-color:var(--accent)}
+  .find.small{height:32px;font-size:13px;margin-top:8px}
+  .hits{list-style:none;margin:10px 0 0;padding:0}
+  .hits[data-busy]{opacity:.55}
+  .hit{display:flex;align-items:center;gap:12px;padding:8px 2px;border-top:1px solid var(--border)}
+  .hits .hit:first-child{border-top:0}
+  .th{flex:none;width:96px;aspect-ratio:16/9;border-radius:6px;object-fit:cover;background:var(--surface-2)}
+  .th.round{width:54px;border-radius:50%;aspect-ratio:1;margin:0 21px}
+  .who{flex:1;min-width:0}
+  .who b{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;font-weight:600;line-height:1.3}
+  .who small{display:block;margin-top:2px;color:var(--faint);font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .tag{display:inline-block;margin-right:6px;padding:0 6px;border-radius:4px;background:var(--surface-2);color:var(--dim);font-size:10.5px;font-weight:700;letter-spacing:.04em}
+  .tag.live{background:var(--err);color:#fff}
+  .tag.new{background:var(--accent);color:var(--on-accent)}
+  .acts{flex:none;display:flex;gap:6px;align-items:center}
+  .acts.end{justify-content:flex-end;margin-top:12px}
+  .on{font-size:12px;color:var(--dim);padding:0 6px}
+  .num{flex:none;width:22px;font:600 13px/1 ui-monospace,Consolas,monospace;color:var(--dim)}
+  .empty{padding:16px 2px;color:var(--dim);list-style:none}
+  .bar{display:flex;align-items:center;gap:10px}
+  .bar:empty{display:none}
+  .bar b{margin-right:auto}
+  .preview{margin-top:12px;min-height:20px}
+  .preview .hit{border:0;padding:0}
+  .preview p{margin:0}
+  .warn{color:var(--err)}
+  .dim{color:var(--dim)}
+</style>
+</head>
+<body>
+<div class="tv" id="tv" data-show="snow" data-power="on" data-drop="url">
+  <div class="hud" aria-hidden="true"><b id="hudCh"></b><span id="hudName"></span><i class="sig"><i></i><i></i><i></i><i></i></i></div>
+  <div class="bezel">
+    <div class="screen" id="screen" title="Wheel: change channel">
+      <canvas id="snow" width="128" height="96"></canvas>
+      <img class="still" id="still" alt="">
+      <div class="card" id="card"><span id="why"></span></div>
+      <div class="off-line"></div>
+      <div class="glass"></div>
+    </div>
+  </div>
+  <div class="panel">
+    <div class="lcd"><b id="num">--</b><span id="name"></span></div>
+    <div class="ch"><div class="steps"><button class="pb" id="prev" aria-label="Previous channel" title="Previous channel"><i class="dn"></i></button><button class="pb" id="next" aria-label="Next channel" title="Next channel"><i></i></button></div><small>CH</small></div>
+    <div class="knobs">
+      <div class="vol-ctl" id="volCtl">
+        <button class="knob vk" id="kvol" aria-label="Volume" title="Drag or scroll: volume. Click: mute"><i></i></button>
+        <div class="vwheel" id="vwheel" role="slider" tabindex="0" aria-label="Volume" title="Drag up or down, or scroll: volume"><i></i></div>
+        <div class="vbtns"><button class="pb vb" id="vdown" aria-label="Volume down" title="Volume down">−</button><button class="pb vb" id="vup" aria-label="Volume up" title="Volume up">+</button></div>
+        <input class="vslide" id="vslide" type="range" min="0" max="100" step="1" aria-label="Volume">
+        <button class="vlabel" id="volLabel" title="Mute">VOL</button>
+      </div>
+    </div>
+    <div class="leds" id="leds" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+    <div class="grille"></div>
+    <div class="pw"><button class="pb pp" id="pp" aria-label="Pause" title="Pause"><i></i></button><button class="power" id="power" aria-label="Power" title="Power"></button></div>
+  </div>
+  <div class="ticker" aria-hidden="true"><span id="ticker"></span></div>
+</div>
+<div class="sizer" aria-hidden="true"></div>
+<div id="panel"><nav id="ptabs"></nav><div id="pv"></div></div>
+<script src="/_sdk/glyx-sdk.js"></script>
+<script src="youtube.js"></script>
+<script src="panel.js"></script>
+<script src="main.js"></script>
+</body>
+</html>

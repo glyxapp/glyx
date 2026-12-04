@@ -1,0 +1,85 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<link rel="stylesheet" href="/_sdk/glyx-sdk.css">
+<style>
+  /* A state's colour: green operational, amber minor issues, red an outage, blue maintenance,
+     grey not known yet. One line tall or mini wide the SDK draws the glance instead (main.js). */
+  .sdot{--c:var(--ok);flex:none;width:9px;height:9px;border-radius:50%;background:var(--c);box-shadow:0 0 0 3px color-mix(in srgb,var(--c) 20%,transparent)}
+  .minor{--c:var(--warn)}
+  .down{--c:var(--err)}
+  .maint{--c:var(--accent)}
+  .unknown{--c:var(--faint)}
+  body[data-state="down"] .hero .sdot{animation:pulse 1.6s ease-in-out infinite}
+  @keyframes pulse{50%{box-shadow:0 0 0 6px color-mix(in srgb,var(--c) 8%,transparent)}}
+
+  /* How many are fine, big, and what is wrong where. */
+  .hero{display:flex;align-items:center;gap:11px;padding:2px 0 10px}
+  .hero .sdot{width:11px;height:11px}
+  .count{display:flex;align-items:baseline;gap:5px;white-space:nowrap}
+  .count b{font-size:min(var(--hero-size),40px)}
+  body[data-state="down"] .count b{color:var(--err)}
+  .count small{font-size:12.5px;color:var(--dim)}
+  .what{min-width:0;flex:1;font-size:12.5px;color:var(--dim);overflow:hidden;text-overflow:ellipsis;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+  body:is([data-state="down"],[data-state="minor"]) .what{color:var(--text)}
+
+  /* A page a row: dot, name, how many incidents, its state; under it what is affected, then
+     its incidents and maintenance. */
+  .svcs{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));column-gap:26px;align-content:start}
+  .svc{display:grid;grid-template-columns:auto minmax(0,1fr) auto auto;align-items:center;gap:2px 9px;padding:7px 0;border-top:1px solid var(--border);min-width:0}
+  .svc .nm{font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .svc .cnt{font-size:11.5px;color:var(--faint);white-space:nowrap}
+  .svc .st{font-size:12px;color:var(--c);white-space:nowrap;font-weight:500}
+  .svc.ok .st{color:var(--dim);font-weight:400}
+  .aff{grid-column:2/-1;font-size:11.5px;color:var(--faint);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .its{grid-column:2/-1;list-style:none;margin:3px 0 0;padding:0;display:flex;flex-direction:column;gap:6px;min-width:0}
+  .it{min-width:0}
+  .ih{display:flex;align-items:baseline;gap:7px;min-width:0}
+  .ih .t{min-width:0;font-size:12.5px;line-height:1.35;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .imp{flex:none;font-size:10.5px;font-weight:600;letter-spacing:.03em;text-transform:uppercase;padding:0 6px;border-radius:99px;--c:var(--dim);color:var(--c);background:color-mix(in srgb,var(--c) 14%,transparent)}
+  .imp.minor{--c:var(--warn)}
+  .imp.major,.imp.critical{--c:var(--err)}
+  .imp.maintenance{--c:var(--accent)}
+  .it .m{display:flex;gap:7px;font-size:11.5px;color:var(--faint);margin-top:1px;white-space:nowrap;overflow:hidden}
+  .it .m b{font-weight:500;color:var(--dim)}
+  .it .body{font-size:12px;color:var(--dim);margin-top:2px;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+  .it.rest .more{font-size:11.5px;color:var(--faint)}
+  .it.rest .more:hover{color:var(--accent)}
+  /* The first row has no rule above it; in columns (short and half wide), each column's is clipped away. */
+  .svcs>.svc:first-child{border-top:0;padding-top:2px}
+  html[data-h="short"]:is([data-w="half"],[data-w="full"]) .svcs{clip-path:inset(1px -12px 0 -12px)}
+  /* Half wide or more and taller: a page a row, its incidents beside it rather than under it,
+     so one page's incidents do not leave a hole in a second column. */
+  html:not([data-h="short"]):is([data-w="half"],[data-w="full"]) .svcs{grid-template-columns:minmax(0,1fr)}
+  html:not([data-h="short"]):is([data-w="half"],[data-w="full"]) .svc{grid-template-columns:auto minmax(0,1fr) auto auto minmax(0,1.35fr);grid-template-rows:auto 1fr;align-items:baseline;column-gap:10px}
+  html:not([data-h="short"]):is([data-w="half"],[data-w="full"]) .svc .aff{align-self:start}
+  html:not([data-h="short"]):is([data-w="half"],[data-w="full"]) .svc>.sdot{align-self:center}
+  html:not([data-h="short"]):is([data-w="half"],[data-w="full"]) .svc .aff{grid-column:2/5}
+  html:not([data-h="short"]):is([data-w="half"],[data-w="full"]) .its{grid-column:5;grid-row:1/span 2;margin:0;padding-left:14px;border-left:1px solid var(--border)}
+
+  .foot{margin-top:8px;font-size:11.5px;color:var(--faint);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+
+  /* Short (6×4, 12×4): a row a page, the incidents in its count; their updates only when tall. */
+  html[data-h="short"] :is(.its,.aff){display:none}
+  html[data-h="short"] .hero{padding-bottom:6px}
+  html[data-h="short"] .count b{font-size:min(var(--hero-size),30px)}
+  html[data-h="short"] .svc{padding:4px 0}
+  html:not([data-h="screen"]) .it .body{-webkit-line-clamp:1}
+  html[data-w="narrow"] .it .body{display:none}
+  html[data-h="screen"][data-w="narrow"] .it .body{display:-webkit-box}
+</style>
+</head>
+<body>
+<section class="hero" id="hero" data-part="hero">
+  <span class="sdot" id="hdot"></span>
+  <span class="count"><b class="hero-num" id="count">–</b><small id="countL"></small></span>
+  <span class="what" id="what"></span>
+</section>
+<ul class="svcs" id="svcs" data-part="collection" data-fit data-min-w="narrow" data-min-h="short"></ul>
+<div class="notice" id="notice" data-part="notice" data-min-w="narrow" data-min-h="short" hidden></div>
+<div class="foot" id="foot" data-part="footer" data-bottom></div>
+<script src="/_sdk/glyx-sdk.js"></script>
+<script src="main.js"></script>
+</body>
+</html>

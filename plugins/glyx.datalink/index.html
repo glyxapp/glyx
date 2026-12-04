@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<link rel="stylesheet" href="/_sdk/glyx-sdk.css">
+<style>
+  /* The main number with its name, unit and change since the row before; a chart of its column;
+     then the list, name and value per row. One line tall or mini wide the SDK draws the glance. */
+  .hero{padding:2px 0 8px}
+  .lbl{font-size:12px;font-weight:600;letter-spacing:.04em;text-transform:uppercase;color:var(--dim);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .row1{display:flex;align-items:baseline;flex-wrap:wrap;gap:4px 8px;margin-top:4px}
+  .row1 .hero-num{color:var(--hero-color,var(--accent));font-variant-numeric:tabular-nums;overflow:hidden;text-overflow:ellipsis;max-width:100%}
+  .unit{font-size:12px;color:var(--dim)}
+  .chg{font-size:12px;font-weight:600;font-variant-numeric:tabular-nums;padding:1px 7px;border-radius:99px;background:color-mix(in srgb,currentColor 14%,transparent)}
+  .chg.up{color:var(--up)}
+  .chg.down{color:var(--down)}
+  .miss{font-size:11.5px;color:var(--warn)}
+  .miss:empty{display:none}
+
+  .chart{position:relative;min-height:48px;flex:1 1 auto;margin:2px 0 8px}
+  .chart svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
+  .chart .line{fill:none;stroke:var(--accent);stroke-width:1.6;stroke-linejoin:round}
+  .chart .area{fill:color-mix(in srgb,var(--accent) 14%,transparent)}
+
+  .rows{list-style:none;margin:0;padding:0}
+  .rows li{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px;align-items:baseline;padding:5px 0;border-top:1px solid var(--border);font-variant-numeric:tabular-nums}
+  .rows .n{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .rows b{font-weight:500;white-space:nowrap;max-width:14ch;overflow:hidden;text-overflow:ellipsis}
+  .foot{margin-top:6px;font-size:11.5px;color:var(--faint);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+
+  body{display:flex;flex-direction:column}
+  html[data-h="short"] .row1 .hero-num{font-size:min(var(--hero-size),32px)}
+  html[data-h="short"]:not([data-w="half"]):not([data-w="full"]) .chart{display:none}
+  /* Half wide or more: number and chart on the left, the list on the right. */
+  html:is([data-w="half"],[data-w="full"]) body{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);grid-template-rows:auto minmax(0,1fr) auto;column-gap:26px}
+  html:is([data-w="half"],[data-w="full"]) .hero{grid-column:1;grid-row:1}
+  html:is([data-w="half"],[data-w="full"]) .chart{grid-column:1;grid-row:2}
+  html:is([data-w="half"],[data-w="full"]) .rows{grid-column:2;grid-row:1/3;align-self:start}
+  html:is([data-w="half"],[data-w="full"]) .rows li:first-child{border-top-color:transparent;padding-top:0}
+  html:is([data-w="half"],[data-w="full"]) .foot,html:is([data-w="half"],[data-w="full"]) .empty{grid-column:1/-1}
+</style>
+</head>
+<body>
+<section class="hero" id="hero" data-part="hero" hidden>
+  <div class="lbl" id="lbl"></div>
+  <div class="row1"><span class="hero-num" id="val"></span><span class="unit" id="unit"></span><span class="chg" id="chg" hidden></span></div>
+  <div class="miss" id="miss"></div>
+</section>
+<div class="chart" id="chart" data-part="chart" data-min-h="short" hidden></div>
+<ul class="rows" id="rows" data-part="collection" data-fit data-min-w="narrow" data-min-h="short"></ul>
+<div class="empty" id="none" data-part="notice" hidden></div>
+<div class="foot" id="foot" data-part="footer" data-bottom></div>
+<script src="/_sdk/glyx-sdk.js"></script>
+<script src="main.js"></script>
+</body>
+</html>

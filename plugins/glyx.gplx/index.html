@@ -1,0 +1,437 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<link rel="stylesheet" href="/_sdk/glyx-sdk.css">
+<style>
+  /* Shared by the card and the screen: a question, its picture and its choices. A choice is
+     numbered as the book numbers it; picked, it is filled; answered, the right one turns green
+     and a wrong pick red. */
+  :root{--right:var(--ok);--wrong:var(--err)}
+  .q{display:flex;flex-direction:column;gap:12px;min-width:0}
+  .q-head{display:flex;align-items:center;gap:8px;flex-wrap:wrap;font-size:var(--fs-desc);color:var(--dim)}
+  .q-num{font-weight:700;color:var(--text);font-size:var(--fs-label)}
+  .q-ch{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0;flex:1}
+  /* Tags are the kit's chip (sdk .g-chip), tinted where they say right, wrong or critical. */
+  .g-chip{height:22px;font-weight:600}
+  .g-chip:is(.crit,.ok,.bad){border-color:transparent}
+  .g-chip.crit,.g-chip.bad{background:color-mix(in srgb,var(--err) 16%,transparent);color:color-mix(in srgb,var(--err) 75%,var(--text))}
+  .g-chip.ok{background:color-mix(in srgb,var(--ok) 16%,transparent);color:color-mix(in srgb,var(--ok) 70%,var(--text))}
+  .g-chip svg{width:14px;height:14px}
+  .q-text{margin:0;font-size:15.5px;line-height:1.55;font-weight:600;color:var(--text);text-wrap:pretty}
+  /* The pictures are drawings on white: a white frame keeps them so in a dark skin too. */
+  .q-img{display:block;max-width:100%;height:auto;align-self:flex-start;border-radius:8px;background:#fff;padding:6px;box-sizing:border-box;box-shadow:0 0 0 1px var(--border)}
+  .choices{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:8px}
+  .ch{display:grid;grid-template-columns:26px minmax(0,1fr) auto;align-items:start;gap:10px;width:100%;padding:10px 12px;border:1px solid var(--border);border-radius:9px;background:var(--surface);color:var(--text);font:inherit;font-size:14px;line-height:1.5;text-align:left;cursor:pointer;transition:background .15s,border-color .15s}
+  .ch:hover:not(:disabled){background:var(--hover)}
+  .ch:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
+  .ch:disabled{cursor:default}
+  .ch .k{display:grid;place-items:center;width:26px;height:26px;border-radius:50%;background:var(--surface-2);color:var(--dim);font-size:var(--fs-desc);font-weight:700;font-variant-numeric:tabular-nums}
+  .ch .mark{display:none;place-items:center;height:26px}
+  .ch .mark svg{stroke-width:2.4}
+  .ch.picked{border-color:var(--accent);background:var(--accent-soft)}
+  .ch.picked .k{background:var(--accent);color:var(--on-accent)}
+  .ch.right{border-color:color-mix(in srgb,var(--right) 60%,var(--border));background:color-mix(in srgb,var(--right) 13%,var(--surface))}
+  .ch.right .k{background:var(--right);color:var(--on-accent)}
+  .ch.right .mark{display:grid;color:var(--right)}
+  .ch.wrong{border-color:color-mix(in srgb,var(--wrong) 60%,var(--border));background:color-mix(in srgb,var(--wrong) 12%,var(--surface))}
+  .ch.wrong .k{background:var(--wrong);color:var(--on-accent)}
+  .ch.wrong .mark{display:grid;color:var(--wrong)}
+  .verdict-line{font-size:var(--fs-label);font-weight:600}
+  .verdict-line.ok{color:color-mix(in srgb,var(--right) 75%,var(--text))}
+  .verdict-line.bad{color:color-mix(in srgb,var(--wrong) 80%,var(--text))}
+  .verdict-line:empty{display:none}
+  svg.i{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;flex:none}
+  @media (prefers-reduced-motion:reduce){.ch{transition:none}}
+
+  /* The card: the question, its picture when tall enough, the choices, and a line of how much is
+     learnt. Short: the text cut to three lines and the choices tighter. */
+  .card{display:flex;flex-direction:column;gap:9px;min-height:100%}
+  .card .q{gap:8px}
+  .card .q-text{font-size:var(--fs-text);line-height:1.45}
+  .card .q-img{max-height:150px;width:auto;padding:4px}
+  .card .ch{padding:6px 9px;font-size:var(--fs-desc);line-height:1.4;gap:8px;grid-template-columns:20px minmax(0,1fr) auto}
+  .card .ch .k{width:20px;height:20px;font-size:var(--fs-tag)}
+  .card .ch .mark{height:20px}
+  .card .ch .mark svg{width:14px;height:14px}
+  .card .choices{gap:5px}
+  .card-foot{display:flex;align-items:center;gap:8px;margin-top:auto;font-size:var(--fs-meta);color:var(--dim)}
+  .card-foot .bar{flex:1;height:5px;border-radius:99px;background:var(--surface-2);overflow:hidden;min-width:30px}
+  .card-foot .bar i{display:block;height:100%;background:var(--right);border-radius:99px}
+  .card-foot .btn{padding:3px 9px;font-size:var(--fs-meta)}
+  html:is([data-h="short"],[data-h="line"]) .card .q-img{display:none}
+  /* A card of a set height: the picture goes first when it does not fit (data-keep), then the
+     question scrolls inside it, its line of progress kept at the bottom. */
+  html[data-fixed] body,html[data-fixed] #root{height:100%}
+  html[data-fixed] .card{height:100%;min-height:0}
+  html[data-fixed] .card .q{flex:1 1 auto;min-height:0;overflow:auto;scrollbar-width:thin}
+  html[data-w="narrow"] .card .q-ch{display:none}
+  .card .first{display:flex;flex-direction:column;gap:8px;align-items:flex-start;color:var(--dim);font-size:var(--fs-label)}
+
+
+  /* The screen: the kit's header (sdk .g-apphead) and page (.g-page), then a side list at the
+     left (the search; Study and Mock test; the chapters; the other sets) and the view beside it,
+     grouped by space and thin lines rather than boxes. A test under way has the whole width.
+     Narrow, the side list is a row over the view. */
+  .scr{display:grid;grid-template-columns:272px minmax(0,1fr);gap:0 32px;align-items:start;box-sizing:border-box;width:100%}
+  .main{min-width:0}
+  .grow{flex:1}
+  .gp-head{grid-column:1/-1;padding:14px 0 18px;min-width:0}
+  .gp-sub{min-width:0;font-size:var(--fs-meta);color:var(--faint);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .gp-more{position:relative;flex:none}
+  .gp-menu{right:0;top:calc(100% + 4px)}
+  .gp-menu .g-mi[aria-checked=false] svg{visibility:hidden}
+  .gp-menu .g-mi[aria-checked=true] svg{color:var(--accent)}
+  .inp{height:32px;padding:2px 10px;border:1px solid var(--field-border);border-radius:8px;background:var(--surface);color:var(--text);font:inherit;font-size:var(--fs-label);box-sizing:border-box}
+  [hidden]{display:none!important}
+  /* A heading the focus is sent to when the view changes: it is not a control, so no ring. */
+  [data-key="title"]:focus{outline:none}
+
+  /* The side list, kept in sight as the page scrolls, a thin line at its right. */
+  .rail{position:sticky;top:16px;max-height:calc(100vh - 32px);overflow:auto;scrollbar-width:thin;display:flex;flex-direction:column;gap:12px;padding:0 16px 8px 0;border-right:1px solid var(--border);box-sizing:border-box}
+  .find{display:flex;align-items:center;gap:7px;padding:0 10px;height:32px;border:1px solid var(--field-border);border-radius:8px;background:var(--surface);color:var(--faint);flex:none}
+  .find:focus-within{border-color:var(--accent);box-shadow:0 0 0 1px var(--accent);color:var(--accent)}
+  .find input{flex:1;min-width:0;height:100%;border:0;background:none;color:var(--text);font:inherit;font-size:var(--fs-label);outline:none}
+  .rail-nav{gap:12px}
+  .rail-main,.rail-group{display:flex;flex-direction:column;gap:1px}
+  .rail-group{padding-top:12px;border-top:1px solid var(--border)}
+  .rail-group h3{margin:0 0 4px;padding:0 10px}
+  /* A row: an icon, the name, a count; the open one the kit's plain fill (.g-nav, --sel-bg). */
+  .rrow,.g-nav .rrow{display:grid;grid-template-columns:18px minmax(0,1fr) auto;align-items:center;column-gap:10px;row-gap:6px;width:100%;height:auto;padding:7px 10px;border:0;border-radius:8px;background:none;color:var(--text);font:inherit;font-size:var(--fs-label);line-height:1.35;text-align:left;white-space:normal;cursor:pointer;transition:background .15s}
+  .rrow>svg{color:var(--dim)}
+  .rrow:hover:not(:disabled){background:var(--hover)}
+  .rrow:focus-visible{outline:2px solid var(--accent);outline-offset:-2px}
+  .rrow:disabled{opacity:.5;cursor:default}
+  .rrow[aria-current=true]{background:var(--sel-bg);font-weight:600}
+  .rrow[aria-current=true]>svg{color:var(--accent)}
+  .rr-t{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .rr-n{font-size:var(--fs-meta);font-weight:400;color:var(--dim);font-variant-numeric:tabular-nums}
+  .rrow.main-row{padding:8px 10px;font-size:14px;font-weight:600}
+  .rrow.chap-row{grid-template-columns:minmax(0,1fr) auto;align-items:start;padding:8px 10px}
+  .chap-row .rr-t{white-space:normal;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+  .chap-row .stack{grid-column:1/-1;height:4px}
+  .only-narrow{display:none}
+  .home-list{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:1px 20px}
+
+  /* The licence studied, in the header: its vehicle, its name, and "Change license", which opens
+     the others. A button like the others; open, the quiet fill of a pressed one. */
+  .lic-pill{display:flex;align-items:center;gap:9px;height:36px;padding:0 10px 0 4px;border:1px solid var(--border);border-radius:8px;background:none;color:var(--text);font:inherit;text-align:left;cursor:pointer;box-sizing:border-box;min-width:0}
+  .lic-pill:hover:not(:disabled){background:var(--hover)}
+  .lic-pill[aria-expanded=true]{background:var(--sel-bg-quiet)}
+  .lic-pill:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+  .lic-pill:disabled{cursor:default}
+  .lic-pill .lic-ico{width:28px;height:28px;border-radius:6px;background:var(--accent);color:var(--on-accent)}
+  .lic-pt{display:flex;flex-direction:column;line-height:1.2;min-width:0}
+  .lic-pt b{font-size:var(--fs-label)}
+  .lic-pt small{font-size:var(--fs-tag);color:var(--dim);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .lic-chg{display:inline-flex;align-items:center;gap:3px;margin-left:4px;padding-left:10px;border-left:1px solid var(--border);font-size:var(--fs-meta);color:var(--accent);font-weight:600;white-space:nowrap}
+  .lic-chg svg{width:14px;height:14px;transition:transform .15s}
+  .lic-pill[aria-expanded=true] .lic-chg svg{transform:rotate(180deg)}
+
+  /* Picking a licence: a tile each, motorcycles and cars apart, on five columns so the two rows
+     line up; the tiles of a row as tall, the one studied filled. Each says its test and how much
+     of its own questions is learnt (an answer counts for every licence). */
+  .pick{padding:2px 0 8px;display:flex;flex-direction:column;gap:16px}
+  .scr.first .pick{width:100%;max-width:1100px;margin:0 auto}
+  .pick-head{display:flex;align-items:center;gap:12px}
+  .pick h2{margin:0;font-size:18px;font-weight:600;flex:1;font-family:var(--display)}
+  .pick>p{margin:-6px 0 0;color:var(--dim);font-size:var(--fs-label);line-height:1.55;max-width:680px}
+  .pick-group{display:flex;flex-direction:column;gap:9px}
+  .pick-group h3{margin:4px 0 0}
+  .pick-grid{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));grid-auto-rows:1fr;gap:10px}
+  .lic{display:grid;grid-template-columns:auto minmax(0,1fr);grid-template-rows:auto auto 1fr auto;align-items:center;column-gap:12px;row-gap:10px;padding:14px;border:1px solid var(--border);border-radius:12px;background:var(--surface);color:inherit;font:inherit;text-align:left;cursor:pointer;transition:background .15s}
+  .lic:hover{background:var(--hover)}
+  .lic:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+  .lic-ico{display:grid;place-items:center;width:44px;height:44px;border-radius:12px;background:var(--surface-2);color:var(--dim);flex:none;transition:background .15s,color .15s}
+  .lic-ico svg{width:26px;height:26px;stroke-width:1.6}
+  .lic-pill .lic-ico svg{width:20px;height:20px}
+  .lic-t{min-width:0;font-size:20px;font-weight:700;line-height:1.1}
+  .lic-what{grid-column:1/-1;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;font-size:var(--fs-desc);color:var(--text);line-height:1.35;text-wrap:balance}
+  .lic-shape{grid-column:1/-1;align-self:start;font-size:var(--fs-meta);color:var(--dim);line-height:1.4}
+  .lic-shape span{white-space:nowrap}
+  .lic-prog{grid-column:1/-1;display:flex;flex-direction:column;gap:6px;font-size:var(--fs-meta);color:var(--faint);font-variant-numeric:tabular-nums}
+  .lic-prog .bar{height:4px;border-radius:99px;background:var(--surface-2);overflow:hidden}
+  .lic-prog .bar i{display:block;height:100%;background:var(--right);border-radius:99px}
+  .lic:hover .lic-ico{background:var(--accent-soft);color:var(--accent)}
+  .lic.on{background:var(--sel-bg)}
+  .lic.on .lic-ico{background:var(--accent);color:var(--on-accent)}
+
+  .view{display:flex;flex-direction:column;gap:14px;min-width:0}
+  h2.sec{margin:8px 0 -2px;font-size:15px;font-weight:600;display:flex;align-items:baseline;gap:8px}
+  h2.sec small{font-weight:400;color:var(--faint);font-size:var(--fs-meta)}
+
+  /* The study's header: how far, a line of figures. */
+  .figs{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 28px;min-height:34px;padding:0 0 12px;border-bottom:1px solid var(--border);font-size:var(--fs-label);color:var(--dim)}
+  .fig b{margin-right:7px;font-family:var(--display);font-size:22px;font-weight:600;color:var(--text);font-variant-numeric:tabular-nums;letter-spacing:var(--display-track)}
+  .fig.rt b{color:color-mix(in srgb,var(--right) 80%,var(--text))}
+  .fig.wr b{color:color-mix(in srgb,var(--wrong) 85%,var(--text))}
+  .fig.cr b{color:color-mix(in srgb,var(--err) 70%,var(--text))}
+
+  /* Study, at home: a ring, the test to pass, the way on; then what to study first. */
+  .hero{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:24px;padding:6px 0 20px;border-bottom:1px solid var(--border)}
+  .ring{position:relative;width:104px;height:104px;flex:none}
+  .ring svg{width:100%;height:100%;transform:rotate(-90deg)}
+  .ring circle{fill:none;stroke-width:10}
+  .ring .bg{stroke:color-mix(in srgb,var(--text) 10%,transparent)}
+  .ring .wr{stroke:color-mix(in srgb,var(--wrong) 70%,var(--surface-2))}
+  .ring .rt{stroke:var(--right);stroke-linecap:round;transition:stroke-dasharray .4s ease}
+  .ring-in{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;line-height:1.1}
+  .ring-in b{font-size:24px;font-weight:600;font-variant-numeric:tabular-nums;font-family:var(--display);letter-spacing:var(--display-track)}
+  .ring-in small{font-size:var(--fs-tag);color:var(--dim)}
+  .hero-text{display:flex;flex-direction:column;gap:6px;min-width:0}
+  .hero-text>.hero-t{margin:0;font-size:21px;font-weight:600;font-family:var(--display);line-height:1.25}
+  .hero-text p{margin:0;color:var(--dim);font-size:var(--fs-label);line-height:1.5;max-width:620px}
+  .kpis{display:flex;flex-wrap:wrap;gap:8px 28px;margin-top:8px}
+  .kpi{display:flex;flex-direction:column;gap:1px}
+  .kpi b{font-family:var(--display);font-size:22px;font-weight:600;font-variant-numeric:tabular-nums;line-height:1.2;letter-spacing:var(--display-track)}
+  .kpi span{font-size:var(--fs-meta);color:var(--dim)}
+  .kpi.rt b{color:color-mix(in srgb,var(--right) 80%,var(--text))}
+  .kpi.wr b{color:color-mix(in srgb,var(--wrong) 85%,var(--text))}
+  .kpi.cr b{color:color-mix(in srgb,var(--err) 70%,var(--text))}
+  .hero-acts{display:flex;flex-direction:column;gap:8px;min-width:190px}
+  .btn.big{justify-content:flex-start;gap:10px;height:auto;padding:9px 16px 9px 12px;text-align:left;border-radius:10px}
+  .btn.big svg{width:18px;height:18px}
+  .btn.big b{display:block;font-size:var(--fs-text)}
+  .btn.big small{display:block;font-size:var(--fs-meta);font-weight:400;opacity:.8}
+
+  /* What to study first: the critical questions and the wrong ones, side by side, a line between. */
+  .focus-row{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));padding-bottom:16px;border-bottom:1px solid var(--border)}
+  .focus{display:grid;grid-template-columns:auto minmax(0,1fr);align-items:start;column-gap:14px;row-gap:10px;padding:6px 24px 0 0;--tone:var(--accent)}
+  .focus+.focus{padding:6px 0 0 24px;border-left:1px solid var(--border)}
+  .focus.crit{--tone:var(--err)}
+  /* Red is for the critical ones (a wrong one fails the test); the wrong ones are a plain list. */
+  .focus.wrong{--tone:var(--dim)}
+  .focus-ico{grid-row:span 2;display:grid;place-items:center;width:40px;height:40px;border-radius:12px;background:color-mix(in srgb,var(--tone) 16%,transparent);color:color-mix(in srgb,var(--tone) 80%,var(--text))}
+  .focus-ico svg{width:21px;height:21px}
+  .focus-t{min-width:0}
+  .focus-t small{display:block;font-size:var(--fs-meta);color:var(--dim);font-weight:600}
+  .focus-t b{display:block;font-size:18px;font-weight:600;margin:1px 0 3px;font-family:var(--display)}
+  .focus-t p{margin:0;font-size:var(--fs-desc);color:var(--dim);line-height:1.45}
+  .focus .btn{justify-self:start;white-space:nowrap;height:32px}
+
+  /* A bar of right and wrong (a chapter's). */
+  .stack{display:flex;height:8px;border-radius:99px;background:color-mix(in srgb,var(--text) 9%,transparent);overflow:hidden}
+  .stack i{display:block;height:100%}
+  .stack i.rt{background:var(--right)}
+  .stack i.wr{background:color-mix(in srgb,var(--wrong) 70%,var(--surface-2))}
+
+  /* Found: the questions that hold the words, a picture's mark after those that have one. */
+  .found{display:flex;flex-direction:column;border-top:1px solid var(--border);border-bottom:1px solid var(--border)}
+  .found button{display:grid;grid-template-columns:52px minmax(0,1fr) auto;gap:10px;align-items:start;padding:10px 8px;border:0;border-top:1px solid var(--border);border-radius:0;background:none;color:inherit;font:inherit;font-size:var(--fs-text);text-align:left;cursor:pointer;line-height:1.45}
+  .found button:first-child{border-top:0}
+  .found button:hover{background:var(--hover)}
+  .found button:focus-visible{outline:2px solid var(--accent);outline-offset:-2px}
+  .found button b{color:var(--dim);font-weight:600;font-variant-numeric:tabular-nums}
+  .found button svg{color:var(--faint);margin-top:2px}
+  .found .more{padding:9px 8px;color:var(--faint);font-size:var(--fs-meta);border-top:1px solid var(--border)}
+  .hint{margin:0;font-size:var(--fs-meta);color:var(--faint);line-height:1.5}
+
+  /* A session (study or a test): its bar, the question large with the way to the next under it,
+     and the numbers of the set in a plain column at the right, or under it when narrow. */
+  .bar-row{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+  .bar-row .grow{flex:1}
+  .bar-row h2{margin:0;font-size:15px;font-weight:600;min-width:0}
+  .pos{font-size:var(--fs-desc);color:var(--dim);font-variant-numeric:tabular-nums}
+  .back{display:inline-flex;align-items:center;gap:6px}
+  .sess{display:grid;grid-template-columns:minmax(0,1fr) 236px;gap:32px;align-items:start}
+  .qbox{display:flex;flex-direction:column;gap:22px;min-width:0;padding-top:4px}
+  .nav{display:flex;align-items:center;gap:10px}
+  .nav .grow{flex:1}
+  .nav .btn{height:38px;padding:0 16px;font-size:var(--fs-text)}
+  .side{display:flex;flex-direction:column;gap:12px;position:sticky;top:16px;padding:4px 0 4px 24px;border-left:1px solid var(--border)}
+  .side h3{margin:0;font-size:var(--fs-label);font-weight:600;color:var(--text)}
+  .nums{display:grid;grid-template-columns:repeat(auto-fill,minmax(36px,1fr));gap:6px;max-height:420px;overflow:auto;padding:2px;scrollbar-width:thin}
+  .num{height:32px;border:1px solid var(--border);border-radius:7px;background:none;color:var(--dim);font:inherit;font-size:var(--fs-meta);font-variant-numeric:tabular-nums;cursor:pointer;padding:0}
+  .num:hover{background:var(--hover);color:var(--text)}
+  .num:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
+  .num.done{background:color-mix(in srgb,var(--accent) 26%,transparent);color:var(--text);border-color:color-mix(in srgb,var(--accent) 40%,var(--border))}
+  .num.rt{background:color-mix(in srgb,var(--right) 22%,transparent);color:var(--text);border-color:color-mix(in srgb,var(--right) 40%,var(--border))}
+  .num.wr{background:color-mix(in srgb,var(--wrong) 20%,transparent);color:var(--text);border-color:color-mix(in srgb,var(--wrong) 40%,var(--border))}
+  /* The one shown: a plain fill and the number bold and underlined, no ring, so it reads on a
+     green or red cell too. */
+  .num.on{color:var(--text);font-weight:700;text-decoration:underline 2px;text-underline-offset:3px}
+  .num.on:not(.done,.rt,.wr){background:var(--sel-bg-quiet)}
+  /* A critical question: a small "!" in a corner, a shape apart from the red of a wrong one. */
+  .num.cr{position:relative}
+  .num.cr::after,.sw.cr::after{content:"!";position:absolute;top:1px;right:4px;font-size:10px;font-weight:800;line-height:1;color:var(--warn);text-decoration:none}
+  .legend{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:var(--fs-meta);color:var(--dim)}
+  .legend span{display:inline-flex;align-items:center;gap:7px}
+  .sw{position:relative;display:inline-block;width:14px;height:14px;border:1px solid var(--border);border-radius:4px;box-sizing:border-box}
+  .sw.done{background:color-mix(in srgb,var(--accent) 26%,transparent);border-color:color-mix(in srgb,var(--accent) 40%,var(--border))}
+  .sw.rt{background:color-mix(in srgb,var(--right) 22%,transparent);border-color:color-mix(in srgb,var(--right) 40%,var(--border))}
+  .sw.wr{background:color-mix(in srgb,var(--wrong) 20%,transparent);border-color:color-mix(in srgb,var(--wrong) 40%,var(--border))}
+  .sw.cr::after{top:1px;right:2px}
+  .keys{font-size:var(--fs-meta);color:var(--faint);line-height:1.9}
+  .keys:empty{display:none}
+  .tog{display:inline-flex;align-items:center;gap:8px;font-size:var(--fs-desc);color:var(--dim);cursor:pointer;user-select:none}
+  .side .tog{margin:-2px 0 2px}
+  .btn.mk{height:32px;padding:0 12px;flex:none}
+  .btn.mk.on{background:var(--sel-bg-quiet)}
+  .btn.mk.on svg{fill:currentColor}
+
+  /* The question on the screen: its text large, the choices full-width rows with a thin line
+     between; picked a soft fill, right and wrong tinted. The card's stays as it is. */
+  .scr .q{gap:18px}
+  .scr .q-head{font-size:var(--fs-label);gap:10px}
+  .scr .q-num{font-size:15px;font-family:var(--display)}
+  .scr .q-text{font-family:var(--display);font-size:23px;line-height:1.42;font-weight:600}
+  .scr .q-img{align-self:center}
+  .scr .choices{gap:0}
+  .scr .choices li{padding:5px 0}
+  .scr .choices li:not(:last-child){border-bottom:1px solid var(--border)}
+  .scr .ch{grid-template-columns:30px minmax(0,1fr) auto;gap:14px;padding:12px 14px;border-color:transparent;border-radius:10px;background:none;font-size:16px;line-height:1.55}
+  .scr .ch:not(.picked):hover:not(:disabled){background:var(--hover)}
+  .scr .ch .k{width:30px;height:30px;font-size:var(--fs-text)}
+  .scr .ch .mark{line-height:30px;font-size:18px}
+  .scr .ch.picked{background:var(--accent-soft)}
+  .scr .ch.right{border-color:color-mix(in srgb,var(--right) 55%,transparent);background:color-mix(in srgb,var(--right) 12%,transparent)}
+  .scr .ch.wrong{border-color:color-mix(in srgb,var(--wrong) 55%,transparent);background:color-mix(in srgb,var(--wrong) 11%,transparent)}
+  .scr .verdict-line{font-size:15px}
+
+  /* A test: what the licence's is and what it is made of; how the tests went (how ready, four
+     numbers, a bar each against the pass mark); every test. Under way, a header with the clock
+     large and Hand in; done, the verdict and the answers gone through. */
+  .test-ico{display:grid;place-items:center;width:64px;height:64px;border-radius:18px;background:var(--accent);color:var(--on-accent);flex:none}
+  .test-ico svg{width:36px;height:36px;stroke-width:1.5}
+  .mix-box{grid-column:1/-1;display:flex;flex-direction:column;gap:8px;padding-top:14px;border-top:1px solid var(--border)}
+  .mix-head{font-size:var(--fs-meta);font-weight:600;color:var(--faint);text-transform:uppercase;letter-spacing:.06em}
+  .mix{display:flex;gap:3px;height:26px}
+  .seg{display:grid;place-items:center;min-width:24px;border-radius:6px;background:color-mix(in srgb,var(--accent) 22%,var(--surface-2));color:var(--text);font-size:var(--fs-meta);font-weight:600;font-variant-numeric:tabular-nums}
+  .seg:nth-child(2n){background:color-mix(in srgb,var(--accent) 12%,var(--surface-2))}
+  .seg.crit{flex:0 0 auto;width:30px;background:color-mix(in srgb,var(--err) 30%,var(--surface-2))}
+  .mix-keys{display:flex;flex-wrap:wrap;gap:4px 14px;font-size:var(--fs-meta);color:var(--dim)}
+  .mix-key{white-space:nowrap;max-width:100%;overflow:hidden;text-overflow:ellipsis}
+  .mix-key b{color:var(--text)}
+  .mix-key i{font-style:normal;color:var(--faint)}
+  .mix-key.crit b{color:var(--err)}
+  .stats-box{display:grid;grid-template-columns:minmax(260px,1fr) minmax(0,1.3fr);gap:28px;padding:4px 0 18px;border-bottom:1px solid var(--border);align-items:stretch}
+  .stats-l{display:flex;flex-direction:column;gap:14px}
+  .ready{display:inline-flex;align-items:center;gap:8px;align-self:flex-start;padding:7px 12px;border-radius:99px;font-size:var(--fs-label);font-weight:600}
+  .ready.ok{background:color-mix(in srgb,var(--ok) 16%,transparent);color:color-mix(in srgb,var(--ok) 75%,var(--text))}
+  .ready.mid{background:color-mix(in srgb,var(--warn) 16%,transparent);color:color-mix(in srgb,var(--warn) 70%,var(--text))}
+  .ready.bad{background:color-mix(in srgb,var(--err) 14%,transparent);color:color-mix(in srgb,var(--err) 75%,var(--text))}
+  .kpis.two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px 28px;margin:0}
+  .stats-r{display:flex;flex-direction:column;gap:8px;min-width:0}
+  .chart{position:relative;flex:1;min-height:130px;display:flex;align-items:flex-end;gap:5px;padding:0 2px;border-bottom:1px solid var(--border)}
+  .sbar{position:relative;flex:1 1 0;max-width:34px;border-radius:5px 5px 2px 2px;background:color-mix(in srgb,var(--ok) 70%,var(--surface-2))}
+  .sbar.bad{background:color-mix(in srgb,var(--err) 60%,var(--surface-2))}
+  .sbar i{position:absolute;left:0;right:0;top:-17px;text-align:center;font-style:normal;font-size:var(--fs-tag);color:var(--dim);font-variant-numeric:tabular-nums}
+  .pass-line{position:absolute;left:0;right:0;border-top:1.5px dashed color-mix(in srgb,var(--text) 45%,transparent);pointer-events:none;z-index:1}
+  .chart-hint{font-size:var(--fs-meta);color:var(--faint)}
+  .sec-row{display:flex;align-items:flex-end;gap:10px;margin-top:8px}
+  .sec-row h2.sec{margin:0}
+  .hist{display:flex;flex-direction:column;border-top:1px solid var(--border);border-bottom:1px solid var(--border)}
+  .hrow{display:grid;grid-template-columns:auto minmax(0,1fr) auto auto auto;align-items:center;gap:12px;padding:10px 8px;border:0;border-top:1px solid var(--border);border-radius:0;background:none;color:inherit;font:inherit;font-size:var(--fs-label);text-align:left;cursor:pointer}
+  .hrow:first-child{border-top:0}
+  .hrow:hover{background:var(--hover)}
+  .hrow:focus-visible{outline:2px solid var(--accent);outline-offset:-2px}
+  .hrow>svg{color:var(--faint)}
+  .hbadge{display:grid;place-items:center;width:32px;height:32px;border-radius:50%}
+  .hbadge.ok{background:color-mix(in srgb,var(--ok) 18%,transparent);color:var(--ok)}
+  .hbadge.bad{background:color-mix(in srgb,var(--err) 16%,transparent);color:var(--err)}
+  .hbadge svg{stroke-width:2.4}
+  .hmain{min-width:0;display:flex;flex-direction:column;gap:2px}
+  .hmain b{font-weight:600}
+  .hmain .s{font-size:15px;font-variant-numeric:tabular-nums}
+  .hmain small{font-size:var(--fs-meta);color:var(--dim);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .exam-head{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);align-items:center;gap:20px;padding-bottom:14px;border-bottom:1px solid var(--border)}
+  .eh-l{display:flex;align-items:center;gap:14px;min-width:0}
+  .exam-head .test-ico{width:46px;height:46px;border-radius:13px}
+  .exam-head .test-ico svg{width:26px;height:26px}
+  .eh-t{min-width:0}
+  .eh-t h2{margin:0;font-family:var(--display);font-size:20px;font-weight:600;line-height:1.25}
+  .eh-t small{display:block;margin-top:2px;font-size:var(--fs-desc);color:var(--dim);line-height:1.4}
+  .eh-clock{display:flex;flex-direction:column;align-items:center;line-height:1.1}
+  .eh-clock small{font-size:var(--fs-meta);color:var(--dim)}
+  .eh-acts{display:flex;align-items:center;justify-content:flex-end;gap:10px}
+  .eh-acts .btn.primary{height:40px;padding:0 22px;font-size:15px}
+  .prog{height:4px;border-radius:99px;background:color-mix(in srgb,var(--text) 9%,transparent);overflow:hidden;margin-top:-6px}
+  .prog i{display:block;height:100%;background:var(--accent);border-radius:99px;transition:width .2s}
+  .counts{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}
+  .clock{display:inline-flex;align-items:center;font-family:var(--display);font-size:34px;font-weight:600;font-variant-numeric:tabular-nums;letter-spacing:var(--display-track)}
+  .clock.low{color:var(--err)}
+  .verdict{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:18px;align-items:center;padding:18px 20px;border-radius:var(--r);border:1px solid var(--border)}
+  .verdict.pass{background:color-mix(in srgb,var(--ok) 11%,var(--surface));border-color:color-mix(in srgb,var(--ok) 40%,var(--border))}
+  .verdict.fail{background:color-mix(in srgb,var(--err) 10%,var(--surface));border-color:color-mix(in srgb,var(--err) 40%,var(--border))}
+  .badge{display:grid;place-items:center;width:58px;height:58px;border-radius:50%;color:var(--on-accent)}
+  .verdict.pass .badge{background:var(--ok)}
+  .verdict.fail .badge{background:var(--err)}
+  .badge svg{width:30px;height:30px;stroke-width:2.6}
+  .verdict h2{margin:0;font-size:20px}
+  .verdict p{margin:4px 0 0;font-size:var(--fs-label);color:var(--dim);line-height:1.55}
+  .score{font-size:44px;font-weight:300;font-family:var(--display);letter-spacing:var(--display-track);font-variant-numeric:tabular-nums}
+  .score small{font-size:18px;color:var(--dim)}
+  .acts{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+  .acts .btn{height:34px;padding:0 14px;font-size:var(--fs-label)}
+
+  /* A test under way: the whole width, no side list. The first time, before a licence is picked:
+     the app's name above the tiles. */
+  .scr:is(.exam,.first){grid-template-columns:minmax(0,1fr)}
+
+  /* With the side list, the numbers of a session go under the question until there is room. */
+  @media (max-width:1180px){
+    .scr:not(.exam) .sess{grid-template-columns:minmax(0,1fr);gap:20px}
+    .scr:not(.exam) .side{position:static;padding:16px 0 0;border-left:0;border-top:1px solid var(--border)}
+    .scr:not(.exam) .nums{max-height:160px}
+  }
+  /* Narrow: the side list is a header, the app and the licence, then Study and Mock test as tabs
+     and the search; the study home lists the chapters and sets itself. */
+  @media (max-width:860px){
+    .scr{grid-template-columns:minmax(0,1fr);gap:14px}
+    .gp-sub{display:none}
+    .rail{position:static;max-height:none;overflow:visible;display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:12px 14px;padding:0;border:0}
+    .rail .find{grid-row:1;grid-column:2;width:220px}
+    .rail-nav{grid-row:1;grid-column:1;min-width:0}
+    .rail-main{flex-direction:row;gap:4px}
+    .rail-main .rrow{width:auto;grid-template-columns:auto auto}
+    .rail-main .rrow.in{background:var(--sel-bg)}
+    .rail-main .rrow.in>svg{color:var(--accent)}
+    .rail-group{display:none}
+    .only-narrow{display:flex;flex-direction:column;gap:10px}
+    .sess{grid-template-columns:minmax(0,1fr);gap:20px}
+    .side{position:static;padding:16px 0 0;border-left:0;border-top:1px solid var(--border)}
+    .nums{max-height:160px}
+    .hero{grid-template-columns:auto minmax(0,1fr)}
+    .hero-acts{grid-column:1/-1;flex-direction:row}
+    .hero-acts .btn{flex:1}
+    .focus-row{grid-template-columns:minmax(0,1fr)}
+    .focus,.focus+.focus{padding:12px 0 0;border-left:0}
+    .focus+.focus{margin-top:12px;border-top:1px solid var(--border)}
+    .stats-box{grid-template-columns:minmax(0,1fr)}
+    .pick-grid{grid-template-columns:repeat(auto-fill,minmax(160px,1fr))}
+    .test-hero{grid-template-columns:auto minmax(0,1fr)}
+    .scr .q-text{font-size:20px}
+    .clock{font-size:28px}
+  }
+  @media (max-width:620px){
+    .scr{--page-px:12px}
+    .rail .find{grid-row:2;grid-column:1/-1;width:auto}
+    .rail-nav{grid-column:1/-1}
+    .hero{grid-template-columns:minmax(0,1fr);justify-items:start}
+    .hero-acts{flex-direction:column;width:100%}
+    .lic-pt small,.lic-chg span{display:none}
+    .verdict{grid-template-columns:auto minmax(0,1fr)}
+    .verdict .score{grid-column:1/-1}
+    .test-hero{grid-template-columns:minmax(0,1fr)}
+    .test-hero .test-ico{display:none}
+    .hrow{grid-template-columns:auto minmax(0,1fr) auto}
+    .hrow>:nth-child(4),.hrow>svg{display:none}
+    .exam-head{grid-template-columns:minmax(0,1fr) auto}
+    .exam-head .test-ico{display:none}
+    .eh-acts{grid-column:1/-1}
+    .scr .q-text{font-size:18px}
+    .scr .ch{font-size:15px;padding:10px}
+  }
+  @media (prefers-reduced-motion:reduce){.ring .rt,.lic,.lic-ico,.rrow,.lic-chg svg,.prog i{transition:none}}
+</style>
+</head>
+<body>
+<main id="root"></main>
+<script src="/_sdk/glyx-sdk.js"></script>
+<script src="data.js"></script>
+<script src="core.js"></script>
+<script src="view.js"></script>
+<script src="screen.js"></script>
+<script src="main.js"></script>
+</body>
+</html>

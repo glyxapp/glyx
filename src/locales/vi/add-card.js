@@ -1,0 +1,15 @@
+export default {
+  "page {n}": "trang {n}",
+  "There is no page to put “{what}” on: add a page first.": "Chưa có trang nào để đặt “{what}”: hãy thêm một trang trước.",
+  "“{what}” is on {page} already.": "“{what}” đã có trên {page}.",
+  "Show it": "Hiện",
+  "Add another": "Thêm một cái nữa",
+  "Cancel": "Huỷ",
+  "The pages changed in glyx.yml meanwhile, so “{what}” was not added. Try again.": "Các trang trong glyx.yml vừa thay đổi nên “{what}” chưa được thêm. Hãy thử lại.",
+  "“{what}” is on {page} now": "“{what}” đã được đặt lên {page}",
+  "Show": "Hiện",
+  "Put “{what}” on a page": "Đặt “{what}” lên một trang",
+  "Pages": "Các trang",
+  "shown now": "đang hiện",
+  "Which page should it go on? You pick its size next.": "Đặt lên trang nào? Bước sau bạn chọn kích thước.",
+};

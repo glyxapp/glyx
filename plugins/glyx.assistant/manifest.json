@@ -1,0 +1,56 @@
+{
+  "id": "glyx.assistant",
+  "name": "Assistant",
+  "version": "0.4.0",
+  "apiVersion": 3,
+  "description": "Answers your questions in a drawer beside the dashboard (✦ or Ctrl+J), with your own Anthropic or OpenAI key, about your dashboard and the notes you mark too if you let it",
+  "icon": "✦",
+  "contributes": {
+    "companions": [{ "id": "assistant", "class": "assistant", "name": "Assistant", "entry": "index.html" }]
+  },
+  "permissions": {
+    "net": ["api.anthropic.com", "api.openai.com"],
+    "share": true
+  },
+  "config": {
+    "provider": {
+      "type": "enum",
+      "values": ["anthropic", "openai", "none"],
+      "retired": ["none"],
+      "default": "anthropic",
+      "label": { "en": "AI to answer with", "vi": "AI để trả lời" },
+      "description": { "en": "Your questions, and what the widgets and apps you allow below share (summaries, notes you mark in full), go straight from this computer to it, with your key", "vi": "Câu hỏi của bạn, cùng những gì các widget và app bạn cho phép bên dưới chia sẻ (bản tóm tắt, toàn văn các ghi chú bạn đánh dấu), đi thẳng từ máy này tới AI đó, bằng key của bạn" },
+      "labels": {
+        "anthropic": "Anthropic (Claude)",
+        "openai": "OpenAI",
+        "none": { "en": "None", "vi": "Không" }
+      }
+    },
+    "anthropicKey": {
+      "type": "secret",
+      "when": { "provider": "anthropic" },
+      "label": { "en": "Anthropic API key", "vi": "API key của Anthropic" },
+      "description": { "en": "From console.anthropic.com › API keys. Kept in Windows Credential Manager", "vi": "Lấy ở console.anthropic.com › API keys. Giữ trong Windows Credential Manager" }
+    },
+    "openaiKey": {
+      "type": "secret",
+      "when": { "provider": "openai" },
+      "label": { "en": "OpenAI API key", "vi": "API key của OpenAI" },
+      "description": { "en": "From platform.openai.com › API keys. Kept in Windows Credential Manager", "vi": "Lấy ở platform.openai.com › API keys. Giữ trong Windows Credential Manager" }
+    },
+    "model": {
+      "type": "string",
+      "quick": true,
+      "advanced": true,
+      "label": { "en": "Model", "vi": "Mô hình" },
+      "description": { "en": "Left empty: Claude Opus 5.5 for Anthropic, the first of yours for OpenAI. The chat lists the models your key can use", "vi": "Để trống: Claude Opus 5.5 với Anthropic, mô hình đầu tiên của bạn với OpenAI. Khung chat liệt kê các mô hình key của bạn dùng được" }
+    },
+    "breakEvery": { "type": "number", "deprecated": true, "label": { "en": "Break reminder, every (minutes)", "vi": "Nhắc nghỉ sau mỗi (phút)" } },
+    "reminders": {
+      "type": "list",
+      "deprecated": true,
+      "label": { "en": "Reminders", "vi": "Lời nhắc" },
+      "item": { "at": { "type": "string" }, "text": { "type": "string" } }
+    }
+  }
+}

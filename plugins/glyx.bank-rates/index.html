@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<link rel="stylesheet" href="/_sdk/glyx-sdk.css">
+<style>
+  /* The main currency: its code and name, its chosen rate big with the change since the day
+     before, its two other rates under it. One line tall or mini wide the SDK draws the glance
+     instead (main.js). */
+  .hero{padding:2px 0 10px}
+  .h-name{font-size:12px;font-weight:600;letter-spacing:.04em;text-transform:uppercase;color:var(--dim);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .h-row{display:flex;align-items:baseline;flex-wrap:wrap;gap:4px 8px;margin-top:4px}
+  .h-unit{font-size:12px;color:var(--dim)}
+  .chg{font-size:12px;font-weight:600;font-variant-numeric:tabular-nums;white-space:nowrap}
+  .chg.up{color:var(--up)}
+  .chg.down{color:var(--down)}
+  .h-row .chg{padding:1px 7px;border-radius:99px;background:color-mix(in srgb,currentColor 14%,transparent)}
+  .h-sub{display:flex;flex-wrap:wrap;gap:2px 12px;margin-top:5px;font-size:12px;color:var(--dim);font-variant-numeric:tabular-nums}
+  .h-sub b{color:var(--text);font-weight:500}
+  .h-sub i{font-style:normal}
+  .h-sub .sh,html[data-h="short"] .h-sub .lg{display:none}
+  html[data-h="short"] .h-sub .sh{display:inline}
+
+  /* Every currency listed: code and name, cash buy, transfer buy, sell and its change. */
+  .rows{list-style:none;margin:0;padding:0}
+  .rows li{display:grid;grid-template-columns:minmax(0,1fr) 58px 58px 58px 40px;align-items:baseline;gap:8px;padding:5px 0;border-top:1px solid var(--border);font-variant-numeric:tabular-nums}
+  .rows li.head{border-top:0;padding:0 0 3px;font-size:10.5px;font-weight:600;letter-spacing:.05em;text-transform:uppercase;color:var(--faint)}
+  .rows li.head span:not(:first-child){text-align:right}
+  .rows .n{display:flex;align-items:baseline;gap:6px;min-width:0;white-space:nowrap}
+  .rows .n b{font-weight:600}
+  .rows .n small{font-size:11.5px;color:var(--faint);overflow:hidden;text-overflow:ellipsis}
+  .rows .v{text-align:right;color:var(--dim)}
+  .rows .sell{color:var(--text);font-weight:500}
+  .rows .chg{text-align:right;font-size:11.5px;font-weight:500}
+  /* Narrow: the names and the change give way to the three rates. */
+  html[data-w="narrow"] .rows li{grid-template-columns:minmax(0,1fr) 54px 54px 54px;gap:6px}
+  html[data-w="narrow"] .rows :is(.n small,.chg,li.head span:last-child){display:none}
+  .foot{margin-top:8px;font-size:11.5px;color:var(--faint);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+
+  /* Short (6×4, 12×4): a smaller hero. Half wide or more: the hero on the left, the list on
+     the right. The column titles go with the last row that fit under them. */
+  html[data-h="short"] .hero{padding-bottom:2px}
+  html[data-h="short"] .h-row{margin-top:1px}
+  html[data-h="short"] .h-row .hero-num{font-size:min(var(--hero-size),28px)}
+  html[data-h="short"]:not([data-w="half"]):not([data-w="full"]) .h-sub{display:none}
+  /* Short and half wide: the other two rates on one line, so the hero leaves the list its room. */
+  html[data-h="short"] .h-sub{flex-wrap:nowrap;white-space:nowrap;overflow:hidden;margin-top:3px}
+  html[data-h="short"] .rows li{padding:3px 0}
+  html[data-h="short"] .foot{margin-top:4px}
+  .rows li.head:last-child,.rows li.head:has(+ li[data-cut]){display:none}
+  html:is([data-w="half"],[data-w="full"]) body{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.3fr);grid-template-rows:minmax(0,1fr) auto;column-gap:26px}
+  html:is([data-w="half"],[data-w="full"]) .rows{grid-column:2;grid-row:1;align-self:start}
+  html:is([data-w="half"],[data-w="full"]) .foot{grid-column:1/-1}
+</style>
+</head>
+<body>
+<section class="hero" id="hero" data-part="hero">
+  <div id="hMain">
+    <div class="h-name" id="hName"></div>
+    <div class="h-row"><span class="hero-num" id="hVal"></span><span class="h-unit" id="hUnit"></span><span class="chg" id="hChg" hidden></span></div>
+    <div class="h-sub" id="hSub"></div>
+  </div>
+  <div class="empty" id="hNone" hidden></div>
+</section>
+<ul class="rows" id="rows" data-part="collection" data-fit data-min-w="narrow" data-min-h="short"></ul>
+<div class="foot" id="foot" data-part="footer" data-bottom></div>
+<script src="/_sdk/glyx-sdk.js"></script>
+<script src="main.js"></script>
+</body>
+</html>

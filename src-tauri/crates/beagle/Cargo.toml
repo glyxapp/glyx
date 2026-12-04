@@ -1,0 +1,45 @@
+# Beage, the native desktop pet (an experiment): its brain, renderer, layered windows and the
+# sandbox that runs a pet folder's brain.wasm. A crate of its own in Glyx's workspace: it uses
+# nothing of the host, the host uses only `start`, `Handle`, `Config` and `wasm` (src/pet_host.rs),
+# and its tests and lints run apart from the app's. The brain's source is also built as a WASM
+# module by ../../pet-brain-wasm, which includes the files of src/brain with `#[path]`.
+[package]
+name = "glyx-beagle"
+version = "0.0.0"
+description = "The native Beage desktop pet of Glyx (experimental)"
+authors = ["Cleon"]
+license = "MIT"
+edition = "2021"
+rust-version = "1.93"
+publish = false
+
+[lib]
+name = "beagle"
+
+[dependencies]
+log = "0.4"
+serde = { version = "1", features = ["derive"] }
+serde_json = { version = "1", features = ["preserve_order"] }
+base64 = "0.23"
+# The PNG files of the test dump (src/window/dump.rs).
+flate2 = "1"
+# The brain's sin / atan2 / hypot (src/brain/math.rs): the same bits natively and in WASM.
+libm = "0.2"
+
+[target.'cfg(windows)'.dependencies]
+# The brain from a pet folder's brain.wasm (src/wasm): the interpreter, with fuel metering and
+# memory limits, and the postcard wire its calls cross with.
+wasmi = { version = "2.0.0", default-features = false, features = ["std", "validate", "stable", "auto-dispatch"] }
+postcard = { version = "1", default-features = false, features = ["alloc"] }
+windows = { version = "0.62", features = [
+    "Win32_Foundation", "Win32_Graphics_Gdi", "Win32_Graphics_Imaging", "Win32_System_Com", "Win32_System_LibraryLoader",
+    "Win32_System_Registry", "Win32_UI_HiDpi", "Win32_UI_Input", "Win32_UI_Input_KeyboardAndMouse", "Win32_UI_Shell",
+    "Win32_UI_WindowsAndMessaging",
+] }
+
+[dev-dependencies]
+# The example's own logger (examples/beagle.rs), which the app's log plugin is in Glyx.
+log = { version = "0.4", features = ["std"] }
+
+[lints]
+workspace = true
