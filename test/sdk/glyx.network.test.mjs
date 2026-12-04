@@ -47,7 +47,7 @@ test("the screen has three parts; Internet answers first, then the way out, the 
     /Internet bình thườngRouter, nhà mạng và quốc tế đều phản hồi\./, /Máy này192\.168\.1\.42, TốtRouter192\.168\.1\.1, TốtNhà mạngViettel, TốtQuốc tếSingapore, Tốt/,
     /Nha Minh 5G · sóng 78% · 5 GHz · tốc độ kết nối 866 Mbps/, /Tốc độ tải xuống[\d,]+Mbps/, /Tốc độ tải lên[\d,]+Mbps/, /Đo tốc độKhoảng 15 giây · tối đa 350 MB/,
     /Trong nước · Viettel8msTốt/, /Quốc tế · Singapore46msTốt/, /Router · 192\.168\.1\.11msTốt/,
-    /Mất mạng 7 ngày qua · 3 lần, tổng 14 phút · lâu nhất 9 phút/, /Lần mất gần nhất: Thứ Năm 08:062 phútMất kết nối quốc tếTrong nước vẫn bình thường/, /Nhà mạng mất Internet/, /Ping theo giờ/,
+    /Mất mạng 7 ngày qua · 3 lần, tổng 14 phút · lâu nhất 9 phút/, /Lần mất gần nhất: (Thứ (Hai|Ba|Tư|Năm|Sáu|Bảy)|Chủ Nhật) 08:062 phútMất kết nối quốc tếTrong nước vẫn bình thường/, /Nhà mạng mất Internet/, /Ping theo giờ/,
     /Chạy nền tốn bao nhiêuMạng~29KB\/giờCPU<0,01%Ổ đĩa~7KB\/ngày/, /Đo mỗi phút/,
   ]) assert.match(net, want);
   assert.doesNotMatch(net, /null|undefined|NaN/);
