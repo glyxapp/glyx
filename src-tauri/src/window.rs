@@ -249,7 +249,18 @@ fn tell_seen<R: Runtime, E: tauri::Emitter<R>>(w: &E, seen: bool) {
     SEEN.store(if seen { 1 } else { 2 }, Ordering::Relaxed);
     if changed(&TOLD, seen) {
         let _ = w.emit_to("main", "glyx:seen", seen);
+        if let Some(cb) = ON_SEEN.get() {
+            cb(seen);
+        }
     }
+}
+
+/// The tray's first item, told when the window is shown or hidden so it says Hide or Show Glyx.
+static ON_SEEN: std::sync::OnceLock<Box<dyn Fn(bool) + Send + Sync>> = std::sync::OnceLock::new();
+
+/// Whether the main window is shown now (not yet heard counts as shown, as Glyx starts so).
+pub fn seen() -> bool {
+    SEEN.load(Ordering::Relaxed) != 2
 }
 
 /// Records `seen` in `told`; true when that is news.
@@ -456,25 +467,11 @@ pub fn open_config_file<R: Runtime>(app: &AppHandle<R>) {
 
 fn build_tray<R: Runtime>(app: &AppHandle<R>) -> tauri::Result<()> {
     let autostart = app.autolaunch().is_enabled().unwrap_or(false);
-    // Click-through makes the pills ignore the mouse, so their own menu cannot turn it off;
-    // the tray can, in one click. The check mark follows changes made from a pill's menu.
-    let click_through = CheckMenuItem::with_id(app, "clickthrough", say("Click-through", "Cho chuột xuyên qua"), true, crate::overlay::click_through(), None::<&str>)?;
-    let mark = click_through.clone();
-    let note = app.clone();
-    crate::overlay::on_click_through(move |on| {
-        let _ = mark.set_checked(on);
-        // Turned on, the pills look as before but take no click, not even for their own menu:
-        // said once, with the way back (the pill under the pointer also fades, overlay/fade.rs).
-        if on {
-            use tauri_plugin_notification::NotificationExt;
-            let _ = note
-                .notification()
-                .builder()
-                .title(say("Pills let clicks through", "Pill đang để chuột xuyên qua"))
-                .body(say("Turn it off from the Glyx icon in the tray › Pills.", "Tắt ở biểu tượng Glyx trên khay › Pill."))
-                .show();
-        }
-    });
+    // A pill hidden or letting clicks through from its own menu is out of reach of the mouse, so
+    // the tray brings them back ("Show pills (n)", only while some are); "Click-through all" is
+    // the one switch for every pill. Both follow what the pills' menus change.
+    let state = crate::overlay::state();
+    let click_through = CheckMenuItem::with_id(app, "clickthrough", say("Click-through for all pills", "Cho chuột xuyên qua mọi pill"), true, state.all_through, None::<&str>)?;
     // Grouped so the top level stays short: what is used every day first, the pills and
     // glyx.yml one level down, then Windows and updates, then Quit. "Show pills" also turns
     // click-through off (overlay::reveal), since clicking them is why one shows them again.
@@ -482,7 +479,8 @@ fn build_tray<R: Runtime>(app: &AppHandle<R>) -> tauri::Result<()> {
     // and a dark one; a checked item shows its check instead.
     let ico = |name: &str| crate::menu_icons::rgba(name).map(|px| tauri::image::Image::new(px, crate::menu_icons::SIZE, crate::menu_icons::SIZE));
     let item = |id: &str, text: &str, icon: &str| IconMenuItem::with_id(app, id, text, true, ico(icon), None::<&str>);
-    let pills = Submenu::with_id_and_items(app, "pills", say("Pills", "Pill"), true, &[&item("overlay", say("Show pills", "Hiện pill"), "eye")?, &click_through])?;
+    let show_pills = IconMenuItem::with_id(app, "overlay", pills_text(state), state.away > 0 || state.all_through, ico("eye"), None::<&str>)?;
+    let pills = Submenu::with_id_and_items(app, "pills", say("Pills", "Pill"), true, &[&show_pills, &click_through])?;
     pills.set_icon(ico("pill"))?;
     let config = Submenu::with_id_and_items(app, "config", "glyx.yml", true, &[
         &item("reload", say("Reload", "Nạp lại"), "refresh")?,
@@ -490,10 +488,11 @@ fn build_tray<R: Runtime>(app: &AppHandle<R>) -> tauri::Result<()> {
         &item("folder", say("Open its folder", "Mở thư mục"), "folder")?,
     ])?;
     config.set_icon(ico("file"))?;
+    let toggle_item = IconMenuItem::with_id(app, "toggle", glyx_text(seen()), true, ico(if seen() { "eye-off" } else { "eye" }), Some("Ctrl+Alt+G"))?;
     let menu = Menu::with_items(
         app,
         &[
-            &IconMenuItem::with_id(app, "toggle", say("Show / hide Glyx", "Hiện / ẩn Glyx"), true, ico("eye"), Some("Ctrl+Alt+G"))?,
+            &toggle_item,
             &pills,
             &config,
             &PredefinedMenuItem::separator(app)?,
@@ -504,6 +503,37 @@ fn build_tray<R: Runtime>(app: &AppHandle<R>) -> tauri::Result<()> {
             &item("quit", say("Quit Glyx", "Thoát Glyx"), "power")?,
         ],
     )?;
+    // What the pills' menus and the window change, said in the tray's items. Each change is one
+    // main-thread job, as the pet's below.
+    let (mark, show, note) = (click_through.clone(), show_pills.clone(), app.clone());
+    crate::overlay::on_change(move |st| {
+        let (mark, show, app) = (mark.clone(), show.clone(), note.clone());
+        let _ = note.run_on_main_thread(move || {
+            let _ = mark.set_checked(st.all_through);
+            let _ = show.set_text(pills_text(st));
+            let _ = show.set_enabled(st.away > 0 || st.all_through);
+            // A pill letting clicks through looks as before but takes no click, not even for its
+            // own menu: said once, with the way back (it also fades under the pointer, fade.rs).
+            if st.just_through {
+                use tauri_plugin_notification::NotificationExt;
+                let _ = app
+                    .notification()
+                    .builder()
+                    .title(say("Clicks go through", "Chuột đang xuyên qua pill"))
+                    .body(say("Bring the pill back from the Glyx icon in the tray › Pills.", "Lấy lại pill ở biểu tượng Glyx trên khay › Pill."))
+                    .show();
+            }
+        });
+    });
+    let (first, seen_app) = (toggle_item.clone(), app.clone());
+    let _ = ON_SEEN.set(Box::new(move |seen| {
+        let first = first.clone();
+        let _ = seen_app.run_on_main_thread(move || {
+            let _ = first.set_text(glyx_text(seen));
+            let ico = crate::menu_icons::rgba(if seen { "eye-off" } else { "eye" }).map(|px| tauri::image::Image::new(px, crate::menu_icons::SIZE, crate::menu_icons::SIZE));
+            let _ = first.set_icon(ico);
+        });
+    }));
     // The native pet's item sits after "Pills", only while glyx.yml has `pet`. Changes
     // come from several threads (reload, the pet's own, a failed start): each one becomes a
     // single main-thread job that reads the state as it is then, so two never interleave and the
@@ -557,6 +587,19 @@ fn build_tray<R: Runtime>(app: &AppHandle<R>) -> tauri::Result<()> {
 }
 
 /// Adds, relabels or removes the tray's pet item (after "Show overlay", index 2).
+/// The tray's first item: what a click does now.
+fn glyx_text(seen: bool) -> &'static str {
+    if seen { say("Hide Glyx", "Ẩn Glyx") } else { say("Show Glyx", "Hiện Glyx") }
+}
+
+/// The tray's "Show pills", with how many are out of reach on their own.
+fn pills_text(st: crate::overlay::PillsState) -> String {
+    match st.away {
+        0 => say("Show pills", "Hiện pill").to_string(),
+        n => format!("{} ({n})", say("Show hidden pills", "Hiện pill đang ẩn")),
+    }
+}
+
 fn pet_item<R: Runtime>(menu: &Menu<R>, item: &IconMenuItem<R>, status: crate::pet_host::Status) {
     use crate::pet_host::Status;
     let present = menu.get(item.id()).is_some();

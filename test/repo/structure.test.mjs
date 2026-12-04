@@ -262,7 +262,8 @@ test("a static is for what the process has one of, and each is named here", () =
     "device_options.rs": { WRITE: "one write of device-config.json at a time" },
     "label.rs": { BRAND: "the mark of the one tray icon and main window" },
     "locations.rs": { CONFIG_HELD: "folders being moved, by path", READ_ONLY: "folders that take no writes, by path" },
-    "overlay/mod.rs": { GLOBAL: "the one overlay thread", LOCAL: "that thread's windows", ON_CLICK_THROUGH: "its one listener" },
+    "overlay/mod.rs": { GLOBAL: "the one overlay thread", LOCAL: "that thread's windows" },
+    "overlay/pills.rs": { ON_CHANGE: "the overlay's one listener" },
     "overlay/fade.rs": { FADED_PILL: "the one pill that thread has faded" },
     "packs.rs": { S: "downloads running and folder sizes, by pack and by path", L: "the list built into the exe" },
     "pet_host.rs": { HOST: "the one pet", ON_CHANGE: "its one listener" },
@@ -285,7 +286,7 @@ test("a static is for what the process has one of, and each is named here", () =
     "svc/sync/folder/place/testing.rs": { LAST: "tests only: a counter for the test places' names", MADE: "tests only: the in-memory places a test made, by number", IDS: "tests only: a counter for them" },
     "svc/sync/folder/place/remote_tests.rs": { SPOTS: "tests only: a counter for the remote test folders' names" },
     "updater.rs": { STATUS: "the one updater", PENDING: "the update it found" },
-    "window.rs": { RETURN: "the one main window", TOLD: "the one main window", SEEN: "the one main window", MINIMIZED: "the one main window" },
+    "window.rs": { RETURN: "the one main window", TOLD: "the one main window", SEEN: "the one main window", MINIMIZED: "the one main window", ON_SEEN: "the one tray item that says it" },
   };
   const found = [];
   for (const p of files("src-tauri/src").filter((p) => p.endsWith(".rs") && !p.endsWith("/tests.rs"))) {

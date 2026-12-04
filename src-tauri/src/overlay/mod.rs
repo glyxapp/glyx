@@ -365,7 +365,7 @@ pub fn look(skin: &str, dark: bool, accent: Option<&str>) -> Look {
 }
 
 #[cfg(windows)]
-pub use imp::{click_through, configure, flash, init, on_click_through, reveal, set_click_through, set_pill};
+pub use imp::{click_through, configure, flash, init, on_change, reveal, set_click_through, set_pill, state};
 
 #[cfg(not(windows))]
 pub fn init(_prefs: PathBuf, _on_click: impl Fn() + Send + Sync + 'static) {}
@@ -384,7 +384,21 @@ pub fn click_through() -> bool {
 #[cfg(not(windows))]
 pub fn set_click_through(_on: bool) {}
 #[cfg(not(windows))]
-pub fn on_click_through(_cb: impl Fn(bool) + Send + Sync + 'static) {}
+pub fn on_change(_cb: impl Fn(PillsState) + Send + Sync + 'static) {}
+#[cfg(not(windows))]
+pub fn state() -> PillsState {
+    PillsState::default()
+}
+
+/// What the tray's Pills menu shows (window.rs): whether every pill lets clicks through, how many
+/// are out of reach on their own (hidden, or letting clicks through), and whether this change
+/// just made one let clicks through (said in a notification).
+#[derive(Debug, Clone, Copy, Default, PartialEq)]
+pub struct PillsState {
+    pub all_through: bool,
+    pub away: usize,
+    pub just_through: bool,
+}
 
 #[cfg(windows)]
 mod fade;
@@ -437,7 +451,10 @@ mod imp {
     #[serde(default, rename_all = "camelCase")]
     struct Prefs {
         pills: HashMap<String, Spot>,
+        /// Every pill lets clicks through (the tray's switch).
         click_through: bool,
+        /// The pills that let clicks through on their own (a pill's menu), by name.
+        through: std::collections::BTreeSet<String>,
     }
 
     #[derive(Debug, Clone, Copy, PartialEq, Serialize, Deserialize)]
@@ -462,8 +479,8 @@ mod imp {
         cfg: OverlayCfg,
         look: Look,
         prefs: Prefs,
-        /// "Hide overlay" from a pill's menu; lasts until "Show overlay" in the tray menu.
-        hidden: bool,
+        /// The pills hidden from their own menu, by name; until "Show pills" in the tray menu.
+        hidden: std::collections::BTreeSet<String>,
     }
 
     struct Global {
@@ -539,7 +556,7 @@ mod imp {
     pub fn init(prefs_path: PathBuf, on_click: impl Fn() + Send + Sync + 'static) {
         let prefs = std::fs::read(&prefs_path).ok().and_then(|b| serde_json::from_slice(&b).ok()).unwrap_or_default();
         let _ = GLOBAL.set(Global {
-            shared: Mutex::new(Shared { pills: Vec::new(), cfg: OverlayCfg::default(), look: look("glyx", true, None), prefs, hidden: false }),
+            shared: Mutex::new(Shared { pills: Vec::new(), cfg: OverlayCfg::default(), look: look("glyx", true, None), prefs, hidden: Default::default() }),
             host: AtomicIsize::new(0),
             started: Mutex::new(false),
             prefs_path,
@@ -605,50 +622,10 @@ mod imp {
         post_refresh(g);
     }
 
-    /// Tray "Show overlay": undoes "Hide overlay" and click-through, the two states that
-    /// leave the pills unreachable with the mouse.
-    pub fn reveal() {
-        let Some(g) = GLOBAL.get() else { return };
-        {
-            let mut s = g.shared.lock().unwrap();
-            s.hidden = false;
-            s.prefs.click_through = false;
-            save_prefs(g, &s.prefs);
-        }
-        click_through_changed(false);
-        post_refresh(g);
-    }
-
-    /// Told when click-through is turned on or off, from a pill's menu or the tray, so the
-    /// tray's check mark follows.
-    static ON_CLICK_THROUGH: OnceLock<Box<dyn Fn(bool) + Send + Sync>> = OnceLock::new();
-
-    pub fn on_click_through(cb: impl Fn(bool) + Send + Sync + 'static) {
-        let _ = ON_CLICK_THROUGH.set(Box::new(cb));
-    }
-
-    fn click_through_changed(on: bool) {
-        if let Some(cb) = ON_CLICK_THROUGH.get() {
-            cb(on);
-        }
-    }
-
-    /// Whether the pills let the mouse through to the windows under them.
-    pub fn click_through() -> bool {
-        GLOBAL.get().is_some_and(|g| g.shared.lock().unwrap().prefs.click_through)
-    }
-
-    /// The tray's "Click-through overlay": sets it, remembers it, and redraws the pills.
-    pub fn set_click_through(on: bool) {
-        let Some(g) = GLOBAL.get() else { return };
-        {
-            let mut s = g.shared.lock().unwrap();
-            s.prefs.click_through = on;
-            save_prefs(g, &s.prefs);
-        }
-        click_through_changed(on);
-        post_refresh(g);
-    }
+    #[path = "../pills.rs"]
+    mod pills;
+    pub use pills::{click_through, on_change, reveal, set_click_through, state};
+    use pills::{changed, through};
 
     fn post_refresh(g: &Global) {
         let raw = g.host.load(Ordering::Acquire);
@@ -745,7 +722,8 @@ mod imp {
         }
         // The pill under the pointer fades while clicks go through (fade.rs).
         let host = HWND(global().host.load(Ordering::Acquire) as *mut _);
-        fade::run(host, global().shared.lock().unwrap().prefs.click_through, |h| halo_of(h).map(|(halo, _)| halo));
+        let any = { let s = global().shared.lock().unwrap(); s.prefs.click_through || !s.prefs.through.is_empty() };
+        fade::run(host, any, |h| halo_of(h).map(|(halo, _)| halo));
     }
 
     unsafe fn create_pill() -> Option<HWND> {
@@ -821,7 +799,8 @@ mod imp {
                 LRESULT(0)
             }
             WM_TIMER if wp.0 == fade::TIMER => {
-                let pills: Vec<HWND> = LOCAL.with_borrow(|l| l.windows.iter().map(|(_, h)| *h).collect());
+                let all: Vec<(String, HWND)> = LOCAL.with_borrow(|l| l.windows.clone());
+                let pills: Vec<HWND> = { let s = global().shared.lock().unwrap(); all.into_iter().filter(|(n, _)| through(&s, n)).map(|(_, h)| h).collect() };
                 fade::tick(&pills, |h| halo_of(h).map(|(halo, _)| halo));
                 LRESULT(0)
             }
@@ -947,8 +926,8 @@ mod imp {
     }
 
     unsafe fn show_menu(hwnd: HWND, g: &Global) {
-        let click_through = g.shared.lock().unwrap().prefs.click_through;
-        let Some((menu, icons)) = menu::build(click_through, [MENU_OPEN, MENU_CLICK_THROUGH, MENU_HIDE], scale(hwnd, 16)) else { return };
+        let Some(name) = pill_name(hwnd) else { return };
+        let Some((menu, icons)) = menu::build(crate::window::seen(), [MENU_OPEN, MENU_CLICK_THROUGH, MENU_HIDE], scale(hwnd, 16)) else { return };
         let cursor = message_pos();
         // Without this the menu does not close when the user clicks elsewhere.
         let _ = SetForegroundWindow(hwnd);
@@ -959,16 +938,19 @@ mod imp {
         crate::menu_icons::free(icons);
         match picked {
             MENU_OPEN => return (g.on_click)(),
+            // This pill only; the tray's Pills menu brings it back.
             MENU_CLICK_THROUGH => {
-                let on = {
+                {
                     let mut s = g.shared.lock().unwrap();
-                    s.prefs.click_through = !s.prefs.click_through;
+                    s.prefs.through.insert(name);
                     save_prefs(g, &s.prefs);
-                    s.prefs.click_through
-                };
-                click_through_changed(on);
+                }
+                changed(true);
             }
-            MENU_HIDE => g.shared.lock().unwrap().hidden = true,
+            MENU_HIDE => {
+                g.shared.lock().unwrap().hidden.insert(name);
+                changed(false);
+            }
             _ => return,
         }
         post_refresh(g);
@@ -1218,14 +1200,14 @@ mod imp {
                 "hover" => "compact",
                 d => d,
             };
-            pill.and_then(|p| p.label.clone()).filter(|_| !s.hidden && !fullscreen).map(|label| Snap {
+            pill.and_then(|p| p.label.clone()).filter(|_| !s.hidden.contains(name) && !fullscreen).map(|label| Snap {
                 label,
                 detail: detail.to_string(),
                 flash: pill.and_then(|p| p.flash).filter(|f| f.0 > Instant::now()).map(|f| f.1),
                 look: s.look,
                 cfg: s.cfg.clone(),
                 spot: s.prefs.pills.get(name).copied(),
-                click_through: s.prefs.click_through,
+                click_through: through(&s, name),
                 offset,
                 dpi: GetDpiForWindow(hwnd),
             })
