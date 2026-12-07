@@ -127,6 +127,15 @@ const NetView = (() => {
     flushErr: { en: "Could not flush the DNS cache", vi: "Không xoá được cache DNS" },
     adapterName: { en: "Adapter", vi: "Bộ mạng" },
     // A device of the network, picked in the list: whether it answers, the services it offers.
+    devSearch: { en: "Search by name, IP, MAC or maker", vi: "Tìm theo tên, IP, MAC hoặc hãng" },
+    devAll: { en: "All", vi: "Tất cả" },
+    devNew: { en: "New", vi: "Mới" },
+    devNamed: { en: "Named", vi: "Có tên" },
+    devUnknown: { en: "Unknown", vi: "Không rõ" },
+    devFilter: { en: "Show", vi: "Hiện" },
+    devShown: { en: "{n} shown", vi: "hiện {n}" },
+    devNone: { en: "No device matches.", vi: "Không có thiết bị nào khớp." },
+    devMore: { en: "Show {n} more", vi: "Hiện thêm {n}" },
     devPick: { en: "Pick a device to ping it and see what it offers: a web page, files, a printer…", vi: "Chọn một thiết bị để ping và xem nó có gì: trang web, chia sẻ file, máy in…" },
     pickDev: { en: "{name}, {ip}", vi: "{name}, {ip}" },
     answers: { en: "Answers in {ms} ms", vi: "Phản hồi {ms} ms" },
@@ -180,6 +189,9 @@ const NetView = (() => {
     dnsHead: { en: "Which DNS server is fastest", vi: "Máy chủ DNS nào nhanh nhất" },
     dnsHow: { en: "Asks this computer's DNS, the provider's and three public ones the same four names, a few seconds.", vi: "Hỏi cùng bốn tên miền tới DNS của máy này, của nhà mạng và ba DNS công cộng, mất vài giây." },
     dnsRun: { en: "Compare", vi: "So sánh" },
+    dnsBtn: { en: "Compare DNS", vi: "So sánh DNS" },
+    dnsBtnTip: { en: "Which DNS server answers fastest from here", vi: "Máy chủ DNS nào trả lời nhanh nhất từ đây" },
+    close: { en: "Close", vi: "Đóng" },
     dnsAgain: { en: "Compare again", vi: "So sánh lại" },
     dnsMine: { en: "In use", vi: "Đang dùng" },
     dnsNoAns: { en: "no answer", vi: "không trả lời" },
@@ -327,6 +339,7 @@ const NetView = (() => {
     pause: "M9 5v14M15 5v14",
     play: "M7 4.5v15l12-7.5z",
     copy: "M9 9h11v11H9zM5 15H4V4h11v1",
+    x: "M6 6l12 12M18 6L6 18",
     wrench: "M14.5 5.5a4 4 0 0 0-5.3 5.3L4 16l4 4 5.2-5.2a4 4 0 0 0 5.3-5.3L16 12l-4-4z",
     broom: "M14 4l6 6M17 7l-6.5 6.5M4.5 13.5l6 6M4 20c3 0 5.5-1 6.5-2.5L6.5 13.5C5 14.5 4 17 4 20z",
   };
@@ -469,12 +482,18 @@ const NetView = (() => {
   // The device picked on Local network (its IP), and what was found of each: { ping, svc, at },
   // each "wait", "err" or the host's answer.
   let devPicked = null;
+  // The list's search, filter ("all", "new", "named", "unknown") and how many rows show.
+  let devQ = "";
+  let devF = "all";
+  const DEV_PAGE = 40;
+  let devShow = DEV_PAGE;
   const devInfo = new Map();
   // Tools: what is typed, and the last check's { what, state: "wait" | "err" | "ok", res, m }.
   let chkHost = "";
   let chkPortV = "443";
   let chk = null;
   let bench = null;
+  let benchOpen = false;
   let editing = null;
   let lastTest = null;
   // The user paused what updates by itself (WCAG 2.2.2): nothing is asked but a running test.
@@ -589,9 +608,14 @@ const NetView = (() => {
     onChange();
     if (!paused) poll(true);
   }
+  // A click outside the DNS servers' box closes it (its own clicks and its button's stop here).
+  document.addEventListener("click", (e) => {
+    if (benchOpen && !e.target.closest?.(".pop")) (benchOpen = false), onChange();
+  });
   function setTab(t) {
     if (t === tab) return;
     tab = t;
+    benchOpen = false;
     editing = null;
     stopErr = null;
     onChange();
@@ -1097,7 +1121,7 @@ const NetView = (() => {
     // Local network and This computer: the Internet's state and this computer's address over the
     // table (on Internet the answer says it in words).
     const parts = [];
-    if (tab !== "net") parts.push(el("div", "top", el("span", `g-chip st ${st.kind}`, st.text + (st.sub ? ` ${st.sub}` : "")), data.status?.ip ? el("span", "mono dim", data.status.ip) : null));
+    if (tab === "lan" || tab === "pc") parts.push(el("div", "top", el("span", `g-chip st ${st.kind}`, st.text + (st.sub ? ` ${st.sub}` : "")), data.status?.ip ? el("span", "mono dim", data.status.ip) : null));
     if (error) parts.push(errorLine());
     if (tab === "net") parts.push(...netTab());
     if (tab === "lan") parts.push(...lanTab());
@@ -1327,17 +1351,33 @@ const NetView = (() => {
     flush.dataset.key = "flush-dns";
     flush.title = T("flushTip");
     flush.append(ico("broom", 14), T("flush"));
+    const cmp = btn("", "", () => (benchOpen && bench?.res ? ((benchOpen = false), onChange()) : bench?.res ? ((benchOpen = true), onChange()) : runBench()));
+    cmp.dataset.key = "dns-open";
+    cmp.title = T("dnsBtnTip");
+    cmp.setAttribute("aria-expanded", String(benchOpen));
+    cmp.append(ico("gauge", 14), T("dnsBtn"));
     const all = btn("", "", () => copy("copy-all", connText(s), T("copiedAll")));
     all.dataset.key = "copy-all";
     all.title = T("copyAllTip");
     all.append(ico(flash === "copy-all" ? "check" : "copy", 14), T("copyAll"));
     const [first, ...pubRest] = pubV;
     return el("section", "part conn",
-      el("div", "phead", el("p", "cap", el("b", "", T("conn")), el("span", "sep", " · "), linkLine(s)), el("div", "pacts", flush, all)),
+      el("div", "phead", el("p", "cap", el("b", "", T("conn")), el("span", "sep", " · "), linkLine(s)), el("div", "pacts", cmp, flush, all)),
+      benchOpen ? benchPop() : null,
       el("div", "kvs",
-        kv("", T("ipv4"), t(ip ? `${ip}${a?.prefix != null ? `/${a.prefix}` : ""}` : null), ip ? copyBtn("copy-ip", ip, T("ipv4")) : null),
+        // The prefix in the tooltip (and in Copy all): the address keeps its room.
+        kv("", T("ipv4"), (() => {
+          const x = t(ip);
+          if (ip && a?.prefix != null) x.title = `${ip}/${a.prefix} · ${a.mask}`;
+          return x;
+        })(), ip ? copyBtn("copy-ip", ip, T("ipv4")) : null),
         kv("", T("gwAddr"), t(gw), gw ? copyBtn("copy-gw", gw, T("gwAddr")) : null, openR),
-        kv("", T("dns"), t(dns.length ? dns.join(", ") : null), dns.length ? copyBtn("copy-dns", dns.join(", "), T("dns")) : null),
+        // The first server, and how many more (all of them in the tooltip and the copy).
+        kv("", T("dns"), (() => {
+          const x = t(dns[0] ?? null);
+          if (dns.length > 1) x.append(el("small", "more dim", ` +${dns.length - 1}`)), (x.title = dns.join(", "));
+          return x;
+        })(), dns.length ? copyBtn("copy-dns", dns.join(", "), T("dns")) : null),
         kv("", T("mac"), t(a?.mac), a?.mac ? copyBtn("copy-mac", a.mac, T("mac")) : null),
         // The provider by the label: the address keeps its room.
         kv("pub", pub && typeof pub === "object" && pub.isp ? `${T("pubIp")} · ${pub.isp}` : T("pubIp"), first, ...pubRest)));
@@ -1417,9 +1457,44 @@ const NetView = (() => {
     table.setAttribute("role", "table");
     table.setAttribute("aria-label", T("tabLan"));
     const order = [...list].sort((a, b) => rank(a) - rank(b) || ipNum(a.ip) - ipNum(b.ip));
-    for (const x of order) table.append(deviceRow(x));
+    // What a device is called anywhere, for the search: its name, IP, MAC, maker, DNS name.
+    const q = devQ.trim().toLowerCase();
+    const named = (x) => !!(x.role || x.name || devs?.list[x.mac]?.n);
+    const keep = (x) => (devF === "all" || (devF === "new" ? isNew(x) : devF === "named" ? named(x) : !named(x) && !x.vendor))
+      && (!q || [deviceName(x), x.ip, x.mac, x.vendor, x.name].some((v) => v && String(v).toLowerCase().includes(q)));
+    const shown = order.filter(keep);
+    for (const x of shown.slice(0, devShow)) table.append(deviceRow(x));
+    if (!shown.length && list.length) table.append(el("p", "hint", T("devNone")));
     if (devPicked && !list.some((x) => x.ip === devPicked)) devPicked = null;
-    return [el("div", "pcgrid", el("div", "pcleft", bar, table, el("p", "hint", T("lanHow"))), devSide(list))];
+    // Search and filter, over the list once it is long enough to need them.
+    let tools = null;
+    if (list.length > 8) {
+      const search = el("input", "");
+      search.id = "net-dev-q";
+      search.type = "search";
+      search.value = devQ;
+      search.placeholder = T("devSearch");
+      search.setAttribute("aria-label", T("devSearch"));
+      search.autocomplete = "off";
+      search.spellcheck = false;
+      search.addEventListener("input", () => ((devQ = search.value), (devShow = DEV_PAGE), onChange()));
+      const seg = el("div", "g-seg");
+      seg.setAttribute("role", "group");
+      seg.setAttribute("aria-label", T("devFilter"));
+      const count = (f) => (f === "all" ? list.length : f === "new" ? list.filter(isNew).length : f === "named" ? list.filter(named).length : list.filter((x) => !named(x) && !x.vendor).length);
+      for (const [f, label] of [["all", T("devAll")], ["new", T("devNew")], ["named", T("devNamed")], ["unknown", T("devUnknown")]]) {
+        const b = btn("", "", () => ((devF = f), (devShow = DEV_PAGE), onChange()));
+        b.className = "";
+        b.dataset.key = `devf-${f}`;
+        b.setAttribute("aria-pressed", String(devF === f));
+        b.append(label, el("small", "", ` ${count(f)}`));
+        seg.append(b);
+      }
+      tools = el("div", "dtools", el("label", "g-field dq", search), seg, q || devF !== "all" ? el("span", "dim small", T("devShown", { n: shown.length })) : null);
+    }
+    const more = shown.length > devShow ? btn("", T("devMore", { n: Math.min(DEV_PAGE, shown.length - devShow) }), () => ((devShow += DEV_PAGE), onChange())) : null;
+    if (more) (more.dataset.key = "dev-more"), more.classList.add("more");
+    return [el("div", "pcgrid", el("div", "pcleft", bar, tools, table, more, el("p", "hint", T("lanHow"))), devSide(list))];
   }
 
   // ---- A device picked: a ping and the usual services, asked once a minute at most.
@@ -1545,7 +1620,8 @@ const NetView = (() => {
       if (sub) nameCell.append(el("small", "dim", sub));
     }
     const maker = x.role ? x.vendor || "" : x.vendor || (isRandom(x.mac) ? T("randomMac") : "");
-    const makerCell = el("span", "dim", maker);
+    // Not the name again ("Private address" twice on a line).
+    const makerCell = el("span", "dim", maker === deviceName(x) ? "" : maker);
     if (isRandom(x.mac) && !x.vendor) makerCell.title = T("randomHint");
     const edit = x.mac && x.role !== "self" ? btn("", "", () => ((editing = x.mac), onChange())) : null;
     if (edit) {
@@ -1754,6 +1830,7 @@ const NetView = (() => {
     return box;
   }
   async function runBench() {
+    benchOpen = true;
     bench = { state: "wait", res: bench?.res };
     onChange();
     try {
@@ -1764,16 +1841,30 @@ const NetView = (() => {
     }
     onChange();
   }
-  function benchPart() {
-    const go = btn(bench?.res ? "" : "primary", "", runBench);
-    go.dataset.key = "dns-run";
-    go.disabled = bench?.state === "wait";
-    go.append(ico("gauge", 14), bench?.state === "wait" ? T("running") : bench?.res ? T("dnsAgain") : T("dnsRun"));
-    const sec = el("section", "part tool",
-      el("div", "phead", el("p", "cap", el("b", "", T("dnsHead")), el("br"), el("span", "", T("dnsHow"))), go));
-    if (bench?.state === "err") sec.append(el("p", "notice", T("dnsErr")));
+  /** Which DNS server answers fastest: a box over the Internet tab, opened from Connection. */
+  function benchPop() {
+    const again = btn("", "", runBench);
+    again.dataset.key = "dns-run";
+    again.disabled = bench?.state === "wait";
+    again.append(ico("refresh", 14), bench?.state === "wait" ? T("running") : T("dnsAgain"));
+    const x = btn("", "", () => ((benchOpen = false), onChange()));
+    x.className = "g-icon-btn";
+    x.dataset.key = "dns-close";
+    x.title = T("close");
+    x.setAttribute("aria-label", T("close"));
+    x.append(ico("x", 14));
+    const pop = el("div", "pop",
+      el("div", "pop-head", el("p", "cap", el("b", "", T("dnsHead")), el("br"), el("span", "", T("dnsHow"))), again, x));
+    pop.setAttribute("role", "dialog");
+    pop.setAttribute("aria-label", T("dnsHead"));
+    pop.addEventListener("keydown", (e) => e.key === "Escape" && ((benchOpen = false), onChange(), document.querySelector('[data-key="dns-open"]')?.focus()));
+    pop.addEventListener("click", (e) => e.stopPropagation());
+    if (bench?.state === "err") pop.append(el("p", "notice", T("dnsErr")));
     const rows = bench?.res?.servers;
-    if (!rows?.length) return sec;
+    if (!rows?.length) {
+      if (bench?.state === "wait") pop.append(el("p", "dim small", T("running")));
+      return pop;
+    }
     const top = Math.max(1, ...rows.map((r) => r.ms ?? 0));
     const t = el("div", "table dns-t");
     for (const r of rows) {
@@ -1786,41 +1877,45 @@ const NetView = (() => {
         bar,
         el("span", "ms", r.ms == null ? T("dnsNoAns") : `${r.ms} ms`)));
     }
-    sec.append(t);
+    pop.append(t);
     // Worth changing only when it saves 10 ms and a third of the time.
     const mine = rows.filter((r) => r.mine && r.ms != null).map((r) => r.ms);
     const best = rows.find((r) => r.ms != null);
     const now = mine.length ? Math.min(...mine) : null;
     if (best && now != null) {
       const d = now - best.ms;
-      sec.append(el("p", "hint", best.mine || d < 10 || best.ms > now * 0.67 ? T("dnsOk") : T("dnsBetter", { name: best.name ? `${best.name} (${best.ip})` : best.ip, d })));
+      pop.append(el("p", "hint", best.mine || d < 10 || best.ms > now * 0.67 ? T("dnsOk") : T("dnsBetter", { name: best.name ? `${best.name} (${best.ip})` : best.ip, d })));
     }
-    return sec;
+    return pop;
   }
   function toolsTab() {
-    const field = (cls, id, label, value, set, attrs = {}) => {
+    const input = (id, value, set, attrs) => {
       const i = el("input", "");
       i.id = id;
       i.value = value;
       Object.assign(i, attrs);
       i.addEventListener("input", () => set(i.value));
-      i.addEventListener("keydown", (e) => e.key === "Enter" && (e.preventDefault(), check(cls === "port" ? "port" : "ping")));
-      return el("label", `g-field ${cls}`, el("span", "", label), i);
+      return i;
     };
-    const go = (what, label, tip) => {
-      const b = btn(what === "ping" ? "primary" : "", label, () => check(what));
+    const host_ = input("net-chk-host", chkHost, (v) => (chkHost = v), { placeholder: T("chkHint"), spellcheck: false, autocomplete: "off", maxLength: 253 });
+    host_.addEventListener("keydown", (e) => e.key === "Enter" && (e.preventDefault(), check("ping")));
+    const port_ = input("net-chk-port", chkPortV, (v) => (chkPortV = v), { inputMode: "numeric", maxLength: 5, autocomplete: "off" });
+    port_.addEventListener("keydown", (e) => e.key === "Enter" && (e.preventDefault(), check("port")));
+    // The four checks alike, the one shown pressed; Check port beside its own field.
+    const go = (what, label, tip, icon) => {
+      const b = btn("", "", () => check(what));
       b.dataset.key = `chk-${what}`;
       b.title = tip;
       b.disabled = chk?.state === "wait";
+      b.setAttribute("aria-pressed", String(chk?.what === what));
+      b.append(ico(icon, 14), label);
       return b;
     };
     const form = el("div", "chk",
-      field("host", "net-chk-host", T("chkHost"), chkHost, (v) => (chkHost = v), { placeholder: T("chkHint"), spellcheck: false, autocomplete: "off", maxLength: 253 }),
-      el("div", "chk-btns", go("ping", T("doPing"), T("tipPing")), go("trace", T("doTrace"), T("tipTrace")), go("lookup", T("doLookup"), T("tipLookup"))),
-      field("port", "net-chk-port", T("chkPort"), chkPortV, (v) => (chkPortV = v), { inputMode: "numeric", maxLength: 5, autocomplete: "off" }),
-      el("div", "chk-btns", go("port", T("doPort"), T("tipPort"))));
-    const first = el("section", "tool", el("p", "cap", el("b", "", T("chkHead"))), form, checkResult());
-    return [first, benchPart()];
+      el("label", "g-field host", el("span", "", T("chkHost")), host_),
+      el("div", "chk-acts", go("ping", T("doPing"), T("tipPing"), "gauge"), go("trace", T("doTrace"), T("tipTrace"), "router"), go("lookup", T("doLookup"), T("tipLookup"), "globe")),
+      el("div", "chk-port", el("label", "g-field port", el("span", "", T("chkPort")), port_), go("port", T("doPort"), T("tipPort"), "plug")));
+    return [el("section", "tool", el("div", "phead", el("p", "cap", el("b", "", T("chkHead")), el("br"), el("span", "", T("chkHint")))), form, checkResult())];
   }
 
   function recordSwitch(s) {
@@ -1875,7 +1970,7 @@ const NetView = (() => {
     /** Which tab a card opens the app on. */
     tabOfView: () => ({ lan: "lan", ports: "pc" })[view] || "net",
     /** The connection's tools, as its buttons call them. */
-    tools: { copy, askPublic, flushDns, connText: () => connText(data.status), check, runBench, pickDevice, set host(v) { chkHost = v; }, set port(v) { chkPortV = v; } },
+    tools: { set devQ(v) { (devQ = v), (devShow = DEV_PAGE); }, set devF(v) { (devF = v), (devShow = DEV_PAGE); }, copy, askPublic, flushDns, connText: () => connText(data.status), check, runBench, pickDevice, set host(v) { chkHost = v; }, set port(v) { chkPortV = v; } },
     get data() { return data; },
     get tab() { return tab; },
   };

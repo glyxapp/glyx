@@ -49,7 +49,7 @@ test("the screen has three parts; Internet answers first, then the way out, the 
     /Trong nước · Viettel8msTốt/, /Quốc tế · Singapore46msTốt/, /Router · 192\.168\.1\.11msTốt/,
     /Mất mạng 7 ngày qua · 3 lần, tổng 14 phút · lâu nhất 9 phút/, /Lần mất gần nhất: (Thứ (Hai|Ba|Tư|Năm|Sáu|Bảy)|Chủ Nhật) 08:062 phútMất kết nối quốc tếTrong nước vẫn bình thường/, /Nhà mạng mất Internet/, /Ping theo giờ/,
     /Chạy nền: mạng ~29 KB\/giờ, CPU <0,01%, ổ đĩa ~7 KB\/ngày/,
-    /Kết nối · Wi-Fi/, /Địa chỉ IP192\.168\.1\.42\/24/, /Router192\.168\.1\.1/, /Máy chủ DNS192\.168\.1\.1, 1\.1\.1\.1/, /Địa chỉ MAC3C-58-C2-0A-1B-2C/, /IP công cộngXem/,
+    /Kết nối · Wi-Fi/, /Địa chỉ IP192\.168\.1\.42Router/, /Router192\.168\.1\.1/, /Máy chủ DNS192\.168\.1\.1 \+1/, /Địa chỉ MAC3C-58-C2-0A-1B-2C/, /IP công cộngXem/,
   ]) assert.match(net, want);
   assert.doesNotMatch(net, /null|undefined|NaN/);
   assert.doesNotMatch(net, /Mất mạng tuần này/, "the outages are said once, not again on the Wi-Fi line");
@@ -255,11 +255,11 @@ test("a device picked on Local network is pinged and its services found; a web o
   assert.match(text(p, "NetView.screen(r)"), /Answers in 31 ms.*None of the usual ones/s);
 });
 
-test("Tools checks a typed address (ping, trace, DNS, a port) and compares the DNS servers", async () => {
+test("Tools checks a typed address: ping, trace, DNS, a port", async () => {
   const p = await mockHost(DIR, { mode: "panel", locale: "en-US" });
   p.run('NetView.setTab("tools")');
   await p.settle();
-  assert.match(text(p, "NetView.screen(r)"), /Check an address.*PingTrace routeDNS lookup.*Check port.*Which DNS server is fastest.*Compare/s);
+  assert.match(text(p, "NetView.screen(r)"), /Check an address.*PingTrace routeDNS lookup.*Check port/s);
   p.run('NetView.tools.host = "a b"');
   await p.run('NetView.tools.check("ping")');
   assert.match(text(p, "NetView.screen(r)"), /Type a site or an address/);
@@ -279,8 +279,33 @@ test("Tools checks a typed address (ping, trace, DNS, a port) and compares the D
   p.run('NetView.tools.host = "nowhere.invalid"');
   await p.run('NetView.tools.check("ping")');
   assert.match(text(p, "NetView.screen(r)"), /nowhere\.invalid: nowhere\.invalid has no address in DNS/);
+});
+
+test("Connection's Compare DNS opens a box of the DNS servers, the fastest first, and says whether to change", async () => {
+  const p = await mockHost(DIR, { mode: "panel", locale: "en-US" });
+  await p.settle();
+  assert.doesNotMatch(text(p, "NetView.screen(r)"), /Which DNS server is fastest/, "closed until asked");
   await p.run("NetView.tools.runBench()");
   const dns = text(p, "NetView.screen(r)");
+  assert.match(dns, /Compare DNSFlush DNSCopy allWhich DNS server is fastest/);
   assert.match(dns, /203\.113\.131\.1 Viettel6 ms.*192\.168\.1\.1In use41 ms.*9\.9\.9\.9 Quad9no answer/s);
   assert.match(dns, /Viettel \(203\.113\.131\.1\) answers 35 ms faster than the DNS in use/);
+});
+
+test("a long device list has a search, filters with their counts, and shows 40 at a time", async () => {
+  const p = await mockHost(DIR, { mode: "panel", locale: "en-US" });
+  p.run('NetView.setTab("lan")');
+  await p.settle();
+  assert.doesNotMatch(text(p, "NetView.screen(r)"), /Search by name/, "a short list has none");
+  p.run(`(() => { const d = NetView.data.devices; for (let i = 0; i < 69; i++) d.devices.push({ ip: "192.168.1." + (100 + i), mac: "02:1A:2B:3C:4D:" + (16 + i).toString(16).toUpperCase(), role: null, vendor: i % 3 ? null : "VMware", name: i % 5 ? null : "pc-" + i }); })()`);
+  let s = text(p, "NetView.screen(r)");
+  assert.match(s, /All 73New \d+Named \d+Unknown \d+/);
+  assert.match(s, /Show 33 more/);
+  p.run('NetView.tools.devQ = "pc-1"');
+  s = text(p, "NetView.screen(r)");
+  assert.match(s, /2 shown/);
+  assert.match(s, /pc-10.*pc-15/s);
+  assert.doesNotMatch(s, /Show \d+ more/);
+  p.run('NetView.tools.devQ = ""; NetView.tools.devF = "named"');
+  assert.match(text(p, "NetView.screen(r)"), /\d+ shown/);
 });

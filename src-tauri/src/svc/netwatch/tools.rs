@@ -424,9 +424,10 @@ fn dns_time(server: IpAddr, id: u16, name: &str) -> Option<u32> {
     None
 }
 
-/// The DNS servers of this computer, the provider's, and three public ones, each asked the four
-/// names twice (the first may fill its cache): the middle time of the second round, how many
-/// answered, and which this computer uses now. The fastest first.
+/// The DNS servers of this computer, the provider's, and three public ones, all at once, each asked
+/// the four names twice (the first may fill its cache; a server silent to the first two is given
+/// up on, 3 s): the middle time of the second round, how many answered, and which this computer
+/// uses now. The fastest first.
 pub fn dns_bench() -> Value {
     let mut servers: Vec<(IpAddr, String, bool)> = Vec::new();
     let mut add = |ip: IpAddr, name: String, mine: bool| {
@@ -453,10 +454,17 @@ pub fn dns_bench() -> Value {
             .map(|(i, (ip, name, mine))| {
                 s.spawn(move || {
                     let base = 0x4700u16.wrapping_add((i as u16) << 4);
+                    // A server that answers none of the first two is given up on: a silent one
+                    // would hold the whole comparison 12 s.
+                    let mut warm = 0;
                     for (k, n) in BENCH_NAMES.iter().enumerate() {
-                        let _ = dns_time(*ip, base + k as u16, n);
+                        if dns_time(*ip, base + k as u16, n).is_some() {
+                            warm += 1;
+                        } else if k == 1 && warm == 0 {
+                            break;
+                        }
                     }
-                    let mut t: Vec<u32> = BENCH_NAMES.iter().enumerate().filter_map(|(k, n)| dns_time(*ip, base + 8 + k as u16, n)).collect();
+                    let mut t: Vec<u32> = if warm == 0 { Vec::new() } else { BENCH_NAMES.iter().enumerate().filter_map(|(k, n)| dns_time(*ip, base + 8 + k as u16, n)).collect() };
                     t.sort_unstable();
                     let mid = t.get(t.len() / 2).copied();
                     json!({ "ip": ip.to_string(), "name": name, "mine": mine, "ms": mid, "answered": t.len(), "asked": BENCH_NAMES.len() })

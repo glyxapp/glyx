@@ -43,23 +43,7 @@ if (!label) {
 
 // The shell's own parts of this page, in the app's theme (its "theme" posts): the app's error line
 // above the frame, its toasts and its questions over it.
-const css = document.createElement("style");
-css.textContent = `body{display:flex;flex-direction:column;font:13px var(--font,system-ui,sans-serif);color:var(--text,#e6e8ee)}
-iframe{flex:1 1 0;min-height:0;height:auto}
-.err{padding:6px 12px;background:var(--err-soft,#3a1d22);color:var(--err,#ff8a8a)}
-.toasts{position:fixed;left:50%;bottom:18px;transform:translateX(-50%);display:flex;flex-direction:column;gap:8px;align-items:center}
-.toast,dialog{background:var(--surface-2,#1a1e29);color:inherit;border:1px solid var(--border,#2a3040);border-radius:10px;box-shadow:0 10px 30px rgba(0,0,0,.35)}
-.toast{display:flex;align-items:center;gap:12px;padding:8px 8px 8px 14px}
-dialog{max-width:min(460px,calc(100% - 48px));padding:16px}
-dialog::backdrop{background:rgba(0,0,0,.4)}
-dialog p{margin:0 0 14px;white-space:pre-wrap;overflow-wrap:anywhere}
-dialog div{display:flex;justify-content:flex-end;gap:8px}
-button{font:inherit;color:inherit;background:var(--hover,#262b38);border:0;border-radius:6px;padding:4px 10px;cursor:pointer}
-button.primary{background:var(--accent,#6aa1ff);color:var(--on-accent,#fff)}
-.pin-field{display:flex;flex-direction:column;gap:4px;margin:0 0 10px;font-size:12px;opacity:.85}
-.pin-input{height:32px;padding:0 10px;border-radius:7px;border:1px solid var(--border,#2a3040);background:var(--surface,#11141c);color:inherit;font:inherit;font-size:16px;letter-spacing:.2em}
-.pin-problem{color:var(--err,#ff8a8a);font-size:12px;min-height:1em}`;
-document.head.append(css);
+// Its styles are in screen-window.css: the page's CSP lets no style in that a script makes.
 const make = (tag, cls = "", text = "") => Object.assign(document.createElement(tag), cls ? { className: cls } : {}, text ? { textContent: text } : {});
 const button = (text, cls, onclick) => Object.assign(make("button", cls, text), { type: "button", onclick });
 const err = Object.assign(make("div", "err"), { hidden: true });

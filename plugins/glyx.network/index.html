@@ -134,6 +134,8 @@
   .cap .lg{margin-left:0}
   .part{display:flex;flex-direction:column;min-width:0;padding-top:14px;border-top:1px solid var(--border)}
   .plot svg{width:100%;height:auto;display:block}
+  /* Before the first hour has passed: a box of the chart's size, not a stray line. */
+  .plot>.hint{display:grid;place-items:center;min-height:110px;margin:0;padding:12px;border:1px dashed var(--border);border-radius:var(--r);text-align:center}
   .phead{display:flex;align-items:center;flex-wrap:wrap;gap:8px 16px;margin-bottom:12px;min-height:28px}
   .phead .cap{margin:0;flex:1 1 300px;min-width:0}
   .lg{display:inline-flex;align-items:center;gap:5px;margin-left:10px}
@@ -215,7 +217,7 @@
   .pair .events .why{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
 
   /* Figures: a label, a large number and its unit, side by side with no box. */
-  .figs{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:16px 24px}
+  .figs{display:grid;grid-template-columns:repeat(auto-fit,minmax(104px,1fr));gap:16px 18px}
   .fig{display:flex;flex-direction:column;min-width:0}
   .fig .cap{margin:0 0 2px;font-size:12.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
   .fig .v{display:flex;align-items:baseline;gap:6px;white-space:nowrap}
@@ -241,7 +243,7 @@
   .conn .phead .cap{display:flex;align-items:center;flex-wrap:wrap;gap:4px 6px}
   .pacts{display:flex;gap:6px;margin-left:auto}
   .pacts .btn{height:28px;padding:0 10px}
-  .kvs{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:8px 20px}
+  .kvs{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:6px 16px}
   .kv{display:flex;flex-direction:column;min-width:0}
   .kv .k{font-size:12px;color:var(--dim);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
   .kv .v{display:flex;align-items:center;gap:2px;min-width:0;height:26px;font-size:13.5px;color:var(--text)}
@@ -251,10 +253,20 @@
   .g-icon-btn.cp{width:24px;height:24px;border-radius:6px}
   .g-icon-btn.cp.done{color:var(--ok)}
 
+  /* Which DNS server is fastest: a box over the tab under Connection's buttons, so the tab does
+     not grow; closed by its ×, Escape, a click outside or another tab. */
+  .conn{position:relative}
+  .pop{position:absolute;right:0;top:40px;z-index:5;width:min(600px,100%);padding:14px 16px 12px;border:1px solid var(--border);border-radius:var(--r);background:var(--surface);box-shadow:0 14px 36px rgb(0 0 0 / .4)}
+  .pop-head{display:flex;align-items:flex-start;gap:8px;margin-bottom:8px}
+  .pop-head .cap{flex:1;margin:0}
+  .pop-head .btn{height:30px;white-space:nowrap}
+  .pop .hint{margin-top:8px}
+  .pacts .btn[aria-expanded="true"]{background:var(--sel-bg)}
+
   /* The outages and the ping by hour: side by side when there is room. */
   .pair{display:grid;grid-template-columns:minmax(0,1fr);gap:18px}
   .pair>section{display:flex;flex-direction:column;min-width:0}
-  @media (min-width:1060px){.pair{grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:0 36px}}
+  @media (min-width:880px){.pair{grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:0 36px}}
   .bars{display:inline-flex;align-items:flex-end;gap:2px;height:12px;vertical-align:-1px}
   .bars i{width:3px;border-radius:1px;background:var(--border)}
   .bars i:nth-child(1){height:4px}.bars i:nth-child(2){height:6px}.bars i:nth-child(3){height:9px}.bars i:nth-child(4){height:12px}
@@ -272,7 +284,13 @@
   .table{display:flex;flex-direction:column;font-size:13px}
   .tr{display:grid;align-items:center;column-gap:12px;min-height:38px;padding:4px 8px;border-top:1px solid var(--border)}
   .tr.th{min-height:26px;border-top:0;font-size:12px;color:var(--faint)}
-  .devs .tr{grid-template-columns:minmax(0,1.6fr) 130px minmax(0,1fr) 34px}
+  .devs .tr{grid-template-columns:minmax(0,1.6fr) 130px minmax(0,1fr) 34px;min-height:34px;padding-top:2px;padding-bottom:2px}
+  /* Search and filter over a long list (an office's). */
+  .dtools{display:flex;align-items:center;flex-wrap:wrap;gap:8px 12px}
+  .dtools .dq{flex:1 1 220px;max-width:340px}
+  .dtools .dq input{width:100%}
+  .dtools .g-seg button small{color:var(--faint);font-variant-numeric:tabular-nums}
+  .btn.more{align-self:center;height:30px}
   .devs .nm{display:flex;align-items:center;flex-wrap:wrap;column-gap:8px;min-width:0}
   .devs .nm>.ico{color:var(--dim)}
   .devs .nm .t{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
@@ -328,7 +346,8 @@
   .ipb{padding:0;border:0;background:none;color:var(--text);font-size:12.5px;cursor:pointer;text-align:left}
   .ipb:focus-visible{outline:2px solid var(--accent);outline-offset:2px;border-radius:4px}
   .devs .tr.picked .ipb{color:var(--accent)}
-  .devside{align-items:stretch;text-align:left;gap:10px}
+  /* It stays in view while a long list (an office's 70 devices) scrolls. */
+  .devside{align-items:stretch;align-self:start;position:sticky;top:16px;text-align:left;gap:10px}
   .devside .dhead{display:flex;align-items:center;gap:10px;min-width:0}
   .devside .dhead>div{display:flex;flex-direction:column;min-width:0}
   .devside .dhead b{font-size:15px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
@@ -345,30 +364,37 @@
   .g-chip.svc:hover{background:var(--hover)}
   .g-chip.svc small{color:var(--faint);font-family:var(--mono,monospace);font-size:11px}
   .g-chip.svc.done{color:var(--ok)}
-  .devside .acts{margin-top:auto}
+  .devside .acts{margin-top:4px}
   .devside .acts .btn{height:32px;white-space:nowrap;padding:0 8px}
 
-  /* Tools: a form over its answer; the DNS servers as bars. */
-  .tool{display:flex;flex-direction:column;gap:10px;min-width:0}
-  .tool .cap{margin:0}
-  .chk{display:grid;grid-template-columns:minmax(220px,420px) auto 90px auto;align-items:end;gap:10px 12px;justify-content:start}
-  .chk-btns{display:flex;gap:6px;flex-wrap:wrap}
-  .chk-btns .btn{height:32px}
+  /* Tools: the address and its three checks on one line, the port and its check after them;
+     the answer in a box under them; the DNS servers as bars. On a narrow page the port goes
+     under the address. */
+  .tool{display:flex;flex-direction:column;min-width:0}
+  .tool .phead{margin-bottom:12px}
+  .chk{display:grid;grid-template-columns:minmax(0,420px) auto;justify-content:start;align-items:end;gap:12px 8px}
+  .chk-port{grid-column:1/-1}
+  @media (max-width:640px){.chk{grid-template-columns:minmax(0,1fr)}}
   .chk .g-field input{width:100%}
-  @media (max-width:980px){.chk{grid-template-columns:minmax(0,1fr) 90px}.chk .host{grid-column:1/-1}.chk-btns{grid-row:auto}}
-  .chk-res{display:flex;flex-direction:column;gap:6px;min-width:0}
+  .chk-acts,.chk-port{display:flex;align-items:flex-end;gap:6px}
+  .chk .port{width:84px}
+  .chk :is(.chk-acts,.chk-port) .btn{height:32px;padding:0 11px;white-space:nowrap}
+  .chk .btn[aria-pressed="true"]{border-color:color-mix(in srgb,var(--accent) 55%,var(--border));background:var(--sel-bg);color:var(--text)}
+  .chk-res{display:flex;flex-direction:column;gap:8px;min-width:0;max-width:980px;margin-top:14px;padding:12px 14px;border-radius:var(--r);background:var(--surface-2)}
   .chk-res p{margin:0}
+  .chk-res .table .tr{border-top-color:color-mix(in srgb,var(--border) 70%,transparent)}
   .lead{display:flex;align-items:center;gap:8px;font-size:14px;color:var(--text)}
   .ips{display:flex;flex-wrap:wrap;gap:4px 16px}
-  .hops-t{max-width:760px}
-  .hops-t .tr{grid-template-columns:34px 140px minmax(0,1fr) 70px;min-height:28px;padding:2px 8px;font-size:12.5px}
+  .hops-t .tr{grid-template-columns:28px 130px minmax(0,1fr) 64px;min-height:26px;padding:2px 0;font-size:12.5px}
+  .hops-t .tr:first-child{border-top:0}
   .hops-t .n{color:var(--faint);font-variant-numeric:tabular-nums}
   .hops-t .nm{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
   .hops-t .ms{text-align:right;font-variant-numeric:tabular-nums}
   .hops-t .tr.miss{color:var(--faint)}
-  .dns-t{max-width:760px}
-  .dns-t .tr{grid-template-columns:minmax(0,1.3fr) minmax(80px,1fr) 90px;min-height:34px}
+  .dns-t .tr{grid-template-columns:minmax(190px,1fr) minmax(80px,1fr) 86px;column-gap:14px;min-height:32px;padding:2px 0}
+  .dns-t .tr:first-of-type{border-top:0}
   .dns-t .nm{display:flex;align-items:center;gap:6px;min-width:0;white-space:nowrap;overflow:hidden}
+  .dns-t .nm .g-chip{height:20px;padding:0 8px;font-size:var(--fs-tag)}
   .dns-t .bar{height:6px;border-radius:3px;background:var(--surface-2);overflow:hidden}
   .dns-t .bar i{display:block;height:100%;border-radius:3px;background:var(--series-1)}
   .dns-t .tr.mine .bar i{background:var(--accent)}
