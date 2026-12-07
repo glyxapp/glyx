@@ -48,7 +48,8 @@ test("the screen has three parts; Internet answers first, then the way out, the 
     /Nha Minh 5G · sóng 78% · 5 GHz · tốc độ kết nối 866 Mbps/, /Tốc độ tải xuống[\d,]+Mbps/, /Tốc độ tải lên[\d,]+Mbps/, /Đo tốc độKhoảng 15 giây · tối đa 350 MB/,
     /Trong nước · Viettel8msTốt/, /Quốc tế · Singapore46msTốt/, /Router · 192\.168\.1\.11msTốt/,
     /Mất mạng 7 ngày qua · 3 lần, tổng 14 phút · lâu nhất 9 phút/, /Lần mất gần nhất: (Thứ (Hai|Ba|Tư|Năm|Sáu|Bảy)|Chủ Nhật) 08:062 phútMất kết nối quốc tếTrong nước vẫn bình thường/, /Nhà mạng mất Internet/, /Ping theo giờ/,
-    /Chạy nền tốn bao nhiêuMạng~29KB\/giờCPU<0,01%Ổ đĩa~7KB\/ngày/, /Đo mỗi phút/,
+    /Chạy nền: mạng ~29 KB\/giờ, CPU <0,01%, ổ đĩa ~7 KB\/ngày/,
+    /Kết nối · Wi-Fi/, /Địa chỉ IP192\.168\.1\.42\/24/, /Router192\.168\.1\.1/, /Máy chủ DNS192\.168\.1\.1, 1\.1\.1\.1/, /Địa chỉ MAC3C-58-C2-0A-1B-2C/, /IP công cộngXem/,
   ]) assert.match(net, want);
   assert.doesNotMatch(net, /null|undefined|NaN/);
   assert.doesNotMatch(net, /Mất mạng tuần này/, "the outages are said once, not again on the Wi-Fi line");
@@ -58,6 +59,20 @@ test("the screen has three parts; Internet answers first, then the way out, the 
   assert.equal(off.running, false);
   await p.run("NetView.refresh()");
   assert.match(text(p, "NetView.screen(r)"), /Đã tắt: không đo gì/);
+});
+
+test("the connection's tools copy an address, show the public IP on a click, and flush the DNS cache", async () => {
+  const p = await mockHost(DIR, { mode: "panel", locale: "en-US" });
+  await p.settle();
+  assert.match(text(p, "NetView.screen(r)"), /Public IPShow/, "the public address waits for a click");
+  await p.run(`NetView.tools.copy("copy-ip", "192.168.1.42")`);
+  assert.deepEqual(p.said.at(-1), ["clipboard", "12 characters"]);
+  await p.run("NetView.tools.askPublic()");
+  assert.match(text(p, "NetView.screen(r)"), /Public IP · Viettel Group113\.161\.24\.87/);
+  await p.run("NetView.tools.flushDns()");
+  assert.ok(p.said.some(([k, w]) => k === "netinfo" && /flushed the DNS cache/.test(w)));
+  const all = p.run("NetView.tools.connText()");
+  for (const want of [/^Adapter: Wi-Fi · Intel/m, /^IP address: 192\.168\.1\.42\/24 \(DHCP\)$/m, /^Subnet mask: 255\.255\.255\.0$/m, /^Router: 192\.168\.1\.1$/m, /^DNS servers: 192\.168\.1\.1, 1\.1\.1\.1$/m, /^MAC address: 3C-58-C2-0A-1B-2C$/m, /^Public IP: 113\.161\.24\.87 · Viettel Group$/m]) assert.match(all, want);
 });
 
 test("the screen's updates can be paused, and nothing is asked while they are", async () => {

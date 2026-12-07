@@ -277,6 +277,7 @@ test("a static is for what the process has one of, and each is named here", () =
     "svc/netwatch/mod.rs": { W: "the network watch: one thread reading the network for the whole process, whatever the config" },
     "svc/netwatch/lan.rs": { CACHE: "the names of the devices of the network this computer is on, found for 10 minutes whatever asks" },
     "svc/netwatch/speed.rs": { S: "the one speed test of the computer: one runs at a time, and its numbers are asked for while it runs" },
+    "svc/netwatch/tools.rs": { LAST: "the address the Internet sees this computer at, asked for by a click and kept 2 minutes" },
     "svc/media.rs": { THUMB: "the cover of what Windows plays now", MANAGER: "the one media session manager" },
     "svc/net.rs": { CRYPTO: "the TLS provider, set once" },
     "svc/otp/book.rs": { BOOK: "the Authenticator's accounts, as Credential Manager has them" },

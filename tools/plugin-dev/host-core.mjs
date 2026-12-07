@@ -315,6 +315,20 @@ export function devHost(manifest, o = {}) {
         down: t >= 900 ? 94.2 : null, up: t >= 2100 ? 41.8 : null, bytes: phase === "done" ? 152_000_000 : 0, place: "SIN", error: null,
       };
     },
+    // The app's tools (svc/netwatch/tools.rs): the adapter as Windows has it, the address the
+    // Internet sees, and emptying the DNS cache, here made up and logged.
+    "netinfo.tool": (a) => {
+      needNetinfo();
+      if (a?.do === "adapter") {
+        return {
+          name: "Wi-Fi", description: "Intel(R) Wi-Fi 6 AX201 160MHz", mac: "3C-58-C2-0A-1B-2C", ipv4: ["192.168.1.42"], mask: "255.255.255.0", prefix: 24,
+          ipv6: ["2402:800:6371:a1b2::1f"], gateway: ["192.168.1.1"], dns: ["192.168.1.1", "1.1.1.1"], dhcp: true, suffix: null,
+        };
+      }
+      if (a?.do === "public") return { ip: "113.161.24.87", isp: "Viettel Group", city: "Hanoi", country: "VN" };
+      if (a?.do === "flushdns") return log("netinfo", "flushed the DNS cache"), true;
+      throw fail("BAD_ARGS", "do: adapter, public or flushdns");
+    },
     "netinfo.setup": (a) => {
       needNetinfo();
       if (typeof a?.record !== "boolean") throw fail("BAD_ARGS", "record: true or false");

@@ -114,7 +114,7 @@
   .side .g-nav button{width:auto;height:34px;padding:0 12px}
   .side .pause{width:auto;padding:0 8px;gap:8px}
   .side .pause .pl{display:none}
-  .main{display:flex;flex-direction:column;gap:20px;width:100%;padding-top:18px;padding-bottom:32px;box-sizing:border-box;min-width:0}
+  .main{display:flex;flex-direction:column;gap:14px;width:100%;padding-top:16px;padding-bottom:16px;box-sizing:border-box;min-width:0}
   .main>*{flex:none}
   .top{display:flex;align-items:center;flex-wrap:wrap;gap:8px 10px;min-height:28px;margin-bottom:-8px;font-size:var(--fs-meta)}
   .tbar .grow,.linkline .grow{flex:1}
@@ -132,9 +132,9 @@
   p.cap b{color:var(--text);font-weight:600;font-size:14px}
   .cap .sep{color:var(--faint)}
   .cap .lg{margin-left:0}
-  .part{display:flex;flex-direction:column;min-width:0;padding-top:18px;border-top:1px solid var(--border)}
-  .part .plot svg{width:100%;height:auto;display:block}
-  .phead{display:flex;align-items:center;flex-wrap:wrap;gap:8px 16px;margin-bottom:14px}
+  .part{display:flex;flex-direction:column;min-width:0;padding-top:14px;border-top:1px solid var(--border)}
+  .plot svg{width:100%;height:auto;display:block}
+  .phead{display:flex;align-items:center;flex-wrap:wrap;gap:8px 16px;margin-bottom:12px;min-height:28px}
   .phead .cap{margin:0;flex:1 1 300px;min-width:0}
   .lg{display:inline-flex;align-items:center;gap:5px;margin-left:10px}
   .lg::before{content:"";width:10px;height:3px;border-radius:2px}
@@ -201,7 +201,7 @@
   .tl-axis{position:relative;height:14px;margin-top:-6px;font-size:11px;color:var(--faint);font-variant-numeric:tabular-nums}
   .tl-axis span{position:absolute;top:0;transform:translateX(-50%);white-space:nowrap}
   .tl.week .tl-axis span{transform:none;padding-left:5px}
-  .events{list-style:none;margin:14px 0 0;padding:0;display:flex;flex-direction:column}
+  .events{list-style:none;margin:12px 0 0;padding:0;display:flex;flex-direction:column}
   .events li{display:grid;grid-template-columns:10px minmax(130px,auto) 80px minmax(0,1fr);align-items:baseline;column-gap:10px;padding:5px 0;border-top:1px solid var(--border);font-size:12.5px;color:var(--dim)}
   .events .dot{width:7px;height:7px;border-radius:50%;background:var(--err);align-self:center}
   .events .dot.intl{background:var(--c-intl)}
@@ -209,13 +209,17 @@
   .events li.latest .why{font-weight:400}
   .events .len{font-variant-numeric:tabular-nums}
   .events .why{grid-column:4;font-size:12px;color:var(--faint)}
+  /* In the outages' column: a line an outage, the why in its tooltip (and read out by a screen reader). */
+  .pair .events li{grid-template-columns:10px minmax(110px,auto) 64px minmax(0,1fr)}
+  .pair .events .what{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .pair .events .why{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
 
   /* Figures: a label, a large number and its unit, side by side with no box. */
   .figs{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:16px 24px}
   .fig{display:flex;flex-direction:column;min-width:0}
   .fig .cap{margin:0 0 2px;font-size:12.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
   .fig .v{display:flex;align-items:baseline;gap:6px;white-space:nowrap}
-  .fig .v b{font-family:var(--display);font-size:34px;font-weight:500;line-height:1.1;letter-spacing:-.01em;font-variant-numeric:tabular-nums}
+  .fig .v b{font-family:var(--display);font-size:30px;font-weight:500;line-height:1.1;letter-spacing:-.01em;font-variant-numeric:tabular-nums}
   .fig .u{font-size:14px;color:var(--dim)}
   .fig .gr{margin-left:2px;font-size:12px;font-weight:600}
   .gr.ok{color:var(--ok)}
@@ -228,13 +232,34 @@
   .figs.sm{grid-template-columns:repeat(auto-fill,minmax(150px,210px));margin-top:4px}
   .figs.sm .v b{font-size:24px}
   .figs.sm .u{font-size:12.5px}
-  .linkline{flex-direction:row;align-items:center;flex-wrap:wrap;gap:6px 10px;font-size:13px;color:var(--dim)}
-  .linkline b{font-weight:600;color:var(--text)}
+  .linkline{display:inline-flex;align-items:center;gap:6px;vertical-align:middle;font-size:12.5px;color:var(--dim)}
+  .linkline b{font-weight:600;font-size:12.5px;color:var(--text)}
+  .linkline .t{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+
+  /* The connection: what Windows has set, a label over each value, its copy button after it; the
+     two tools of the part (flush DNS, copy all) at the head's end. */
+  .conn .phead .cap{display:flex;align-items:center;flex-wrap:wrap;gap:4px 6px}
+  .pacts{display:flex;gap:6px;margin-left:auto}
+  .pacts .btn{height:28px;padding:0 10px}
+  .kvs{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:8px 20px}
+  .kv{display:flex;flex-direction:column;min-width:0}
+  .kv .k{font-size:12px;color:var(--dim);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .kv .v{display:flex;align-items:center;gap:2px;min-width:0;height:26px;font-size:13.5px;color:var(--text)}
+  .kv .v .t{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;margin-right:2px}
+  .kv .v .mono{font-size:13px}
+  .kv .btn.link{padding:0;height:26px;color:var(--accent)}
+  .g-icon-btn.cp{width:24px;height:24px;border-radius:6px}
+  .g-icon-btn.cp.done{color:var(--ok)}
+
+  /* The outages and the ping by hour: side by side when there is room. */
+  .pair{display:grid;grid-template-columns:minmax(0,1fr);gap:18px}
+  .pair>section{display:flex;flex-direction:column;min-width:0}
+  @media (min-width:1060px){.pair{grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:0 36px}}
   .bars{display:inline-flex;align-items:flex-end;gap:2px;height:12px;vertical-align:-1px}
   .bars i{width:3px;border-radius:1px;background:var(--border)}
   .bars i:nth-child(1){height:4px}.bars i:nth-child(2){height:6px}.bars i:nth-child(3){height:9px}.bars i:nth-child(4){height:12px}
   .bars.s1 i:nth-child(-n+1),.bars.s2 i:nth-child(-n+2),.bars.s3 i:nth-child(-n+3),.bars.s4 i{background:var(--text)}
-  .foot2{display:flex;align-items:center;flex-wrap:wrap;gap:8px 18px;margin-top:14px;font-size:12px;color:var(--faint)}
+  .foot2{display:flex;align-items:center;flex-wrap:wrap;gap:6px 18px;font-size:12px;color:var(--faint)}
   /* A switch of the kit (.g-switch) with its label. */
   .swl{display:inline-flex;align-items:center;gap:9px;font-size:var(--fs-label);color:var(--dim);cursor:pointer;user-select:none}
 

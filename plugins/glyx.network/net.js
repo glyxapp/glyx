@@ -97,6 +97,34 @@ const NetView = (() => {
     paceThrifty: { en: "Metered connection or battery saver: a check every 5 minutes.", vi: "Mạng tính phí theo dung lượng hoặc đang tiết kiệm pin: đo mỗi 5 phút." },
     paceOff: { en: "Off: nothing is checked in the background. What was recorded stays.", vi: "Đã tắt: không đo gì khi chạy nền. Những gì đã ghi vẫn còn." },
     record: { en: "Record outages", vi: "Ghi lại khi mất mạng" },
+    costLine: { en: "In the background: network {n}, CPU {c}, disk {d}", vi: "Chạy nền: mạng {n}, CPU {c}, ổ đĩa {d}" },
+    // The connection and its tools: what Windows has set, each value copied with a click.
+    conn: { en: "Connection", vi: "Kết nối" },
+    link: { en: "Link", vi: "Đường truyền" },
+    ipv4: { en: "IP address", vi: "Địa chỉ IP" },
+    ipv6: { en: "IPv6", vi: "IPv6" },
+    mask: { en: "Subnet mask", vi: "Subnet mask" },
+    gwAddr: { en: "Router", vi: "Router" },
+    dns: { en: "DNS servers", vi: "Máy chủ DNS" },
+    mac: { en: "MAC address", vi: "Địa chỉ MAC" },
+    pubIp: { en: "Public IP", vi: "IP công cộng" },
+    pubShow: { en: "Show", vi: "Xem" },
+    pubTip: { en: "Asks Cloudflare which address the Internet sees", vi: "Hỏi Cloudflare địa chỉ mà Internet nhìn thấy" },
+    pubErr: { en: "Could not get it", vi: "Không lấy được" },
+    dhcp: { en: "DHCP", vi: "DHCP" },
+    fixed: { en: "Set by hand", vi: "Đặt tay" },
+    copy: { en: "Copy {what}", vi: "Sao chép {what}" },
+    copied: { en: "Copied {v}", vi: "Đã sao chép {v}" },
+    copyAll: { en: "Copy all", vi: "Sao chép tất cả" },
+    copyAllTip: { en: "The adapter, its addresses, router, DNS and MAC as text, for a technician", vi: "Bộ mạng, địa chỉ, router, DNS và MAC dạng văn bản, để gửi cho kỹ thuật" },
+    copiedAll: { en: "Connection details copied", vi: "Đã sao chép thông tin kết nối" },
+    copyErr: { en: "Could not copy", vi: "Không sao chép được" },
+    openRouter: { en: "Open the router's page", vi: "Mở trang quản trị router" },
+    flush: { en: "Flush DNS", vi: "Xoá cache DNS" },
+    flushTip: { en: "Empties Windows' DNS cache, as ipconfig /flushdns does: helps when a site moved or will not open", vi: "Xoá bộ nhớ đệm DNS của Windows, như ipconfig /flushdns: hữu ích khi một trang không vào được hoặc vừa đổi địa chỉ" },
+    flushed: { en: "DNS cache flushed", vi: "Đã xoá cache DNS" },
+    flushErr: { en: "Could not flush the DNS cache", vi: "Không xoá được cache DNS" },
+    adapterName: { en: "Adapter", vi: "Bộ mạng" },
     noMark: { en: "No domestic server responds fast enough on this network: only international is checked.", vi: "Trên mạng này không có máy chủ trong nước nào phản hồi đủ nhanh: chỉ đo quốc tế." },
     error: { en: "Glyx could not get network information. Try again in a moment.", vi: "Glyx không lấy được thông tin mạng. Thử lại sau giây lát." },
     // Home network.
@@ -237,6 +265,8 @@ const NetView = (() => {
     lock: "M6 11h12v9H6zM8.5 11V8a3.5 3.5 0 0 1 7 0v3",
     pause: "M9 5v14M15 5v14",
     play: "M7 4.5v15l12-7.5z",
+    copy: "M9 9h11v11H9zM5 15H4V4h11v1",
+    broom: "M14 4l6 6M17 7l-6.5 6.5M4.5 13.5l6 6M4 20c3 0 5.5-1 6.5-2.5L6.5 13.5C5 14.5 4 17 4 20z",
   };
   function ico(name, size = 16) {
     const s = svg("svg", { viewBox: "0 0 24 24", width: size, height: size, class: "ico", "aria-hidden": "true" });
@@ -360,7 +390,12 @@ const NetView = (() => {
   const exposeHow = (d) => EXPOSE[d.tool] || EXPOSE[String(d.tool).split(" ")[0]] || null;
 
   // ---- What the host has. Each kind is asked on its own clock while something shows it.
-  const data = { status: null, hist: null, ports: null, devices: null, speed: null, test: null };
+  const data = { status: null, hist: null, ports: null, devices: null, speed: null, test: null, adapter: null };
+  // The address the Internet sees, asked for by a click only (a request to Cloudflare): null,
+  // "wait", "err" or { ip, isp, city, country }.
+  let pub = null;
+  // The copy button that just copied ("copy-ip"), its icon a check for a moment.
+  let flash = null;
   let error = null;
   let mode = "card";
   let view = "internet";
@@ -392,6 +427,7 @@ const NetView = (() => {
         return panel ? 5000 : 30000;
       case "hist": return panel ? (tab === "net" ? 60000 : 0) : view === "internet" ? 600000 : 0;
       case "speed": return panel && tab === "net" ? 2000 : 0;
+      case "adapter": return panel && tab === "net" ? 30000 : 0;
       case "test": return panel && data.test?.running ? 400 : 0;
       case "ports": return panel ? (tab === "pc" ? 5000 : 0) : view === "ports" ? 30000 : 0;
       case "devices": return panel ? (tab === "lan" ? 15000 : 0) : view === "lan" ? 60000 : 0;
@@ -403,12 +439,15 @@ const NetView = (() => {
     status: () => host.netinfo.status(mode === "panel" ? { live: true } : {}),
     hist: () => host.netinfo.history({ days: 7 }),
     speed: () => host.system(),
+    adapter: () => host.netinfo.tool({ do: "adapter" }),
     test: () => host.netinfo.speedtest({}),
     ports: () => host.netinfo.ports({ devOnly }),
     // With their DNS names: a lookup each, kept 10 minutes by the host.
     devices: () => host.netinfo.devices({ names: true }),
   };
 
+  // What fails without a line of its own: the speed, the test (said beside its button), the adapter.
+  const QUIET = new Set(["speed", "test", "adapter"]);
   async function poll(force) {
     clearTimeout(timer);
     if (!running) return;
@@ -423,9 +462,9 @@ const NetView = (() => {
             data[k] = k === "speed" ? v?.net || null : v;
             if (k === "devices") await noteSeen(v.devices);
             if (k === "test") testDone();
-            if (k !== "speed" && k !== "test") error = null;
+            if (!QUIET.has(k)) error = null;
           } catch (e) {
-            if (k !== "speed" && k !== "test") {
+            if (!QUIET.has(k)) {
               // Said once when it begins, not at each redraw.
               if (!error) say(T("error"), true);
               error = e;
@@ -843,7 +882,7 @@ const NetView = (() => {
     if (filled < 2) return el("p", "hint", T("noHours"));
     return lines(
       [{ cls: "dom", pts: pts.map((p, i) => [i / 23, p.dom]) }, { cls: "intl", pts: pts.map((p, i) => [i / 23, p.intl]) }],
-      { height: 100, floor: 20, label: T("byHour"), ticks: [[0, "0h", "start"], [6 / 23, "6h"], [12 / 23, "12h"], [18 / 23, "18h"], [1, "23h", "end"]] },
+      { width: 480, height: 96, floor: 20, label: T("byHour"), ticks: [[0, "0h", "start"], [6 / 23, "6h"], [12 / 23, "12h"], [18 / 23, "18h"], [1, "23h", "end"]] },
     );
   }
 
@@ -1043,22 +1082,22 @@ const NetView = (() => {
       seg.append(b);
     }
     const firstAt = (data.hist?.hours || []).reduce((a, x) => Math.min(a, x.h), Infinity);
-    const hist = el("section", "part hist",
+    const hist = el("section", "hist",
       el("div", "phead", cap(el("b", "", T("outages")), said, longest && events.length > 1 ? T("longest", { d: dur((longest.to ?? now) - longest.from), t: dayTime(longest.from) }) : longest ? dayTime(longest.from) : null), seg),
       timeline(events, now, Number.isFinite(firstAt) ? firstAt : null));
     if (events.length) {
       const list = el("ul", "events");
-      for (const [i, o] of [...events].reverse().slice(0, 7).entries()) {
+      for (const [i, o] of [...events].reverse().slice(0, 4).entries()) {
         const li = el("li", i ? "" : "latest",
           el("i", `dot ${o.level}`),
           el("span", "when", i ? null : el("span", "g-sr", `${T("latest")}: `), dayTime(o.from)),
           el("span", "len", o.to == null ? T("ongoing") : dur(o.to - o.from)),
           el("span", "what", T(o.level)), el("span", "why", T(`${o.level}Why`)));
+        li.title = `${T(o.level)}: ${T(`${o.level}Why`)}`;
         list.append(li);
       }
       hist.append(list);
     } else if (data.hist) hist.append(el("p", "hint", T("noOutage")));
-    out.push(hist);
 
     // The pings and the speed now, one row of figures.
     const ping = (label, mark, kind, name, idx) => {
@@ -1076,14 +1115,15 @@ const NetView = (() => {
       fig("rate down", T("downNow"), rx, rxU),
       fig("rate up", T("upNow"), tx, txU)));
     if (s && s.running && s.at != null && s.online && !s.domestic) out.push(el("p", "hint", T("noMark")));
-    out.push(linkLine(s));
+    out.push(connPart(s));
 
-    const hours = el("section", "part",
-      cap(el("b", "", T("byHour")), el("span", "lg dom", T("dom")), el("span", "lg intl", T("abroad"))),
+    // The outages and the ping by hour side by side on a wide page, one over the other narrower.
+    const hours = el("section", "hours",
+      el("div", "phead", cap(el("b", "", T("byHour")), el("span", "lg dom", T("dom")), el("span", "lg intl", T("abroad")))),
       el("div", "plot", hourChart(data.hist?.hours, now)));
     const cable = s?.split ? cableDay(data.hist?.hours) : null;
     if (cable) hours.append(el("div", "banner warn", ico("info", 15), el("span", "", T("cable", { day: new Date(cable.day).toLocaleDateString(host.locale, { weekday: "long", day: "numeric", month: "numeric" }), a: round(cable.intl), d: round(cable.dom) }))));
-    out.push(hours);
+    out.push(el("div", "part pair", hist, hours));
     out.push(costPart(s));
     return out;
   }
@@ -1109,17 +1149,126 @@ const NetView = (() => {
     return ol;
   }
 
-  /** The link in one quiet line: Wi-Fi or a cable, its network, the signal, how fast it linked. */
+  /** The link in a few words: Wi-Fi or a cable, its network, the signal, how fast it linked. */
   function linkLine(s) {
     const l = s?.link;
     const what = !l ? [] : l.kind === "wifi"
       ? [l.ssid || T("wifi"), l.signal != null ? T("signal", { p: l.signal }) : null, l.band ? T("ghz", { b: l.band }) : null, l.down ? T("linkMbps", { v: mbps(l.down) }) : null]
       : [l.kind === "ethernet" ? T("cableLink") : l.name, l.down ? T("linkMbps", { v: mbps(l.down) }) : null];
     const bars = l?.kind === "wifi" && l.signal != null ? el("span", `bars s${Math.min(4, Math.ceil(l.signal / 25))}`, el("i"), el("i"), el("i"), el("i")) : null;
-    return el("div", "part linkline",
-      ico(l?.kind === "wifi" ? "wifi" : "cable", 17),
+    return el("span", "linkline",
+      ico(l?.kind === "wifi" ? "wifi" : "cable", 16),
       el("b", "", l ? (l.kind === "wifi" ? T("wifi") : l.name) : "…"), bars,
-      el("span", "", what.filter(Boolean).join(" · ")));
+      el("span", "t", what.filter(Boolean).join(" · ")));
+  }
+
+  // ---- The connection and its tools: copy an address, open the router's page, the public IP,
+  // flush the DNS cache.
+  async function copy(key, text, said) {
+    try {
+      await host.clipboard.write(text);
+      flash = key;
+      say(said || T("copied", { v: text }));
+      onChange();
+      setTimeout(() => flash === key && ((flash = null), onChange()), 1400);
+    } catch {
+      host.toast?.(T("copyErr")).catch(() => {});
+    }
+  }
+  /** A small button that copies `text`; its label says what. */
+  function copyBtn(key, text, what) {
+    const b = btn("", "", () => copy(key, text));
+    b.className = `g-icon-btn cp${flash === key ? " done" : ""}`;
+    b.dataset.key = key;
+    b.title = T("copy", { what });
+    b.setAttribute("aria-label", T("copy", { what }));
+    b.append(ico(flash === key ? "check" : "copy", 14));
+    return b;
+  }
+  async function askPublic() {
+    pub = "wait";
+    onChange();
+    try {
+      pub = await host.netinfo.tool({ do: "public" });
+    } catch {
+      pub = "err";
+    }
+    onChange();
+  }
+  async function flushDns() {
+    try {
+      await host.netinfo.tool({ do: "flushdns" });
+      say(T("flushed"));
+      host.toast?.(T("flushed")).catch(() => {});
+    } catch (e) {
+      say(T("flushErr"), true);
+      host.toast?.(T("flushErr") + (e?.message ? `: ${e.message}` : "")).catch(() => {});
+    }
+  }
+  /** The connection as text, for a technician or a chat. */
+  function connText(s) {
+    const a = data.adapter;
+    const l = s?.link;
+    const rows = [
+      [T("adapterName"), a ? [a.name, a.description].filter(Boolean).join(" · ") : l?.name],
+      [T("ipv4"), a?.ipv4?.length ? `${a.ipv4.join(", ")}${a.prefix != null ? `/${a.prefix}` : ""} (${T(a.dhcp ? "dhcp" : "fixed")})` : s?.ip],
+      [T("mask"), a?.mask],
+      [T("gwAddr"), a?.gateway?.join(", ") || s?.gateway?.ip],
+      [T("dns"), a?.dns?.join(", ")],
+      [T("ipv6"), a?.ipv6?.join(", ")],
+      [T("mac"), a?.mac],
+      [T("pubIp"), pub && typeof pub === "object" ? [pub.ip, pub.isp].filter(Boolean).join(" · ") : null],
+    ];
+    return rows.filter(([, v]) => v).map(([k, v]) => `${k}: ${v}`).join("\n");
+  }
+  function connPart(s) {
+    const a = data.adapter;
+    const ip = a?.ipv4?.[0] || s?.ip;
+    const gw = a?.gateway?.find((g) => !g.includes(":")) || s?.gateway?.ip;
+    const dns = a?.dns || [];
+    /** A label over a value, the value's buttons after it. */
+    const kv = (cls, label, value, ...acts) => el("div", `kv${cls ? ` ${cls}` : ""}`, el("span", "k", label), el("span", "v", value, ...acts));
+    const t = (text, mono = true) => {
+      const x = el("span", `t${mono ? " mono" : ""}`, text ?? "–");
+      if (text) x.title = text;
+      return x;
+    };
+    const openR = gw ? btn("", "", () => host.openUrl(`http://${gw}/`).catch(() => {})) : null;
+    if (openR) {
+      openR.className = "g-icon-btn cp";
+      openR.dataset.key = "open-router";
+      openR.title = T("openRouter");
+      openR.setAttribute("aria-label", T("openRouter"));
+      openR.append(ico("open", 14));
+    }
+    let pubV;
+    if (pub && typeof pub === "object") {
+      pubV = [t(pub.ip), copyBtn("copy-pub", pub.ip, T("pubIp"))];
+    } else {
+      const show = btn("link", pub === "wait" ? T("checking") : pub === "err" ? T("pubErr") : T("pubShow"), askPublic);
+      show.dataset.key = "show-pub";
+      show.disabled = pub === "wait";
+      show.title = T("pubTip");
+      pubV = [show];
+    }
+    const flush = btn("", "", flushDns);
+    flush.dataset.key = "flush-dns";
+    flush.title = T("flushTip");
+    flush.append(ico("broom", 14), T("flush"));
+    const all = btn("", "", () => copy("copy-all", connText(s), T("copiedAll")));
+    all.dataset.key = "copy-all";
+    all.title = T("copyAllTip");
+    all.append(ico(flash === "copy-all" ? "check" : "copy", 14), T("copyAll"));
+    const [first, ...pubRest] = pubV;
+    return el("section", "part conn",
+      el("div", "phead", el("p", "cap", el("b", "", T("conn")), el("span", "sep", " · "), linkLine(s)), el("div", "pacts", flush, all)),
+      el("div", "kvs",
+        kv("", T("ipv4"), t(ip ? `${ip}${a?.prefix != null ? `/${a.prefix}` : ""}` : null), ip ? copyBtn("copy-ip", ip, T("ipv4")) : null),
+        kv("", T("gwAddr"), t(gw), gw ? copyBtn("copy-gw", gw, T("gwAddr")) : null, openR),
+        kv("", T("dns"), t(dns.length ? dns.join(", ") : null), dns.length ? copyBtn("copy-dns", dns.join(", "), T("dns")) : null),
+        kv("", T("mac"), t(a?.mac), a?.mac ? copyBtn("copy-mac", a.mac, T("mac")) : null),
+        // The provider by the label: the address keeps its room.
+        kv("pub", pub && typeof pub === "object" && pub.isp ? `${T("pubIp")} · ${pub.isp}` : T("pubIp"), first, ...pubRest)));
   }
 
   /** The speed test: the one filled button of the tab, its numbers beside it as they come, a note. */
@@ -1155,13 +1304,14 @@ const NetView = (() => {
     const c = s?.cost;
     const on = s?.record !== false && s?.running;
     const cpu = c ? c.cpuHour / 36000 : null;
-    return el("section", "part",
-      cap(el("b", "", T("costHead"))),
-      el("div", "figs sm",
-        fig("", T("costNet"), !on ? "0" : c ? `~${bytes(c.netHour).split(" ")[0]}` : "–", c && on ? `${bytes(c.netHour).split(" ")[1]}${T("perHour")}` : T("perHour")),
-        fig("", T("costCpu"), !on ? "0" : cpu == null ? "–" : cpu < 0.01 ? `<${num(0.01, 2)}` : `~${num(cpu, 2)}`, "%"),
-        fig("", T("costDisk"), !on ? "0" : c ? `~${bytes(c.diskDay).split(" ")[0]}` : "–", c && on ? `${bytes(c.diskDay).split(" ")[1]}${T("perDay")}` : T("perDay"))),
-      el("div", "foot2", recordSwitch(s), el("span", "", !s?.record ? T("paceOff") : s.every >= 300000 ? T("paceThrifty") : T("paceEvery"))));
+    const pace = !s?.record ? T("paceOff") : s.every >= 300000 ? T("paceThrifty") : T("paceEvery");
+    const costs = on && c
+      ? T("costLine", { n: `~${bytes(c.netHour)}${T("perHour")}`, c: `${cpu == null ? "–" : cpu < 0.01 ? `<${num(0.01, 2)}` : `~${num(cpu, 2)}`}%`, d: `~${bytes(c.diskDay)}${T("perDay")}` })
+      : null;
+    // The pace in words only when off (it says why nothing moves); else in the line's tooltip.
+    const line = el("span", "costs", on ? costs : pace);
+    line.title = costs ? `${T("costHead")}. ${pace}` : pace;
+    return el("section", "part cost", el("div", "foot2", recordSwitch(s), line));
   }
 
   function lanTab() {
@@ -1419,6 +1569,8 @@ const NetView = (() => {
     refresh: () => poll(true),
     /** Which tab a card opens the app on. */
     tabOfView: () => ({ lan: "lan", ports: "pc" })[view] || "net",
+    /** The connection's tools, as its buttons call them. */
+    tools: { copy, askPublic, flushDns, connText: () => connText(data.status) },
     get data() { return data; },
     get tab() { return tab; },
   };

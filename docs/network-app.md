@@ -152,6 +152,10 @@ Rút ra: vị trí của `1.1.1.1` và `8.8.8.8` tuỳ nhà mạng định tuy�
 - Thiết bị "Mới": MAC chưa thấy bao giờ; danh sách MAC đã thấy và tên người dùng đặt lưu ở storage của plugin. Điện thoại dùng MAC ngẫu nhiên cho mỗi mạng nên có thể hiện "Mới" một lần khi đổi.
 - Hãng theo OUI của MAC: danh sách đầy đủ hơn 1 MB, quá to cho một plugin. Mang danh sách rút gọn vài trăm hãng phổ biến (router, điện thoại, TV, NAS), còn lại để trống.
 
+### 4.4 Công cụ kết nối (2026-12-07)
+
+Ở Internet, phần **Kết nối** dưới các con số: đường truyền một dòng (Wi-Fi hay dây, sóng, tốc độ liên kết), rồi địa chỉ IP/prefix, router, máy chủ DNS, MAC và IP công cộng, mỗi cái có nút sao chép; router có nút mở (`http://<router>/`). Host chỉ đọc khi tab mở (`netinfo.tool { do: "adapter" }`, 30 giây một lần: `GetAdaptersAddresses` của giao diện đi ra mặc định; `svc/netwatch/tools.rs`). **IP công cộng** chỉ hỏi khi bấm (`do: "public"`, một request tới `speed.cloudflare.com/meta`, giữ 2 phút). **Xoá cache DNS** (`do: "flushdns"`) gọi `DnsFlushResolverCache` trong dnsapi.dll: trên Windows mới `ipconfig /flushdns` đòi quyền quản trị, lời gọi này thì không; không bao giờ từ bản xem trước. **Sao chép tất cả** chép thông tin kết nối dạng văn bản để gửi kỹ thuật. Tab vừa cửa sổ 1280 × 800 không cần cuộn: mất mạng và ping theo giờ đặt cạnh nhau từ 1060 px, mỗi lần mất mạng một dòng (lý do ở tooltip, tối đa 4), chi phí chạy nền một dòng ở cuối.
+
 ## 5. Đợt sau
 
 1. **Sóng Wi-Fi** (`WlanQueryInterface`): SSID, băng 2.4/5 GHz, kênh, độ mạnh; gợi ý đổi băng khi yếu.

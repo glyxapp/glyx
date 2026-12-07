@@ -114,3 +114,22 @@ pub async fn speedtest(c: &Call<'_>, args: &Value) -> CallResult<Value> {
     }
     Ok(json!(netwatch::speed::status()))
 }
+
+/// `netinfo.tool`: `{ do }`, one of the app's everyday tools, each on a click (svc/netwatch/tools.rs):
+/// `"adapter"` the adapter as Windows has it set (address, mask, router, DNS servers, MAC);
+/// `"public"` the address the Internet sees (a request to Cloudflare); `"flushdns"` empties
+/// Windows' DNS cache, never from a preview.
+pub async fn tool(c: &Call<'_>, args: &Value) -> CallResult<Value> {
+    check(c)?;
+    match args.get("do").and_then(Value::as_str) {
+        Some("adapter") => blocking(|| Ok(json!(netwatch::tools::adapter()))).await,
+        Some("public") => netwatch::tools::public().await.map_err(|e| CallError::new(Code::NetError, e)),
+        Some("flushdns") => {
+            if c.lab.is_some() {
+                return Err(CallError::new(Code::ReadOnly, "a preview changes nothing on this computer"));
+            }
+            blocking(|| netwatch::tools::flush_dns().map(|()| json!(true)).or_internal()).await
+        }
+        _ => Err(CallError::bad_args("do: adapter, public or flushdns")),
+    }
+}

@@ -152,6 +152,10 @@ Estimated from the design, **not yet measured over a real day of running**. The 
 - A "New" device: a MAC never seen before; the list of seen MACs and the names the user sets are kept in the plugin's storage. Phones use a random MAC per network, so they may show "New" once after a change.
 - Maker from the MAC's OUI: the full list is over 1 MB, too large for a plugin. Ship a short list of a few hundred common makers (routers, phones, TVs, NAS), and leave the rest empty.
 
+### 4.4 Connection tools (2026-12-07)
+
+On Internet, a **Connection** part under the figures: the link in a line (Wi-Fi or cable, signal, link speed), then IP address/prefix, router, DNS servers, MAC and public IP, each with a copy button; the router has an open button (`http://<router>/`). The host reads them only while the tab is open (`netinfo.tool { do: "adapter" }`, every 30 s: `GetAdaptersAddresses` for the default route's interface; `svc/netwatch/tools.rs`). **Public IP** is asked for on a click only (`do: "public"`, one request to `speed.cloudflare.com/meta`, kept 2 minutes). **Flush DNS** (`do: "flushdns"`) calls `DnsFlushResolverCache` in dnsapi.dll: on recent Windows `ipconfig /flushdns` needs an administrator, the call does not; never from a preview. **Copy all** puts the connection as text for a technician. The tab fits a 1280 × 800 window without scrolling: the outages and the ping by hour side by side from 1060 px, the outages one line each (the why in the tooltip, 4 at most), what running costs one line at the foot.
+
 ## 5. Later rounds
 
 1. **Wi-Fi signal** (`WlanQueryInterface`): SSID, 2.4/5 GHz band, channel, strength; suggest switching band when weak.

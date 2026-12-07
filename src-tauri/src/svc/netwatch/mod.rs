@@ -24,6 +24,7 @@ pub mod lan;
 pub mod link;
 pub mod probe;
 pub mod speed;
+pub mod tools;
 pub mod track;
 
 use track::{Agg, Hour, Outage, Probe, Sample, Tracker, HOUR_MS};

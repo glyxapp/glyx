@@ -3110,7 +3110,7 @@
     claudeAuth: hostCalls("claudeAuth", ["status", "set", "saveKey", "forgetKey"]),
     otp: hostCalls("otp", ["codes", "add", "rename", "remove", "reorder", "scan"]),
     lock: hostCalls("lock", ["status", "unlock", "reveal", "lock", "guard", "setup"]),
-    netinfo: /* the Network app's: when the line broke, how each hour went (svc/netwatch) */ hostCalls("netinfo", ["status", "history", "setup", "ports", "kill", "devices", "speedtest"]),
+    netinfo: /* the Network app's: when the line broke, how each hour went (svc/netwatch) */ hostCalls("netinfo", ["status", "history", "setup", "ports", "kill", "devices", "speedtest", "tool"]),
     // Whether it comes from a click or a key in this page: the shell asks the user first when not
     // (its own window cannot tell, a click in a frame does not reach it).
     openUrl: (url) => call("openUrl", { url, gesture: navigator.userActivation?.isActive !== false }),

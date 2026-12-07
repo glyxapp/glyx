@@ -21,6 +21,12 @@
 *{box-sizing:border-box}
 [hidden]{display:none!important}
 html,body{margin:0;background:transparent}
+/* Scrollbars as the shell's (src/shell.css): a thin rounded thumb on no track, not Windows'
+   grey bar with arrows, in every page that scrolls (an app's screen, a long list). */
+::-webkit-scrollbar{width:10px;height:10px}
+::-webkit-scrollbar-thumb{background:var(--border);border-radius:99px;border:3px solid transparent;background-clip:content-box}
+::-webkit-scrollbar-thumb:hover{background-color:var(--faint)}
+::-webkit-scrollbar-track,::-webkit-scrollbar-corner{background:transparent}
 /* Not fully transparent: WebView2 leaves stale pixels in a fully transparent frame when its
    content shrinks (seen as strips of old cards under the new ones). */
 html{background:rgb(0 0 0 / .004)}
