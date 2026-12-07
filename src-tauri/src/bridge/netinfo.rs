@@ -118,7 +118,9 @@ pub async fn speedtest(c: &Call<'_>, args: &Value) -> CallResult<Value> {
 /// `netinfo.tool`: `{ do }`, one of the app's everyday tools, each on a click (svc/netwatch/tools.rs):
 /// `"adapter"` the adapter as Windows has it set (address, mask, router, DNS servers, MAC);
 /// `"public"` the address the Internet sees (a request to Cloudflare); `"flushdns"` empties
-/// Windows' DNS cache, never from a preview.
+/// Windows' DNS cache, never from a preview; `{ host }` with `"ping"`, `"trace"`, `"lookup"`, and
+/// with `"port"` and `{ port }`; `{ ip }` with `"services"` (a device of a private network);
+/// `"dnsbench"` times this computer's DNS servers against the provider's and three public ones.
 pub async fn tool(c: &Call<'_>, args: &Value) -> CallResult<Value> {
     check(c)?;
     match args.get("do").and_then(Value::as_str) {
@@ -130,6 +132,34 @@ pub async fn tool(c: &Call<'_>, args: &Value) -> CallResult<Value> {
             }
             blocking(|| netwatch::tools::flush_dns().map(|()| json!(true)).or_internal()).await
         }
-        _ => Err(CallError::bad_args("do: adapter, public or flushdns")),
+        // An address the user typed: a ping, the way to it, its DNS answer, one of its ports.
+        Some(what @ ("ping" | "trace" | "lookup" | "port")) => {
+            let host = args.get("host").and_then(Value::as_str).map(str::trim).unwrap_or("").to_string();
+            if !netwatch::tools::host_ok(&host) {
+                return Err(CallError::bad_args("host: a name or an address"));
+            }
+            let port = match what {
+                "port" => Some(args.get("port").and_then(Value::as_u64).and_then(|p| u16::try_from(p).ok()).filter(|p| *p > 0).ok_or_else(|| CallError::bad_args("port: 1 to 65535"))?),
+                _ => None,
+            };
+            let what = what.to_string();
+            blocking(move || {
+                match what.as_str() {
+                    "ping" => netwatch::tools::ping(&host),
+                    "trace" => netwatch::tools::trace(&host),
+                    "lookup" => netwatch::tools::lookup(&host),
+                    _ => netwatch::tools::port(&host, port.unwrap_or(80)),
+                }
+                .map_err(|e| CallError::new(Code::NotFound, e))
+            })
+            .await
+        }
+        // A device of the network: which usual services it offers (private addresses only).
+        Some("services") => {
+            let ip: std::net::Ipv4Addr = args.get("ip").and_then(Value::as_str).and_then(|s| s.parse().ok()).ok_or_else(|| CallError::bad_args("ip: an IPv4 address"))?;
+            blocking(move || netwatch::tools::services(ip).map_err(CallError::denied)).await
+        }
+        Some("dnsbench") => blocking(|| Ok(netwatch::tools::dns_bench())).await,
+        _ => Err(CallError::bad_args("do: adapter, public, flushdns, ping, trace, lookup, port, services or dnsbench")),
     }
 }

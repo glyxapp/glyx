@@ -1,6 +1,6 @@
 # Mạng (glyx.network thành mini app)
 
-> Trạng thái: **Đợt 1–3 đã làm, đợt 4 làm một phần** (2026-11-29): ba tab Internet, Mạng nhà, Máy này; thẻ `internet`, `lan`, `ports`; lệnh `port`; QR mở trên điện thoại; kết nối và sóng Wi-Fi, "vì sao chậm", đo tốc độ khi bấm, chi phí chạy nền đo thật, tên tool và project cạnh cổng, tên thiết bị (§6). · Code: `src-tauri/src/svc/netwatch/` (`mod.rs` ghi mất mạng và chi phí, `track.rs` logic thuần, `probe.rs` ICMP/TCP/đường ra, `lan.rs` cổng/dòng lệnh/ARP/tên DNS/dừng tiến trình, `link.rs` Wi-Fi hay dây, `speed.rs` đo tốc độ, `tests.rs`), `src-tauri/src/bridge/netinfo.rs`, `plugins/glyx.network/` (`net.js` thẻ và màn hình, `qr.js` bộ mã QR).
+> Trạng thái: **Đợt 1–3 đã làm, đợt 4 làm một phần** (2026-11-29): ba tab Internet, Mạng nội bộ, Máy này; thẻ `internet`, `lan`, `ports`; lệnh `port`; QR mở trên điện thoại; kết nối và sóng Wi-Fi, "vì sao chậm", đo tốc độ khi bấm, chi phí chạy nền đo thật, tên tool và project cạnh cổng, tên thiết bị (§6). · Code: `src-tauri/src/svc/netwatch/` (`mod.rs` ghi mất mạng và chi phí, `track.rs` logic thuần, `probe.rs` ICMP/TCP/đường ra, `lan.rs` cổng/dòng lệnh/ARP/tên DNS/dừng tiến trình, `link.rs` Wi-Fi hay dây, `speed.rs` đo tốc độ, `tests.rs`), `src-tauri/src/bridge/netinfo.rs`, `plugins/glyx.network/` (`net.js` thẻ và màn hình, `qr.js` bộ mã QR).
 >
 > Đã xem trong app thật (bản debug chạy ngoài màn hình, 2026-11-29): ba tab có số liệu thật của máy, mã QR trên màn hình được zxing giải ra đúng link. · Liên quan: [extension-kinds.md](extension-kinds.md) §3 (mini app), [widget-data.md](widget-data.md) §4.3.4 (nguồn do host cung cấp), [DESIGN.md](DESIGN.md) §4 (quyền), §14 (ngân sách hiệu năng).
 
@@ -13,7 +13,7 @@ Yêu cầu xuyên suốt: **chạy nền gần như không tốn gì**. Chỉ m�
 | Tab | Trả lời | Chạy nền | Nhóm người dùng |
 |---|---|---|---|
 | **Internet** | Có mất mạng không, khi nào; chậm ở trong nước hay quốc tế; giờ nào nghẽn | Có, rất nhẹ (§3) | C, H, I |
-| **Mạng nhà** | Thiết bị nào đang ở trong LAN, có thiết bị lạ không | Không | H |
+| **Mạng nội bộ** | Thiết bị nào đang ở trong LAN, có thiết bị lạ không | Không | H |
 | **Máy này** | Cổng nào đang mở, tiến trình nào giữ, mở trên điện thoại được không | Không | A |
 
 ### 1.1 Thẻ
@@ -24,7 +24,7 @@ Gói có một widget (`extension-kinds.md` §3.6: một gói nhiều nhất m�
 |---|---|---|
 | `speed` (mặc định) | Tốc độ lên/xuống hiện tại và vài phút qua, như widget hôm nay | Network speed |
 | `internet` | Ping trong nước, quốc tế; trạng thái; số lần mất mạng tuần này | Internet |
-| `lan` | Số thiết bị, vài thiết bị đầu, nhãn "Mới" | Home network |
+| `lan` | Số thiết bị, vài thiết bị đầu, nhãn "Mới" | Local network |
 | `ports` | Các cổng đang nghe, nút QR ở cổng mở ra LAN | Open ports |
 
 `speed` là mặc định để thẻ đang có của người dùng không đổi gì sau khi cập nhật. Option `unit`, `window` giữ nguyên, chỉ dùng cho `speed`.
@@ -34,7 +34,7 @@ Gói có một widget (`extension-kinds.md` §3.6: một gói nhiều nhất m�
 Ba tab như bảng trên. Mockup đã duyệt trong buổi thiết kế 2026-11-29; các điểm chốt:
 
 - **Internet**: ba ô ping (trong nước, quốc tế, router) với nhãn Tốt/Chậm/Mất; dải 7 ngày × 24 giờ, mỗi lần mất mạng là một vạch đỏ, dòng tóm tắt "3 lần, tổng 14 phút, lâu nhất 9 phút, thứ năm 21:40"; biểu đồ ping theo giờ (trung bình 7 ngày, hai đường); một dòng giải thích khi quốc tế chậm mà trong nước bình thường ("Có thể do tuyến cáp quốc tế, không phải mạng nhà bạn"). Nút **Đo tốc độ** chạy speedtest khi bấm (§5.3).
-- **Mạng nhà**: bảng thiết bị (tên, IP, hãng, thấy lúc), nhãn "Mới", nút Quét lại; đặt tên cho thiết bị.
+- **Mạng nội bộ** (tới 2026-12-07 tên là *Mạng nhà*: ở công ty nó liệt kê thiết bị của công ty): bảng thiết bị (tên, IP, hãng, thấy lúc), nhãn "Mới", nút Quét lại; đặt tên cho thiết bị.
 - **Máy này**: bảng cổng (cổng, tiến trình, nghe trên), nút mở trong trình duyệt, nút dừng tiến trình (hỏi trước), nút QR (§4.2); lọc "Chỉ dev server".
 
 **Bỏ có chủ ý:** biểu đồ *tốc độ* theo giờ. Muốn có nó phải speedtest định kỳ, mỗi lần hàng trăm MB. Ping theo giờ cho thấy cùng điều (giờ nào nghẽn) với chi phí gần bằng không.
@@ -145,7 +145,7 @@ Rút ra: vị trí của `1.1.1.1` và `8.8.8.8` tuỳ nhà mạng định tuy�
 - Mã QR tạo trong trang khi bấm. Cần một bộ mã QR thật trong plugin (bộ mã trong test của Authenticator chỉ đủ cho test); dùng chung được với ý tưởng VietQR sau này.
 - Firewall của Windows có thể chặn cổng dù server nghe `0.0.0.0`: ghi một dòng "Không mở được? Kiểm tra Windows Firewall" dưới mã, không tự sửa firewall.
 
-### 4.3 Mạng nhà
+### 4.3 Mạng nội bộ
 
 - Mặc định chỉ đọc **bảng ARP** của Windows (`GetIpNetTable2`): không gửi gói nào, thấy được thiết bị máy đã nói chuyện gần đây.
 - **Quét lại** (bấm, hoặc khi mở tab lần đầu trong ngày): ping cả dải /24 của adapter, tối đa 254 gói nhỏ, rồi đọc lại ARP. Không quét theo lịch.
@@ -155,6 +155,12 @@ Rút ra: vị trí của `1.1.1.1` và `8.8.8.8` tuỳ nhà mạng định tuy�
 ### 4.4 Công cụ kết nối (2026-12-07)
 
 Ở Internet, phần **Kết nối** dưới các con số: đường truyền một dòng (Wi-Fi hay dây, sóng, tốc độ liên kết), rồi địa chỉ IP/prefix, router, máy chủ DNS, MAC và IP công cộng, mỗi cái có nút sao chép; router có nút mở (`http://<router>/`). Host chỉ đọc khi tab mở (`netinfo.tool { do: "adapter" }`, 30 giây một lần: `GetAdaptersAddresses` của giao diện đi ra mặc định; `svc/netwatch/tools.rs`). **IP công cộng** chỉ hỏi khi bấm (`do: "public"`, một request tới `speed.cloudflare.com/meta`, giữ 2 phút). **Xoá cache DNS** (`do: "flushdns"`) gọi `DnsFlushResolverCache` trong dnsapi.dll: trên Windows mới `ipconfig /flushdns` đòi quyền quản trị, lời gọi này thì không; không bao giờ từ bản xem trước. **Sao chép tất cả** chép thông tin kết nối dạng văn bản để gửi kỹ thuật. Tab vừa cửa sổ 1280 × 800 không cần cuộn: mất mạng và ping theo giờ đặt cạnh nhau từ 1060 px, mỗi lần mất mạng một dòng (lý do ở tooltip, tối đa 4), chi phí chạy nền một dòng ở cuối.
+
+### 4.5 Dịch vụ của thiết bị, và tab Công cụ (2026-12-07)
+
+**Mạng nội bộ**: bấm một thiết bị (nút là địa chỉ IP) thì cột bên cạnh hiện nó: IP và MAC để sao chép, ping (4 gói) và các dịch vụ thông dụng nó có (`netinfo.tool { do: "services", ip }`: bắt tay TCP tới 80, 443, 8080, 8443, 5000, 8006, 22, 3389, 445, 9100, 631, 554, mỗi cổng 0,8 giây, cùng lúc). Chỉ thử thiết bị trong dải riêng hoặc cùng /24 với máy (có mạng đánh số trong dải công cộng, 182.20.1.x), không bao giờ thử địa chỉ ngoài Internet. Dịch vụ web mở trong trình duyệt; cái khác sao chép cách vào (`ssh 192.168.1.20`, `mstsc /v:…`, `\192.168.1.20`, `rtsp://…`). Không thử gì khi chưa chọn thiết bị, và tối đa một lần một phút.
+
+**Công cụ**, tab thứ tư, để Internet vẫn không phải cuộn: *Kiểm tra một địa chỉ* (gõ tên miền hoặc địa chỉ, URL được cắt còn host): **Ping** (4 gói), **Dò đường đi** (ICMP với TTL từ 1 tới 30, mỗi chặng 1 giây, dừng khi tới nơi hoặc sau 5 chặng im lặng, kèm tên DNS của từng router), **Tra DNS** (qua bộ phân giải của Windows, kèm thời gian), **Kiểm tra cổng** (một lần bắt tay TCP, 3 giây). *Máy chủ DNS nào nhanh nhất*: DNS của máy, của nhà mạng (mốc trong nước của §3.3) và Cloudflare, Google, Quad9, mỗi cái được hỏi google.com, facebook.com, youtube.com, vnexpress.net hai lượt (lượt đầu để chúng nhớ đệm), lấy thời gian giữa của lượt sau; chỉ khuyên đổi khi nhanh hơn 10 ms và một phần ba, và chỉ chỗ đổi trong Windows (Glyx không tự đổi: việc đó cần quyền quản trị).
 
 ## 5. Đợt sau
 
@@ -171,7 +177,7 @@ Rút ra: vị trí của `1.1.1.1` và `8.8.8.8` tuỳ nhà mạng định tuy�
 |---|---|
 | 1 ✓ | `svc/netwatch` (§3) và `netinfo.status/history/setup`; manifest lên `apiVersion` 3 với app và màn hình; option `view` với `speed` + `internet` (preset Internet); màn hình chỉ có phần Internet, chưa chia tab. Còn lại của đợt này: option `targets` (§3.3), nghe sự kiện đổi mạng (§3.1) |
 | 2 ✓ | `netinfo.ports/kill`, lệnh `port`, view `ports`, tab Máy này, QR. Tên project cạnh tiến trình chưa làm: chỉ có tên tiến trình, PID và lúc chạy |
-| 3 ✓ | `netinfo.devices`, view `lan`, tab Mạng nhà; thiết bị "Mới" theo MAC đã thấy (`storage` `seenMacs`; lần đầu thì mọi thiết bị coi là đã biết). Đặt tên thiết bị chưa làm |
+| 3 ✓ | `netinfo.devices`, view `lan`, tab Mạng nội bộ; thiết bị "Mới" theo MAC đã thấy (`storage` `seenMacs`; lần đầu thì mọi thiết bị coi là đã biết). Đặt tên thiết bị chưa làm |
 | thêm ✓ | Tab Internet có dữ liệu ngay khi mở: tốc độ hiện tại (`host.system()`), đường ping vài phút gần nhất (host giữ 30 phút trong bộ nhớ, không ghi ổ). **Khi màn hình mở, host đo mỗi 10 giây** (`netinfo.status { live: true }`), đóng 15 giây là về lại mỗi phút |
 | 4 (một phần) ✓ | **Kết nối** (`link.rs`: `GetBestInterface` + `GetIfEntry2`, Wi-Fi qua `WlanQueryInterface`: tên mạng, sóng %, băng, tốc độ liên kết; Windows 11 giấu tên mạng với app không có quyền vị trí thì chỉ hiện "Wi-Fi") trong `status.link`. **Vì sao chậm** không cần nút: một dòng dưới ba ô, từ chính ba mốc (router chậm hay mất → Wi-Fi/router; router nhanh, trong nước chậm → nhà mạng; chỉ quốc tế chậm → cáp quốc tế; sóng Wi-Fi < 40 %), im trong 45 giây quanh một lần đo tốc độ. **Đo tốc độ** do host làm (`speed.rs`, `netinfo.speedtest`), không qua `host.fetch`: 8 lần ping, rồi tải xuống 4 kết nối trong 8 giây, tải lên 3 kết nối trong 6 giây, trần 250 MB và 100 MB (trần 25/10 MB của §5.3 chỉ đủ 2 giây ở 100 Mbps, số ra thấp hơn thật); mạng tính phí thì hỏi trước; lần đo cuối giữ trong `storage` `lastTest`. **Chi phí chạy nền** đo thật (`status.cost`): byte mỗi lần đo × số lần đo ở nhịp nền, CPU của luồng đo, byte ghi ổ mỗi ngày. **Tên cạnh cổng**: host đọc dòng lệnh và thư mục làm việc của tiến trình (PEB, `ReadProcessMemory`), trang suy ra tool (gói trong `node_modules`, `python -m`, `-jar`, chương trình quen) và project (thư mục trên `node_modules`, hoặc thư mục chạy), và cách mở ra mạng (`vite --host`…). **Tên thiết bị**: tên trong DNS của router (`GetNameInfoW`, giữ 10 phút), hoặc tên người dùng đặt (`storage` `devs`, thay `seenMacs`); thiết bị lạ giữ nhãn "Mới" tới khi đánh dấu đã biết hoặc đặt tên. Còn lại: thông báo, Assistant, mDNS/Wake-on-LAN |
 

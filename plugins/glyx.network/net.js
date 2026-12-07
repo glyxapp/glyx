@@ -2,7 +2,7 @@
 // answer first, whether the Internet is up and what is wrong when something is, with the way out
 // hop by hop; the outages of each hop; the three marks and the speed now as figures, the link in
 // a line, a speed test on demand; the ping by hour the host recorded and what the watch costs),
-// Home network (the devices, named by their DNS name or by the user) and This
+// Local network (the devices of the network this computer is on now, named by their DNS name or by the user) and This
 // computer (the ports it listens on, each with the tool and project that hold it, opened in the
 // browser or on a phone by a QR code); and the cards of views "internet", "lan" and "ports". All
 // of it comes from the host (host.netinfo, src-tauri/src/svc/netwatch; the speed from
@@ -16,8 +16,9 @@ const NetView = (() => {
   const T = host.strings({
     app: { en: "Network", vi: "Mạng" },
     tabNet: { en: "Internet", vi: "Internet" },
-    tabLan: { en: "Home network", vi: "Mạng nhà" },
+    tabLan: { en: "Local network", vi: "Mạng nội bộ" },
     tabPc: { en: "This computer", vi: "Máy này" },
+    tabTools: { en: "Tools", vi: "Công cụ" },
     down: { en: "Download", vi: "Tải xuống" },
     up: { en: "Upload", vi: "Tải lên" },
     dom: { en: "Domestic", vi: "Trong nước" },
@@ -51,7 +52,7 @@ const NetView = (() => {
     noOutage: { en: "No outage since recording began.", vi: "Chưa mất mạng lần nào kể từ khi bắt đầu ghi." },
     cable: {
       en: "{day}: international {a} ms, domestic still {d} ms. Likely the international lines, not your network.",
-      vi: "{day}: quốc tế {a} ms, trong nước vẫn {d} ms. Có thể do tuyến cáp quốc tế, không phải mạng nhà bạn.",
+      vi: "{day}: quốc tế {a} ms, trong nước vẫn {d} ms. Có thể do tuyến cáp quốc tế, không phải mạng của bạn.",
     },
     // What is wrong now, from which marks answer and how fast (§3.3).
     whyLocal: { en: "Lost since {t}: the router does not respond. Check the Wi-Fi or the cable, or restart the router.", vi: "Mất mạng từ {t}: router không phản hồi. Xem lại Wi-Fi, dây mạng, hoặc khởi động lại router." },
@@ -125,9 +126,69 @@ const NetView = (() => {
     flushed: { en: "DNS cache flushed", vi: "Đã xoá cache DNS" },
     flushErr: { en: "Could not flush the DNS cache", vi: "Không xoá được cache DNS" },
     adapterName: { en: "Adapter", vi: "Bộ mạng" },
+    // A device of the network, picked in the list: whether it answers, the services it offers.
+    devPick: { en: "Pick a device to ping it and see what it offers: a web page, files, a printer…", vi: "Chọn một thiết bị để ping và xem nó có gì: trang web, chia sẻ file, máy in…" },
+    pickDev: { en: "{name}, {ip}", vi: "{name}, {ip}" },
+    answers: { en: "Answers in {ms} ms", vi: "Phản hồi {ms} ms" },
+    answersOf: { en: "{got} of {sent} answered", vi: "{got}/{sent} lần phản hồi" },
+    noAnswer: { en: "Does not answer a ping", vi: "Không phản hồi ping" },
+    noAnswerWhy: { en: "Asleep, gone, or it ignores pings (many phones and Windows PCs do)", vi: "Đang ngủ, đã rời mạng, hoặc chặn ping (nhiều điện thoại và máy Windows chặn)" },
+    pinging: { en: "Pinging…", vi: "Đang ping…" },
+    pingAgain: { en: "Ping again", vi: "Ping lại" },
+    svcHead: { en: "Services", vi: "Dịch vụ" },
+    svcLooking: { en: "Looking for services…", vi: "Đang dò dịch vụ…" },
+    svcNone: { en: "None of the usual ones (web, SSH, Remote Desktop, files, printer)", vi: "Không có dịch vụ thông dụng nào (web, SSH, Remote Desktop, chia sẻ file, máy in)" },
+    svcErr: { en: "Could not look", vi: "Không dò được" },
+    svc_web: { en: "Web", vi: "Web" },
+    svc_https: { en: "Web (HTTPS)", vi: "Web (HTTPS)" },
+    svc_ssh: { en: "SSH", vi: "SSH" },
+    svc_rdp: { en: "Remote Desktop", vi: "Remote Desktop" },
+    svc_smb: { en: "Shared files", vi: "Chia sẻ file" },
+    svc_printer: { en: "Printer", vi: "Máy in" },
+    svc_ipp: { en: "Printer (IPP)", vi: "Máy in (IPP)" },
+    svc_rtsp: { en: "Camera (RTSP)", vi: "Camera (RTSP)" },
+    svcOpen: { en: "Open {url} in the browser", vi: "Mở {url} trong trình duyệt" },
+    svcCopy: { en: "Copy {text}", vi: "Sao chép {text}" },
+    openWeb: { en: "Open its page", vi: "Mở trang web" },
+    // Tools: an address the user types, and the DNS servers compared.
+    chkHead: { en: "Check an address", vi: "Kiểm tra một địa chỉ" },
+    chkHint: { en: "A site or an address: vnexpress.net, 8.8.8.8, 192.168.1.1", vi: "Tên miền hoặc địa chỉ: vnexpress.net, 8.8.8.8, 192.168.1.1" },
+    chkHost: { en: "Address", vi: "Địa chỉ" },
+    chkPort: { en: "Port", vi: "Cổng" },
+    doPing: { en: "Ping", vi: "Ping" },
+    doTrace: { en: "Trace route", vi: "Dò đường đi" },
+    doLookup: { en: "DNS lookup", vi: "Tra DNS" },
+    doPort: { en: "Check port", vi: "Kiểm tra cổng" },
+    tipPing: { en: "4 echoes: does it answer, and how fast", vi: "Gửi 4 gói: có phản hồi không, nhanh hay chậm" },
+    tipTrace: { en: "Each router on the way to it, and where it stops answering", vi: "Từng router trên đường đi, và chặng nào không phản hồi" },
+    tipLookup: { en: "Which address DNS gives for it, as this computer asks", vi: "DNS trả về địa chỉ nào, như máy này hỏi" },
+    tipPort: { en: "Whether it accepts a connection on that port", vi: "Có nhận kết nối ở cổng đó không" },
+    running: { en: "Working…", vi: "Đang chạy…" },
+    tracing: { en: "Tracing… up to 30 s", vi: "Đang dò… tối đa 30 giây" },
+    badHost: { en: "Type a site or an address, such as vnexpress.net", vi: "Gõ tên miền hoặc địa chỉ, ví dụ vnexpress.net" },
+    badPort: { en: "A port is 1 to 65535", vi: "Cổng từ 1 đến 65535" },
+    notFound: { en: "{host}: {m}", vi: "{host}: {m}" },
+    pingRes: { en: "{got}/{sent} answered · least {min} · mean {mean} · most {max} ms", vi: "{got}/{sent} lần phản hồi · thấp nhất {min} · trung bình {mean} · cao nhất {max} ms" },
+    pingLost: { en: "{host} ({ip}) did not answer: it may be down, or block pings", vi: "{host} ({ip}) không phản hồi: có thể đang tắt, hoặc chặn ping" },
+    traceRes: { en: "{n} hops to {ip}", vi: "{n} chặng tới {ip}" },
+    traceStop: { en: "Stopped answering after hop {n}: the rest of the way may still work (many routers ignore these)", vi: "Không phản hồi sau chặng {n}: đoạn sau có thể vẫn thông (nhiều router bỏ qua gói dò)" },
+    hopNone: { en: "no answer", vi: "không phản hồi" },
+    lookupRes: { en: "{host} is at", vi: "{host} có địa chỉ" },
+    lookupMs: { en: "answered in {ms} ms", vi: "trả lời trong {ms} ms" },
+    portOpen: { en: "Port {port} of {host} ({ip}) is open · {ms} ms", vi: "Cổng {port} của {host} ({ip}) đang mở · {ms} ms" },
+    portShut: { en: "Port {port} of {host} ({ip}) is closed, or a firewall blocks it", vi: "Cổng {port} của {host} ({ip}) đang đóng, hoặc bị tường lửa chặn" },
+    dnsHead: { en: "Which DNS server is fastest", vi: "Máy chủ DNS nào nhanh nhất" },
+    dnsHow: { en: "Asks this computer's DNS, the provider's and three public ones the same four names, a few seconds.", vi: "Hỏi cùng bốn tên miền tới DNS của máy này, của nhà mạng và ba DNS công cộng, mất vài giây." },
+    dnsRun: { en: "Compare", vi: "So sánh" },
+    dnsAgain: { en: "Compare again", vi: "So sánh lại" },
+    dnsMine: { en: "In use", vi: "Đang dùng" },
+    dnsNoAns: { en: "no answer", vi: "không trả lời" },
+    dnsOk: { en: "The DNS this computer uses is the fastest, or close: nothing to change.", vi: "DNS máy đang dùng đã nhanh nhất hoặc gần như vậy: không cần đổi." },
+    dnsBetter: { en: "{name} answers {d} ms faster than the DNS in use. To use it: Windows Settings › Network & internet › your connection › DNS server assignment (administrator needed).", vi: "{name} trả lời nhanh hơn DNS đang dùng {d} ms. Muốn dùng: Cài đặt Windows › Mạng & Internet › kết nối của bạn › Gán máy chủ DNS (cần quyền quản trị)." },
+    dnsErr: { en: "Could not compare the DNS servers", vi: "Không so sánh được các máy chủ DNS" },
     noMark: { en: "No domestic server responds fast enough on this network: only international is checked.", vi: "Trên mạng này không có máy chủ trong nước nào phản hồi đủ nhanh: chỉ đo quốc tế." },
     error: { en: "Glyx could not get network information. Try again in a moment.", vi: "Glyx không lấy được thông tin mạng. Thử lại sau giây lát." },
-    // Home network.
+    // Local network: the devices of the network this computer is on now, at home or at work.
     devices: { en: "{n} devices", vi: "{n} thiết bị" },
     rescan: { en: "Scan again", vi: "Quét lại" },
     scanning: { en: "Scanning…", vi: "Đang quét…" },
@@ -266,6 +327,7 @@ const NetView = (() => {
     pause: "M9 5v14M15 5v14",
     play: "M7 4.5v15l12-7.5z",
     copy: "M9 9h11v11H9zM5 15H4V4h11v1",
+    wrench: "M14.5 5.5a4 4 0 0 0-5.3 5.3L4 16l4 4 5.2-5.2a4 4 0 0 0 5.3-5.3L16 12l-4-4z",
     broom: "M14 4l6 6M17 7l-6.5 6.5M4.5 13.5l6 6M4 20c3 0 5.5-1 6.5-2.5L6.5 13.5C5 14.5 4 17 4 20z",
   };
   function ico(name, size = 16) {
@@ -404,6 +466,15 @@ const NetView = (() => {
   let devOnly = true;
   let scanning = false;
   let picked = null;
+  // The device picked on Local network (its IP), and what was found of each: { ping, svc, at },
+  // each "wait", "err" or the host's answer.
+  let devPicked = null;
+  const devInfo = new Map();
+  // Tools: what is typed, and the last check's { what, state: "wait" | "err" | "ok", res, m }.
+  let chkHost = "";
+  let chkPortV = "443";
+  let chk = null;
+  let bench = null;
   let editing = null;
   let lastTest = null;
   // The user paused what updates by itself (WCAG 2.2.2): nothing is asked but a running test.
@@ -491,7 +562,7 @@ const NetView = (() => {
     if (mode === "panel") {
       // A tab asked for by the palette's command or a card, once.
       host.storage.get("tab").then((t) => {
-        if (["net", "lan", "pc"].includes(t)) setTab(t);
+        if (["net", "lan", "pc", "tools"].includes(t)) setTab(t);
         if (t) host.storage.delete("tab").catch(() => {});
       }).catch(() => {});
       host.storage.get("lastTest").then((t) => {
@@ -948,7 +1019,7 @@ const NetView = (() => {
 
   function lanCard(root) {
     const list = data.devices?.devices || [];
-    const head = el("div", "chead", ico("home", 14), el("span", "", T("tabLan")), el("b", "count", data.devices ? T("devices", { n: list.length }) : "…"));
+    const head = el("div", "chead", ico("router", 14), el("span", "", T("tabLan")), el("b", "count", data.devices ? T("devices", { n: list.length }) : "…"));
     head.dataset.part = "hero";
     const ul = el("ul", "rows");
     ul.dataset.part = "collection";
@@ -978,7 +1049,7 @@ const NetView = (() => {
   let toggling = false;
   // A process that would not stop: { pid, text, m }, said under its buttons.
   let stopErr = null;
-  const PARTS = () => [["net", T("tabNet"), "globe"], ["lan", T("tabLan"), "home"], ["pc", T("tabPc"), "laptop"]];
+  const PARTS = () => [["net", T("tabNet"), "globe"], ["lan", T("tabLan"), "router"], ["pc", T("tabPc"), "laptop"], ["tools", T("tabTools"), "wrench"]];
   const PANEL = "net-panel";
   /**
    * The three parts as tabs (the ARIA pattern, host.ui.tabs): one nav, a column on a wide page and
@@ -1023,7 +1094,7 @@ const NetView = (() => {
       nav(),
       el("div", "g-grow"),
       pauseButton());
-    // Home network and This computer: the Internet's state and this computer's address over the
+    // Local network and This computer: the Internet's state and this computer's address over the
     // table (on Internet the answer says it in words).
     const parts = [];
     if (tab !== "net") parts.push(el("div", "top", el("span", `g-chip st ${st.kind}`, st.text + (st.sub ? ` ${st.sub}` : "")), data.status?.ip ? el("span", "mono dim", data.status.ip) : null));
@@ -1031,6 +1102,7 @@ const NetView = (() => {
     if (tab === "net") parts.push(...netTab());
     if (tab === "lan") parts.push(...lanTab());
     if (tab === "pc") parts.push(...pcTab());
+    if (tab === "tools") parts.push(...toolsTab());
     const main = el("div", "main g-page", ...parts);
     main.id = PANEL;
     main.setAttribute("role", "tabpanel");
@@ -1340,13 +1412,107 @@ const NetView = (() => {
     const known = n ? btn("", "", markKnown) : null;
     if (known) known.id = "net-known";
     known?.append(ico("check", 14), T("known"));
-    const bar = el("div", "tbar", el("b", "count", d ? T("devices", { n: list.length }) : "…"), n ? el("span", "g-chip st warn", T("newHint", { n })) : null, d?.ip ? el("span", "dim mono", `${d.ip.split(".").slice(0, 3).join(".")}.0/24`) : null, el("div", "grow"), known, scan);
+    const bar = el("div", "tbar", el("b", "count", d ? T("devices", { n: list.length }) : "…"), n ? el("span", "g-chip st warn", T("newHint", { n })) : null, where(d), el("div", "grow"), known, scan);
     const table = el("div", "table devs", headRow(T("colDevice"), "IP", T("colMaker"), ""));
     table.setAttribute("role", "table");
     table.setAttribute("aria-label", T("tabLan"));
     const order = [...list].sort((a, b) => rank(a) - rank(b) || ipNum(a.ip) - ipNum(b.ip));
     for (const x of order) table.append(deviceRow(x));
-    return [bar, table, el("p", "hint", T("lanHow"))];
+    if (devPicked && !list.some((x) => x.ip === devPicked)) devPicked = null;
+    return [el("div", "pcgrid", el("div", "pcleft", bar, table, el("p", "hint", T("lanHow"))), devSide(list))];
+  }
+
+  // ---- A device picked: a ping and the usual services, asked once a minute at most.
+  function pickDevice(ip) {
+    devPicked = ip;
+    onChange();
+    const had = devInfo.get(ip);
+    if (!had || (had.ping !== "wait" && Date.now() - had.at > 60000)) probeDevice(ip);
+  }
+  async function probeDevice(ip) {
+    const info = { ping: "wait", svc: "wait", at: Date.now() };
+    devInfo.set(ip, info);
+    onChange();
+    await Promise.all([
+      host.netinfo.tool({ do: "ping", host: ip }).then((r) => (info.ping = r), () => (info.ping = "err")),
+      host.netinfo.tool({ do: "services", ip }).then((r) => (info.svc = r), () => (info.svc = "err")),
+    ]);
+    if (info.ping?.got) say(T("answers", { ms: num(info.ping.mean ?? 0, 0) }));
+    onChange();
+  }
+  /** What a click on a service does: open its page, or copy how to reach it. */
+  function svcAct(ip, s) {
+    const web = s.kind === "web" || s.kind === "https";
+    if (web) {
+      const scheme = s.kind === "https" ? "https" : "http";
+      const url = `${scheme}://${ip}${s.port === (scheme === "https" ? 443 : 80) ? "" : `:${s.port}`}/`;
+      return { url, label: T("svcOpen", { url }) };
+    }
+    const text = { ssh: `ssh ${ip}`, rdp: `mstsc /v:${ip}`, smb: `\\\\${ip}`, rtsp: `rtsp://${ip}:${s.port}/` }[s.kind] || `${ip}:${s.port}`;
+    return { text, label: T("svcCopy", { text }) };
+  }
+  function devSide(list) {
+    const side = el("aside", "qrbox devside");
+    const x = list.find((d) => d.ip === devPicked);
+    if (!x) {
+      side.append(el("div", "qr-empty", ico("router", 40)), el("p", "hint", T("devPick")));
+      return side;
+    }
+    const info = devInfo.get(x.ip) || {};
+    const head = el("div", "dhead", el("span", "dico", ico(deviceIcon(x), 26)), el("div", "", el("b", "", deviceName(x)), x.vendor ? el("small", "dim", x.vendor) : null));
+    const kv = (label, value, key) => el("div", "kv", el("span", "k", label), el("span", "v", el("span", "t mono", value), copyBtn(key, value, label)));
+    const ids = el("div", "kvs one", kv("IP", x.ip, `dcopy-ip-${x.ip}`), x.mac ? kv("MAC", x.mac, `dcopy-mac-${x.ip}`) : null);
+    // Whether it answers.
+    const p = info.ping;
+    let ping;
+    if (p === "wait") ping = el("p", "pstate dim", T("pinging"));
+    else if (p && p !== "err" && p.got) ping = el("p", "pstate ok", el("i", "dot"), el("span", "", T("answers", { ms: num(p.mean ?? 0, 0) })), el("small", "dim", ` · ${T("answersOf", { got: p.got, sent: p.sent })}`));
+    else if (p) {
+      ping = el("p", "pstate warn", el("i", "dot"), el("span", "", T("noAnswer")));
+      ping.title = T("noAnswerWhy");
+      ping.append(el("small", "dim why", T("noAnswerWhy")));
+    }
+    // What it offers.
+    const sv = info.svc;
+    const svc = el("div", "svcs");
+    let web = null;
+    if (sv === "wait") svc.append(el("span", "dim", T("svcLooking")));
+    else if (sv === "err") svc.append(el("span", "dim", T("svcErr")));
+    else if (Array.isArray(sv) && !sv.length) svc.append(el("span", "dim", T("svcNone")));
+    else if (Array.isArray(sv)) {
+      for (const s of sv) {
+        const a = svcAct(x.ip, s);
+        if (a.url && !web) web = a.url;
+        const b = btn("", "", () => (a.url ? host.openUrl(a.url).catch(() => {}) : copy(`svc-${x.ip}-${s.port}`, a.text)));
+        b.className = `g-chip svc${flash === `svc-${x.ip}-${s.port}` ? " done" : ""}`;
+        b.dataset.key = `svc-${x.ip}-${s.port}`;
+        b.title = a.label;
+        b.setAttribute("aria-label", `${T(`svc_${s.kind}`)} :${s.port}, ${a.label}`);
+        b.append(ico(a.url ? "open" : flash === `svc-${x.ip}-${s.port}` ? "check" : "copy", 12), T(`svc_${s.kind}`), el("small", "", `:${s.port}`));
+        svc.append(b);
+      }
+    }
+    const again = btn("", "", () => probeDevice(x.ip));
+    again.dataset.key = "dev-again";
+    again.disabled = p === "wait";
+    again.append(ico("refresh", 14), T("pingAgain"));
+    const open = web ? btn("primary", "", () => host.openUrl(web).catch(() => {})) : null;
+    if (open) {
+      open.dataset.key = "dev-open";
+      open.title = web;
+      open.append(ico("open", 14), T("openWeb"));
+    }
+    side.append(head, ids, ping || el("p", "pstate dim", "–"), el("div", "who", el("small", "dim", T("svcHead")), svc), el("div", "acts", again, open));
+    return side;
+  }
+
+  /** Which network the list is of: Wi-Fi's name or the cable, and its range ("Office 5G · 10.0.4.0/24"). */
+  function where(d) {
+    const l = data.status?.link;
+    const name = !l ? null : l.kind === "wifi" ? l.ssid || T("wifi") : l.kind === "ethernet" ? T("cableLink") : l.name;
+    const range = d?.ip ? `${d.ip.split(".").slice(0, 3).join(".")}.0/24` : null;
+    if (!name && !range) return null;
+    return el("span", "where dim", l ? ico(l.kind === "wifi" ? "wifi" : "cable", 14) : null, name ? el("b", "", name) : null, range ? el("span", "mono", range) : null);
   }
 
   function deviceRow(x) {
@@ -1391,8 +1557,15 @@ const NetView = (() => {
       edit.title = label;
       edit.append(ico("pencil", 14));
     }
-    const row = el("div", `tr${isNew(x) ? " new" : ""}`, cell(nameCell), cell(el("span", "mono", x.ip)), cell(makerCell), cell(el("span", "acts", edit)));
+    const pb = btn("", "", () => pickDevice(x.ip));
+    pb.className = "ipb mono";
+    pb.dataset.key = `dev-${x.ip}`;
+    pb.setAttribute("aria-pressed", String(devPicked === x.ip));
+    pb.setAttribute("aria-label", T("pickDev", { name: deviceName(x), ip: x.ip }));
+    pb.textContent = x.ip;
+    const row = el("div", `tr${isNew(x) ? " new" : ""}${devPicked === x.ip ? " picked" : ""}`, cell(nameCell), cell(pb), cell(makerCell), cell(el("span", "acts", edit)));
     row.setAttribute("role", "row");
+    if (editing !== x.mac) row.addEventListener("click", () => pickDevice(x.ip));
     if (x.mac) row.title = x.mac;
     return row;
   }
@@ -1518,6 +1691,138 @@ const NetView = (() => {
     return side;
   }
 
+  // ---- Tools: an address the user types (ping, the way to it, DNS, a port), and the DNS servers.
+  async function check(what) {
+    const h = chkHost.trim().replace(/^[a-z]+:\/\//i, "").replace(/\/.*$/, "");
+    if (!/^[A-Za-z0-9._:-]{1,253}$/.test(h)) {
+      chk = { what, state: "err", m: T("badHost") };
+      return onChange();
+    }
+    const port = Number(chkPortV);
+    if (what === "port" && !(Number.isInteger(port) && port >= 1 && port <= 65535)) {
+      chk = { what, state: "err", m: T("badPort") };
+      return onChange();
+    }
+    chk = { what, host: h, state: "wait" };
+    onChange();
+    try {
+      const res = await host.netinfo.tool(what === "port" ? { do: "port", host: h, port } : { do: what, host: h });
+      chk = { what, host: h, state: "ok", res };
+      say(checkSaid(chk));
+    } catch (e) {
+      chk = { what, host: h, state: "err", m: T("notFound", { host: h, m: e.message || e.code }) };
+      say(chk.m, true);
+    }
+    onChange();
+  }
+  /** A check's answer in one sentence: said to a screen reader, and the result's first line. */
+  function checkSaid(c) {
+    const r = c.res;
+    if (c.what === "ping") return r.got ? T("pingRes", { got: r.got, sent: r.sent, min: r.min, mean: num(r.mean, r.mean < 10 ? 1 : 0), max: r.max }) : T("pingLost", { host: c.host, ip: r.ip });
+    if (c.what === "trace") return T("traceRes", { n: r.hops.length, ip: r.ip });
+    if (c.what === "lookup") return `${T("lookupRes", { host: c.host })} ${r.ips.join(", ")}`;
+    return T(r.open ? "portOpen" : "portShut", { port: r.port, host: c.host, ip: r.ip, ms: r.ms });
+  }
+  function checkResult() {
+    if (!chk) return null;
+    const box = el("div", "chk-res");
+    box.setAttribute("aria-live", "polite");
+    if (chk.state === "wait") return box.append(el("p", "dim", T(chk.what === "trace" ? "tracing" : "running"))), box;
+    if (chk.state === "err") return box.append(el("p", "notice", chk.m)), box;
+    const r = chk.res;
+    const ok = chk.what === "ping" ? r.got > 0 : chk.what === "port" ? r.open : chk.what === "trace" ? r.reached : r.ips.length > 0;
+    box.append(el("p", `lead ${ok ? "ok" : "warn"}`, el("i", "dot"), el("span", "", checkSaid(chk))));
+    if (chk.what === "ping") box.append(el("p", "dim mono small", r.times.map((t, i) => `#${i + 1} ${t == null ? "–" : `${t} ms`}`).join("   ")));
+    if (chk.what === "lookup") {
+      const l = el("div", "ips");
+      for (const ip of r.ips) l.append(el("span", "kv", el("span", "v", el("span", "t mono", ip), copyBtn(`lk-${ip}`, ip, ip))));
+      box.append(l, el("p", "dim small", T("lookupMs", { ms: r.ms })));
+    }
+    if (chk.what === "trace") {
+      const t = el("div", "table hops-t");
+      for (const h of r.hops) {
+        const row = el("div", `tr${h.ip ? "" : " miss"}`, el("span", "n", String(h.ttl)), el("span", "mono", h.ip || "*"), el("span", "nm dim", h.name || (h.ip ? "" : T("hopNone"))), el("span", "ms", h.ms == null ? "–" : `${h.ms} ms`));
+        t.append(row);
+      }
+      box.append(t);
+      // The routers past the last that answered may only ignore the probes.
+      if (!r.reached) {
+        const lastOk = [...r.hops].reverse().find((h) => h.ip);
+        if (lastOk) box.append(el("p", "hint", T("traceStop", { n: lastOk.ttl })));
+      }
+    }
+    return box;
+  }
+  async function runBench() {
+    bench = { state: "wait", res: bench?.res };
+    onChange();
+    try {
+      bench = { state: "ok", res: await host.netinfo.tool({ do: "dnsbench" }) };
+    } catch (e) {
+      bench = { state: "err", m: e.message || e.code };
+      say(T("dnsErr"), true);
+    }
+    onChange();
+  }
+  function benchPart() {
+    const go = btn(bench?.res ? "" : "primary", "", runBench);
+    go.dataset.key = "dns-run";
+    go.disabled = bench?.state === "wait";
+    go.append(ico("gauge", 14), bench?.state === "wait" ? T("running") : bench?.res ? T("dnsAgain") : T("dnsRun"));
+    const sec = el("section", "part tool",
+      el("div", "phead", el("p", "cap", el("b", "", T("dnsHead")), el("br"), el("span", "", T("dnsHow"))), go));
+    if (bench?.state === "err") sec.append(el("p", "notice", T("dnsErr")));
+    const rows = bench?.res?.servers;
+    if (!rows?.length) return sec;
+    const top = Math.max(1, ...rows.map((r) => r.ms ?? 0));
+    const t = el("div", "table dns-t");
+    for (const r of rows) {
+      const bar = el("span", "bar");
+      const fill = el("i", r.ms == null ? "none" : "");
+      fill.style.width = `${r.ms == null ? 0 : Math.max(3, (r.ms / top) * 100)}%`;
+      bar.append(fill);
+      t.append(el("div", `tr${r.mine ? " mine" : ""}`,
+        el("span", "nm", el("span", "mono", r.ip), r.name ? el("span", "dim", ` ${r.name}`) : null, r.mine ? el("span", "g-chip st ok", T("dnsMine")) : null),
+        bar,
+        el("span", "ms", r.ms == null ? T("dnsNoAns") : `${r.ms} ms`)));
+    }
+    sec.append(t);
+    // Worth changing only when it saves 10 ms and a third of the time.
+    const mine = rows.filter((r) => r.mine && r.ms != null).map((r) => r.ms);
+    const best = rows.find((r) => r.ms != null);
+    const now = mine.length ? Math.min(...mine) : null;
+    if (best && now != null) {
+      const d = now - best.ms;
+      sec.append(el("p", "hint", best.mine || d < 10 || best.ms > now * 0.67 ? T("dnsOk") : T("dnsBetter", { name: best.name ? `${best.name} (${best.ip})` : best.ip, d })));
+    }
+    return sec;
+  }
+  function toolsTab() {
+    const field = (cls, id, label, value, set, attrs = {}) => {
+      const i = el("input", "");
+      i.id = id;
+      i.value = value;
+      Object.assign(i, attrs);
+      i.addEventListener("input", () => set(i.value));
+      i.addEventListener("keydown", (e) => e.key === "Enter" && (e.preventDefault(), check(cls === "port" ? "port" : "ping")));
+      return el("label", `g-field ${cls}`, el("span", "", label), i);
+    };
+    const go = (what, label, tip) => {
+      const b = btn(what === "ping" ? "primary" : "", label, () => check(what));
+      b.dataset.key = `chk-${what}`;
+      b.title = tip;
+      b.disabled = chk?.state === "wait";
+      return b;
+    };
+    const form = el("div", "chk",
+      field("host", "net-chk-host", T("chkHost"), chkHost, (v) => (chkHost = v), { placeholder: T("chkHint"), spellcheck: false, autocomplete: "off", maxLength: 253 }),
+      el("div", "chk-btns", go("ping", T("doPing"), T("tipPing")), go("trace", T("doTrace"), T("tipTrace")), go("lookup", T("doLookup"), T("tipLookup"))),
+      field("port", "net-chk-port", T("chkPort"), chkPortV, (v) => (chkPortV = v), { inputMode: "numeric", maxLength: 5, autocomplete: "off" }),
+      el("div", "chk-btns", go("port", T("doPort"), T("tipPort"))));
+    const first = el("section", "tool", el("p", "cap", el("b", "", T("chkHead"))), form, checkResult());
+    return [first, benchPart()];
+  }
+
   function recordSwitch(s) {
     const label = el("label", "swl");
     const box = el("input", "g-switch");
@@ -1570,7 +1875,7 @@ const NetView = (() => {
     /** Which tab a card opens the app on. */
     tabOfView: () => ({ lan: "lan", ports: "pc" })[view] || "net",
     /** The connection's tools, as its buttons call them. */
-    tools: { copy, askPublic, flushDns, connText: () => connText(data.status) },
+    tools: { copy, askPublic, flushDns, connText: () => connText(data.status), check, runBench, pickDevice, set host(v) { chkHost = v; }, set port(v) { chkPortV = v; } },
     get data() { return data; },
     get tab() { return tab; },
   };

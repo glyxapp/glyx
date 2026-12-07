@@ -455,6 +455,11 @@ impl Watch {
         })
     }
 
+    /// The provider's DNS server chosen as the mark in the country, with its provider's name.
+    pub fn domestic(&self) -> Option<(&'static str, Ipv4Addr)> {
+        self.inner.lock().unwrap().marks.dom
+    }
+
     /// The router of the network now, as the last reading saw it.
     pub fn router(&self) -> Option<Ipv4Addr> {
         self.inner.lock().unwrap().marks.router

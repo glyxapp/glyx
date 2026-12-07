@@ -327,7 +327,42 @@ export function devHost(manifest, o = {}) {
       }
       if (a?.do === "public") return { ip: "113.161.24.87", isp: "Viettel Group", city: "Hanoi", country: "VN" };
       if (a?.do === "flushdns") return log("netinfo", "flushed the DNS cache"), true;
-      throw fail("BAD_ARGS", "do: adapter, public or flushdns");
+      // An address typed: "nowhere.invalid" has none; 192.168.1.77 (a phone) ignores pings.
+      const h = String(a?.host || "");
+      if (["ping", "trace", "lookup", "port"].includes(a?.do)) {
+        if (!/^[A-Za-z0-9._:-]{1,253}$/.test(h)) throw fail("BAD_ARGS", "host: a name or an address");
+        if (h.endsWith(".invalid")) throw fail("NOT_FOUND", `${h} has no address in DNS`);
+        log("netinfo", `${a.do} ${h}${a.port ? `:${a.port}` : ""}`);
+      }
+      const ip = /^[\d.]+$/.test(h) ? h : "111.65.250.2";
+      if (a?.do === "ping") {
+        const times = h === "192.168.1.77" ? [null, null, null, null] : [31, 30, 33, 30];
+        const got = times.filter((t) => t != null);
+        return { host: h, ip, times, sent: 4, got: got.length, min: got.length ? Math.min(...got) : null, max: got.length ? Math.max(...got) : null, mean: got.length ? got.reduce((x, y) => x + y) / got.length : null };
+      }
+      if (a?.do === "trace") {
+        const hops = [["192.168.1.1", 1, null], ["100.64.0.1", 4, null], [null], ["27.68.229.1", 6, "static.vnpt.vn"], ["103.22.203.1", 31, null], [ip, 30, null]];
+        return { host: h, ip, reached: true, hops: hops.map(([x, ms, name], i) => ({ ttl: i + 1, ip: x ?? null, ms: ms ?? null, name: name ?? null })) };
+      }
+      if (a?.do === "lookup") return { host: h, ips: [ip, "2401:5f80:2000::2"], ms: 7 };
+      if (a?.do === "port") return { host: h, ip, port: a.port, open: a.port === 443 || a.port === 80, ms: a.port === 443 || a.port === 80 ? 69 : null };
+      if (a?.do === "services") {
+        const svc = { "192.168.1.1": [{ port: 80, kind: "web" }, { port: 443, kind: "https" }], "192.168.1.20": [{ port: 22, kind: "ssh" }, { port: 445, kind: "smb" }, { port: 5000, kind: "web" }] };
+        return svc[a.ip] || [];
+      }
+      if (a?.do === "dnsbench") {
+        return {
+          names: ["google.com", "facebook.com", "youtube.com", "vnexpress.net"],
+          servers: [
+            { ip: "203.113.131.1", name: "Viettel", mine: false, ms: 6, answered: 4, asked: 4 },
+            { ip: "1.1.1.1", name: "Cloudflare", mine: false, ms: 12, answered: 4, asked: 4 },
+            { ip: "8.8.8.8", name: "Google", mine: false, ms: 38, answered: 4, asked: 4 },
+            { ip: "192.168.1.1", name: "", mine: true, ms: 41, answered: 4, asked: 4 },
+            { ip: "9.9.9.9", name: "Quad9", mine: false, ms: null, answered: 0, asked: 4 },
+          ],
+        };
+      }
+      throw fail("BAD_ARGS", "do: adapter, public, flushdns, ping, trace, lookup, port, services or dnsbench");
     },
     "netinfo.setup": (a) => {
       needNetinfo();

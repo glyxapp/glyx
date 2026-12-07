@@ -263,8 +263,10 @@
   /* A switch of the kit (.g-switch) with its label. */
   .swl{display:inline-flex;align-items:center;gap:9px;font-size:var(--fs-label);color:var(--dim);cursor:pointer;user-select:none}
 
-  /* Home network and This computer: a line with the count over a table of rows split by lines. */
+  /* Local network and This computer: a line with the count over a table of rows split by lines. */
   .tbar{display:flex;align-items:center;flex-wrap:wrap;gap:8px 12px;font-size:13px}
+  .tbar .where{display:inline-flex;align-items:center;gap:6px}
+  .tbar .where b{font-weight:600;color:var(--text)}
   .tbar .count{margin-right:4px;font-family:var(--display);font-size:22px;font-weight:600;color:var(--text)}
   .tbar .btn{display:inline-flex;align-items:center;gap:6px;height:32px}
   .table{display:flex;flex-direction:column;font-size:13px}
@@ -318,6 +320,59 @@
   .qrbox .acts .btn{flex:1;display:inline-flex;align-items:center;justify-content:center;gap:6px}
   .btn.danger:hover{color:var(--err)}
   .hint.err{color:var(--err)}
+  /* Local network: a row picks its device (its IP the button), shown in the column beside. */
+  .devs .tr:not(.th){cursor:pointer}
+  .devs .tr:not(.th):hover{background:var(--hover)}
+  .devs .tr.picked{background:var(--sel-bg);border-radius:var(--radius-sm,8px)}
+  .devs .tr.picked+.tr{border-top-color:transparent}
+  .ipb{padding:0;border:0;background:none;color:var(--text);font-size:12.5px;cursor:pointer;text-align:left}
+  .ipb:focus-visible{outline:2px solid var(--accent);outline-offset:2px;border-radius:4px}
+  .devs .tr.picked .ipb{color:var(--accent)}
+  .devside{align-items:stretch;text-align:left;gap:10px}
+  .devside .dhead{display:flex;align-items:center;gap:10px;min-width:0}
+  .devside .dhead>div{display:flex;flex-direction:column;min-width:0}
+  .devside .dhead b{font-size:15px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .devside .dico{display:grid;place-items:center;width:40px;height:40px;border-radius:10px;background:var(--surface-2);flex:none}
+  .kvs.one{grid-template-columns:1fr;gap:4px}
+  .pstate{display:flex;align-items:center;flex-wrap:wrap;gap:6px;margin:0;font-size:13px}
+  .pstate .dot,.lead .dot{width:8px;height:8px;border-radius:50%;background:var(--faint);flex:none}
+  :is(.pstate,.lead).ok .dot{background:var(--ok)}
+  :is(.pstate,.lead).warn .dot{background:var(--warn)}
+  .pstate .why{flex-basis:100%;font-size:11.5px;line-height:1.35}
+  .devside .who{margin-top:0;padding-top:10px;gap:6px}
+  .svcs{display:flex;flex-wrap:wrap;gap:6px;font-size:12.5px}
+  .g-chip.svc{display:inline-flex;align-items:center;gap:5px;height:26px;padding:0 9px;cursor:pointer;font-size:12px;color:var(--text);background:var(--surface-2)}
+  .g-chip.svc:hover{background:var(--hover)}
+  .g-chip.svc small{color:var(--faint);font-family:var(--mono,monospace);font-size:11px}
+  .g-chip.svc.done{color:var(--ok)}
+  .devside .acts{margin-top:auto}
+  .devside .acts .btn{height:32px;white-space:nowrap;padding:0 8px}
+
+  /* Tools: a form over its answer; the DNS servers as bars. */
+  .tool{display:flex;flex-direction:column;gap:10px;min-width:0}
+  .tool .cap{margin:0}
+  .chk{display:grid;grid-template-columns:minmax(220px,420px) auto 90px auto;align-items:end;gap:10px 12px;justify-content:start}
+  .chk-btns{display:flex;gap:6px;flex-wrap:wrap}
+  .chk-btns .btn{height:32px}
+  .chk .g-field input{width:100%}
+  @media (max-width:980px){.chk{grid-template-columns:minmax(0,1fr) 90px}.chk .host{grid-column:1/-1}.chk-btns{grid-row:auto}}
+  .chk-res{display:flex;flex-direction:column;gap:6px;min-width:0}
+  .chk-res p{margin:0}
+  .lead{display:flex;align-items:center;gap:8px;font-size:14px;color:var(--text)}
+  .ips{display:flex;flex-wrap:wrap;gap:4px 16px}
+  .hops-t{max-width:760px}
+  .hops-t .tr{grid-template-columns:34px 140px minmax(0,1fr) 70px;min-height:28px;padding:2px 8px;font-size:12.5px}
+  .hops-t .n{color:var(--faint);font-variant-numeric:tabular-nums}
+  .hops-t .nm{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .hops-t .ms{text-align:right;font-variant-numeric:tabular-nums}
+  .hops-t .tr.miss{color:var(--faint)}
+  .dns-t{max-width:760px}
+  .dns-t .tr{grid-template-columns:minmax(0,1.3fr) minmax(80px,1fr) 90px;min-height:34px}
+  .dns-t .nm{display:flex;align-items:center;gap:6px;min-width:0;white-space:nowrap;overflow:hidden}
+  .dns-t .bar{height:6px;border-radius:3px;background:var(--surface-2);overflow:hidden}
+  .dns-t .bar i{display:block;height:100%;border-radius:3px;background:var(--series-1)}
+  .dns-t .tr.mine .bar i{background:var(--accent)}
+  .dns-t .ms{text-align:right;font-variant-numeric:tabular-nums}
   @media (max-width:760px){.pcgrid{grid-template-columns:1fr}.qrbox{border-left:0;border-top:1px solid var(--border);padding:18px 0 0;margin-top:14px}}
 </style>
 </head>

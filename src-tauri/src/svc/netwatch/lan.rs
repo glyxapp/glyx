@@ -409,10 +409,9 @@ pub fn name_devices(list: &mut [Device]) {
     }
 }
 
-/// The name of `ip` in DNS (or NetBIOS), its first label ("nas" of "nas.lan"); none when it is
-/// the address again.
+/// The whole name of `ip` in DNS (or NetBIOS), "nas.lan"; none when it is the address again.
 #[cfg(windows)]
-fn reverse(ip: &str) -> Option<String> {
+pub(super) fn reverse_full(ip: &str) -> Option<String> {
     use windows::Win32::Networking::WinSock::{GetNameInfoW, AF_INET, NI_NAMEREQD, SOCKADDR, SOCKADDR_IN};
     let addr: Ipv4Addr = ip.parse().ok()?;
     let mut sa = SOCKADDR_IN { sin_family: AF_INET, ..Default::default() };
@@ -425,14 +424,21 @@ fn reverse(ip: &str) -> Option<String> {
         return None;
     }
     let end = host.iter().position(|c| *c == 0).unwrap_or(host.len());
-    let name = String::from_utf16_lossy(&host[..end]);
-    let first = name.split('.').next().unwrap_or("").trim().to_string();
-    (!first.is_empty() && first.parse::<u8>().is_err() && name != ip).then_some(first)
+    let name = String::from_utf16_lossy(&host[..end]).trim().to_string();
+    (!name.is_empty() && name != ip && name.parse::<Ipv4Addr>().is_err()).then_some(name)
 }
 
 #[cfg(not(windows))]
-fn reverse(_ip: &str) -> Option<String> {
+pub(super) fn reverse_full(_ip: &str) -> Option<String> {
     None
+}
+
+/// The name of `ip` in DNS (or NetBIOS), its first label ("nas" of "nas.lan"); none when it is
+/// the address again.
+pub(super) fn reverse(ip: &str) -> Option<String> {
+    let name = reverse_full(ip)?;
+    let first = name.split('.').next().unwrap_or("").trim().to_string();
+    (!first.is_empty() && first.parse::<u8>().is_err()).then_some(first)
 }
 
 /// One echo to every address of `own`'s /24 but its own, 32 at a time, so the ARP table learns

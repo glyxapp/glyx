@@ -1,6 +1,6 @@
 # Network (glyx.network as a mini app)
 
-> Status: **Rounds 1–3 done, round 4 partly done** (2026-11-29): three tabs Internet, Home network, This computer; cards `internet`, `lan`, `ports`; the `port` command; QR to open on a phone; connection and Wi-Fi signal, "why is it slow", a speed test on click, the measured cost of running in the background, tool and project names beside ports, device names (§6). · Code: `src-tauri/src/svc/netwatch/` (`mod.rs` records outages and cost, `track.rs` pure logic, `probe.rs` ICMP/TCP/route out, `lan.rs` ports/command lines/ARP/DNS names/stopping processes, `link.rs` Wi-Fi or cable, `speed.rs` speed test, `tests.rs`), `src-tauri/src/bridge/netinfo.rs`, `plugins/glyx.network/` (`net.js` cards and screen, `qr.js` QR encoder).
+> Status: **Rounds 1–3 done, round 4 partly done** (2026-11-29): three tabs Internet, Local network, This computer; cards `internet`, `lan`, `ports`; the `port` command; QR to open on a phone; connection and Wi-Fi signal, "why is it slow", a speed test on click, the measured cost of running in the background, tool and project names beside ports, device names (§6). · Code: `src-tauri/src/svc/netwatch/` (`mod.rs` records outages and cost, `track.rs` pure logic, `probe.rs` ICMP/TCP/route out, `lan.rs` ports/command lines/ARP/DNS names/stopping processes, `link.rs` Wi-Fi or cable, `speed.rs` speed test, `tests.rs`), `src-tauri/src/bridge/netinfo.rs`, `plugins/glyx.network/` (`net.js` cards and screen, `qr.js` QR encoder).
 >
 > Seen in the real app (a debug build running off screen, 2026-11-29): the three tabs show the computer's real figures, and the QR code on screen was decoded by zxing to the right link. · Related: [extension-kinds.en.md](extension-kinds.en.md) §3 (mini apps), [widget-data.en.md](widget-data.en.md) §4.3.4 (sources provided by the host), [DESIGN.en.md](DESIGN.en.md) §4 (permissions), §14 (performance budget).
 
@@ -13,7 +13,7 @@ A requirement throughout: **running in the background costs almost nothing**. On
 | Tab | Answers | In the background | Group of users |
 |---|---|---|---|
 | **Internet** | Is the connection dropping, and when; is it slow at home or abroad; at what hours is it congested | Yes, very light (§3) | C, H, I |
-| **Home network** | Which devices are on the LAN, are there unknown devices | No | H |
+| **Local network** | Which devices are on the LAN, are there unknown devices | No | H |
 | **This computer** | Which ports are open, which process holds them, can they be opened on a phone | No | A |
 
 ### 1.1 Cards
@@ -24,7 +24,7 @@ The package has one widget (`extension-kinds.md` §3.6: at most one widget per p
 |---|---|---|
 | `speed` (default) | Current up/down speed and the last few minutes, like today's widget | Network speed |
 | `internet` | Domestic and international ping; status; number of outages this week | Internet |
-| `lan` | Number of devices, the first few devices, the "New" label | Home network |
+| `lan` | Number of devices, the first few devices, the "New" label | Local network |
 | `ports` | Listening ports, a QR button on ports open to the LAN | Open ports |
 
 `speed` is the default so that the user's existing card does not change after an update. The `unit` and `window` options stay as they are, used only by `speed`.
@@ -34,7 +34,7 @@ The package has one widget (`extension-kinds.md` §3.6: at most one widget per p
 Three tabs as in the table above. The mockup was approved in the design session of 2026-11-29; the settled points:
 
 - **Internet**: three ping tiles (domestic, international, router) labelled Good/Slow/Down; a 7 days × 24 hours strip, each outage a red tick, a summary line "3 times, 14 minutes in all, longest 9 minutes, Thursday 21:40"; a ping chart by hour (7-day average, two lines); an explanatory line when international is slow while domestic is normal ("Possibly the international cable route, not your home network"). The **Speed test** button runs a speed test when clicked (§5.3).
-- **Home network**: a device table (name, IP, maker, seen at), the "New" label, a Scan again button; naming a device.
+- **Local network** (named *Home network* until 2026-12-07: at work it lists the office's devices): a device table (name, IP, maker, seen at), the "New" label, a Scan again button; naming a device.
 - **This computer**: a port table (port, process, listening on), a button to open it in the browser, a button to stop the process (asks first), a QR button (§4.2); filter "Dev servers only".
 
 **Left out on purpose:** a *speed* chart by hour. It would need periodic speed tests, hundreds of MB each time. Ping by hour shows the same thing (which hours are congested) at almost zero cost.
@@ -145,7 +145,7 @@ Estimated from the design, **not yet measured over a real day of running**. The 
 - The QR code is generated in the page on click. This needs a real QR encoder in the plugin (the encoder in Authenticator's tests is only good enough for tests); it can be shared with the VietQR idea later.
 - Windows Firewall may block the port even when the server listens on `0.0.0.0`: show a line "Can't open it? Check Windows Firewall" under the code; never change the firewall automatically.
 
-### 4.3 Home network
+### 4.3 Local network
 
 - By default, only Windows's **ARP table** is read (`GetIpNetTable2`): no packets sent, and the devices the computer has talked to recently are visible.
 - **Scan again** (on click, or when the tab is first opened in a day): ping the adapter's whole /24 range, at most 254 small packets, then read ARP again. No scheduled scans.
@@ -155,6 +155,12 @@ Estimated from the design, **not yet measured over a real day of running**. The 
 ### 4.4 Connection tools (2026-12-07)
 
 On Internet, a **Connection** part under the figures: the link in a line (Wi-Fi or cable, signal, link speed), then IP address/prefix, router, DNS servers, MAC and public IP, each with a copy button; the router has an open button (`http://<router>/`). The host reads them only while the tab is open (`netinfo.tool { do: "adapter" }`, every 30 s: `GetAdaptersAddresses` for the default route's interface; `svc/netwatch/tools.rs`). **Public IP** is asked for on a click only (`do: "public"`, one request to `speed.cloudflare.com/meta`, kept 2 minutes). **Flush DNS** (`do: "flushdns"`) calls `DnsFlushResolverCache` in dnsapi.dll: on recent Windows `ipconfig /flushdns` needs an administrator, the call does not; never from a preview. **Copy all** puts the connection as text for a technician. The tab fits a 1280 × 800 window without scrolling: the outages and the ping by hour side by side from 1060 px, the outages one line each (the why in the tooltip, 4 at most), what running costs one line at the foot.
+
+### 4.5 A device's services, and the Tools tab (2026-12-07)
+
+**Local network**: a click on a device (its IP is the button) shows it in a column beside the list: IP and MAC to copy, a ping (4 echoes) and which of the usual services it offers (`netinfo.tool { do: "services", ip }`: a TCP handshake to 80, 443, 8080, 8443, 5000, 8006, 22, 3389, 445, 9100, 631, 554, 0.8 s each, at once). Only a device of a private range or of this computer's /24 is tried (some networks number theirs in public ranges, 182.20.1.x), never an address on the Internet. A web service opens in the browser; the others copy how to reach them (`ssh 192.168.1.20`, `mstsc /v:…`, `\192.168.1.20`, `rtsp://…`). Nothing is tried until a device is picked, and once a minute at most.
+
+**Tools**, a fourth tab, so Internet still fits without scrolling: *Check an address* (a name or an address typed, a URL cut to its host): **Ping** (4 echoes), **Trace route** (ICMP with a TTL from 1 to 30, 1 s each, stops at the address or after 5 silent hops, each router's DNS name), **DNS lookup** (Windows' resolver, its time), **Check port** (one TCP handshake, 3 s). *Which DNS server is fastest*: this computer's DNS servers, the provider's (the domestic mark of §3.3) and Cloudflare, Google and Quad9, asked google.com, facebook.com, youtube.com and vnexpress.net twice (the first round fills their caches), the middle time of the second; the advice names a server only when it saves 10 ms and a third of the time, and says where Windows changes it (Glyx does not: that needs an administrator).
 
 ## 5. Later rounds
 
@@ -171,7 +177,7 @@ On Internet, a **Connection** part under the figures: the link in a line (Wi-Fi 
 |---|---|
 | 1 ✓ | `svc/netwatch` (§3) and `netinfo.status/history/setup`; manifest raised to `apiVersion` 3 with an app and a screen; the `view` option with `speed` + `internet` (the Internet preset); the screen has only the Internet part, no tabs yet. Left from this round: the `targets` option (§3.3), listening for network change events (§3.1) |
 | 2 ✓ | `netinfo.ports/kill`, the `port` command, the `ports` view, the This computer tab, QR. The project name beside the process is not done: only the process name, PID and start time |
-| 3 ✓ | `netinfo.devices`, the `lan` view, the Home network tab; "New" devices by MACs seen (`storage` `seenMacs`; the first time, every device counts as known). Naming devices is not done |
+| 3 ✓ | `netinfo.devices`, the `lan` view, the Local network tab; "New" devices by MACs seen (`storage` `seenMacs`; the first time, every device counts as known). Naming devices is not done |
 | extra ✓ | The Internet tab has data as soon as it opens: current speed (`host.system()`), the ping line of the last few minutes (the host keeps 30 minutes in memory, not written to disk). **While the screen is open, the host measures every 10 seconds** (`netinfo.status { live: true }`), and 15 seconds after it closes it goes back to every minute |
 | 4 (partly) ✓ | **Connection** (`link.rs`: `GetBestInterface` + `GetIfEntry2`, Wi-Fi through `WlanQueryInterface`: network name, signal %, band, link speed; Windows 11 hides the network name from apps without location permission, so then only "Wi-Fi" shows) in `status.link`. **Why is it slow** needs no button: one line under the three tiles, from the three points themselves (router slow or down → Wi-Fi/router; router fast, domestic slow → provider; only international slow → international cable; Wi-Fi signal < 40 %), silent for 45 seconds around a speed test. **The speed test** is done by the host (`speed.rs`, `netinfo.speedtest`), not through `host.fetch`: 8 pings, then a download over 4 connections for 8 seconds and an upload over 3 connections for 6 seconds, capped at 250 MB and 100 MB (the 25/10 MB caps of §5.3 last only 2 seconds at 100 Mbps, giving figures below the real ones); on a metered network it asks first; the last test is kept in `storage` `lastTest`. **The cost of running in the background** is measured for real (`status.cost`): bytes per measurement × measurements at the background pace, the measuring thread's CPU, bytes written to disk per day. **Names beside ports**: the host reads the process's command line and working folder (PEB, `ReadProcessMemory`), and the page infers the tool (a package in `node_modules`, `python -m`, `-jar`, well-known programs), the project (the folder above `node_modules`, or the working folder), and how it is exposed to the network (`vite --host`…). **Device names**: the name in the router's DNS (`GetNameInfoW`, kept for 10 minutes), or the name the user sets (`storage` `devs`, replacing `seenMacs`); an unknown device keeps the "New" label until it is marked known or named. Remaining: notifications, Assistant, mDNS/Wake-on-LAN |
 

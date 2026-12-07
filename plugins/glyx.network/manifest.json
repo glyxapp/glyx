@@ -3,7 +3,7 @@
   "name": "Network",
   "version": "0.5.0",
   "apiVersion": 3,
-  "description": "Download and upload speed now. As an app: when the Internet went down and where (router, provider or international), what is slow and why, Wi-Fi or cable, a speed test on demand, the devices on your home network, and the ports this PC listens on, openable in a browser or on a phone by QR code. Type port 3000 in the command palette to see which program holds it. In the background Glyx checks three servers a minute (about 30 KB an hour) and keeps 30 days on this PC.",
+  "description": "Download and upload speed now. As an app: when the Internet went down and where (router, provider or international), what is slow and why, Wi-Fi or cable, a speed test on demand, the devices on the network you are on, at home or at work, and the ports this PC listens on, openable in a browser or on a phone by QR code. Type port 3000 in the command palette to see which program holds it. In the background Glyx checks three servers a minute (about 30 KB an hour) and keeps 30 days on this PC.",
   "icon": "network",
   "category": "system",
   "contributes": {
@@ -63,7 +63,7 @@
       "labels": {
         "speed": { "en": "Speed now", "vi": "Tốc độ hiện tại" },
         "internet": { "en": "Internet: outages and ping", "vi": "Internet: mất mạng và ping" },
-        "lan": { "en": "Home network: the devices on it", "vi": "Mạng nhà: các thiết bị" },
+        "lan": { "en": "Local network: the devices on it", "vi": "Mạng nội bộ: các thiết bị" },
         "ports": { "en": "Open ports of this PC", "vi": "Cổng đang mở của máy này" }
       }
     },
@@ -105,12 +105,12 @@
       "config": { "view": "internet" }
     },
     {
-      "name": { "en": "Home network", "vi": "Mạng nhà" },
+      "name": { "en": "Local network", "vi": "Mạng nội bộ" },
       "description": {
         "en": "The devices on your network, new ones marked",
         "vi": "Các thiết bị trong mạng, đánh dấu thiết bị mới"
       },
-      "title": { "en": "Home network", "vi": "Mạng nhà" },
+      "title": { "en": "Local network", "vi": "Mạng nội bộ" },
       "config": { "view": "lan" }
     },
     {

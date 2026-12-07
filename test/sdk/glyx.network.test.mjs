@@ -43,7 +43,7 @@ test("the screen has three parts; Internet answers first, then the way out, the 
   await p.settle();
   const net = text(p, "NetView.screen(r)");
   for (const want of [
-    /Internet/, /Mạng nhà/, /Máy này/,
+    /Internet/, /Mạng nội bộ/, /Máy này/,
     /Internet bình thườngRouter, nhà mạng và quốc tế đều phản hồi\./, /Máy này192\.168\.1\.42, TốtRouter192\.168\.1\.1, TốtNhà mạngViettel, TốtQuốc tếSingapore, Tốt/,
     /Nha Minh 5G · sóng 78% · 5 GHz · tốc độ kết nối 866 Mbps/, /Tốc độ tải xuống[\d,]+Mbps/, /Tốc độ tải lên[\d,]+Mbps/, /Đo tốc độKhoảng 15 giây · tối đa 350 MB/,
     /Trong nước · Viettel8msTốt/, /Quốc tế · Singapore46msTốt/, /Router · 192\.168\.1\.11msTốt/,
@@ -161,12 +161,13 @@ test("This computer lists the dev servers, shows a QR code for one the network r
   await assert.rejects(p.host.netinfo.kill({ pid: 1100 }), /part of Windows/);
 });
 
-test("Home network lists the devices, and a device not seen before is new", async () => {
+test("Local network lists the devices, and a device not seen before is new", async () => {
   const p = await mockHost(DIR, { mode: "panel", locale: "vi-VN" });
   p.run('NetView.setTab("lan")');
   await p.settle();
   let screen = text(p, "NetView.screen(r)");
   assert.match(screen, /4 thiết bị/);
+  assert.match(screen, /Nha Minh 5G192\.168\.1\.0\/24/, "which network the list is of");
   assert.match(screen, /Router/);
   assert.match(screen, /Synology/);
   assert.doesNotMatch(screen, /thiết bị mới/, "the first list ever is all known");
@@ -184,7 +185,7 @@ test("Home network lists the devices, and a device not seen before is new", asyn
   assert.equal(devs.list["00:11:32:AA:BB:CC"].k, true);
 });
 
-test("the ports and home network cards list what the host has", async () => {
+test("the ports and local network cards list what the host has", async () => {
   const ports = await mockHost(DIR, { config: { view: "ports" }, locale: "vi-VN" });
   await ports.settle();
   assert.match(text(ports, "NetView.card(r)"), /3 cổng đang mở:3000vite · shop:5432postgres:8080api/);
@@ -236,4 +237,50 @@ test("how long reads simply", async () => {
   assert.equal(p.run("NetView.dur(9 * 60000)"), "9 phút");
   assert.equal(p.run("NetView.dur(65 * 60000)"), "1 giờ 5 phút");
   assert.equal(p.run("NetView.dur(120 * 60000)"), "2 giờ");
+});
+
+test("a device picked on Local network is pinged and its services found; a web one opens, the others copy how to reach them", async () => {
+  const p = await mockHost(DIR, { mode: "panel", locale: "en-US" });
+  p.run('NetView.setTab("lan")');
+  await p.settle();
+  assert.match(text(p, "NetView.screen(r)"), /Pick a device to ping it/, "nothing is pinged until a device is picked");
+  await p.run('NetView.tools.pickDevice("192.168.1.20")');
+  await p.settle();
+  const side = text(p, "NetView.screen(r)");
+  assert.match(side, /nasSynologyIP192\.168\.1\.20MAC00:11:32:AA:BB:CC/);
+  assert.match(side, /Answers in 31 ms · 4 of 4 answered/);
+  assert.match(side, /ServicesSSH:22Shared files:445Web:5000Ping againOpen its page/);
+  await p.run('NetView.tools.pickDevice("192.168.1.31")');
+  await p.settle();
+  assert.match(text(p, "NetView.screen(r)"), /Answers in 31 ms.*None of the usual ones/s);
+});
+
+test("Tools checks a typed address (ping, trace, DNS, a port) and compares the DNS servers", async () => {
+  const p = await mockHost(DIR, { mode: "panel", locale: "en-US" });
+  p.run('NetView.setTab("tools")');
+  await p.settle();
+  assert.match(text(p, "NetView.screen(r)"), /Check an address.*PingTrace routeDNS lookup.*Check port.*Which DNS server is fastest.*Compare/s);
+  p.run('NetView.tools.host = "a b"');
+  await p.run('NetView.tools.check("ping")');
+  assert.match(text(p, "NetView.screen(r)"), /Type a site or an address/);
+  p.run('NetView.tools.host = "https://vnexpress.net/some/page"');
+  await p.run('NetView.tools.check("ping")');
+  assert.match(text(p, "NetView.screen(r)"), /4\/4 answered · least 30 · mean 31 · most 33 ms#1 31 ms/);
+  await p.run('NetView.tools.check("trace")');
+  assert.match(text(p, "NetView.screen(r)"), /6 hops to 111\.65\.250\.2.*3\*no answer–427\.68\.229\.1static\.vnpt\.vn6 ms/s);
+  await p.run('NetView.tools.check("lookup")');
+  assert.match(text(p, "NetView.screen(r)"), /vnexpress\.net is at 111\.65\.250\.2, 2401:5f80:2000::2.*answered in 7 ms/s);
+  p.run('NetView.tools.port = "22"');
+  await p.run('NetView.tools.check("port")');
+  assert.match(text(p, "NetView.screen(r)"), /Port 22 of vnexpress\.net \(111\.65\.250\.2\) is closed, or a firewall blocks it/);
+  p.run('NetView.tools.port = "70000"');
+  await p.run('NetView.tools.check("port")');
+  assert.match(text(p, "NetView.screen(r)"), /A port is 1 to 65535/);
+  p.run('NetView.tools.host = "nowhere.invalid"');
+  await p.run('NetView.tools.check("ping")');
+  assert.match(text(p, "NetView.screen(r)"), /nowhere\.invalid: nowhere\.invalid has no address in DNS/);
+  await p.run("NetView.tools.runBench()");
+  const dns = text(p, "NetView.screen(r)");
+  assert.match(dns, /203\.113\.131\.1 Viettel6 ms.*192\.168\.1\.1In use41 ms.*9\.9\.9\.9 Quad9no answer/s);
+  assert.match(dns, /Viettel \(203\.113\.131\.1\) answers 35 ms faster than the DNS in use/);
 });
