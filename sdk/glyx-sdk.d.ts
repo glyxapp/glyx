@@ -212,6 +212,20 @@ export interface LanPeer {
   seen: number;
 }
 
+/** A share by link (docs/lan-drop.md §5.3): files a browser on this network downloads with a PIN. */
+export interface LanShare {
+  /** What to type in a browser: this computer's own address and the share's port. */
+  url: string;
+  /** The same with the PIN in it: what the QR code says. */
+  link: string;
+  pin: string;
+  /** When it closes, epoch ms (15 minutes after it opened). */
+  until: number;
+  /** null while open; "time", "stopped" or "pin" (too many wrong PINs) once ended. */
+  ended: "time" | "stopped" | "pin" | null;
+  files: { name: string; size: number; downloads: number }[];
+}
+
 export interface LanMessage {
   id: string;
   /** The device's id, as in `peers()`. */
@@ -1242,6 +1256,16 @@ export interface GlyxHost {
     send(peer: string, data: unknown): Promise<{ id: string; state: "delivered" | "queued" }>;
     /** The messages that came for this plugin, taken: keep them, they are not given twice. `messages`. */
     inbox(): Promise<LanMessage[]>;
+    /**
+     * Opens Windows' file picker and shares what the user picks by link for 15 minutes, in place of
+     * any share open: a browser on this network opens `url` and downloads with the PIN. On a click.
+     * `{ cancelled: true }` when nothing was picked. `files`.
+     */
+    share(opts?: { multiple?: boolean }): Promise<LanShare | { cancelled: true }>;
+    /** The share open, or the last one once ended; null when none. `files`. */
+    shareStatus(): Promise<LanShare | null>;
+    /** Closes the share now. `files`. */
+    shareStop(): Promise<boolean>;
     /** Hears what happens from now on: the device list changed, a transfer moved, a file arrived, a message came (read `inbox()`), a queued one went. */
     on(event: "peers", cb: () => void): () => void;
     on(event: "message", cb: () => void): () => void;

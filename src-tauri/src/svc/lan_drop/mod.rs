@@ -16,6 +16,7 @@ pub mod cert;
 pub mod chat;
 pub mod node;
 pub mod proto;
+pub mod share;
 pub mod store;
 #[cfg(test)]
 mod tests;
@@ -349,11 +350,13 @@ pub struct Lan {
     why_not: Mutex<Option<String>>,
     /// The paired devices and messages of the data folder, kept across starts of the node.
     chat: Mutex<Option<(PathBuf, Arc<chat::Chat>)>>,
+    /// The one share by link of the computer, while it is open (§5.3).
+    share: Mutex<Option<Arc<share::Share>>>,
 }
 
 pub fn lan() -> &'static Lan {
     static L: OnceLock<Lan> = OnceLock::new();
-    L.get_or_init(|| Lan { running: tokio::sync::Mutex::new(None), live_until: AtomicU64::new(0), reaper: AtomicBool::new(false), why_not: Mutex::new(None), chat: Mutex::new(None) })
+    L.get_or_init(|| Lan { running: tokio::sync::Mutex::new(None), live_until: AtomicU64::new(0), reaper: AtomicBool::new(false), why_not: Mutex::new(None), chat: Mutex::new(None), share: Mutex::new(None) })
 }
 
 /// At each start of Glyx: running already when the user chose `always`.
@@ -366,6 +369,38 @@ pub fn resume(app: AppHandle, root: PathBuf) {
 }
 
 impl Lan {
+    /// Shares `paths` by link (§5.3), in place of any share open: its own plain HTTP port on this
+    /// computer's LAN address, never on a Public network. Works whatever *Let others send to me* is.
+    pub async fn share(&self, root: &Path, paths: Vec<PathBuf>) -> Result<Arc<share::Share>, String> {
+        self.share_stop();
+        let net = tauri::async_runtime::spawn_blocking(network).await.unwrap_or("private");
+        if net == "public" {
+            return Err("Windows calls this network Public: Glyx shares nothing on it".into());
+        }
+        let ip = tauri::async_runtime::spawn_blocking(crate::svc::netwatch::lan::own_ip).await.ok().flatten().ok_or("not on a network now")?;
+        let prefix = tauri::async_runtime::spawn_blocking(move || crate::svc::netwatch::tools::adapter().filter(|a| a.ipv4.iter().any(|x| *x == ip.to_string())).and_then(|a| a.prefix)).await.ok().flatten();
+        let bind = IpAddr::V4(ip);
+        let near: share::Near = Arc::new(move |a: IpAddr| proto::is_lan(a) || prefix.is_some_and(|p| proto::same_subnet(a, bind, p)));
+        let sh = share::Share::start(bind, share::PORT, &settings(root).name, paths, near).await?;
+        *self.share.lock().unwrap() = Some(sh.clone());
+        Ok(sh)
+    }
+
+    /// The share open now (one that ended is said so until another starts).
+    pub fn shared(&self) -> Option<Arc<share::Share>> {
+        self.share.lock().unwrap().clone()
+    }
+
+    pub fn share_stop(&self) -> bool {
+        match self.share.lock().unwrap().as_ref() {
+            Some(s) if s.ended().is_none() => {
+                s.stop("stopped");
+                true
+            }
+            _ => false,
+        }
+    }
+
     /// The paired devices and messages of `root`, read once.
     pub fn chat(&self, root: &Path) -> Arc<chat::Chat> {
         let mut c = self.chat.lock().unwrap();

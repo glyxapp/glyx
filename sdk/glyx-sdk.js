@@ -147,7 +147,7 @@
   // need; any other gets no reply in 2 minutes only when the shell lost it (a frame reloaded under
   // it), and then fails with TIMEOUT rather than hanging the page's await for good.
   // A toast is gone in seconds, so it waits as any call does.
-  const UNTIMED = new Set(["lan.wait", "lan.pickAndSend", "lan.pair", "lan.send", "confirm", "config.patch", "aiUsage.signIn", "aiUsage.setup", "aiUsage.renew", "claudeAuth.set", "claudeAuth.saveKey", "packs.read", "commands.run", "card.add", "otp.add", "otp.scan", "lock.unlock", "lock.reveal", "lock.guard", "lock.setup"]);
+  const UNTIMED = new Set(["lan.wait", "lan.pickAndSend", "lan.pair", "lan.send", "lan.share", "confirm", "config.patch", "aiUsage.signIn", "aiUsage.setup", "aiUsage.renew", "claudeAuth.set", "claudeAuth.saveKey", "packs.read", "commands.run", "card.add", "otp.add", "otp.scan", "lock.unlock", "lock.reveal", "lock.guard", "lock.setup"]);
   const CALL_TIMEOUT = 120000;
   /** `{ name: (args) => call("<group>.<name>", args) }` for each name. */
   const hostCalls = (group, names) => Object.freeze(Object.fromEntries(names.map((n) => [n, (args) => call(`${group}.${n}`, args ?? null)])));
@@ -3165,6 +3165,9 @@
       unpair: (peer) => call("lan.unpair", { peer: String(peer), gesture: navigator.userActivation?.isActive !== false }),
       send: (peer, data) => call("lan.send", { peer: String(peer), data }),
       inbox: () => call("lan.inbox", null),
+      share: ({ multiple = true } = {}) => call("lan.share", { multiple: multiple !== false, gesture: navigator.userActivation?.isActive !== false }),
+      shareStatus: () => call("lan.shareStatus", null),
+      shareStop: () => call("lan.shareStop", null),
       on: (event, cb) => lanOn(event, cb),
     }),
     // Whether it comes from a click or a key in this page: the shell asks the user first when not

@@ -71,6 +71,7 @@ export function devHost(manifest, o = {}) {
     { id: "99887766554433aa", name: "iPad", model: "iPad", kind: "mobile", glyx: false, paired: false, online: false, chat: "text", seen: Date.now() - 600000 },
   ];
   const lanInbox = [];
+  let lanShare = null;
   const lanLog = [];
   let lanSeq = 0;
   const lanEvent = (e) => lanLog.push(e);
@@ -340,6 +341,15 @@ export function devHost(manifest, o = {}) {
       return { id, state: p.online ? "delivered" : "queued" };
     },
     "lan.inbox": () => (needLan("messages"), lanInbox.splice(0)),
+    // Share by link: two made-up files, as if picked; downloads are counted by "lan.devDownload".
+    "lan.share": () => {
+      needLan("files");
+      log("lan", "shared 2 files by link");
+      lanShare = { url: "http://192.168.1.20:53318/", link: "http://192.168.1.20:53318/?pin=482913", pin: "482913", until: Date.now() + 900000, ended: null, files: [{ name: "Báo cáo Q4.pdf", size: 2_400_000, downloads: 0 }, { name: "ảnh.jpg", size: 830_000, downloads: 1 }] };
+      return structuredClone(lanShare);
+    },
+    "lan.shareStatus": () => (needLan("files"), lanShare && structuredClone(lanShare)),
+    "lan.shareStop": () => (needLan("files"), lanShare && !lanShare.ended ? ((lanShare.ended = "stopped"), true) : false),
     "lan.open": (a) => (needLan("files"), log("lan", `${a?.reveal ? "show" : "open"} ${a?.fileId}`), true),
     "lan.wait": async (a) => {
       needLan();

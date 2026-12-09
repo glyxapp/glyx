@@ -108,3 +108,24 @@ test("the card's glance says what is unread, for a pill", async () => {
   assert.ok(g, "a glance was set");
   assert.equal(g.text, "1 1 tin mới từ Pixel 8 của An");
 });
+
+test("share by link shows the QR, the address and the PIN, and stops", async () => {
+  const p = await mockHost(DIR, { mode: "panel", locale: "vi-VN" });
+  await p.settle();
+  const shareBtn = '[...document.querySelectorAll(".g-apphead button")].find((b) => b.textContent.includes("Chia sẻ bằng link"))';
+  p.run(`${shareBtn}.click()`);
+  await p.settle();
+  const panel = p.run('document.querySelector(".sharing").textContent');
+  assert.ok(!p.run('document.querySelector(".sharing").hidden'));
+  assert.match(panel, /http:\/\/192\.168\.1\.20:53318\//);
+  assert.match(panel, /482913/);
+  assert.match(panel, /Báo cáo Q4\.pdf · 2\.3 MB/);
+  assert.match(panel, /chưa ai tải/);
+  assert.match(panel, /đã tải 1 lần/);
+  assert.ok(p.run('document.querySelector(".qr svg")'), "a QR code is drawn");
+  assert.match(p.run('document.querySelector(".g-apphead").textContent'), /Đang chia sẻ · 2 tệp/);
+  p.run('[...document.querySelectorAll(".sharebox button")].find((b) => b.textContent === "Dừng chia sẻ").click()');
+  await p.settle();
+  assert.match(p.run('document.querySelector(".sharing").textContent'), /Đã dừng/);
+  assert.equal((await p.host.lan.shareStatus()).ended, "stopped");
+});

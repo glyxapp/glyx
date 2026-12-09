@@ -83,12 +83,34 @@
   .send{flex:none}
   .cnote{display:block;margin:6px 4px 0;color:var(--faint);font-size:var(--fs-meta)}
   .cnote:empty{display:none}
+  /* Share by link: a panel over the conversation, the QR beside what to type and the PIN. */
+  .sharing{position:fixed;inset:0;z-index:5;display:grid;place-items:center;padding:20px;background:color-mix(in srgb,#000 45%,transparent)}
+  .sharing[hidden]{display:none}
+  .sharebox{width:min(640px,100%);max-height:100%;overflow:auto;padding:20px 22px;border:1px solid var(--border);border-radius:16px;background:var(--surface);box-shadow:0 18px 48px rgb(0 0 0/.35)}
+  .sharebox h2{margin:0 0 4px;font-size:18px}
+  .sharegrid{display:grid;grid-template-columns:200px minmax(0,1fr);gap:20px;align-items:start;margin-top:14px}
+  .qr{display:block;width:200px;height:200px;padding:8px;box-sizing:border-box;border-radius:12px;background:#fff}
+  .qr svg{display:block;width:100%;height:100%}
+  .qr.off{opacity:.25}
+  .field{margin-bottom:12px}
+  .field small{display:block;color:var(--dim);font-size:var(--fs-meta);margin-bottom:2px}
+  .url{font-family:var(--mono);font-size:14px;overflow-wrap:anywhere}
+  .pin{font-family:var(--mono);font-size:30px;font-weight:700;letter-spacing:.18em}
+  .sfiles{margin:4px 0 0;padding:0;list-style:none}
+  .sfiles li{display:flex;justify-content:space-between;gap:10px;padding:5px 0;border-top:1px solid var(--border);font-size:var(--fs-desc)}
+  .sfiles li span:first-child{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .sfiles li span:last-child{color:var(--dim);flex:none}
+  .sharefoot{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-top:16px}
+  .chip{display:inline-flex;align-items:center;gap:6px}
+  .chip .dot{width:8px;height:8px;border-radius:50%;background:var(--ok)}
+  @media (max-width:560px){.sharegrid{grid-template-columns:1fr}.qr{margin:0 auto}}
   @media (max-width:640px){.chat{grid-template-columns:1fr}.side{max-height:34vh;border-right:0;border-bottom:1px solid var(--border)}.status{display:none}}
 </style>
 </head>
 <body>
 <div id="root"></div>
 <script src="/_sdk/glyx-sdk.js"></script>
+<script src="qr.js"></script>
 <script src="main.js"></script>
 </body>
 </html>

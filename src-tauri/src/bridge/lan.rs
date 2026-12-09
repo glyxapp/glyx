@@ -260,6 +260,56 @@ pub async fn inbox(c: &Call<'_>) -> CallResult<Value> {
     Ok(json!(list.iter().map(|m| json!({ "id": m.id, "from": peer_id(c.pid(), &m.from), "data": m.data, "at": m.at })).collect::<Vec<_>>()))
 }
 
+/// `lan.share`: `{ multiple? }`. The picker of Windows opens; what the user picks is shared by
+/// link (§5.3) for 15 minutes: `{ url, link, pin, until, files, ended }` (this computer's own
+/// address, to show and put in a QR), or `{ cancelled: true }`. On a click only. `files`.
+pub async fn share(c: &Call<'_>, args: &Value) -> CallResult<Value> {
+    let a = check(c, Some("files"), "share")?;
+    no_preview(c)?;
+    let multiple = args.get("multiple").and_then(Value::as_bool).unwrap_or(true);
+    let app = c.app.clone();
+    let title = crate::lang::say("Share by link", "Chia sẻ bằng link").to_string();
+    let picked: Vec<PathBuf> = blocking(move || {
+        let d = app.dialog().file().set_title(title);
+        let got = if multiple { d.blocking_pick_files() } else { d.blocking_pick_file().map(|f| vec![f]) };
+        Ok(got.unwrap_or_default().into_iter().filter_map(|f| f.into_path().ok()).collect())
+    })
+    .await?;
+    if picked.is_empty() {
+        return Ok(json!({ "cancelled": true }));
+    }
+    let detail = match picked.as_slice() {
+        [one] => one.file_name().unwrap_or_default().to_string_lossy().into_owned(),
+        list => format!("{} files", list.len()),
+    };
+    match lan_drop::lan().share(&c.state.paths.data_root, picked).await {
+        Ok(s) => {
+            a.record(&Did { plugin: c.pid(), perm: "lan", action: "share", detail: Some(&detail), ..Default::default() });
+            Ok(s.json())
+        }
+        Err(e) => {
+            a.record(&Did { plugin: c.pid(), perm: "lan", action: "share", detail: Some(&detail), refused: Some(&e), ..Default::default() });
+            Err(CallError::new(Code::Offline, e))
+        }
+    }
+}
+
+/// `lan.shareStatus`: the share by link open or last ended, null when none. `files`.
+pub async fn share_status(c: &Call<'_>) -> CallResult<Value> {
+    check(c, Some("files"), "shareStatus")?;
+    Ok(lan_drop::lan().shared().map(|s| s.json()).unwrap_or(Value::Null))
+}
+
+/// `lan.shareStop`: closes the share by link now. `files`.
+pub async fn share_stop(c: &Call<'_>) -> CallResult<Value> {
+    let a = check(c, Some("files"), "shareStop")?;
+    let stopped = lan_drop::lan().share_stop();
+    if stopped {
+        a.record(&Did { plugin: c.pid(), perm: "lan", action: "shareStop", ..Default::default() });
+    }
+    Ok(json!(stopped))
+}
+
 /// `lan.transfers`: what this plugin sent and every file received, newest first. `files`.
 pub async fn transfers(c: &Call<'_>) -> CallResult<Value> {
     check(c, Some("files"), "transfers")?;

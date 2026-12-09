@@ -69,6 +69,21 @@
     cmdQueued: { en: "{name} is away: it goes when it is back", vi: "{name} đang vắng: tin sẽ đi khi máy online lại" },
     glanceNew: { en: "{n} new from {names}", vi: "{n} tin mới từ {names}" },
     glanceNear: { en: "{n} devices nearby", vi: "{n} máy ở gần" },
+    share: { en: "Share by link", vi: "Chia sẻ bằng link" },
+    sharing: { en: "Sharing · {n} files", vi: "Đang chia sẻ · {n} tệp" },
+    shareHow: { en: "For a phone or computer with nothing installed, on this network: scan the code, or open the address in a browser and type the PIN.", vi: "Cho điện thoại hay máy tính không cài gì, trong mạng này: quét mã, hoặc mở địa chỉ trong trình duyệt rồi gõ PIN." },
+    address: { en: "Address", vi: "Địa chỉ" },
+    pinLabel: { en: "PIN", vi: "PIN" },
+    shareFiles: { en: "Files", vi: "Tệp" },
+    downloads: { en: "{n}× downloaded", vi: "đã tải {n} lần" },
+    notYet: { en: "not downloaded yet", vi: "chưa ai tải" },
+    until: { en: "Open until {time}", vi: "Mở tới {time}" },
+    endedTime: { en: "Ended: 15 minutes are up.", vi: "Đã đóng: hết 15 phút." },
+    endedStopped: { en: "Stopped.", vi: "Đã dừng." },
+    endedPin: { en: "Ended: too many wrong PINs.", vi: "Đã đóng: nhập sai PIN quá nhiều lần." },
+    stopShare: { en: "Stop sharing", vi: "Dừng chia sẻ" },
+    shareAgain: { en: "Share other files", vi: "Chia sẻ tệp khác" },
+    close: { en: "Close", vi: "Đóng" },
   });
   const el = host.el;
   const ICON = {
@@ -199,6 +214,7 @@
       if (!problem) {
         [peers, transfers] = await Promise.all([host.lan.peers(), canFiles() ? host.lan.transfers() : []]);
         await Promise.all(peers.map((p) => chatOf(p.id)));
+        if (host.mode === "panel" && canFiles()) shareNow = await host.lan.shareStatus().catch(() => shareNow);
         await pullInbox();
         await keepEnded();
       } else {
@@ -424,7 +440,10 @@
     rescan.onclick = () => host.lan.rescan().then(load, toast);
     const stext = el("span", "stext", "");
     const st = el("div", "status", el("span", "dot"), stext);
-    const head = el("header", "g-apphead", h1, st, el("span", "g-grow"), rescan);
+    const shareText = el("span", "", T("share"));
+    const shareBtn = el("button", "btn", svg("link"), shareText);
+    shareBtn.onclick = () => (shareNow && !shareNow.ended ? openShare() : startShare());
+    const head = el("header", "g-apphead", h1, st, el("span", "g-grow"), shareBtn, rescan);
     const side = el("nav", "side g-nav");
     side.setAttribute("aria-label", T("title"));
     const convHead = el("div", "conv-head");
@@ -459,9 +478,13 @@
       const p = peers.find((x) => x.id === sel);
       if (p) sendFiles(p);
     };
+    const sharing = el("div", "sharing");
+    sharing.hidden = true;
+    sharing.onclick = (e) => e.target === sharing && closeShare();
+    sharing.onkeydown = (e) => e.key === "Escape" && closeShare();
     root.className = "g-page chatpage";
-    root.replaceChildren(head, body);
-    screen = { rescan, st, stext, side, convHead, thread, input, attach, go, note, conv, blank, body, shown: null, count: -1 };
+    root.replaceChildren(head, body, sharing);
+    screen = { shareBtn, shareText, sharing, rescan, st, stext, side, convHead, thread, input, attach, go, note, conv, blank, body, shown: null, count: -1 };
   }
 
   function sideItem(p, h, read) {
@@ -489,6 +512,10 @@
     s.st.className = `status ${problem ? "off" : "on"}`;
     s.stext.textContent = problem ? problemText() : T(status?.receiving ? "running" : "sendOnly", { name: status?.name || "" });
     s.rescan.disabled = !!problem;
+    s.shareBtn.disabled = !!problem || !canFiles();
+    const open = shareNow && !shareNow.ended;
+    s.shareText.textContent = open ? T("sharing", { n: shareNow.files.length }) : T("share");
+    s.shareBtn.classList.toggle("primary", !!open);
     const read = (await readP).value || {};
     const hs = new Map(await Promise.all(peers.map(async (p) => [p.id, await chatOf(p.id)])));
     if (sel && !peers.some((p) => p.id === sel)) sel = null;
@@ -562,6 +589,74 @@
     s.attach.setAttribute("aria-label", s.attach.title);
     s.note.textContent = p.chat === "text" && canMessage() ? T("textNote") : "";
     if (document.visibilityState === "visible") markRead(p);
+  }
+
+  // ---- Share by link (§5.3) ----
+
+  let shareNow = null;
+  let shareTimer = 0;
+
+  async function startShare() {
+    try {
+      const r = await host.lan.share();
+      if (r.cancelled) return;
+      shareNow = r;
+      openShare();
+      draw();
+    } catch (e) {
+      toast(e);
+    }
+  }
+
+  function openShare() {
+    screen.sharing.hidden = false;
+    drawShare();
+    clearInterval(shareTimer);
+    // Downloads are counted as they happen: read again while the panel shows, and it ends alone.
+    shareTimer = setInterval(async () => {
+      shareNow = await host.lan.shareStatus().catch(() => shareNow);
+      drawShare();
+      if (!shareNow || shareNow.ended) clearInterval(shareTimer);
+    }, 2000);
+  }
+
+  function closeShare() {
+    screen.sharing.hidden = true;
+    clearInterval(shareTimer);
+    draw();
+  }
+
+  function drawShare() {
+    const s = screen;
+    const sh = shareNow;
+    if (!sh) return closeShare();
+    const qr = el("div", `qr${sh.ended ? " off" : ""}`);
+    qr.append(Qr.svg(sh.link));
+    qr.setAttribute("role", "img");
+    qr.setAttribute("aria-label", sh.url);
+    const files = el("ul", "sfiles", ...sh.files.map((f) => el("li", "", el("span", "", `${f.name} · ${size(f.size)}`), el("span", "", f.downloads ? T("downloads", { n: f.downloads }) : T("notYet")))));
+    const info = el("div", "",
+      el("div", "field", el("small", "", T("address")), el("div", "url", sh.url)),
+      el("div", "field", el("small", "", T("pinLabel")), el("div", "pin", sh.pin)),
+      el("div", "field", el("small", "", T("shareFiles")), files));
+    const end = sh.ended === "time" ? T("endedTime") : sh.ended === "stopped" ? T("endedStopped") : sh.ended === "pin" ? T("endedPin") : T("until", { time: hour(sh.until) });
+    const close = el("button", "btn quiet", T("close"));
+    close.onclick = closeShare;
+    const act = sh.ended ? el("button", "btn primary", T("shareAgain")) : el("button", "btn", T("stopShare"));
+    act.onclick = sh.ended
+      ? () => startShare()
+      : async () => {
+          await host.lan.shareStop().catch(toast);
+          shareNow = await host.lan.shareStatus().catch(() => null);
+          drawShare();
+          draw();
+        };
+    const box = el("div", "sharebox", el("h2", "", T("share")), el("p", "note", T("shareHow")), el("div", "sharegrid", qr, info),
+      el("div", "sharefoot", el("small", `note${sh.ended ? " warn" : ""}`, end), el("div", "acts", close, act)));
+    box.setAttribute("role", "dialog");
+    box.setAttribute("aria-modal", "true");
+    box.setAttribute("aria-label", T("share"));
+    host.ui.keepFocus(s.sharing, () => s.sharing.replaceChildren(box));
   }
 
   function problemText() {

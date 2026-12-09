@@ -18,6 +18,8 @@ export default {
   "unpaired a computer": "đã huỷ ghép đôi một máy",
   "sent a message": "đã gửi một tin nhắn",
   "took the messages that came": "đã lấy các tin nhắn tới",
+  "shared files by link": "đã chia sẻ tệp bằng link",
+  "stopped sharing by link": "đã dừng chia sẻ bằng link",
   "access changed": "quyền đã đổi",
   "log cleared": "đã xoá nhật ký",
   "Loading…": "Đang tải…",

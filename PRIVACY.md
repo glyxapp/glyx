@@ -62,6 +62,13 @@ The two access tokens are read by Glyx's own code, are only sent to the service 
 
 Widgets you install yourself (Glyx Advanced) can only reach the hosts their manifest lists. Glyx shows those, with every other permission, before you install one.
 
+**Send on LAN** (the built-in `glyx.drop` app, and any widget with the `lan` permission) talks only to devices on your local network, never to the Internet, and not at all on a network Windows calls Public:
+
+- While its page is open, or always if you choose so in Settings › Local network, this computer announces its name (the Windows computer name, or the one you set), its kind and the fingerprint of a certificate it makes for itself, on LocalSend's multicast group (224.0.0.167:53317), and answers devices that ask. No account, sync id or user name goes out.
+- Files go only to the device you pick, after its user accepts; messages only to a computer you paired by comparing a 6-digit code, or as a text to a LocalSend device whose user accepts it. Glyx asks you in its own dialog before any file or text comes in; received files go to `Downloads\Glyx` (or the folder you pick) with Windows' downloaded-from-elsewhere mark. Your conversations stay on this computer (they are not synced).
+- *Share by link* opens a plain HTTP port on your local address for 15 minutes (or until you stop it): only devices of your network, only with the 6-digit PIN shown on your screen, only the files you picked.
+- Settings › Local network lists every app that uses it and what it did, and turns each permission off.
+
 Glyx turns off Microsoft SmartScreen inside its own window (WebView2), so the addresses of the pages it shows are not sent to Microsoft. Its window only ever shows Glyx's own files and its widgets; links open in your default browser, where SmartScreen and your browser's protection still apply.
 
 ## What Glyx reads on your PC

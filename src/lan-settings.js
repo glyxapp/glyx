@@ -28,6 +28,8 @@ const ACTIONS = {
   unpair: () => t("unpaired a computer"),
   message: () => t("sent a message"),
   inbox: () => t("took the messages that came"),
+  share: () => t("shared files by link"),
+  shareStop: () => t("stopped sharing by link"),
   grant: () => t("access changed"),
   clear: () => t("log cleared"),
 };

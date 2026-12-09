@@ -968,12 +968,19 @@ fn multicast_socket(bind: IpAddr) -> io::Result<UdpSocket> {
 }
 
 /// A file as a request body, read in chunks as the connection takes them.
-struct FileBody {
+pub(super) struct FileBody {
     file: tokio::fs::File,
     left: u64,
     buf: Box<[u8]>,
     sent: Arc<AtomicU64>,
     cancel: Arc<AtomicBool>,
+}
+
+impl FileBody {
+    /// The first `size` bytes of `file`, read as they are taken (share.rs: a download).
+    pub(super) fn whole(file: tokio::fs::File, size: u64) -> Self {
+        FileBody { file, left: size, buf: vec![0u8; 256 * 1024].into_boxed_slice(), sent: Arc::default(), cancel: Arc::default() }
+    }
 }
 
 impl Body for FileBody {
