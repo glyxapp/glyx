@@ -41,7 +41,7 @@ use super::proto::{self, FileMeta, Info, PrepareUpload, PrepareUploadAnswer};
 use super::store::{self, Incoming as InFile};
 
 /// How long the user has to answer an incoming ask.
-const ASK_FOR: Duration = Duration::from_secs(60);
+pub(super) const ASK_FOR: Duration = Duration::from_secs(60);
 /// Asks from unknown devices: at most this many a minute in all (§7.4).
 const ASKS_PER_MIN: usize = 5;
 /// Files sent at once.
@@ -56,6 +56,18 @@ const MAX_TRANSFERS: usize = 200;
 const HASH_UP_TO: u64 = 1 << 30;
 
 pub type Asker = Arc<dyn Fn(Ask) -> Pin<Box<dyn Future<Output = bool> + Send>> + Send + Sync>;
+/// The user compares a pairing code (chat.rs): whether they say it matches.
+pub type Confirmer = Arc<dyn Fn(PairAsk) -> Pin<Box<dyn Future<Output = bool> + Send>> + Send + Sync>;
+/// Whether a plugin of this id here takes messages (installed, the `messages` scope declared and on).
+pub type Accepts = Arc<dyn Fn(&str) -> bool + Send + Sync>;
+
+/// What the user is asked when pairing: the other's name, the code, and whether this side asked.
+#[derive(Debug, Clone)]
+pub struct PairAsk {
+    pub name: String,
+    pub code: String,
+    pub asking: bool,
+}
 
 /// What the user is asked when a device wants to send.
 #[derive(Debug, Clone)]
@@ -64,6 +76,8 @@ pub struct Ask {
     pub model: Option<String>,
     pub files: Vec<(String, u64)>,
     pub total: u64,
+    /// A LocalSend text instead of files: its words.
+    pub text: Option<String>,
 }
 
 pub struct Config {
@@ -82,6 +96,10 @@ pub struct Config {
     /// LocalSend's multicast; off in tests (they `register` each other directly).
     pub multicast: bool,
     pub ask: Asker,
+    pub confirm: Confirmer,
+    pub accepts: Accepts,
+    /// The paired devices and the messages on their way (chat.rs); outlives the node.
+    pub chat: Arc<super::chat::Chat>,
 }
 
 #[derive(Debug, Clone)]
@@ -145,8 +163,13 @@ impl Transfer {
 pub struct Event {
     pub seq: u64,
     pub kind: &'static str,
-    /// The transfer's id for `transfer`; the received file's id for `received`.
+    /// The transfer's id for `transfer`; the received file's id for `received`; the message's for
+    /// `message` and `sent`.
     pub id: String,
+    /// For `message` and `sent`: the plugin it is for (only that one hears it).
+    pub plugin: Option<String>,
+    /// For `sent`: "delivered" or "failed: why".
+    pub detail: Option<String>,
 }
 
 struct InSession {
@@ -157,7 +180,7 @@ struct InSession {
 }
 
 #[derive(Default)]
-struct St {
+pub(super) struct St {
     peers: BTreeMap<String, Peer>,
     sessions: HashMap<String, InSession>,
     transfers: VecDeque<Transfer>,
@@ -165,7 +188,8 @@ struct St {
     seq: u64,
     asks: VecDeque<u64>,
     asking: HashSet<IpAddr>,
-    blocked: HashSet<String>,
+    pub(super) blocked: HashSet<String>,
+    pub(super) pairing: HashMap<String, super::chat::PendingPair>,
     received: HashMap<String, PathBuf>,
     progress_at: HashMap<String, u64>,
 }
@@ -173,20 +197,24 @@ struct St {
 pub struct Node {
     pub me: Info,
     identity: Identity,
-    cfg: Config,
-    st: Mutex<St>,
+    pub(super) cfg: Config,
+    pub(super) st: Mutex<St>,
     pub changed: Notify,
     tasks: Mutex<Vec<JoinHandle<()>>>,
     udp: Mutex<Option<Arc<UdpSocket>>>,
+    /// Devices whose waiting messages go now (chat.rs `flush`), one run each.
+    pub(super) flushing: Mutex<HashSet<String>>,
+    /// This node, for the work a call starts that outlives it.
+    pub(super) self_ref: std::sync::OnceLock<std::sync::Weak<Node>>,
 }
 
 fn now_ms() -> u64 {
     crate::svc::storage::now_ms()
 }
 
-type Resp = Response<Full<Bytes>>;
+pub(super) type Resp = Response<Full<Bytes>>;
 
-fn reply(status: StatusCode, body: Value) -> Resp {
+pub(super) fn reply(status: StatusCode, body: Value) -> Resp {
     let mut r = Response::new(Full::new(Bytes::from(if body.is_null() { Vec::new() } else { serde_json::to_vec(&body).unwrap_or_default() })));
     *r.status_mut() = status;
     if !body.is_null() {
@@ -195,7 +223,7 @@ fn reply(status: StatusCode, body: Value) -> Resp {
     r
 }
 
-fn say(status: StatusCode, message: &str) -> Resp {
+pub(super) fn say(status: StatusCode, message: &str) -> Resp {
     reply(status, json!({ "message": message }))
 }
 
@@ -207,7 +235,7 @@ impl Node {
         let me = Info {
             alias: proto::clean_text(&cfg.name, proto::MAX_ALIAS),
             version: proto::VERSION.into(),
-            device_model: Some("Glyx".into()),
+            device_model: Some(proto::GLYX_MODEL.into()),
             device_type: Some("desktop".into()),
             fingerprint: identity.fingerprint.clone(),
             port: cfg.port,
@@ -215,7 +243,8 @@ impl Node {
             download: false,
             announce: None,
         };
-        let node = Arc::new(Node { me, identity, cfg, st: Mutex::default(), changed: Notify::new(), tasks: Mutex::default(), udp: Mutex::default() });
+        let node = Arc::new(Node { me, identity, cfg, st: Mutex::default(), changed: Notify::new(), tasks: Mutex::default(), udp: Mutex::default(), flushing: Mutex::default(), self_ref: Default::default() });
+        let _ = node.self_ref.set(Arc::downgrade(&node));
         if node.cfg.receive {
             let listener = TcpListener::bind((node.cfg.bind, node.cfg.port)).await.map_err(|e| format!("port {}: {e}", node.cfg.port))?;
             let n = node.clone();
@@ -288,27 +317,49 @@ impl Node {
         self.st.lock().unwrap().blocked = fps.into_iter().collect();
     }
 
-    fn event(&self, st: &mut St, kind: &'static str, id: &str) {
+    pub(super) fn event(&self, st: &mut St, kind: &'static str, id: &str) {
+        self.push_event(st, Event { seq: 0, kind, id: id.to_string(), plugin: None, detail: None });
+    }
+
+    pub(super) fn event_for(&self, kind: &'static str, id: &str, plugin: Option<&str>, detail: Option<&str>) {
+        let mut st = self.st.lock().unwrap();
+        self.push_event(&mut st, Event { seq: 0, kind, id: id.to_string(), plugin: plugin.map(String::from), detail: detail.map(String::from) });
+    }
+
+    fn push_event(&self, st: &mut St, mut e: Event) {
         st.seq += 1;
-        let seq = st.seq;
-        st.events.push_back(Event { seq, kind, id: id.to_string() });
+        e.seq = st.seq;
+        st.events.push_back(e);
         while st.events.len() > MAX_EVENTS {
             st.events.pop_front();
         }
         self.changed.notify_waiters();
     }
 
-    fn add_peer(&self, info: Info, ip: IpAddr) {
+    pub(super) fn add_peer(&self, info: Info, ip: IpAddr) {
         if info.fingerprint == self.me.fingerprint {
             return;
         }
-        let mut st = self.st.lock().unwrap();
         let fp = info.fingerprint.clone();
-        let new = st.peers.get(&fp).is_none_or(|p| p.info != info || p.ip != ip);
-        st.peers.insert(fp.clone(), Peer { info, ip, seen: now_ms() });
-        if new {
-            self.event(&mut st, "peers", &fp);
+        let name = info.alias.clone();
+        {
+            let mut st = self.st.lock().unwrap();
+            let new = st.peers.get(&fp).is_none_or(|p| p.info != info || p.ip != ip);
+            st.peers.insert(fp.clone(), Peer { info, ip, seen: now_ms() });
+            if new {
+                self.event(&mut st, "peers", &fp);
+            }
         }
+        // A paired device seen again: its new name, and what waited for it.
+        if self.cfg.chat.is_paired(&fp) {
+            self.cfg.chat.rename(&fp, &name);
+            self.flush(&fp);
+        }
+    }
+
+    #[cfg(test)]
+    pub fn add_peer_for_test(&self, info: Info, ip: IpAddr) {
+        self.add_peer(info, ip);
     }
 
     fn new_transfer(&self, dir: Dir, peer: &Peer, files: Vec<TFile>, state: &'static str) -> (String, Arc<AtomicBool>) {
@@ -364,9 +415,12 @@ impl Node {
             let acceptor = acceptor.clone();
             tokio::spawn(async move {
                 let Ok(Ok(tls)) = tokio::time::timeout(Duration::from_secs(10), acceptor.accept(tcp)).await else { return };
+                // Who this is, by the certificate it showed (none: a LocalSend device may not).
+                let who: Option<Arc<str>> = tls.get_ref().1.peer_certificates().and_then(|c| c.first()).map(|c| cert::fingerprint(c).into());
                 let svc = hyper::service::service_fn(move |req| {
                     let node = node.clone();
-                    async move { Ok::<_, Infallible>(node.route(req, addr).await) }
+                    let who = who.clone();
+                    async move { Ok::<_, Infallible>(node.route(req, addr, who.as_deref()).await) }
                 });
                 let _ = hyper::server::conn::http1::Builder::new()
                     .timer(TokioTimer::new())
@@ -377,7 +431,7 @@ impl Node {
         }
     }
 
-    async fn route(self: Arc<Self>, req: Request<Incoming>, addr: SocketAddr) -> Resp {
+    async fn route(self: Arc<Self>, req: Request<Incoming>, addr: SocketAddr, who: Option<&str>) -> Resp {
         let path = req.uri().path().to_string();
         let q = proto::query(req.uri().query());
         match (req.method().clone(), path.as_str()) {
@@ -391,7 +445,10 @@ impl Node {
                 }
                 Err(r) => *r,
             },
-            (Method::POST, proto::PREPARE_UPLOAD) => self.prepare_upload(req, addr.ip(), &q).await,
+            (Method::POST, proto::PREPARE_UPLOAD) => self.prepare_upload(req, addr.ip(), &q, who).await,
+            (Method::POST, proto::PAIR_START) => self.pair_start(req, addr.ip(), who).await,
+            (Method::POST, proto::PAIR_REVEAL) => self.pair_reveal(req, who).await,
+            (Method::POST, proto::MESSAGE) => self.message_in(req, who).await,
             (Method::POST, proto::UPLOAD) => self.upload(req, addr.ip(), &q).await,
             (Method::POST, proto::CANCEL) => {
                 self.cancel_session(q.get("sessionId").map(String::as_str).unwrap_or(""), addr.ip());
@@ -401,7 +458,7 @@ impl Node {
         }
     }
 
-    async fn prepare_upload(&self, req: Request<Incoming>, ip: IpAddr, q: &BTreeMap<String, String>) -> Resp {
+    async fn prepare_upload(&self, req: Request<Incoming>, ip: IpAddr, q: &BTreeMap<String, String>, who: Option<&str>) -> Resp {
         if !self.cfg.receive {
             return say(StatusCode::FORBIDDEN, "not receiving");
         }
@@ -438,6 +495,14 @@ impl Node {
             st.asking.insert(ip);
         }
         self.add_peer(peer.info.clone(), ip);
+        if let Some(text) = proto::text_of(&body) {
+            // A text, not a file: asked, and kept as a message (chat.rs). Its sender is the
+            // certificate it showed when it showed one.
+            let from = who.unwrap_or(&fp).to_string();
+            let r = self.text_in(&peer.info, &from, text).await;
+            self.st.lock().unwrap().asking.remove(&ip);
+            return r;
+        }
         if let Some(free) = store::free_space(&self.cfg.downloads).or_else(|| self.cfg.downloads.parent().and_then(store::free_space)) {
             if free < total.saturating_add(64 << 20) {
                 self.st.lock().unwrap().asking.remove(&ip);
@@ -446,7 +511,7 @@ impl Node {
         }
         let files: Vec<TFile> = body.files.values().map(|f| TFile { id: f.id.clone(), name: store::clean_name(&f.file_name), size: f.size, done: 0, path: None, received_id: None }).collect();
         let (tid, _) = self.new_transfer(Dir::In, &peer, files.clone(), "asking");
-        let ask = Ask { from: peer.info.alias.clone(), model: peer.info.device_model.clone(), files: files.iter().map(|f| (f.name.clone(), f.size)).collect(), total };
+        let ask = Ask { from: peer.info.alias.clone(), model: peer.info.device_model.clone(), files: files.iter().map(|f| (f.name.clone(), f.size)).collect(), total, text: None };
         let yes = tokio::time::timeout(ASK_FOR, (self.cfg.ask)(ask)).await.unwrap_or(false);
         self.st.lock().unwrap().asking.remove(&ip);
         if !yes {
@@ -654,7 +719,7 @@ impl Node {
     // ---- Client ----
 
     /// One request to a device (`to`), its answer read whole (small JSON only).
-    async fn request(&self, to: &To<'_>, method: Method, path: &str, body: BoxBody<Bytes, io::Error>, wait: Duration) -> Result<(StatusCode, Bytes), String> {
+    pub(super) async fn request(&self, to: &To<'_>, method: Method, path: &str, body: BoxBody<Bytes, io::Error>, wait: Duration) -> Result<(StatusCode, Bytes), String> {
         let To { ip, port, https, expect: expect_fp } = *to;
         let go = async {
             let tcp = tokio::time::timeout(Duration::from_secs(3), TcpStream::connect((ip, port))).await.map_err(|_| "no answer".to_string())?.map_err(|e| e.to_string())?;
@@ -832,7 +897,7 @@ impl Node {
 /// Where a request goes: the device's address and port, over HTTPS or not, and over HTTPS the
 /// SHA-256 its certificate must have (the one it announced), when known.
 #[derive(Clone, Copy)]
-struct To<'a> {
+pub(super) struct To<'a> {
     ip: IpAddr,
     port: u16,
     https: bool,
@@ -840,7 +905,7 @@ struct To<'a> {
 }
 
 impl<'a> To<'a> {
-    fn peer(p: &'a Peer) -> Self {
+    pub(super) fn peer(p: &'a Peer) -> Self {
         let https = p.info.protocol == "https";
         To { ip: p.ip, port: p.info.port, https, expect: https.then_some(p.info.fingerprint.as_str()) }
     }
@@ -862,7 +927,7 @@ where
 }
 
 /// A JSON body of at most MAX_JSON; the 400 to answer with when it is not.
-async fn read_json<T: serde::de::DeserializeOwned>(req: Request<Incoming>) -> Result<T, Box<Resp>> {
+pub(super) async fn read_json<T: serde::de::DeserializeOwned>(req: Request<Incoming>) -> Result<T, Box<Resp>> {
     let bytes = Limited::new(req.into_body(), proto::MAX_JSON).collect().await.map_err(|_| Box::new(say(StatusCode::BAD_REQUEST, "body too large or broken")))?.to_bytes();
     serde_json::from_slice(&bytes).map_err(|_| Box::new(say(StatusCode::BAD_REQUEST, "not the JSON expected")))
 }

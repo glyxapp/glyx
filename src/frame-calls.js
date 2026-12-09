@@ -98,7 +98,7 @@ export function callAnswerer(deps) {
       }
       // A file picker, a file opened, a sweep of the network: from a click or key in a page
       // someone sees, never on their own (docs/lan-drop.md §6.7).
-      if ((m.method === "lan.pickAndSend" || m.method === "lan.open" || m.method === "lan.rescan") && (a.gesture === false || !seen || f.kind === "headless")) {
+      if (["lan.pickAndSend", "lan.open", "lan.rescan", "lan.pair", "lan.unpair"].includes(m.method) && (a.gesture === false || !seen || f.kind === "headless")) {
         throw { code: "NO_GESTURE", message: "Only from a click in a page the user sees" };
       }
       // Glyx's PIN is the shell's to ask (pin.js): none of the page's goes on, and one it needs is asked here.

@@ -63,11 +63,14 @@ export function devHost(manifest, o = {}) {
     const lan = permissions.lan || [];
     if (!lan.length || (scope && !lan.includes(scope))) throw fail("PERMISSION_DENIED", `lan scope "${scope || "any"}" not declared`);
   };
+  // LAPTOP-HOA is a Glyx computer (pairs, then messages); the others are LocalSend devices (text).
+  const lanPaired = new Set();
   const lanPeers = () => [
-    { id: "a1b2c3d4e5f60718", name: "Pixel 8 của An", model: "Pixel 8", kind: "mobile", paired: false, seen: Date.now() - 4000 },
-    { id: "0f1e2d3c4b5a6978", name: "LAPTOP-HOA", model: "Glyx", kind: "desktop", paired: false, seen: Date.now() - 60000 },
-    { id: "99887766554433aa", name: "iPad", model: "iPad", kind: "mobile", paired: false, seen: Date.now() - 300000 },
+    { id: "a1b2c3d4e5f60718", name: "Pixel 8 của An", model: "Pixel 8", kind: "mobile", glyx: false, paired: false, online: true, chat: "text", seen: Date.now() - 4000 },
+    { id: "0f1e2d3c4b5a6978", name: "LAPTOP-HOA", model: "Glyx", kind: "desktop", glyx: true, paired: lanPaired.has("0f1e2d3c4b5a6978"), online: true, chat: lanPaired.has("0f1e2d3c4b5a6978") ? "messages" : "pair", seen: Date.now() - 60000 },
+    { id: "99887766554433aa", name: "iPad", model: "iPad", kind: "mobile", glyx: false, paired: false, online: false, chat: "text", seen: Date.now() - 600000 },
   ];
+  const lanInbox = [];
   const lanLog = [];
   let lanSeq = 0;
   const lanEvent = (e) => lanLog.push(e);
@@ -311,6 +314,32 @@ export function devHost(manifest, o = {}) {
       lanEvent({ kind: "transfer", id: t.id });
       return true;
     },
+    "lan.pair": async (a) => {
+      needLan("messages");
+      const p = lanPeers().find((x) => x.id === a?.peer);
+      if (!p) throw fail("NOT_FOUND", "that device is not around any more");
+      if (!p.glyx) throw fail("CONFLICT", "only two Glyx computers pair");
+      log("lan", `paired with ${p.name} (the dev host says the codes matched)`);
+      lanPaired.add(p.id);
+      lanEvent({ kind: "peers" });
+      return { paired: true };
+    },
+    "lan.unpair": (a) => (needLan("messages"), lanEvent({ kind: "peers" }), lanPaired.delete(String(a?.peer))),
+    "lan.send": (a) => {
+      needLan("messages");
+      const p = lanPeers().find((x) => x.id === a?.peer);
+      if (!p) throw fail("NOT_FOUND", "that device is not around any more");
+      if (p.chat === "pair") throw fail("CONFLICT", "pair with that computer first");
+      const id = `m${++lanSeq}`;
+      log("lan", `message to ${p.name}: ${JSON.stringify(a?.data)}`);
+      // The other side answers a moment later, so the page has something coming in.
+      later(() => {
+        lanInbox.push({ id: `r${id}`, from: p.id, data: { text: `Đã nhận: ${a?.data?.text ?? ""}` }, at: Date.now() });
+        lanEvent({ kind: "message" });
+      }, 1200);
+      return { id, state: p.online ? "delivered" : "queued" };
+    },
+    "lan.inbox": () => (needLan("messages"), lanInbox.splice(0)),
     "lan.open": (a) => (needLan("files"), log("lan", `${a?.reveal ? "show" : "open"} ${a?.fileId}`), true),
     "lan.wait": async (a) => {
       needLan();

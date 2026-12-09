@@ -10,22 +10,23 @@ import { mockHost } from "../../tools/plugin-dev/mock-host.mjs";
 const DIR = "plugins/glyx.drop";
 const root = (p) => p.run('document.getElementById("root").textContent');
 
-test("the card lists the devices and the last transfers", async () => {
+test("the card lists the devices, each with its latest news", async () => {
   const p = await mockHost(DIR, { locale: "vi-VN" });
   await p.settle();
   const card = root(p);
   assert.match(card, /Pixel 8 của An/);
   assert.match(card, /LAPTOP-HOA/);
   assert.match(card, /Gửi…/);
-  assert.match(card, /IMG_2041\.jpg/);
-  assert.match(card, /Từ Pixel 8 của An · 3\.0 MB · Xong/);
+  // The file received from the phone is its latest news, and it is unread.
+  assert.match(card, /Pixel 8 của An1IMG_2041\.jpg/);
+  assert.match(card, /iPadVắng · thấy/);
   assert.doesNotMatch(card, /null|undefined|NaN|192\.168/, "no address reaches the page");
 });
 
 test("the screen says it is visible, lists the devices, and a file sent goes from asking to done", async () => {
   const p = await mockHost(DIR, { mode: "panel", locale: "vi-VN" });
   await p.settle();
-  assert.match(root(p), /DEV-PC đang hiện trong mạng này/);
+  assert.match(p.run('document.querySelector(".status").textContent'), /DEV-PC đang hiện trong mạng này/);
   assert.match(root(p), /Gần đây/);
   const peers = await p.host.lan.peers();
   const sent = await p.host.lan.pickAndSend(peers[0].id);
@@ -37,9 +38,51 @@ test("the screen says it is visible, lists the devices, and a file sent goes fro
   assert.equal((await p.host.lan.transfers())[0].state, "done");
 });
 
+const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+const say = (p, text) => p.run(`{ const i = document.querySelector(".input"); i.value = ${JSON.stringify(text)}; document.querySelector(".composer").requestSubmit(); }`);
+const pick = (p, name) => p.run(`[...document.querySelectorAll(".side button")].find((b) => b.textContent.includes(${JSON.stringify(name)})).click()`);
+const thread = (p) => p.run('document.querySelector(".thread").textContent');
+
+test("text to a phone goes, shows as delivered, and its answer comes into the conversation", async () => {
+  const p = await mockHost(DIR, { mode: "panel", locale: "vi-VN" });
+  await p.settle();
+  // The phone is picked first (no paired computer yet): a text, as LocalSend takes it.
+  assert.match(p.run('document.querySelector(".input").placeholder'), /Tin nhắn tới Pixel 8 của An/);
+  assert.match(root(p), /LocalSend nhận đây là một tin nhắn/);
+  say(p, "Chào An");
+  await p.settle();
+  assert.match(thread(p), /Chào An/);
+  assert.match(thread(p), /Đã nhận/);
+  // The dev host answers a moment later: the page takes it from the inbox, once.
+  await wait(1600);
+  await p.settle();
+  assert.match(thread(p), /Đã nhận: Chào An/);
+  const kept = await (await p.host.state("chat", { key: "chat:a1b2c3d4e5f60718", default: [] })).get();
+  assert.deepEqual(kept.filter((i) => i.kind === "text").map((i) => [i.dir, i.text]), [["out", "Chào An"], ["in", "Đã nhận: Chào An"]]);
+  assert.equal((await p.host.lan.inbox()).length, 0, "taken, not given twice");
+});
+
+test("a Glyx computer is paired before it is messaged", async () => {
+  const p = await mockHost(DIR, { mode: "panel", locale: "vi-VN" });
+  await p.settle();
+  pick(p, "LAPTOP-HOA");
+  await p.settle();
+  assert.ok(p.run('document.querySelector(".input").disabled'), "no message before pairing");
+  assert.match(root(p), /hai màn hình hiện một mã để so/);
+  const pairBtn = 'const b = [...document.querySelectorAll(".conv-head button")].find((b) => b.textContent === "Ghép đôi")';
+  assert.ok(p.run(`{ ${pairBtn}; !!b }`));
+  p.run(`{ ${pairBtn}; b.click(); }`);
+  await wait(300);
+  await p.settle();
+  assert.match(root(p), /Đã ghép đôi/);
+  assert.ok(!p.run('document.querySelector(".input").disabled'));
+  assert.match(p.run('document.querySelector(".input").placeholder'), /Nhắn cho LAPTOP-HOA/);
+  assert.match(root(p), /Huỷ ghép đôi/);
+});
+
 test("a scope the manifest does not ask for is refused", async () => {
   const p = await mockHost(DIR);
   await assert.rejects(p.host.lan.peers().then(() => p.host.lan.pickAndSend("nope")), /not around/);
   const manifest = JSON.parse(await import("node:fs").then((fs) => fs.readFileSync(`${DIR}/manifest.json`, "utf8")));
-  assert.deepEqual(manifest.permissions.lan, ["peers", "files"], "glyx.drop asks for no messages yet");
+  assert.deepEqual(manifest.permissions.lan, ["peers", "messages", "files"]);
 });

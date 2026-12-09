@@ -3,7 +3,7 @@
   "name": "Send on LAN",
   "version": "0.1.0",
   "apiVersion": 3,
-  "description": "Send files to the computers and phones on your network, straight from device to device, with no server and no account. Works with LocalSend on Android, iPhone, Mac and Linux: they see this PC and send to it. You pick every file in Windows' own window, and Glyx asks you before each file that comes in. Settings › Local network shows everything it did.",
+  "description": "Chat and send files with the computers and phones on your network, straight from device to device, with no server and no account. Two computers with Glyx pair by comparing a 6-digit code, then message each other. Works with LocalSend on Android, iPhone, Mac and Linux: they see this PC, send files and text to it, and get yours. You pick every file in Windows' own window, and Glyx asks you before each file or text that comes in. Settings › Local network shows everything it did.",
   "icon": "send",
   "category": "productivity",
   "contributes": {
@@ -17,7 +17,12 @@
     ]
   },
   "permissions": {
-    "lan": ["peers", "files"]
+    "lan": ["peers", "messages", "files"],
+    "storage": true
+  },
+  "state": {
+    "chat": { "scope": "plugin", "kind": "user", "shape": "list", "key": "chat:*", "max": 2000, "sync": "local", "label": { "en": "Your conversation with each device, on this computer only", "vi": "Cuộc trò chuyện với từng máy, chỉ trên máy này" } },
+    "read": { "scope": "plugin", "kind": "state", "shape": "map", "sync": "local", "label": { "en": "What you have read of each conversation", "vi": "Bạn đã đọc tới đâu trong từng cuộc trò chuyện" } }
   },
   "size": {
     "priority": 3,

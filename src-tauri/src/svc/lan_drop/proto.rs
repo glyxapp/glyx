@@ -22,6 +22,14 @@ pub const INFO: &str = "/api/localsend/v2/info";
 pub const PREPARE_UPLOAD: &str = "/api/localsend/v2/prepare-upload";
 pub const UPLOAD: &str = "/api/localsend/v2/upload";
 pub const CANCEL: &str = "/api/localsend/v2/cancel";
+/// Glyx's own routes on the same server (§3.3, §5.2): only between Glyx computers.
+pub const PAIR_START: &str = "/api/glyx/v1/pair/start";
+pub const PAIR_REVEAL: &str = "/api/glyx/v1/pair/reveal";
+pub const MESSAGE: &str = "/api/glyx/v1/message";
+/// What a Glyx computer calls itself in `deviceModel`: it speaks the routes above.
+pub const GLYX_MODEL: &str = "Glyx";
+/// The longest text that goes as a message (to LocalSend: a text "file" with it as `preview`).
+pub const MAX_TEXT: usize = 8000;
 
 /// A device, as it announces itself and answers `register`.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
@@ -156,6 +164,60 @@ impl PrepareUpload {
     }
 }
 
+/// Pairing (§3.3), the first step: the one who asks sends who it is and a commitment to its
+/// random value; the other answers with its own. The asker's value comes after (`PairNonce` to
+/// PAIR_REVEAL), so neither can choose its value once it knows the other's: someone in the
+/// middle, who would have to make both sides get the same 6 digits, gets one try in a million.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct PairStart {
+    pub info: Info,
+    pub commit: String,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct PairNonce {
+    pub nonce: String,
+}
+
+/// A message between two paired Glyx computers, for the plugin of the same id on the other.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct Message {
+    pub plugin: String,
+    pub id: String,
+    pub data: Value,
+    pub at: u64,
+}
+
+fn sha_hex(s: &str) -> String {
+    use sha2::{Digest, Sha256};
+    Sha256::digest(s.as_bytes()).iter().map(|b| format!("{b:02x}")).collect()
+}
+
+/// The SHA-256 of a pairing value, in hex: what `commit` is.
+pub fn commit(nonce: &str) -> String {
+    sha_hex(&format!("glyx-pair-commit\0{nonce}"))
+}
+
+/// The 6 digits both screens show: from both certificates (the asker's first) and both values.
+/// The same on both sides only when each talked to the other's certificate.
+pub fn pair_code(asker_fp: &str, other_fp: &str, asker_nonce: &str, other_nonce: &str) -> String {
+    let h = sha_hex(&format!("glyx-pair\0{asker_fp}\0{other_fp}\0{asker_nonce}\0{other_nonce}"));
+    let n = u32::from_str_radix(&h[..8], 16).unwrap_or(0) % 1_000_000;
+    format!("{:03} {:03}", n / 1000, n % 1000)
+}
+
+/// A LocalSend text: one small `text/…` file whose words are in `preview` (how its app sends
+/// text, and takes it: answered 204, no bytes follow).
+pub fn text_of(p: &PrepareUpload) -> Option<String> {
+    let mut files = p.files.values();
+    let (Some(f), None) = (files.next(), files.next()) else { return None };
+    if !f.file_type.starts_with("text/") || f.size > (MAX_TEXT as u64) * 4 {
+        return None;
+    }
+    let t: String = f.preview.as_deref()?.chars().filter(|c| matches!(c, '\n' | '\t') || !c.is_control()).take(MAX_TEXT).collect();
+    (!t.trim().is_empty()).then_some(t)
+}
+
 /// The query of a URL as pairs (`sessionId=…&fileId=…`); values are percent-decoded.
 pub fn query(q: Option<&str>) -> BTreeMap<String, String> {
     url::form_urlencoded::parse(q.unwrap_or("").as_bytes()).into_owned().collect()
@@ -241,6 +303,30 @@ mod tests {
         assert!(matches!(p.check(), Err(Bad::File(_))));
         let many = PrepareUpload { info: info(), files: (0..=MAX_FILES).map(|n| (n.to_string(), file(&n.to_string(), 1))).collect() };
         assert_eq!(many.check(), Err(Bad::TooMany));
+    }
+
+    #[test]
+    fn both_sides_get_the_same_code_and_only_from_the_same_values() {
+        let c = pair_code("aaaa", "bbbb", "n1", "n2");
+        assert_eq!(c.len(), 7);
+        assert!(c.chars().all(|ch| ch.is_ascii_digit() || ch == ' '));
+        assert_eq!(c, pair_code("aaaa", "bbbb", "n1", "n2"));
+        assert_ne!(c, pair_code("aaaa", "cccc", "n1", "n2"), "another certificate, another code");
+        assert_ne!(c, pair_code("bbbb", "aaaa", "n1", "n2"), "who asked counts");
+        assert_eq!(commit("x"), commit("x"));
+        assert_ne!(commit("x"), commit("y"));
+    }
+
+    #[test]
+    fn a_localsend_text_is_one_small_text_file_with_a_preview() {
+        let f = |t: &str, preview: Option<&str>| FileMeta { id: "1".into(), file_name: "t.txt".into(), size: 5, file_type: t.into(), sha256: None, preview: preview.map(String::from), metadata: None };
+        let one = |m: FileMeta| PrepareUpload { info: info(), files: BTreeMap::from([("1".to_string(), m)]) };
+        assert_eq!(text_of(&one(f("text/plain", Some("hello\u{7}\nthere")))).as_deref(), Some("hello\nthere"));
+        assert_eq!(text_of(&one(f("text/plain", None))), None);
+        assert_eq!(text_of(&one(f("image/png", Some("x")))), None);
+        let mut two = one(f("text/plain", Some("a")));
+        two.files.insert("2".into(), FileMeta { id: "2".into(), ..f("text/plain", Some("b")) });
+        assert_eq!(text_of(&two), None);
     }
 
     #[test]

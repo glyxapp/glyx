@@ -42,14 +42,20 @@ function stubElement(tag = "div") {
     hasAttribute: (k) => k in attrs,
     addEventListener() {},
     removeEventListener() {},
-    querySelector: () => null,
-    querySelectorAll: () => [],
+    querySelector: (sel) => query(self, sel)[0] ?? null,
+    querySelectorAll: (sel) => query(self, sel),
     closest: () => null,
+    // A form's submit runs its onsubmit, as a browser's would.
+    requestSubmit() {
+      self.onsubmit?.({ preventDefault() {}, target: self });
+    },
     contains: () => false,
     getBoundingClientRect: () => ({ left: 0, top: 0, right: 0, bottom: 0, width: 0, height: 0 }),
     focus() {},
     blur() {},
-    click() {},
+    click() {
+      self.onclick?.({ preventDefault() {}, target: self, currentTarget: self });
+    },
     cloneNode: () => stubElement(tag),
     // A canvas that draws nothing: the SDK draws a glance's emoji as an icon on one.
     getContext: () => new Proxy({}, { get: (t, k) => (k in t ? t[k] : () => ({ width: 0 })), set: (t, k, v) => ((t[k] = v), true) }),
@@ -61,10 +67,37 @@ function stubElement(tag = "div") {
       kids.splice(0, kids.length, textNode(String(v ?? "")));
     },
   };
-  return new Proxy(own, {
-    get: (t, k) => (k in t ? t[k] : typeof k === "string" && /^[a-z]/.test(k) && !["value", "hidden", "id", "className", "title", "disabled", "checked", "innerHTML", "type", "src", "href", "placeholder"].includes(k) ? () => undefined : undefined),
+  own.classes = classes;
+  const self = new Proxy(own, {
+    get: (t, k) => (k in t ? t[k] : typeof k === "string" && /^[a-z]/.test(k) && !["value", "hidden", "id", "className", "title", "disabled", "checked", "innerHTML", "type", "src", "href", "placeholder", "onclick", "onsubmit", "onkeydown", "oninput", "onchange"].includes(k) ? () => undefined : undefined),
     set: (t, k, v) => ((t[k] = v), true),
   });
+  return self;
+}
+
+/**
+ * `querySelectorAll` for the simple selectors tests use: `tag`, `.class`, `tag.class.other`, and
+ * a descendant chain of them ("form .input"). Enough to find a button and click it.
+ */
+function matches(el, part) {
+  const [tag, ...cls] = part.split(".");
+  if (tag && el.tagName !== tag.toUpperCase()) return false;
+  const have = new Set([...String(el.className || "").split(/\s+/).filter(Boolean), ...(el.classes || [])]);
+  return cls.every((c) => have.has(c));
+}
+function query(root, sel) {
+  const parts = sel.trim().split(/\s+/);
+  const out = [];
+  const walk = (el, at) => {
+    for (const k of el.children || []) {
+      if (k.nodeType === 3) continue;
+      const next = matches(k, parts[at]) ? at + 1 : at;
+      if (next === parts.length) out.includes(k) || out.push(k);
+      walk(k, next === parts.length ? at : next);
+    }
+  };
+  walk(root, 0);
+  return out;
 }
 const textNode = (text) => ({ nodeType: 3, textContent: text });
 const unref = (t) => (t?.unref?.(), t);
@@ -91,8 +124,9 @@ export async function mockHost(dir, o = {}) {
     createElementNS: (_, t) => stubElement(t),
     createTextNode: textNode,
     getElementById: (id) => (ids.has(id) ? ids.get(id) : ids.set(id, Object.assign(stubElement(), { id })).get(id)),
-    querySelector: () => null,
-    querySelectorAll: () => [],
+    // Over every element the page took by id (its root), as if they were in the body.
+    querySelector: (sel) => document.querySelectorAll(sel)[0] ?? null,
+    querySelectorAll: (sel) => [...ids.values()].flatMap((el) => (matches(el, sel.trim().split(/\s+/)[0]) && !sel.trim().includes(" ") ? [el] : []).concat(el.querySelectorAll(sel))),
     addEventListener() {},
     removeEventListener() {},
     activeElement: null,

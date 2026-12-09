@@ -1,31 +1,55 @@
-// Send on LAN (docs/lan-drop.md): the devices of this network and the files that went between
-// them, on a card and on the app's screen (host.mode "panel"). Everything goes through host.lan:
-// the page never sees an address or a path, the user picks each file in Windows' own picker, and
-// Glyx itself asks before a file comes in. What it shows comes again when the host says something
-// moved (host.lan.on), never on a timer of its own.
+// Send on LAN (docs/lan-drop.md): chat and files with the devices of this network, on a card and
+// on the app's screen (host.mode "panel"). Everything goes through host.lan: the page never sees
+// an address or a path, the user picks each file in Windows' own picker, Glyx itself asks before
+// a file or a text comes in, and a pairing code is compared in Glyx's own dialog.
+//
+// The conversation with each device is this plugin's data (`chat:<device>`, kept on this computer
+// only): messages as they come (host.lan.inbox hands each one over once) and as they go, and each
+// transfer once it ended. A transfer still going comes from host.lan.transfers.
 (() => {
   const T = host.strings({
     title: { en: "Send on LAN", vi: "Gửi trong LAN" },
+    paired: { en: "Paired", vi: "Đã ghép đôi" },
     nearby: { en: "Nearby", vi: "Gần đây" },
-    transfers: { en: "Transfers", vi: "Đã gửi và nhận" },
-    send: { en: "Send…", vi: "Gửi…" },
-    sendTo: { en: "Send files to {name}", vi: "Gửi tệp tới {name}" },
     rescan: { en: "Search again", vi: "Tìm lại" },
-    none: { en: "No device found yet. Devices with Glyx or LocalSend on this network show up here.", vi: "Chưa thấy máy nào. Các máy có Glyx hoặc LocalSend trong mạng này sẽ hiện ở đây." },
+    none: { en: "No device found yet. Computers with Glyx and phones with LocalSend on this network show up here.", vi: "Chưa thấy máy nào. Máy tính có Glyx và điện thoại có LocalSend trong mạng này sẽ hiện ở đây." },
     noneShort: { en: "No device yet", vi: "Chưa thấy máy nào" },
     getApp: { en: "On a phone: install LocalSend (free, open source) and open it on the same Wi-Fi.", vi: "Trên điện thoại: cài LocalSend (miễn phí, mã nguồn mở) và mở nó trong cùng mạng Wi-Fi." },
-    nothing: { en: "Nothing sent or received yet.", vi: "Chưa gửi hay nhận gì." },
+    pick: { en: "Pick a device to chat and send files.", vi: "Chọn một máy để nhắn tin và gửi tệp." },
     running: { en: "{name} is visible on this network", vi: "{name} đang hiện trong mạng này" },
     sendOnly: { en: "{name} sends only: others cannot send to it (Settings › Local network)", vi: "{name} chỉ gửi đi: máy khác không gửi tới được (Cài đặt › Mạng nội bộ)" },
     public: { en: "Off: Windows calls this network Public. Glyx reaches no device on it.", vi: "Tắt: Windows xếp mạng này là Công cộng. Glyx không kết nối máy nào trên mạng này." },
     offline: { en: "Not on a network now.", vi: "Hiện không ở trong mạng nào." },
     revoked: { en: "Turned off in Settings › Local network.", vi: "Đã bị tắt trong Cài đặt › Mạng nội bộ." },
     error: { en: "Not running: {error}", vi: "Không chạy: {error}" },
-    to: { en: "To {name}", vi: "Tới {name}" },
-    from: { en: "From {name}", vi: "Từ {name}" },
+    online: { en: "Online", vi: "Đang online" },
+    away: { en: "Away · seen {when}", vi: "Vắng · thấy {when}" },
+    glyx: { en: "Glyx", vi: "Glyx" },
+    localsend: { en: "LocalSend", vi: "LocalSend" },
+    pair: { en: "Pair", vi: "Ghép đôi" },
+    pairing: { en: "Compare the codes…", vi: "Đang so mã…" },
+    pairedNow: { en: "Paired with {name}", vi: "Đã ghép đôi với {name}" },
+    notPaired: { en: "Not paired", vi: "Chưa ghép đôi" },
+    unpair: { en: "Unpair", vi: "Huỷ ghép đôi" },
+    unpairAsk: { en: "Unpair {name}? Messages between you stop until you pair again. The conversation stays here.", vi: "Huỷ ghép đôi với {name}? Hai máy sẽ không nhắn được cho nhau tới khi ghép lại. Cuộc trò chuyện vẫn giữ ở đây." },
+    sendFiles: { en: "Send files", vi: "Gửi tệp" },
+    sendFilesTo: { en: "Send files to {name}", vi: "Gửi tệp tới {name}" },
+    send: { en: "Send", vi: "Gửi" },
+    write: { en: "Message {name}", vi: "Nhắn cho {name}" },
+    writeText: { en: "Text to {name}", vi: "Tin nhắn tới {name}" },
+    textNote: { en: "A phone with LocalSend gets this as a text its user takes.", vi: "Điện thoại có LocalSend nhận đây là một tin nhắn, người dùng bấm nhận." },
+    pairNote: { en: "To message this computer, pair first: both screens show a code to compare. Files go without pairing.", vi: "Để nhắn tin với máy này, hãy ghép đôi trước: hai màn hình hiện một mã để so. Gửi tệp không cần ghép đôi." },
+    noMessages: { en: "Not paired: files only", vi: "Chưa ghép đôi: chỉ gửi tệp" },
+    noScope: { en: "Messages are turned off for this app in Settings › Local network.", vi: "Nhắn tin đã bị tắt cho app này trong Cài đặt › Mạng nội bộ." },
+    empty: { en: "Nothing yet. Write below, or send files.", vi: "Chưa có gì. Viết bên dưới, hoặc gửi tệp." },
+    today: { en: "Today", vi: "Hôm nay" },
+    sending: { en: "Sending…", vi: "Đang gửi…" },
+    delivered: { en: "Delivered", vi: "Đã nhận" },
+    queued: { en: "Waiting for {name} to come online", vi: "Chờ {name} online" },
+    failedMsg: { en: "Not sent: {error}", vi: "Chưa gửi được: {error}" },
     files: { en: "{n} files", vi: "{n} tệp" },
     asking: { en: "Waiting for {name} to accept", vi: "Đang chờ {name} đồng ý" },
-    sending: { en: "Sending", vi: "Đang gửi" },
+    sendingFile: { en: "Sending", vi: "Đang gửi" },
     receiving: { en: "Receiving", vi: "Đang nhận" },
     done: { en: "Done", vi: "Xong" },
     declined: { en: "Declined", vi: "Bị từ chối" },
@@ -34,8 +58,9 @@
     open: { en: "Open", vi: "Mở" },
     show: { en: "Show in folder", vi: "Mở thư mục" },
     cancel: { en: "Cancel", vi: "Huỷ" },
-    seen: { en: "seen {when}", vi: "thấy {when}" },
-    openApp: { en: "Open", vi: "Mở" },
+    unread: { en: "{n} new", vi: "{n} mới" },
+    you: { en: "You: {text}", vi: "Bạn: {text}" },
+    sendDots: { en: "Send…", vi: "Gửi…" },
   });
   const el = host.el;
   const ICON = {
@@ -44,6 +69,11 @@
     web: '<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18"/>',
     out: '<path d="M12 19V5M6 11l6-6 6 6"/>',
     in: '<path d="M12 5v14M6 13l6 6 6-6"/>',
+    file: '<path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5"/>',
+    clip: '<path d="M21 11.5 12.5 20a5 5 0 0 1-7-7l9-9a3.3 3.3 0 0 1 4.7 4.7l-9 9a1.7 1.7 0 0 1-2.4-2.4L16 7.4"/>',
+    send: '<path d="M4 12 20 4l-6 16-3-7z"/><path d="m11 13 9-9"/>',
+    link: '<path d="M9 15 15 9"/><path d="M11 6.5 13 4.5a4.2 4.2 0 0 1 6 6L17 12.5M13 17.5l-2 2a4.2 4.2 0 0 1-6-6L7 11.5"/>',
+    search: '<circle cx="11" cy="11" r="6.5"/><path d="m20 20-4.2-4.2"/>',
   };
   const svg = (name) => {
     const s = el("span", "");
@@ -51,19 +81,70 @@
     return s.firstChild;
   };
   const size = (b) => (b < 1024 ? `${b} B` : b < 1048576 ? `${(b / 1024).toFixed(0)} KB` : b < 1073741824 ? `${(b / 1048576).toFixed(1)} MB` : `${(b / 1073741824).toFixed(2)} GB`);
+  const ENDED = ["done", "declined", "failed", "cancelled"];
+  // The hour alone under a message: its day is the line above the day's first.
+  const hour = (at) => new Date(at).toLocaleTimeString(host.locale || undefined, { hour: "2-digit", minute: "2-digit" });
+  const toast = (e) => host.toast?.(e?.message || String(e));
 
   const root = document.getElementById("root");
   let status = null;
   let peers = [];
   let transfers = [];
   let problem = null;
+  let sel = null; // the device the screen shows
+  let pairingNow = null;
+
+  // ---- The conversations (this plugin's data) ----
+
+  const chats = new Map(); // device id -> Promise<StateHandle>
+  const chatOf = (id) => {
+    if (!chats.has(id)) {
+      chats.set(id, host.state("chat", { key: `chat:${id}`, default: [] }).then((h) => (h.onChange(() => again()), h)));
+    }
+    return chats.get(id);
+  };
+  const readP = host.state("read", { default: {} }).then((h) => (h.onChange(() => again()), h));
+  const items = (h) => (Array.isArray(h?.value) ? h.value : []);
+  const canMessage = () => (status?.scopes || []).includes("messages");
+  const canFiles = () => (status?.scopes || []).includes("files");
+
+  /** What came since the page last asked, written to each device's conversation (once). */
+  async function pullInbox() {
+    if (!canMessage()) return;
+    let got = [];
+    try {
+      got = await host.lan.inbox();
+    } catch {
+      return;
+    }
+    for (const m of got) {
+      const text = typeof m.data?.text === "string" ? m.data.text : null;
+      if (!text) continue;
+      const h = await chatOf(m.from);
+      await h.ops([{ op: "insert", item: { id: `m-${m.id}`, dir: "in", kind: "text", text, at: m.at }, at: "end" }]).catch(() => {});
+    }
+  }
+
+  /** A transfer that ended goes in its device's conversation, as it ended. */
+  async function keepEnded() {
+    for (const t of transfers) {
+      if (!ENDED.includes(t.state)) continue;
+      const h = await chatOf(t.peer);
+      if (items(h).some((i) => i.id === `t-${t.id}`)) continue;
+      const item = { id: `t-${t.id}`, dir: t.dir, kind: "file", files: t.files.map((f) => ({ name: f.name, size: f.size, fileId: f.fileId })), size: t.size, state: t.state, error: t.error, at: t.at };
+      await h.ops([{ op: "insert", item, at: "end" }]).catch(() => {});
+    }
+  }
 
   async function load() {
     try {
       status = await host.lan.status();
       problem = status.network !== "private" ? status.network : status.error ? "error" : null;
       if (!problem) {
-        [peers, transfers] = await Promise.all([host.lan.peers(), host.lan.transfers()]);
+        [peers, transfers] = await Promise.all([host.lan.peers(), canFiles() ? host.lan.transfers() : []]);
+        await Promise.all(peers.map((p) => chatOf(p.id)));
+        await pullInbox();
+        await keepEnded();
       } else {
         peers = [];
       }
@@ -83,63 +164,344 @@
   host.lan.on("peers", again);
   host.lan.on("transfer", again);
   host.lan.on("received", again);
+  host.lan.on("message", again);
+  host.lan.on("sent", async (e) => {
+    for (const hp of chats.values()) {
+      const h = await hp;
+      const it = items(h).find((i) => i.hid === e.id);
+      if (it) await h.ops([{ op: "update", id: it.id, patch: { state: e.state, error: e.error } }]).catch(() => {});
+    }
+  });
 
-  async function send(p) {
+  // ---- Doing ----
+
+  async function sendFiles(p) {
     try {
       await host.lan.pickAndSend(p.id);
     } catch (e) {
-      host.toast?.(e?.message || String(e));
+      toast(e);
     }
     load();
   }
 
-  function deviceRow(p) {
-    const b = el("button", "btn small", T("send"));
-    b.title = T("sendTo", { name: p.name });
-    b.setAttribute("aria-label", T("sendTo", { name: p.name }));
-    b.onclick = () => send(p);
-    const sub = [p.model && p.model !== p.name ? p.model : "", T("seen", { when: host.format.relative(p.seen) })].filter(Boolean).join(" · ");
-    const row = el("div", "dev", el("span", "ico", svg(p.kind)), el("div", "who", el("b", "", p.name), el("small", "", sub)), b);
-    row.title = p.name;
-    return row;
+  async function sendText(p, text) {
+    const h = await chatOf(p.id);
+    const id = `o-${Date.now().toString(36)}${Math.random().toString(36).slice(2, 7)}`;
+    await h.ops([{ op: "insert", item: { id, dir: "out", kind: "text", text, at: Date.now(), state: "sending" }, at: "end" }]);
+    try {
+      const r = await host.lan.send(p.id, { text });
+      await h.ops([{ op: "update", id, patch: { state: r.state, hid: r.id } }]);
+    } catch (e) {
+      await h.ops([{ op: "update", id, patch: { state: "failed", error: e?.message || String(e) } }]);
+    }
   }
 
-  function stateText(t) {
+  async function pair(p) {
+    pairingNow = p.id;
+    draw();
+    try {
+      const r = await host.lan.pair(p.id);
+      if (r.paired) host.toast?.(T("pairedNow", { name: p.name }));
+    } catch (e) {
+      toast(e);
+    }
+    pairingNow = null;
+    load();
+  }
+
+  async function unpair(p) {
+    if (!(await host.confirm(T("unpairAsk", { name: p.name }), { ok: T("unpair") }))) return;
+    await host.lan.unpair(p.id).catch(toast);
+    load();
+  }
+
+  async function markRead(p) {
+    const h = await readP;
+    const last = items(await chatOf(p.id)).filter((i) => i.dir === "in").reduce((m, i) => Math.max(m, i.at || 0), 0);
+    if (last && (h.value?.[p.id] || 0) < last) h.patch({ [p.id]: last }).catch(() => {});
+  }
+
+  // ---- What one device has ----
+
+  /** The persisted conversation and the transfers still going with it, oldest first. */
+  function thread(p, h) {
+    const live = transfers.filter((t) => t.peer === p.id && !ENDED.includes(t.state)).map((t) => ({ id: `t-${t.id}`, live: t, dir: t.dir, kind: "file", at: t.at }));
+    const kept = items(h);
+    const keptIds = new Set(kept.map((i) => i.id));
+    return [...kept, ...live.filter((i) => !keptIds.has(i.id))].sort((a, b) => (a.at || 0) - (b.at || 0));
+  }
+
+  function unreadOf(p, h, read) {
+    const since = read?.[p.id] || 0;
+    return items(h).filter((i) => i.dir === "in" && (i.at || 0) > since).length;
+  }
+
+  function lastLine(h) {
+    const last = [...items(h)].reverse().find((i) => i.kind === "text" || i.kind === "file");
+    if (!last) return "";
+    const what = last.kind === "text" ? last.text : last.files?.length === 1 ? last.files[0].name : T("files", { n: last.files?.length || 0 });
+    return last.dir === "out" ? T("you", { text: what }) : what;
+  }
+
+  function fileState(t) {
     if (t.state === "asking") return T("asking", { name: t.peerName });
     if (t.state === "failed") return T("failed", { error: t.error || "?" });
-    if (t.state === "sending" || t.state === "receiving") return `${T(t.state)} · ${size(t.done)} / ${size(t.size)}`;
+    if (t.state === "sending") return `${T("sendingFile")} · ${size(t.done)} / ${size(t.size)}`;
+    if (t.state === "receiving") return `${T("receiving")} · ${size(t.done)} / ${size(t.size)}`;
     return T(t.state);
   }
 
-  function transferRow(t) {
-    const name = t.files.length === 1 ? t.files[0].name : T("files", { n: t.files.length });
-    const who = T(t.dir === "out" ? "to" : "from", { name: t.peerName });
-    const small = el("small", "", `${who} · ${size(t.size)} · ${stateText(t)}`);
-    const text = el("div", "who", el("b", "", name), small);
+  function fileBlock(i) {
+    const t = i.live || { ...i, peerName: "" };
+    const files = t.files || [];
+    const name = files.length === 1 ? files[0].name : T("files", { n: files.length });
+    const box = el("div", `file ${i.dir}${t.state === "failed" ? " bad" : ""}`);
+    const text = el("div", "who", el("b", "", name), el("small", "", `${size(t.size || 0)} · ${fileState(t)}`));
     if (t.state === "sending" || t.state === "receiving") {
       // A <progress>: no style to set from the page, and read out as a percentage.
       const bar = el("progress", "bar");
       bar.max = t.size || 1;
-      bar.value = t.done;
+      bar.value = t.done || 0;
       bar.setAttribute("aria-label", name);
       text.append(bar);
     }
     const acts = el("div", "acts");
-    const got = t.files.find((f) => f.fileId);
-    if (t.dir === "in" && got) {
+    const got = files.find((f) => f.fileId);
+    if (i.dir === "in" && got && t.state === "done") {
       const o = el("button", "btn small", T("open"));
-      o.onclick = () => host.lan.open(got.fileId).catch((e) => host.toast?.(e?.message || String(e)));
-      const f = el("button", "btn small", T("show"));
-      f.onclick = () => host.lan.open(got.fileId, { reveal: true }).catch((e) => host.toast?.(e?.message || String(e)));
-      // The card has room for one: Open; the screen for both.
-      acts.append(...(host.mode === "panel" ? [o, f] : [o]));
+      o.onclick = () => host.lan.open(got.fileId).catch(toast);
+      acts.append(o);
+      if (host.mode === "panel") {
+        const f = el("button", "btn small", T("show"));
+        f.onclick = () => host.lan.open(got.fileId, { reveal: true }).catch(toast);
+        acts.append(f);
+      }
     }
-    if (["asking", "sending", "receiving"].includes(t.state)) {
+    if (i.live && ["asking", "sending", "receiving"].includes(t.state)) {
       const c = el("button", "btn small", T("cancel"));
       c.onclick = () => host.lan.cancel(t.id).then(load, load);
       acts.append(c);
     }
-    return el("div", `tr${t.state === "failed" ? " bad" : ""}`, el("span", "dir", svg(t.dir)), text, acts);
+    box.append(el("span", "fico", svg("file")), text, acts);
+    return box;
+  }
+
+  /** Text as text, links as buttons that open on a click (host.openUrl), never as HTML. */
+  function words(text) {
+    const p = el("p", "words");
+    const parts = String(text).split(/(https?:\/\/[^\s<>"]+)/g);
+    parts.forEach((part, n) => {
+      if (n % 2 && host.openUrl) {
+        const a = el("button", "link", part);
+        a.onclick = () => host.openUrl(part);
+        p.append(a);
+      } else {
+        p.append(document.createTextNode(part));
+      }
+    });
+    return p;
+  }
+
+  function msgBlock(i, p) {
+    const meta = [hour(i.at)];
+    if (i.dir === "out") {
+      if (i.state === "sending") meta.push(T("sending"));
+      else if (i.state === "queued") meta.push(T("queued", { name: p.name }));
+      else if (i.state === "failed") meta.push(T("failedMsg", { error: i.error || "?" }));
+      else if (i.state === "delivered") meta.push(T("delivered"));
+    }
+    const b = el("div", `msg ${i.dir}${i.state === "failed" ? " bad" : ""}${i.state === "queued" ? " wait" : ""}`, words(i.text));
+    return el("div", `row ${i.dir}`, b, el("small", "meta", meta.join(" · ")));
+  }
+
+  // ---- The card ----
+
+  function cardRow(p, h, read) {
+    const b = el("button", "btn small", T("sendDots"));
+    b.title = T("sendFilesTo", { name: p.name });
+    b.setAttribute("aria-label", T("sendFilesTo", { name: p.name }));
+    b.onclick = () => sendFiles(p);
+    b.disabled = !canFiles();
+    const n = unreadOf(p, h, read);
+    const line = lastLine(h) || [p.model && p.model !== p.name ? p.model : "", p.online ? T("online") : T("away", { when: host.format.relative(p.seen) })].filter(Boolean).join(" · ");
+    const name = el("b", "", p.name);
+    if (n) name.append(el("span", "badge", String(n)));
+    const ico = el("span", `ico${p.online ? " on" : ""}`, svg(p.kind));
+    const row = el("div", "dev", ico, el("div", "who", name, el("small", "", line)), b);
+    row.title = p.name;
+    return row;
+  }
+
+  async function drawCard() {
+    const parts = [];
+    if (problem) {
+      parts.push(el("p", "note warn", problemText()));
+    } else if (!peers.length) {
+      parts.push(el("p", "note", T("noneShort")));
+    } else {
+      const read = (await readP).value || {};
+      const hs = await Promise.all(peers.map((p) => chatOf(p.id)));
+      const list = el("div", "devs");
+      list.dataset.part = "collection";
+      // Paired first, then the ones with the newest news.
+      const order = peers.map((p, n) => ({ p, h: hs[n] })).sort((a, b) => b.p.paired - a.p.paired || lastAt(b.h) - lastAt(a.h));
+      for (const { p, h } of order) list.append(cardRow(p, h, read));
+      parts.push(list);
+    }
+    root.className = "card";
+    host.ui.keepFocus(root, () => root.replaceChildren(...parts));
+  }
+
+  const lastAt = (h) => items(h).reduce((m, i) => Math.max(m, i.at || 0), 0);
+
+  // ---- The screen: built once, its parts drawn again ----
+
+  let screen = null;
+
+  function buildScreen() {
+    const h1 = el("h1", "", T("title"));
+    const rescan = el("button", "btn", T("rescan"));
+    rescan.onclick = () => host.lan.rescan().then(load, toast);
+    const stext = el("span", "stext", "");
+    const st = el("div", "status", el("span", "dot"), stext);
+    const head = el("header", "g-apphead", h1, st, el("span", "g-grow"), rescan);
+    const side = el("nav", "side g-nav");
+    side.setAttribute("aria-label", T("title"));
+    const convHead = el("div", "conv-head");
+    const thread = el("div", "thread");
+    thread.setAttribute("role", "log");
+    thread.setAttribute("aria-live", "polite");
+    const input = el("textarea", "input");
+    input.rows = 1;
+    input.maxLength = 8000;
+    const attach = el("button", "g-icon-btn", svg("clip"));
+    const go = el("button", "btn primary send", svg("send"), el("span", "", T("send")));
+    const note = el("small", "cnote", "");
+    const composer = el("form", "composer", el("div", "cbox", attach, input, go), note);
+    const conv = el("section", "conv", convHead, thread, composer);
+    const blank = el("div", "g-empty pickone", el("div", "g-empty-icon", svg("link")), el("p", "", T("pick")));
+    const body = el("div", "chat", side, conv, blank);
+    composer.onsubmit = (e) => {
+      e.preventDefault();
+      const p = peers.find((x) => x.id === sel);
+      const text = input.value.trim();
+      if (!p || !text || input.disabled) return;
+      input.value = "";
+      sendText(p, text).then(() => draw());
+    };
+    input.onkeydown = (e) => {
+      if (e.key === "Enter" && !e.shiftKey && !e.isComposing) {
+        e.preventDefault();
+        composer.requestSubmit();
+      }
+    };
+    attach.onclick = () => {
+      const p = peers.find((x) => x.id === sel);
+      if (p) sendFiles(p);
+    };
+    root.className = "g-page chatpage";
+    root.replaceChildren(head, body);
+    screen = { rescan, st, stext, side, convHead, thread, input, attach, go, note, conv, blank, body, shown: null, count: -1 };
+  }
+
+  function sideItem(p, h, read) {
+    const b = el("button", "");
+    b.dataset.key = p.id;
+    if (p.id === sel) b.setAttribute("aria-current", "true");
+    const n = unreadOf(p, h, read);
+    const ico = el("span", `ico${p.online ? " on" : ""}`, svg(p.kind));
+    const line = lastLine(h) || (p.glyx ? T("glyx") : p.model || T("localsend"));
+    const who = el("span", "who", el("b", "", p.name), el("small", "", line));
+    b.append(ico, who);
+    if (n) b.append(el("span", "badge", String(n)));
+    b.title = p.name;
+    b.onclick = () => {
+      sel = p.id;
+      draw();
+      screen.input.focus();
+    };
+    return b;
+  }
+
+  async function drawScreen() {
+    if (!screen) buildScreen();
+    const s = screen;
+    s.st.className = `status ${problem ? "off" : "on"}`;
+    s.stext.textContent = problem ? problemText() : T(status?.receiving ? "running" : "sendOnly", { name: status?.name || "" });
+    s.rescan.disabled = !!problem;
+    const read = (await readP).value || {};
+    const hs = new Map(await Promise.all(peers.map(async (p) => [p.id, await chatOf(p.id)])));
+    if (sel && !peers.some((p) => p.id === sel)) sel = null;
+    if (!sel && peers.length) sel = (peers.find((p) => p.paired) || peers[0]).id;
+
+    // The devices: paired, then the others found.
+    const side = [];
+    if (problem) side.push(el("p", "note warn", problemText()));
+    const paired = peers.filter((p) => p.paired);
+    const near = peers.filter((p) => !p.paired);
+    if (paired.length) side.push(el("h3", "sec", T("paired")), ...paired.map((p) => sideItem(p, hs.get(p.id), read)));
+    if (near.length) side.push(el("h3", "sec", T("nearby")), ...near.map((p) => sideItem(p, hs.get(p.id), read)));
+    if (!problem && !peers.length) side.push(el("p", "note", T("none")), el("p", "note", T("getApp")));
+    host.ui.keepFocus(s.side, () => s.side.replaceChildren(...side));
+
+    const p = peers.find((x) => x.id === sel);
+    s.conv.hidden = !p;
+    s.blank.hidden = !!p;
+    if (!p) return;
+    const h = hs.get(p.id);
+
+    // Its head: who, how it is, what can be done.
+    const sub = [p.online ? T("online") : T("away", { when: host.format.relative(p.seen) }), p.glyx ? (p.paired ? T("paired") : T("notPaired")) : p.model || T("localsend")];
+    const acts = el("div", "acts");
+    if (p.chat === "pair" && canMessage()) {
+      const b = el("button", "btn", pairingNow === p.id ? T("pairing") : T("pair"));
+      b.disabled = pairingNow === p.id;
+      b.onclick = () => pair(p);
+      acts.append(b);
+    }
+    const f = el("button", "btn", svg("clip"), el("span", "", T("sendFiles")));
+    f.disabled = !canFiles();
+    f.onclick = () => sendFiles(p);
+    acts.append(f);
+    if (p.paired && canMessage()) {
+      const u = el("button", "btn quiet", T("unpair"));
+      u.onclick = () => unpair(p);
+      acts.append(u);
+    }
+    const ico = el("span", `ico big${p.online ? " on" : ""}`, svg(p.kind));
+    host.ui.keepFocus(s.convHead, () => s.convHead.replaceChildren(ico, el("div", "who", el("b", "", p.name), el("small", "", sub.join(" · "))), acts));
+
+    // The conversation: by day, newest at the bottom; kept at the bottom when it was there.
+    const list = thread(p, h);
+    const atEnd = s.thread.scrollHeight - s.thread.scrollTop - s.thread.clientHeight < 40;
+    const out = [];
+    let day = "";
+    for (const i of list) {
+      const d = host.format.date(i.at, { style: "long" });
+      if (d !== day) {
+        day = d;
+        out.push(el("div", "day", new Date(i.at).toDateString() === new Date().toDateString() ? T("today") : d));
+      }
+      out.push(i.kind === "file" ? fileBlock(i) : msgBlock(i, p));
+    }
+    if (!list.length) out.push(el("p", "note center", p.chat === "pair" ? T("pairNote") : T("empty")));
+    s.thread.replaceChildren(...out);
+    if (s.shown !== p.id || atEnd || list.length !== s.count) s.thread.scrollTop = s.thread.scrollHeight;
+    s.shown = p.id;
+    s.count = list.length;
+
+    // What can be written. "Online" only says when it was last heard of: a LocalSend phone does
+    // not say it is still there, so a send is tried, and says itself when it cannot go.
+    const writable = canMessage() && (p.chat === "messages" || p.chat === "text");
+    s.input.disabled = !writable;
+    s.go.disabled = !writable;
+    s.attach.disabled = !canFiles();
+    s.input.placeholder = !canMessage() ? T("noScope") : p.chat === "pair" ? T("noMessages") : T(p.chat === "text" ? "writeText" : "write", { name: p.name });
+    s.input.setAttribute("aria-label", s.input.placeholder);
+    s.attach.title = T("sendFilesTo", { name: p.name });
+    s.attach.setAttribute("aria-label", s.attach.title);
+    s.note.textContent = p.chat === "text" && canMessage() ? T("textNote") : "";
+    if (document.visibilityState === "visible") markRead(p);
   }
 
   function problemText() {
@@ -147,44 +509,6 @@
     if (problem === "none") return T("offline");
     if (problem === "revoked") return T("revoked");
     return T("error", { error: status?.error || "?" });
-  }
-
-  function drawCard() {
-    const parts = [];
-    if (problem) {
-      parts.push(el("p", "note warn", problemText()));
-    } else {
-      const list = el("div", "devs");
-      list.dataset.part = "collection";
-      for (const p of peers) list.append(deviceRow(p));
-      parts.push(peers.length ? list : el("p", "note", T("noneShort")));
-      const recent = transfers.slice(0, 3);
-      if (recent.length) parts.push(el("h3", "sec", T("transfers")), ...recent.map(transferRow));
-    }
-    root.className = "card";
-    host.ui.keepFocus(root, () => root.replaceChildren(...parts));
-  }
-
-  function drawScreen() {
-    const h1 = el("h1", "", T("title"));
-    const rescan = el("button", "btn", T("rescan"));
-    rescan.onclick = () => host.lan.rescan().then(load, (e) => host.toast?.(e?.message || String(e)));
-    rescan.disabled = !!problem;
-    const head = el("header", "g-apphead", h1, el("span", "g-grow"), rescan);
-    const st = el("div", `status ${problem ? "off" : "on"}`, el("span", "dot"),
-      el("span", "", problem ? problemText() : T(status?.receiving ? "running" : "sendOnly", { name: status?.name || "" })));
-    const left = el("section", "", el("h3", "sec", T("nearby")));
-    if (problem) {
-      left.append(el("p", "note warn", problemText()));
-    } else if (peers.length) {
-      left.append(el("div", "g-card", ...peers.map(deviceRow)));
-    } else {
-      left.append(el("p", "note", T("none")), el("p", "note", T("getApp")));
-    }
-    const right = el("section", "", el("h3", "sec", T("transfers")),
-      transfers.length ? el("div", "g-card", ...transfers.map(transferRow)) : el("p", "note", T("nothing")));
-    root.className = "g-page";
-    host.ui.keepFocus(root, () => root.replaceChildren(head, st, el("div", "screen", left, right)));
   }
 
   function draw() {

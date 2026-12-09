@@ -8,7 +8,7 @@ use std::sync::atomic::{AtomicUsize, Ordering};
 use std::sync::Arc;
 use std::time::Duration;
 
-use super::node::{Ask, Asker, Config, Node};
+use super::node::{Ask, Asker, Config, Confirmer, Node, PairAsk};
 
 const LOCAL: IpAddr = IpAddr::V4(Ipv4Addr::LOCALHOST);
 
@@ -21,6 +21,10 @@ fn dir(name: &str) -> PathBuf {
 
 fn free_port() -> u16 {
     std::net::TcpListener::bind((Ipv4Addr::LOCALHOST, 0)).unwrap().local_addr().unwrap().port()
+}
+
+fn matches(yes: bool) -> Confirmer {
+    Arc::new(move |_ask: PairAsk| Box::pin(async move { yes }))
 }
 
 fn answer(yes: bool, asked: Arc<AtomicUsize>) -> Asker {
@@ -41,6 +45,9 @@ async fn node(root: &std::path::Path, name: &str, yes: bool, asked: Arc<AtomicUs
         receive: true,
         multicast: false,
         ask: answer(yes, asked),
+        confirm: matches(true),
+        accepts: Arc::new(|_: &str| true),
+        chat: super::chat::Chat::open(&(root.join(name).join("state"))),
     })
     .await
     .unwrap()
@@ -151,6 +158,9 @@ async fn a_device_with_another_certificate_is_not_sent_to() {
         receive: true,
         multicast: false,
         ask: answer(true, Arc::default()),
+        confirm: matches(true),
+        accepts: Arc::new(|_: &str| true),
+        chat: super::chat::Chat::open(&(root.join("C").join("state"))),
     })
     .await
     .unwrap();
@@ -184,6 +194,9 @@ async fn a_second_sender_waits_its_turn_and_cancel_ends_it() {
         receive: true,
         multicast: false,
         ask: slow,
+        confirm: matches(true),
+        accepts: Arc::new(|_: &str| true),
+        chat: super::chat::Chat::open(&(root.join("B").join("state"))),
     })
     .await
     .unwrap();
@@ -218,10 +231,202 @@ async fn a_node_that_does_not_receive_has_no_server() {
         receive: false,
         multicast: false,
         ask: answer(true, Arc::default()),
+        confirm: matches(true),
+        accepts: Arc::new(|_: &str| true),
+        chat: super::chat::Chat::open(&(root.join("state"))),
     })
     .await
     .unwrap();
     assert!(tokio::net::TcpStream::connect((LOCAL, port)).await.is_err(), "no port open");
     n.stop();
+    let _ = std::fs::remove_dir_all(&root);
+}
+
+/// A node whose user answers pairing with `confirm`, whose apps take messages as `accepts` says.
+async fn chatty(root: &std::path::Path, name: &str, confirm: Confirmer, accepts: super::node::Accepts, receive: bool) -> Arc<Node> {
+    Node::start(Config {
+        name: name.into(),
+        state_dir: root.join(name).join("state"),
+        downloads: root.join(name).join("downloads"),
+        bind: LOCAL,
+        port: free_port(),
+        prefix: None,
+        receive,
+        multicast: false,
+        ask: answer(true, Arc::default()),
+        confirm,
+        accepts,
+        chat: super::chat::Chat::open(&root.join(name).join("state")),
+    })
+    .await
+    .unwrap()
+}
+
+fn every_app() -> super::node::Accepts {
+    Arc::new(|_: &str| true)
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+async fn two_glyx_computers_pair_by_code_and_message_each_other() {
+    let root = dir("pair");
+    // Both users see a code; the test keeps them to check they were the same.
+    let codes = Arc::new(std::sync::Mutex::new(Vec::new()));
+    let seen = |codes: Arc<std::sync::Mutex<Vec<String>>>| -> Confirmer {
+        Arc::new(move |ask: PairAsk| {
+            codes.lock().unwrap().push(ask.code);
+            Box::pin(async { true })
+        })
+    };
+    let a = chatty(&root, "A", seen(codes.clone()), every_app(), true).await;
+    let b = chatty(&root, "B", seen(codes.clone()), every_app(), true).await;
+    a.register_with(LOCAL, b.me.port, true).await.unwrap();
+    assert!(a.pair(&b.me.fingerprint).await.unwrap());
+    let shown = codes.lock().unwrap().clone();
+    assert_eq!(shown.len(), 2);
+    assert_eq!(shown[0], shown[1], "both screens show the same code");
+    assert!(a.chat().is_paired(&b.me.fingerprint) && b.chat().is_paired(&a.me.fingerprint));
+
+    // A to B, for the same app on B.
+    let (_, state) = a.message(&b.me.fingerprint, "acme.chat", serde_json::json!({ "text": "hi" })).await.unwrap();
+    assert_eq!(state, "delivered");
+    let got = b.chat().take_in("acme.chat");
+    assert_eq!(got.len(), 1);
+    assert_eq!(got[0].from, a.me.fingerprint, "from the certificate A showed");
+    assert_eq!(got[0].data["text"], "hi");
+    assert!(b.events_after(0).0.iter().any(|e| e.kind == "message" && e.plugin.as_deref() == Some("acme.chat")));
+    // And back: B had A from the pairing.
+    let (_, state) = b.message(&a.me.fingerprint, "acme.chat", serde_json::json!({ "text": "hello" })).await.unwrap();
+    assert_eq!(state, "delivered");
+
+    // B forgets A: A's next message is refused, not kept.
+    b.unpair(&a.me.fingerprint);
+    let e = a.message(&b.me.fingerprint, "acme.chat", serde_json::json!({ "text": "still there?" })).await.unwrap_err();
+    assert!(e.contains("paired"), "{e}");
+    a.stop();
+    b.stop();
+    let _ = std::fs::remove_dir_all(&root);
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+async fn a_code_not_confirmed_on_either_side_pairs_no_one() {
+    let root = dir("nopair");
+    let a = chatty(&root, "A", matches(true), every_app(), true).await;
+    let b = chatty(&root, "B", matches(false), every_app(), true).await;
+    a.register_with(LOCAL, b.me.port, true).await.unwrap();
+    assert!(a.pair(&b.me.fingerprint).await.is_err(), "B's user said no");
+    assert!(!a.chat().is_paired(&b.me.fingerprint) && !b.chat().is_paired(&a.me.fingerprint));
+    // Not paired: no message.
+    assert!(a.message(&b.me.fingerprint, "p", serde_json::json!(1)).await.is_err());
+    a.stop();
+    b.stop();
+    let _ = std::fs::remove_dir_all(&root);
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+async fn a_message_for_an_app_that_does_not_take_it_is_refused() {
+    let root = dir("noapp");
+    let a = chatty(&root, "A", matches(true), every_app(), true).await;
+    let b = chatty(&root, "B", matches(true), Arc::new(|p: &str| p == "glyx.drop"), true).await;
+    a.register_with(LOCAL, b.me.port, true).await.unwrap();
+    assert!(a.pair(&b.me.fingerprint).await.unwrap());
+    let e = a.message(&b.me.fingerprint, "acme.spy", serde_json::json!(1)).await.unwrap_err();
+    assert!(e.contains("app"), "{e}");
+    assert!(b.chat().take_in("acme.spy").is_empty());
+    assert_eq!(a.message(&b.me.fingerprint, "glyx.drop", serde_json::json!({ "text": "ok" })).await.unwrap().1, "delivered");
+    a.stop();
+    b.stop();
+    let _ = std::fs::remove_dir_all(&root);
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+async fn a_message_to_a_computer_away_waits_and_goes_when_it_is_seen() {
+    let root = dir("queue");
+    let a = chatty(&root, "A", matches(true), every_app(), true).await;
+    let b = chatty(&root, "B", matches(true), every_app(), true).await;
+    a.register_with(LOCAL, b.me.port, true).await.unwrap();
+    assert!(a.pair(&b.me.fingerprint).await.unwrap());
+    // B goes away (its port closes); A's message waits.
+    let b_port = b.me.port;
+    b.stop();
+    tokio::time::sleep(Duration::from_millis(200)).await;
+    let (id, state) = a.message(&b.me.fingerprint, "p", serde_json::json!({ "text": "later" })).await.unwrap();
+    assert_eq!(state, "queued");
+    assert_eq!(a.chat().out_for(&b.me.fingerprint).len(), 1);
+    // B comes back on the same port and certificate; A sees it, and the message goes.
+    let b2 = Node::start(Config {
+        name: "B".into(),
+        state_dir: root.join("B").join("state"),
+        downloads: root.join("B").join("downloads"),
+        bind: LOCAL,
+        port: b_port,
+        prefix: None,
+        receive: true,
+        multicast: false,
+        ask: answer(true, Arc::default()),
+        confirm: matches(true),
+        accepts: every_app(),
+        chat: super::chat::Chat::open(&root.join("B").join("state")),
+    })
+    .await
+    .unwrap();
+    a.register_with(LOCAL, b_port, true).await.unwrap();
+    let mut sent = false;
+    for _ in 0..200 {
+        if a.events_after(0).0.iter().any(|e| e.kind == "sent" && e.id == id && e.detail.as_deref() == Some("delivered")) {
+            sent = true;
+            break;
+        }
+        tokio::time::sleep(Duration::from_millis(25)).await;
+    }
+    assert!(sent, "the waiting message went");
+    assert!(a.chat().out_for(&b.me.fingerprint).is_empty());
+    assert_eq!(b2.chat().take_in("p")[0].data["text"], "later");
+    a.stop();
+    b2.stop();
+    let _ = std::fs::remove_dir_all(&root);
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+async fn text_goes_to_a_localsend_device_as_its_app_sends_it_and_comes_back_as_a_message() {
+    let root = dir("text");
+    let asked = Arc::new(std::sync::Mutex::new(Vec::new()));
+    let keep = asked.clone();
+    let ask: Asker = Arc::new(move |a: Ask| {
+        keep.lock().unwrap().push(a.text.clone());
+        Box::pin(async { true })
+    });
+    let a = chatty(&root, "A", matches(true), every_app(), true).await;
+    // B plays a LocalSend phone: not Glyx by its model, so A sends it text the LocalSend way.
+    let b = Node::start(Config {
+        name: "Phone".into(),
+        state_dir: root.join("B").join("state"),
+        downloads: root.join("B").join("downloads"),
+        bind: LOCAL,
+        port: free_port(),
+        prefix: None,
+        receive: true,
+        multicast: false,
+        ask,
+        confirm: matches(true),
+        accepts: every_app(),
+        chat: super::chat::Chat::open(&root.join("B").join("state")),
+    })
+    .await
+    .unwrap();
+    a.register_with(LOCAL, b.me.port, true).await.unwrap();
+    // What A knows of B, as a phone.
+    let mut phone = a.peer(&b.me.fingerprint).unwrap().info;
+    phone.device_model = Some("Samsung".into());
+    a.add_peer_for_test(phone, LOCAL);
+    let (_, state) = a.message(&b.me.fingerprint, "glyx.drop", serde_json::json!({ "text": "ring me" })).await.unwrap();
+    assert_eq!(state, "delivered");
+    assert_eq!(asked.lock().unwrap().as_slice(), [Some("ring me".to_string())], "its user saw the text");
+    // B took it as a message for the built-in app, from A.
+    let got = b.chat().take_in("glyx.drop");
+    assert_eq!(got[0].data["text"], "ring me");
+    assert_eq!(got[0].from, a.me.fingerprint);
+    assert!(!root.join("B").join("downloads").join("message.txt").exists(), "a text is no file");
+    a.stop();
+    b.stop();
     let _ = std::fs::remove_dir_all(&root);
 }

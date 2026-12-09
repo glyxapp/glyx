@@ -24,6 +24,10 @@ const ACTIONS = {
   reveal: () => t("showed a received file in its folder"),
   status: () => t("read whether it runs"),
   wait: () => t("listened for changes"),
+  pair: () => t("paired with a computer"),
+  unpair: () => t("unpaired a computer"),
+  message: () => t("sent a message"),
+  inbox: () => t("took the messages that came"),
   grant: () => t("access changed"),
   clear: () => t("log cleared"),
 };

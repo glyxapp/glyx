@@ -70,11 +70,11 @@
    * while any handler listens, from the moment the first one did; none left, it stops. A refusal
    * (the scope turned off in Settings) waits half a minute before asking again.
    */
-  const lanHandlers = { peers: [], transfer: [], received: [] };
+  const lanHandlers = { peers: [], transfer: [], received: [], message: [], sent: [] };
   let lanLoop = false;
   function lanOn(event, cb) {
     const list = lanHandlers[event];
-    if (!list) throw new Error(`host.lan.on: "${event}" is not peers, transfer or received`);
+    if (!list) throw new Error(`host.lan.on: "${event}" is not peers, transfer, received, message or sent`);
     const stop = sub(list, cb);
     if (!lanLoop) {
       lanLoop = true;
@@ -86,7 +86,7 @@
             const r = await call("lan.wait", { after });
             if (after !== null) {
               for (const e of r.events || []) {
-                const arg = e.kind === "transfer" ? { id: e.id } : e.kind === "received" ? { fileId: e.fileId } : {};
+                const arg = e.kind === "transfer" ? { id: e.id } : e.kind === "received" ? { fileId: e.fileId } : e.kind === "sent" ? { id: e.id, state: e.state, error: e.error ?? null } : {};
                 for (const h of [...(lanHandlers[e.kind] || [])]) Promise.resolve().then(() => h(arg)).catch((err) => console.error(err));
               }
             }
@@ -147,7 +147,7 @@
   // need; any other gets no reply in 2 minutes only when the shell lost it (a frame reloaded under
   // it), and then fails with TIMEOUT rather than hanging the page's await for good.
   // A toast is gone in seconds, so it waits as any call does.
-  const UNTIMED = new Set(["lan.wait", "lan.pickAndSend", "confirm", "config.patch", "aiUsage.signIn", "aiUsage.setup", "aiUsage.renew", "claudeAuth.set", "claudeAuth.saveKey", "packs.read", "commands.run", "card.add", "otp.add", "otp.scan", "lock.unlock", "lock.reveal", "lock.guard", "lock.setup"]);
+  const UNTIMED = new Set(["lan.wait", "lan.pickAndSend", "lan.pair", "lan.send", "confirm", "config.patch", "aiUsage.signIn", "aiUsage.setup", "aiUsage.renew", "claudeAuth.set", "claudeAuth.saveKey", "packs.read", "commands.run", "card.add", "otp.add", "otp.scan", "lock.unlock", "lock.reveal", "lock.guard", "lock.setup"]);
   const CALL_TIMEOUT = 120000;
   /** `{ name: (args) => call("<group>.<name>", args) }` for each name. */
   const hostCalls = (group, names) => Object.freeze(Object.fromEntries(names.map((n) => [n, (args) => call(`${group}.${n}`, args ?? null)])));
@@ -3161,6 +3161,10 @@
       transfers: () => call("lan.transfers", null),
       cancel: (id) => call("lan.cancel", { id: String(id) }),
       open: (fileId, { reveal = false } = {}) => call("lan.open", { fileId: String(fileId), reveal: reveal === true, gesture: navigator.userActivation?.isActive !== false }),
+      pair: (peer) => call("lan.pair", { peer: String(peer), gesture: navigator.userActivation?.isActive !== false }),
+      unpair: (peer) => call("lan.unpair", { peer: String(peer), gesture: navigator.userActivation?.isActive !== false }),
+      send: (peer, data) => call("lan.send", { peer: String(peer), data }),
+      inbox: () => call("lan.inbox", null),
       on: (event, cb) => lanOn(event, cb),
     }),
     // Whether it comes from a click or a key in this page: the shell asks the user first when not

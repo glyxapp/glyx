@@ -4,8 +4,9 @@
 //!
 //! What a page never gets: an address, a fingerprint, a path. Devices are ids made for that
 //! plugin alone (`peer_id`), a received file is an id, and files to send come from the picker of
-//! Windows the host opens, not from the page. Nothing here turns receiving on, pairs, accepts a
-//! file or changes where files go: Settings and the host's own dialog do (§6.1).
+//! Windows the host opens, not from the page. Nothing here turns receiving on, accepts a file,
+//! says a pairing code matches or changes where files go: Settings and the host's own dialogs do
+//! (§6.1). A page may start a pairing on a click; the user confirms the code in the host's dialog.
 
 use std::collections::HashMap;
 use std::path::PathBuf;
@@ -68,20 +69,55 @@ async fn node(c: &Call<'_>) -> CallResult<Arc<Node>> {
     })
 }
 
+/// A device found now within this long is online.
+const ONLINE_MS: u64 = 5 * 60 * 1000;
+
 /// The device a page names by its id.
 fn find_peer(c: &Call<'_>, node: &Node, id: &str) -> CallResult<lan_drop::node::Peer> {
     node.peers().into_iter().find(|p| peer_id(c.pid(), &p.info.fingerprint) == id).ok_or_else(|| CallError::new(Code::NotFound, "that device is not around any more"))
 }
 
-fn peer_json(pid: &str, p: &lan_drop::node::Peer) -> Value {
-    json!({
-        "id": peer_id(pid, &p.info.fingerprint),
-        "name": p.info.alias,
-        "model": p.info.device_model,
-        "kind": lan_drop::proto::kind(p.info.device_type.as_deref()),
-        "paired": false,
-        "seen": p.seen,
-    })
+/// The fingerprint of a device a page names, found now or paired (a paired one away still takes
+/// messages, which wait for it).
+fn find_fp(c: &Call<'_>, node: &Node, id: &str) -> CallResult<(String, String)> {
+    if let Ok(p) = find_peer(c, node, id) {
+        return Ok((p.info.fingerprint, p.info.alias));
+    }
+    node.chat().paired().into_iter().find(|(fp, _)| peer_id(c.pid(), fp) == id).map(|(fp, p)| (fp, p.name)).ok_or_else(|| CallError::new(Code::NotFound, "that device is not around any more"))
+}
+
+/// Every device a page may know: the ones found, and the paired ones away. `chat`: whether it
+/// takes messages (a paired Glyx computer) or text (a LocalSend device); `pair`: whether it can pair.
+fn peer_list(pid: &str, node: &Node) -> Vec<Value> {
+    let paired = node.chat().paired();
+    let now = crate::svc::storage::now_ms();
+    let mut list: Vec<Value> = node
+        .peers()
+        .iter()
+        .map(|p| {
+            let fp = &p.info.fingerprint;
+            let glyx = Node::is_glyx(p);
+            let is_paired = paired.contains_key(fp);
+            json!({
+                "id": peer_id(pid, fp),
+                "name": p.info.alias,
+                "model": p.info.device_model,
+                "kind": lan_drop::proto::kind(p.info.device_type.as_deref()),
+                "glyx": glyx,
+                "paired": is_paired,
+                "online": now.saturating_sub(p.seen) < ONLINE_MS,
+                "chat": if glyx { if is_paired { "messages" } else { "pair" } } else { "text" },
+                "seen": p.seen,
+            })
+        })
+        .collect();
+    for (fp, p) in paired.iter().filter(|(fp, _)| node.peer(fp).is_none()) {
+        list.push(json!({
+            "id": peer_id(pid, fp), "name": p.name, "model": p.model, "kind": "desktop", "glyx": true,
+            "paired": true, "online": false, "chat": "messages", "seen": p.at,
+        }));
+    }
+    list
 }
 
 /// `lan.status`: `{ running, receiving, receive, network, name, error, scopes }`; never an address.
@@ -101,7 +137,7 @@ pub async fn peers(c: &Call<'_>) -> CallResult<Value> {
     let a = check(c, Some("peers"), "peers")?;
     no_preview(c)?;
     let node = node(c).await?;
-    let list: Vec<Value> = node.peers().iter().map(|p| peer_json(c.pid(), p)).collect();
+    let list = peer_list(c.pid(), &node);
     a.record(&Did { plugin: c.pid(), perm: "lan", action: "peers", ..Default::default() });
     Ok(json!(list))
 }
@@ -156,6 +192,72 @@ pub async fn pick_and_send(c: &Call<'_>, args: &Value) -> CallResult<Value> {
             Err(CallError::new(Code::NotFound, e))
         }
     }
+}
+
+/// `lan.pair`: `{ peer }`, a Glyx computer found now. Both users see a code in the host's dialog
+/// and say it matches; `{ paired }`. On a click only (frame-calls.js). `messages`.
+pub async fn pair(c: &Call<'_>, args: &Value) -> CallResult<Value> {
+    let a = check(c, Some("messages"), "pair")?;
+    no_preview(c)?;
+    let id = args.get("peer").and_then(Value::as_str).ok_or_else(|| CallError::bad_args("peer: a device's id from lan.peers()"))?;
+    let node = node(c).await?;
+    let peer = find_peer(c, &node, id)?;
+    let r = node.pair(&peer.info.fingerprint).await;
+    let refused = match &r {
+        Ok(true) => None,
+        Ok(false) => Some("the codes were not confirmed here".to_string()),
+        Err(e) => Some(e.clone()),
+    };
+    a.record(&Did { plugin: c.pid(), perm: "lan", action: "pair", target: Some(&peer.info.alias), refused: refused.as_deref(), ..Default::default() });
+    match r {
+        Ok(paired) => Ok(json!({ "paired": paired })),
+        Err(e) => Err(CallError::new(Code::Conflict, e)),
+    }
+}
+
+/// `lan.unpair`: `{ peer }`; this computer forgets it (the other then refuses its messages too).
+/// On a click only. `messages`.
+pub async fn unpair(c: &Call<'_>, args: &Value) -> CallResult<Value> {
+    let a = check(c, Some("messages"), "unpair")?;
+    no_preview(c)?;
+    let id = args.get("peer").and_then(Value::as_str).ok_or_else(|| CallError::bad_args("peer: a device's id from lan.peers()"))?;
+    let node = node(c).await?;
+    let (fp, name) = find_fp(c, &node, id)?;
+    a.record(&Did { plugin: c.pid(), perm: "lan", action: "unpair", target: Some(&name), ..Default::default() });
+    Ok(json!(node.unpair(&fp)))
+}
+
+/// `lan.send`: `{ peer, data }`, JSON to this plugin on a paired Glyx computer (`{ text }` alone
+/// to a LocalSend device, whose user is asked). `{ id, state }`: "delivered", or "queued" while
+/// the device is away (a `sent` event tells how it went). `messages`.
+pub async fn send(c: &Call<'_>, args: &Value) -> CallResult<Value> {
+    let a = check(c, Some("messages"), "message")?;
+    no_preview(c)?;
+    let id = args.get("peer").and_then(Value::as_str).ok_or_else(|| CallError::bad_args("peer: a device's id from lan.peers()"))?;
+    let data = args.get("data").cloned().filter(|d| !d.is_null()).ok_or_else(|| CallError::bad_args("data: what to send"))?;
+    let node = node(c).await?;
+    let (fp, name) = find_fp(c, &node, id)?;
+    let r = node.message(&fp, c.pid(), data).await;
+    let refused = r.as_ref().err().map(String::as_str);
+    a.record(&Did { plugin: c.pid(), perm: "lan", action: "message", target: Some(&name), refused, ..Default::default() });
+    match r {
+        Ok((mid, state)) => Ok(json!({ "id": mid, "state": state })),
+        Err(e) => Err(CallError::new(Code::Conflict, e)),
+    }
+}
+
+/// `lan.inbox`: the messages that came for this plugin, taken (the page keeps them from now on),
+/// oldest first: `[{ id, from, data, at }]`, `from` a device's id. `messages`.
+pub async fn inbox(c: &Call<'_>) -> CallResult<Value> {
+    let a = check(c, Some("messages"), "inbox")?;
+    no_preview(c)?;
+    let chat = lan_drop::lan().chat(&c.state.paths.data_root);
+    let list = chat.take_in(c.pid());
+    if !list.is_empty() {
+        let n = list.len().to_string();
+        a.record(&Did { plugin: c.pid(), perm: "lan", action: "inbox", detail: Some(&n), ..Default::default() });
+    }
+    Ok(json!(list.iter().map(|m| json!({ "id": m.id, "from": peer_id(c.pid(), &m.from), "data": m.data, "at": m.at })).collect::<Vec<_>>()))
 }
 
 /// `lan.transfers`: what this plugin sent and every file received, newest first. `files`.
@@ -213,6 +315,7 @@ pub async fn wait(c: &Call<'_>, args: &Value) -> CallResult<Value> {
     let declared = &c.plugin.manifest.permissions.lan;
     let peers = a.allowed(c.pid(), "lan", "peers", declared);
     let files = a.allowed(c.pid(), "lan", "files", declared);
+    let messages = a.allowed(c.pid(), "lan", "messages", declared);
     let deadline = tokio::time::Instant::now() + WAIT_FOR;
     let pid = c.pid();
     let mut cursor = after;
@@ -230,6 +333,14 @@ pub async fn wait(c: &Call<'_>, args: &Value) -> CallResult<Value> {
                     }
                 }
                 "received" if files => out.push(json!({ "kind": "received", "fileId": e.id })),
+                "message" if messages && e.plugin.as_deref() == Some(pid) => out.push(json!({ "kind": "message" })),
+                "sent" if messages && e.plugin.as_deref() == Some(pid) => {
+                    let (state, error) = match e.detail.as_deref() {
+                        Some(d) if d.starts_with("failed: ") => ("failed", Some(&d[8..])),
+                        _ => ("delivered", None),
+                    };
+                    out.push(json!({ "kind": "sent", "id": e.id, "state": state, "error": error }));
+                }
                 _ => {}
             }
         }

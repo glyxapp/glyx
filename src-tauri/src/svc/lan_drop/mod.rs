@@ -13,6 +13,7 @@
 //! Settings live in this computer's prefs (`lanDrop`): `{ receive, name, folder, blocked }`.
 
 pub mod cert;
+pub mod chat;
 pub mod node;
 pub mod proto;
 pub mod store;
@@ -28,7 +29,7 @@ use std::time::Duration;
 use serde_json::{json, Map, Value};
 use tauri::{AppHandle, Manager};
 
-use node::{Ask, Asker, Config, Node};
+use node::{Accepts, Ask, Asker, Config, Confirmer, Node, PairAsk};
 
 const PREF: &str = "lanDrop";
 /// A page asked within this long: it is still open.
@@ -153,6 +154,23 @@ fn asker(app: AppHandle) -> Asker {
         Box::pin(async move {
             use tauri_plugin_dialog::{DialogExt as _, MessageDialogButtons, MessageDialogKind};
             let (tx, rx) = tokio::sync::oneshot::channel();
+            if let Some(words) = &ask.text {
+                let from = ask.from.clone();
+                let shown: String = words.chars().take(600).collect();
+                let more = if words.chars().count() > 600 { "…" } else { "" };
+                let text = crate::lang::say("{from} on your local network sends you a text:", "{from} trong mạng nội bộ gửi cho bạn một tin nhắn:").replace("{from}", &from) + &format!("
+
+{shown}{more}");
+                app.dialog()
+                    .message(text)
+                    .title(crate::lang::say("Glyx: take this text?", "Glyx: nhận tin nhắn?"))
+                    .kind(MessageDialogKind::Info)
+                    .buttons(MessageDialogButtons::OkCancelCustom(crate::lang::say("Take", "Nhận").into(), crate::lang::say("Decline", "Từ chối").into()))
+                    .show(move |ok| {
+                        let _ = tx.send(ok);
+                    });
+                return rx.await.unwrap_or(false);
+            }
             let size = human(ask.total);
             let what = match ask.files.as_slice() {
                 [(name, _)] => format!("\u{201C}{name}\u{201D} ({size})"),
@@ -182,6 +200,72 @@ fn asker(app: AppHandle) -> Asker {
                 });
             rx.await.unwrap_or(false)
         })
+    })
+}
+
+/// The pairing code, put to the user in a dialog of Windows the host opens: a plugin's page
+/// cannot say it matches for them (§3.3).
+fn confirmer(app: AppHandle) -> Confirmer {
+    Arc::new(move |ask: PairAsk| {
+        let app = app.clone();
+        Box::pin(async move {
+            use tauri_plugin_dialog::{DialogExt as _, MessageDialogButtons, MessageDialogKind};
+            let (tx, rx) = tokio::sync::oneshot::channel();
+            let text = if ask.asking {
+                crate::lang::say(
+                    "Pairing with {name}.
+
+Code: {code}
+
+{name} shows a code too. Click Match only if it is the same.",
+                    "Đang ghép đôi với {name}.
+
+Mã: {code}
+
+{name} cũng hiện một mã. Chỉ bấm Khớp nếu hai mã giống nhau.",
+                )
+            } else {
+                crate::lang::say(
+                    "{name} on your local network wants to pair with this computer, to message it.
+
+Code: {code}
+
+Click Match only if {name} shows the same code.",
+                    "{name} trong mạng nội bộ muốn ghép đôi với máy này để nhắn tin.
+
+Mã: {code}
+
+Chỉ bấm Khớp nếu {name} hiện đúng mã này.",
+                )
+            }
+            .replace("{name}", &ask.name)
+            .replace("{code}", &ask.code);
+            app.dialog()
+                .message(text)
+                .title(crate::lang::say("Glyx: pair?", "Glyx: ghép đôi?"))
+                .kind(MessageDialogKind::Info)
+                .buttons(MessageDialogButtons::OkCancelCustom(crate::lang::say("Match", "Khớp").into(), crate::lang::say("Cancel", "Huỷ").into()))
+                .show(move |ok| {
+                    let _ = tx.send(ok);
+                });
+            rx.await.unwrap_or(false)
+        })
+    })
+}
+
+/// Whether a plugin here takes messages: installed, `messages` declared and not turned off.
+fn accepts(app: AppHandle, root: PathBuf) -> Accepts {
+    Arc::new(move |pid: &str| {
+        use crate::state::AppState;
+        let declared = {
+            let state = app.state::<AppState>();
+            let rt = state.runtime.read().unwrap();
+            match rt.plugins.get(pid) {
+                Some(p) => p.manifest.permissions.lan.clone(),
+                None => return false,
+            }
+        };
+        crate::access::shared(&root).allowed(pid, "lan", "messages", &declared)
     })
 }
 
@@ -215,11 +299,13 @@ pub struct Lan {
     reaper: AtomicBool,
     /// Why it does not run, when it does not: "public", "none", or an error.
     why_not: Mutex<Option<String>>,
+    /// The paired devices and messages of the data folder, kept across starts of the node.
+    chat: Mutex<Option<(PathBuf, Arc<chat::Chat>)>>,
 }
 
 pub fn lan() -> &'static Lan {
     static L: OnceLock<Lan> = OnceLock::new();
-    L.get_or_init(|| Lan { running: tokio::sync::Mutex::new(None), live_until: AtomicU64::new(0), reaper: AtomicBool::new(false), why_not: Mutex::new(None) })
+    L.get_or_init(|| Lan { running: tokio::sync::Mutex::new(None), live_until: AtomicU64::new(0), reaper: AtomicBool::new(false), why_not: Mutex::new(None), chat: Mutex::new(None) })
 }
 
 /// At each start of Glyx: running already when the user chose `always`.
@@ -232,6 +318,19 @@ pub fn resume(app: AppHandle, root: PathBuf) {
 }
 
 impl Lan {
+    /// The paired devices and messages of `root`, read once.
+    pub fn chat(&self, root: &Path) -> Arc<chat::Chat> {
+        let mut c = self.chat.lock().unwrap();
+        match c.as_ref() {
+            Some((r, chat)) if r == root => chat.clone(),
+            _ => {
+                let chat = chat::Chat::open(&root.join("state").join("lan-drop"));
+                *c = Some((root.to_path_buf(), chat.clone()));
+                chat
+            }
+        }
+    }
+
     /// A page uses it: it runs (if it may) for LIVE_FOR_MS more.
     pub async fn touch(&self, app: &AppHandle, root: &Path) -> Option<Arc<Node>> {
         self.live_until.store(now_ms() + LIVE_FOR_MS, Ordering::Relaxed);
@@ -272,7 +371,7 @@ impl Lan {
             tokio::time::sleep(Duration::from_millis(100)).await;
         }
         let prefix = tauri::async_runtime::spawn_blocking(move || crate::svc::netwatch::tools::adapter().filter(|a| a.ipv4.iter().any(|ip| *ip == bind.to_string())).and_then(|a| a.prefix)).await.ok().flatten();
-        let cfg = Config { prefix, name: key.name.clone(), state_dir: root.join("state").join("lan-drop"), downloads: key.folder.clone(), bind: key.bind, port: proto::PORT, receive: key.receive, multicast: true, ask: asker(app.clone()) };
+        let cfg = Config { prefix, name: key.name.clone(), state_dir: root.join("state").join("lan-drop"), downloads: key.folder.clone(), bind: key.bind, port: proto::PORT, receive: key.receive, multicast: true, ask: asker(app.clone()), confirm: confirmer(app.clone()), accepts: accepts(app.clone(), root.to_path_buf()), chat: self.chat(root) };
         match Node::start(cfg).await {
             Ok(node) => {
                 node.set_blocked(s.blocked);

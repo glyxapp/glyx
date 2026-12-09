@@ -201,9 +201,24 @@ export interface LanPeer {
   name: string;
   model: string | null;
   kind: "desktop" | "mobile" | "web" | "headless" | "server";
+  /** A Glyx computer (it pairs and takes messages); otherwise a LocalSend device. */
+  glyx: boolean;
   paired: boolean;
+  /** Found on the network within the last minutes; a paired computer away is listed, offline. */
+  online: boolean;
+  /** What `send` does with it: "messages" (paired Glyx), "pair" (Glyx, pair first), "text" (LocalSend: `{ text }` only, its user is asked). */
+  chat: "messages" | "pair" | "text";
   /** When it was last heard of, epoch ms. */
   seen: number;
+}
+
+export interface LanMessage {
+  id: string;
+  /** The device's id, as in `peers()`. */
+  from: string;
+  data: unknown;
+  /** When it was sent, epoch ms. */
+  at: number;
 }
 
 export interface LanTransfer {
@@ -1190,7 +1205,7 @@ export interface GlyxHost {
   /**
    * Send on the LAN (docs/lan-drop.md §6): devices of this network, LocalSend's among them. Needs
    * `permissions.lan`, a list of scopes: `peers` (the device list), `files` (send what the user
-   * picks, see what was received), `messages` (later). The user can turn each scope off in
+   * picks, see what was received), `messages` (pair, and message the same plugin on paired computers). The user can turn each scope off in
    * Settings: calls then reject with REVOKED. Every call is in the access log there.
    * `supports("lan")`.
    */
@@ -1211,8 +1226,26 @@ export interface GlyxHost {
     cancel(transferId: string): Promise<boolean>;
     /** Opens a received file with its app, or shows it in Explorer. On a click. `files`. */
     open(fileId: string, opts?: { reveal?: boolean }): Promise<boolean>;
-    /** Hears what happens from now on: the device list changed, a transfer moved, a file arrived. */
+    /**
+     * Pairs with a Glyx computer found now: both users see a 6-digit code in Glyx's own dialog and
+     * say it matches. `{ paired: false }` when this user did not; CONFLICT when the other did not.
+     * On a click. `messages`.
+     */
+    pair(peer: string): Promise<{ paired: boolean }>;
+    /** Forgets a paired computer (it then refuses this one's messages too). On a click. `messages`. */
+    unpair(peer: string): Promise<boolean>;
+    /**
+     * JSON (64 KB at most) to this same plugin on a paired Glyx computer, or `{ text }` to a
+     * LocalSend device (its user is asked). "queued" while the computer is away: it goes when the
+     * computer is seen again (7 days at most), and a `sent` event says how it went. `messages`.
+     */
+    send(peer: string, data: unknown): Promise<{ id: string; state: "delivered" | "queued" }>;
+    /** The messages that came for this plugin, taken: keep them, they are not given twice. `messages`. */
+    inbox(): Promise<LanMessage[]>;
+    /** Hears what happens from now on: the device list changed, a transfer moved, a file arrived, a message came (read `inbox()`), a queued one went. */
     on(event: "peers", cb: () => void): () => void;
+    on(event: "message", cb: () => void): () => void;
+    on(event: "sent", cb: (e: { id: string; state: "delivered" | "failed"; error: string | null }) => void): () => void;
     on(event: "transfer", cb: (e: { id: string }) => void): () => void;
     on(event: "received", cb: (e: { fileId: string }) => void): () => void;
   };

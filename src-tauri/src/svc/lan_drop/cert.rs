@@ -50,14 +50,45 @@ pub fn load_or_make(dir: &Path) -> Result<Identity, String> {
         }
     };
     let fp = fingerprint(&cert);
-    let server = ServerConfig::builder_with_provider(provider())
+    let p = provider();
+    let server = ServerConfig::builder_with_provider(p.clone())
         .with_safe_default_protocol_versions()
         .map_err(|e| e.to_string())?
-        .with_no_client_auth()
+        .with_client_cert_verifier(Arc::new(AnyDevice(p)))
         .with_single_cert(vec![CertificateDer::from(cert.clone())], PrivateKeyDer::Pkcs8(PrivatePkcs8KeyDer::from(key.clone())))
         .map_err(|e| format!("certificate: {e}"))?;
     let (cert, key) = (CertificateDer::from(cert), PrivateKeyDer::Pkcs8(PrivatePkcs8KeyDer::from(key)));
     Ok(Identity { fingerprint: fp, server: Arc::new(server), cert, key })
+}
+
+/// The server asks every device for its certificate, and takes any or none: a Glyx computer
+/// shows its own, so pairing and messages know which one asks by its SHA-256 (§3.2), not by what
+/// it says in a body. LocalSend devices may show theirs or not; files from them do not need it.
+#[derive(Debug)]
+struct AnyDevice(Arc<CryptoProvider>);
+
+impl rustls::server::danger::ClientCertVerifier for AnyDevice {
+    fn offer_client_auth(&self) -> bool {
+        true
+    }
+    fn client_auth_mandatory(&self) -> bool {
+        false
+    }
+    fn root_hint_subjects(&self) -> &[rustls::DistinguishedName] {
+        &[]
+    }
+    fn verify_client_cert(&self, _: &CertificateDer<'_>, _: &[CertificateDer<'_>], _: UnixTime) -> Result<rustls::server::danger::ClientCertVerified, rustls::Error> {
+        Ok(rustls::server::danger::ClientCertVerified::assertion())
+    }
+    fn verify_tls12_signature(&self, m: &[u8], c: &CertificateDer<'_>, d: &DigitallySignedStruct) -> Result<HandshakeSignatureValid, rustls::Error> {
+        rustls::crypto::verify_tls12_signature(m, c, d, &self.0.signature_verification_algorithms)
+    }
+    fn verify_tls13_signature(&self, m: &[u8], c: &CertificateDer<'_>, d: &DigitallySignedStruct) -> Result<HandshakeSignatureValid, rustls::Error> {
+        rustls::crypto::verify_tls13_signature(m, c, d, &self.0.signature_verification_algorithms)
+    }
+    fn supported_verify_schemes(&self) -> Vec<SignatureScheme> {
+        self.0.signature_verification_algorithms.supported_schemes()
+    }
 }
 
 /// A client that takes a device's own certificate; with `expect`, only the one of that SHA-256.
