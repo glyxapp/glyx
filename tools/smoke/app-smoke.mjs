@@ -290,14 +290,6 @@ await click("#btnTheme");
 check(await until(async () => (await shell.run(`document.documentElement.dataset.theme`)) !== themeBefore, 5000), "the theme changes at once");
 check(await until(() => readConfig().theme && JSON.stringify(readConfig().theme) !== "{}", 8000), "and glyx.json says so", JSON.stringify(readConfig().theme));
 
-console.log("The title bar's ⋯ menu");
-await click("#btnMore");
-const moreRows = () => shell.run(`[...document.querySelectorAll(".act-menu .am-item")].map((b) => b.textContent.trim())`);
-check(await until(async () => ((await moreRows()) || []).length === 3, 8000), "⋯ opens with Refresh all, the window's mode and light or dark", JSON.stringify(await moreRows()));
-await shot(shell, "more-menu");
-await escape();
-check(await until(async () => !(await shell.run(`document.querySelector(".act-menu")`)), 5000), "and closes with Esc");
-
 console.log("Screens open and close");
 for (const [button, name] of [["#btnSettings", "Settings"], ["#btnAdd", "Add widget"], ["#btnSearch", "the palette"], ["#btnApps", "Mini apps"]]) {
   await click(button);

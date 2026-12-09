@@ -1717,8 +1717,6 @@ $("#btnTheme").onclick = () => {
   applyTheme();
   saveApp("/theme/preset", dash.layout.theme.preset);
 };
-// The title bar's ⋯: Refresh all, the window's mode, light or dark (more-menu.js).
-$("#btnMore").onclick = (e) => import("./more-menu.js").then((m) => m.openMore(e, dash.layout?.window?.mode, root.dataset.theme === "dark"));
 document.addEventListener("keydown", (e) => {
   // Esc leaves Focus, unless a drawer or dialog over it takes the key.
   if (e.key === "Escape" && inFocus() && !e.defaultPrevented && !document.querySelector(".scrim")) leaveFocus();

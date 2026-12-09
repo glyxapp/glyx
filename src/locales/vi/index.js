@@ -31,7 +31,6 @@ import lab from "./lab.js";
 import launcher from "./launcher.js";
 import layoutEdit from "./layout-edit.js";
 import main from "./main.js";
-import moreMenu from "./more-menu.js";
 import assistant from "./assistant.js";
 import momentsSettings from "./moments-settings.js";
 import palette from "./palette.js";
@@ -93,7 +92,6 @@ export default Object.assign(
   launcher,
   layoutEdit,
   main,
-  moreMenu,
   assistant,
   momentsSettings,
   palette,
