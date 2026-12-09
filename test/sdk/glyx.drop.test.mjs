@@ -86,3 +86,25 @@ test("a scope the manifest does not ask for is refused", async () => {
   const manifest = JSON.parse(await import("node:fs").then((fs) => fs.readFileSync(`${DIR}/manifest.json`, "utf8")));
   assert.deepEqual(manifest.permissions.lan, ["peers", "messages", "files"]);
 });
+
+test("the palette's send messages a device by name, and says why it cannot", async () => {
+  const p = await mockHost(DIR, { locale: "vi-VN" });
+  await p.settle();
+  const ok = await p.command("send", "pixel: tới chưa?");
+  assert.ok(ok.ok !== false, JSON.stringify(ok));
+  assert.match(ok.say, /Đã gửi tới Pixel 8 của An/);
+  const kept = await (await p.host.state("chat", { key: "chat:a1b2c3d4e5f60718", default: [] })).get();
+  assert.equal(kept.at(-1).text, "tới chưa?");
+  assert.match((await p.command("send", "LAPTOP-HOA: hi")).say, /ghép đôi với LAPTOP-HOA trước/, "a Glyx computer not paired");
+  assert.match((await p.command("send", "máy lạ: hi")).say, /Không có máy nào tên "máy lạ"/);
+  assert.match((await p.command("send", "chỉ có chữ")).say, /dấu hai chấm/);
+});
+
+test("the card's glance says what is unread, for a pill", async () => {
+  const p = await mockHost(DIR, { locale: "vi-VN" });
+  await p.settle();
+  // The file from the phone is unread news: "1", then the line under it.
+  const g = p.posts.filter((x) => x.type === "glance").at(-1);
+  assert.ok(g, "a glance was set");
+  assert.equal(g.text, "1 1 tin mới từ Pixel 8 của An");
+});

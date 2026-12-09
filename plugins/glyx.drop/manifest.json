@@ -14,11 +14,15 @@
         "widget": {},
         "screen": { "entry": "index.html", "route": "drop", "surfaces": ["page", "window"] }
       }
+    ],
+    "commands": [
+      { "id": "send", "label": { "en": "Message a device on the LAN", "vi": "Nhắn tới một máy trong LAN" }, "prefix": ["lan", "msg"], "input": { "placeholder": { "en": "Device: message", "vi": "Tên máy: nội dung" } } }
     ]
   },
   "permissions": {
     "lan": ["peers", "messages", "files"],
-    "storage": true
+    "storage": true,
+    "label": true
   },
   "state": {
     "chat": { "scope": "plugin", "kind": "user", "shape": "list", "key": "chat:*", "max": 2000, "sync": "local", "label": { "en": "Your conversation with each device, on this computer only", "vi": "Cuộc trò chuyện với từng máy, chỉ trên máy này" } },

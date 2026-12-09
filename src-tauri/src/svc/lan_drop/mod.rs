@@ -29,7 +29,7 @@ use std::time::Duration;
 use serde_json::{json, Map, Value};
 use tauri::{AppHandle, Manager};
 
-use node::{Accepts, Ask, Asker, Config, Confirmer, Node, PairAsk};
+use node::{Accepts, Ask, Asker, Config, Confirmer, News, Newsy, Node, PairAsk};
 
 const PREF: &str = "lanDrop";
 /// A page asked within this long: it is still open.
@@ -253,6 +253,54 @@ Chỉ bấm Khớp nếu {name} hiện đúng mã này.",
     })
 }
 
+/// What came, told in a Windows notification while no Glyx window is in front (§7.1: with
+/// `always`, Glyx in the tray still hears it). In front, the app and its card show it.
+fn newsy(app: AppHandle) -> Newsy {
+    Arc::new(move |n: News| {
+        let in_front = app.webview_windows().values().any(|w| w.is_visible().unwrap_or(false) && w.is_focused().unwrap_or(false));
+        if in_front {
+            return;
+        }
+        let (title, body) = match n {
+            News::Message { from, text } => {
+                let mut t: String = text.chars().take(200).collect();
+                if text.chars().count() > 200 {
+                    t.push('…');
+                }
+                (from, t)
+            }
+            News::Files { from, names, total } => {
+                let what = match names.as_slice() {
+                    [one] => format!("{one} ({})", human(total)),
+                    list => crate::lang::say("{n} files ({size})", "{n} tệp ({size})").replace("{n}", &list.len().to_string()).replace("{size}", &human(total)),
+                };
+                (crate::lang::say("Received from {from}", "Đã nhận từ {from}").replace("{from}", &from), what)
+            }
+        };
+        use tauri_plugin_notification::NotificationExt;
+        let _ = app.notification().builder().title(format!("Glyx · {title}")).body(body).show();
+    })
+}
+
+/// Changes *Let others send to me* (Settings and the tray's switch): kept, the service started or
+/// stopped as it says, the tray's switch told.
+pub async fn set_receive(app: &AppHandle, root: &Path, r: Receive) {
+    let mut patch = Map::new();
+    patch.insert("receive".into(), json!(r.as_str()));
+    set_settings(root, &patch);
+    applied(app, root).await;
+}
+
+/// After a change of the settings: running or not as they say now, and the tray's switch.
+pub async fn applied(app: &AppHandle, root: &Path) {
+    let l = lan();
+    let s = settings(root);
+    if l.node().await.is_some() || s.receive == Receive::Always {
+        let _ = l.ensure(app, root).await;
+    }
+    crate::window::receive_changed(s.receive == Receive::Always);
+}
+
 /// Whether a plugin here takes messages: installed, `messages` declared and not turned off.
 fn accepts(app: AppHandle, root: PathBuf) -> Accepts {
     Arc::new(move |pid: &str| {
@@ -371,7 +419,7 @@ impl Lan {
             tokio::time::sleep(Duration::from_millis(100)).await;
         }
         let prefix = tauri::async_runtime::spawn_blocking(move || crate::svc::netwatch::tools::adapter().filter(|a| a.ipv4.iter().any(|ip| *ip == bind.to_string())).and_then(|a| a.prefix)).await.ok().flatten();
-        let cfg = Config { prefix, name: key.name.clone(), state_dir: root.join("state").join("lan-drop"), downloads: key.folder.clone(), bind: key.bind, port: proto::PORT, receive: key.receive, multicast: true, ask: asker(app.clone()), confirm: confirmer(app.clone()), accepts: accepts(app.clone(), root.to_path_buf()), chat: self.chat(root) };
+        let cfg = Config { prefix, name: key.name.clone(), state_dir: root.join("state").join("lan-drop"), downloads: key.folder.clone(), bind: key.bind, port: proto::PORT, receive: key.receive, multicast: true, ask: asker(app.clone()), confirm: confirmer(app.clone()), news: newsy(app.clone()), accepts: accepts(app.clone(), root.to_path_buf()), chat: self.chat(root) };
         match Node::start(cfg).await {
             Ok(node) => {
                 node.set_blocked(s.blocked);

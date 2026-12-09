@@ -60,10 +60,7 @@ pub async fn lan_settings_set(app: AppHandle, patch: Map<String, Value>) -> Call
     let root = app.state::<AppState>().paths.data_root.clone();
     lan_drop::set_settings(&root, &patch);
     // Running or not as the new settings say: `always` starts it, `off` takes the server away.
-    let l = lan_drop::lan();
-    if l.node().await.is_some() || lan_drop::settings(&root).receive == Receive::Always {
-        let _ = l.ensure(&app, &root).await;
-    }
+    lan_drop::applied(&app, &root).await;
     lan_settings(app).await
 }
 

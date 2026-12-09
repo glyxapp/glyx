@@ -61,6 +61,14 @@
     unread: { en: "{n} new", vi: "{n} mới" },
     you: { en: "You: {text}", vi: "Bạn: {text}" },
     sendDots: { en: "Send…", vi: "Gửi…" },
+    cmdHow: { en: "Write the device's name, a colon, then the message: \"LAPTOP-HOA: on my way\"", vi: "Viết tên máy, dấu hai chấm, rồi nội dung: \"LAPTOP-HOA: đang tới\"" },
+    cmdNoOne: { en: "No device here is called \"{name}\"", vi: "Không có máy nào tên \"{name}\"" },
+    cmdMany: { en: "\"{name}\" fits {list}: write more of the name", vi: "\"{name}\" khớp {list}: viết rõ tên hơn" },
+    cmdPair: { en: "Pair with {name} first (in Send on LAN)", vi: "Hãy ghép đôi với {name} trước (trong Gửi trong LAN)" },
+    cmdSent: { en: "Sent to {name}", vi: "Đã gửi tới {name}" },
+    cmdQueued: { en: "{name} is away: it goes when it is back", vi: "{name} đang vắng: tin sẽ đi khi máy online lại" },
+    glanceNew: { en: "{n} new from {names}", vi: "{n} tin mới từ {names}" },
+    glanceNear: { en: "{n} devices nearby", vi: "{n} máy ở gần" },
   });
   const el = host.el;
   const ICON = {
@@ -136,6 +144,54 @@
     }
   }
 
+  /** The card's summary, for a pill or the tray (`label`): transfers going, else what is unread. */
+  async function glance() {
+    if (host.mode !== "card" || !host.glance) return;
+    const going = transfers.filter((t) => ["sending", "receiving"].includes(t.state));
+    if (going.length) {
+      const rows = going.slice(0, 3).map((t) => {
+        const pct = t.size ? Math.floor((t.done / t.size) * 100) : 0;
+        return { name: t.peerName.slice(0, 10), value: `${pct}%`, progress: pct, note: t.dir === "in" ? "↓" : "↑" };
+      });
+      return host.glance({ emoji: "📡", text: `${going.length}`, rows }).catch(() => {});
+    }
+    const read = (await readP).value || {};
+    const news = [];
+    for (const p of peers) {
+      const n = unreadOf(p, await chatOf(p.id), read);
+      if (n) news.push({ p, n });
+    }
+    const total = news.reduce((m, x) => m + x.n, 0);
+    const g = total
+      ? { emoji: "💬", text: String(total), sub: T("glanceNew", { n: total, names: news.map((x) => x.p.name).join(", ") }) }
+      : { emoji: "📡", text: String(peers.length), sub: T("glanceNear", { n: peers.length }) };
+    return host.glance(g).catch(() => {});
+  }
+
+  /** The palette's "send": "<device>: <text>", to a paired Glyx computer or a LocalSend device. */
+  host.commands?.on("send", async ({ text } = {}) => {
+    const at = String(text || "").indexOf(":");
+    const who = at > 0 ? text.slice(0, at).trim() : "";
+    const words = at > 0 ? text.slice(at + 1).trim() : "";
+    if (!who || !words) return { ok: false, say: T("cmdHow") };
+    try {
+      status = await host.lan.status();
+      peers = await host.lan.peers();
+    } catch (e) {
+      return { ok: false, say: e?.message || String(e) };
+    }
+    const low = who.toLowerCase();
+    const exact = peers.filter((p) => p.name.toLowerCase() === low);
+    const fits = exact.length ? exact : peers.filter((p) => p.name.toLowerCase().includes(low));
+    if (!fits.length) return { ok: false, say: T("cmdNoOne", { name: who }) };
+    if (fits.length > 1) return { ok: false, say: T("cmdMany", { name: who, list: fits.map((p) => p.name).join(", ") }) };
+    const p = fits[0];
+    if (p.chat === "pair") return { ok: false, say: T("cmdPair", { name: p.name }) };
+    const r = await sendText(p, words);
+    if (r?.state === "failed") return { ok: false, say: T("failedMsg", { error: r.error }) };
+    return { say: T(r?.state === "queued" ? "cmdQueued" : "cmdSent", { name: p.name }) };
+  });
+
   async function load() {
     try {
       status = await host.lan.status();
@@ -153,6 +209,7 @@
       status = { ...(status || {}), error: e?.message || String(e) };
     }
     draw();
+    glance();
   }
 
   // What the host says moved: drawn again, a few at once as one.
@@ -191,8 +248,11 @@
     try {
       const r = await host.lan.send(p.id, { text });
       await h.ops([{ op: "update", id, patch: { state: r.state, hid: r.id } }]);
+      return r;
     } catch (e) {
-      await h.ops([{ op: "update", id, patch: { state: "failed", error: e?.message || String(e) } }]);
+      const error = e?.message || String(e);
+      await h.ops([{ op: "update", id, patch: { state: "failed", error } }]);
+      return { state: "failed", error };
     }
   }
 

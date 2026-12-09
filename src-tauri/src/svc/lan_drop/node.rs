@@ -60,6 +60,17 @@ pub type Asker = Arc<dyn Fn(Ask) -> Pin<Box<dyn Future<Output = bool> + Send>> +
 pub type Confirmer = Arc<dyn Fn(PairAsk) -> Pin<Box<dyn Future<Output = bool> + Send>> + Send + Sync>;
 /// Whether a plugin of this id here takes messages (installed, the `messages` scope declared and on).
 pub type Accepts = Arc<dyn Fn(&str) -> bool + Send + Sync>;
+/// What came, said to the user while Glyx is not in front (mod.rs: a Windows notification).
+pub type Newsy = Arc<dyn Fn(News) + Send + Sync>;
+
+/// Something that came from a device, for the user who may not be looking.
+#[derive(Debug, Clone, PartialEq)]
+pub enum News {
+    /// A message for the built-in app: who, and its text.
+    Message { from: String, text: String },
+    /// Files received whole: who, their names, how many bytes.
+    Files { from: String, names: Vec<String>, total: u64 },
+}
 
 /// What the user is asked when pairing: the other's name, the code, and whether this side asked.
 #[derive(Debug, Clone)]
@@ -98,6 +109,7 @@ pub struct Config {
     pub ask: Asker,
     pub confirm: Confirmer,
     pub accepts: Accepts,
+    pub news: Newsy,
     /// The paired devices and the messages on their way (chat.rs); outlives the node.
     pub chat: Arc<super::chat::Chat>,
 }
@@ -600,11 +612,20 @@ impl Node {
                         t.state = "done";
                     }
                 }
+                let news = all_done.then(|| st.transfers.iter().find(|t| t.id == tid)).flatten().map(|t| News::Files {
+                    from: t.peer_name.clone(),
+                    names: t.files.iter().map(|f| f.name.clone()).collect(),
+                    total: t.files.iter().map(|f| f.size).sum(),
+                });
                 if all_done {
                     st.sessions.remove(session);
                 }
                 self.event(&mut st, "received", &rid);
                 self.event(&mut st, "transfer", &tid);
+                drop(st);
+                if let Some(n) = news {
+                    (self.cfg.news)(n);
+                }
                 reply(StatusCode::OK, Value::Null)
             }
             Err(store::Finish::Hash) => {

@@ -282,8 +282,14 @@ impl Node {
         }
         let plugin = m.plugin.clone();
         let id = m.id.clone();
+        // The built-in app's text is said to the user; another app's message is its own to tell.
+        let text = (plugin == TEXT_PLUGIN).then(|| m.data.get("text").and_then(Value::as_str).map(String::from)).flatten();
         if self.cfg.chat.push_in(InMsg { id: m.id, plugin: m.plugin, from: who.to_string(), data: m.data, at: m.at.min(now_ms()) }) {
             self.event_for("message", &id, Some(&plugin), None);
+            if let Some(text) = text {
+                let from = self.cfg.chat.paired().get(who).map(|p| p.name.clone()).unwrap_or_default();
+                (self.cfg.news)(super::node::News::Message { from, text });
+            }
         }
         reply(StatusCode::NO_CONTENT, Value::Null)
     }

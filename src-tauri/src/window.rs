@@ -257,6 +257,15 @@ fn tell_seen<R: Runtime, E: tauri::Emitter<R>>(w: &E, seen: bool) {
 
 /// The tray's first item, told when the window is shown or hidden so it says Hide or Show Glyx.
 static ON_SEEN: std::sync::OnceLock<Box<dyn Fn(bool) + Send + Sync>> = std::sync::OnceLock::new();
+/// The tray's *Receive on the local network* switch, told when Settings changes it.
+static ON_RECEIVE: std::sync::OnceLock<Box<dyn Fn(bool) + Send + Sync>> = std::sync::OnceLock::new();
+
+/// Sending on the LAN receives also while hidden (`always`) or not: the tray's switch says so.
+pub fn receive_changed(always: bool) {
+    if let Some(f) = ON_RECEIVE.get() {
+        f(always);
+    }
+}
 
 /// Whether the main window is shown now (not yet heard counts as shown, as Glyx starts so).
 pub fn seen() -> bool {
@@ -465,7 +474,7 @@ pub fn open_config_file<R: Runtime>(app: &AppHandle<R>) {
     let _ = app.opener().open_path(path.to_string_lossy(), None::<&str>);
 }
 
-fn build_tray<R: Runtime>(app: &AppHandle<R>) -> tauri::Result<()> {
+fn build_tray(app: &AppHandle) -> tauri::Result<()> {
     let autostart = app.autolaunch().is_enabled().unwrap_or(false);
     // A pill hidden or letting clicks through from its own menu is out of reach of the mouse, so
     // the tray brings them back ("Show pills (n)", only while some are); "Click-through all" is
@@ -489,6 +498,11 @@ fn build_tray<R: Runtime>(app: &AppHandle<R>) -> tauri::Result<()> {
     ])?;
     config.set_icon(ico("file"))?;
     let toggle_item = IconMenuItem::with_id(app, "toggle", glyx_text(seen()), true, ico(if seen() { "eye-off" } else { "eye" }), Some("Ctrl+Alt+G"))?;
+    // Send on the LAN (docs/lan-drop.md §7.1): checked while others can send to this computer
+    // also when Glyx is hidden (`always`); a click turns that off, or on.
+    let root = app.state::<AppState>().paths.data_root.clone();
+    let receiving = crate::svc::lan_drop::settings(&root).receive == crate::svc::lan_drop::Receive::Always;
+    let receive_item = CheckMenuItem::with_id(app, "lanreceive", say("Receive on the local network", "Nhận trong mạng nội bộ"), true, receiving, None::<&str>)?;
     let menu = Menu::with_items(
         app,
         &[
@@ -496,6 +510,7 @@ fn build_tray<R: Runtime>(app: &AppHandle<R>) -> tauri::Result<()> {
             &pills,
             &config,
             &PredefinedMenuItem::separator(app)?,
+            &receive_item,
             &CheckMenuItem::with_id(app, "autostart", say("Start with Windows", "Chạy cùng Windows"), true, autostart, None::<&str>)?,
             &item("update", say("Check for updates", "Kiểm tra cập nhật"), "download")?,
             &item("feedback", say("Send feedback", "Gửi góp ý"), "chat")?,
@@ -525,6 +540,13 @@ fn build_tray<R: Runtime>(app: &AppHandle<R>) -> tauri::Result<()> {
             }
         });
     });
+    let (recv, recv_app) = (receive_item.clone(), app.clone());
+    let _ = ON_RECEIVE.set(Box::new(move |on| {
+        let recv = recv.clone();
+        let _ = recv_app.run_on_main_thread(move || {
+            let _ = recv.set_checked(on);
+        });
+    }));
     let (first, seen_app) = (toggle_item.clone(), app.clone());
     let _ = ON_SEEN.set(Box::new(move |seen| {
         let first = first.clone();
@@ -570,6 +592,15 @@ fn build_tray<R: Runtime>(app: &AppHandle<R>) -> tauri::Result<()> {
             "autostart" => {
                 let launcher = app.autolaunch();
                 let _ = if launcher.is_enabled().unwrap_or(false) { launcher.disable() } else { launcher.enable() };
+            }
+            "lanreceive" => {
+                let app = app.clone();
+                tauri::async_runtime::spawn(async move {
+                    use crate::svc::lan_drop::{self, Receive};
+                    let root = app.state::<AppState>().paths.data_root.clone();
+                    let now = lan_drop::settings(&root).receive;
+                    lan_drop::set_receive(&app, &root, if now == Receive::Always { Receive::Off } else { Receive::Always }).await;
+                });
             }
             "update" => crate::updater::check_from_tray(app),
             "feedback" => crate::feedback::open(app, None),

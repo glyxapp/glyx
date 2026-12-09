@@ -23,6 +23,17 @@ fn free_port() -> u16 {
     std::net::TcpListener::bind((Ipv4Addr::LOCALHOST, 0)).unwrap().local_addr().unwrap().port()
 }
 
+fn quiet() -> super::node::Newsy {
+    Arc::new(|_| {})
+}
+
+/// A news callback that keeps what it was told.
+fn heard() -> (super::node::Newsy, Arc<std::sync::Mutex<Vec<super::node::News>>>) {
+    let all = Arc::new(std::sync::Mutex::new(Vec::new()));
+    let keep = all.clone();
+    (Arc::new(move |n| keep.lock().unwrap().push(n)), all)
+}
+
 fn matches(yes: bool) -> Confirmer {
     Arc::new(move |_ask: PairAsk| Box::pin(async move { yes }))
 }
@@ -47,6 +58,7 @@ async fn node(root: &std::path::Path, name: &str, yes: bool, asked: Arc<AtomicUs
         ask: answer(yes, asked),
         confirm: matches(true),
         accepts: Arc::new(|_: &str| true),
+        news: quiet(),
         chat: super::chat::Chat::open(&(root.join(name).join("state"))),
     })
     .await
@@ -160,6 +172,7 @@ async fn a_device_with_another_certificate_is_not_sent_to() {
         ask: answer(true, Arc::default()),
         confirm: matches(true),
         accepts: Arc::new(|_: &str| true),
+        news: quiet(),
         chat: super::chat::Chat::open(&(root.join("C").join("state"))),
     })
     .await
@@ -196,6 +209,7 @@ async fn a_second_sender_waits_its_turn_and_cancel_ends_it() {
         ask: slow,
         confirm: matches(true),
         accepts: Arc::new(|_: &str| true),
+        news: quiet(),
         chat: super::chat::Chat::open(&(root.join("B").join("state"))),
     })
     .await
@@ -233,6 +247,7 @@ async fn a_node_that_does_not_receive_has_no_server() {
         ask: answer(true, Arc::default()),
         confirm: matches(true),
         accepts: Arc::new(|_: &str| true),
+        news: quiet(),
         chat: super::chat::Chat::open(&(root.join("state"))),
     })
     .await
@@ -244,6 +259,10 @@ async fn a_node_that_does_not_receive_has_no_server() {
 
 /// A node whose user answers pairing with `confirm`, whose apps take messages as `accepts` says.
 async fn chatty(root: &std::path::Path, name: &str, confirm: Confirmer, accepts: super::node::Accepts, receive: bool) -> Arc<Node> {
+    chatty_told(root, name, confirm, accepts, receive, quiet()).await
+}
+
+async fn chatty_told(root: &std::path::Path, name: &str, confirm: Confirmer, accepts: super::node::Accepts, receive: bool, news: super::node::Newsy) -> Arc<Node> {
     Node::start(Config {
         name: name.into(),
         state_dir: root.join(name).join("state"),
@@ -256,6 +275,7 @@ async fn chatty(root: &std::path::Path, name: &str, confirm: Confirmer, accepts:
         ask: answer(true, Arc::default()),
         confirm,
         accepts,
+        news,
         chat: super::chat::Chat::open(&root.join(name).join("state")),
     })
     .await
@@ -277,8 +297,9 @@ async fn two_glyx_computers_pair_by_code_and_message_each_other() {
             Box::pin(async { true })
         })
     };
+    let (news, told) = heard();
     let a = chatty(&root, "A", seen(codes.clone()), every_app(), true).await;
-    let b = chatty(&root, "B", seen(codes.clone()), every_app(), true).await;
+    let b = chatty_told(&root, "B", seen(codes.clone()), every_app(), true, news).await;
     a.register_with(LOCAL, b.me.port, true).await.unwrap();
     assert!(a.pair(&b.me.fingerprint).await.unwrap());
     let shown = codes.lock().unwrap().clone();
@@ -294,6 +315,9 @@ async fn two_glyx_computers_pair_by_code_and_message_each_other() {
     assert_eq!(got[0].from, a.me.fingerprint, "from the certificate A showed");
     assert_eq!(got[0].data["text"], "hi");
     assert!(b.events_after(0).0.iter().any(|e| e.kind == "message" && e.plugin.as_deref() == Some("acme.chat")));
+    assert!(told.lock().unwrap().is_empty(), "another app's message is its own to tell");
+    a.message(&b.me.fingerprint, "glyx.drop", serde_json::json!({ "text": "for you" })).await.unwrap();
+    assert_eq!(told.lock().unwrap().as_slice(), [super::node::News::Message { from: "A".into(), text: "for you".into() }], "the built-in app's text is told");
     // And back: B had A from the pairing.
     let (_, state) = b.message(&a.me.fingerprint, "acme.chat", serde_json::json!({ "text": "hello" })).await.unwrap();
     assert_eq!(state, "delivered");
@@ -365,6 +389,7 @@ async fn a_message_to_a_computer_away_waits_and_goes_when_it_is_seen() {
         ask: answer(true, Arc::default()),
         confirm: matches(true),
         accepts: every_app(),
+        news: quiet(),
         chat: super::chat::Chat::open(&root.join("B").join("state")),
     })
     .await
@@ -409,6 +434,7 @@ async fn text_goes_to_a_localsend_device_as_its_app_sends_it_and_comes_back_as_a
         ask,
         confirm: matches(true),
         accepts: every_app(),
+        news: quiet(),
         chat: super::chat::Chat::open(&root.join("B").join("state")),
     })
     .await
@@ -426,6 +452,34 @@ async fn text_goes_to_a_localsend_device_as_its_app_sends_it_and_comes_back_as_a
     assert_eq!(got[0].data["text"], "ring me");
     assert_eq!(got[0].from, a.me.fingerprint);
     assert!(!root.join("B").join("downloads").join("message.txt").exists(), "a text is no file");
+    a.stop();
+    b.stop();
+    let _ = std::fs::remove_dir_all(&root);
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+async fn files_received_whole_are_told_once() {
+    let root = dir("told");
+    let (news, told) = heard();
+    let a = chatty(&root, "A", matches(true), every_app(), true).await;
+    let b = chatty_told(&root, "B", matches(true), every_app(), true, news).await;
+    a.register_with(LOCAL, b.me.port, true).await.unwrap();
+    let (x, y) = (root.join("x.txt"), root.join("y.txt"));
+    std::fs::write(&x, b"12345").unwrap();
+    std::fs::write(&y, b"678").unwrap();
+    let id = a.send(&b.me.fingerprint, vec![x, y]).unwrap();
+    assert_eq!(ended(&a, &id).await.state, "done");
+    for _ in 0..40 {
+        if !told.lock().unwrap().is_empty() {
+            break;
+        }
+        tokio::time::sleep(Duration::from_millis(25)).await;
+    }
+    let got = told.lock().unwrap().clone();
+    assert_eq!(got.len(), 1, "one news for the whole transfer: {got:?}");
+    let super::node::News::Files { from, mut names, total } = got[0].clone() else { panic!("{got:?}") };
+    names.sort();
+    assert_eq!((from.as_str(), names, total), ("A", vec!["x.txt".to_string(), "y.txt".to_string()], 8));
     a.stop();
     b.stop();
     let _ = std::fs::remove_dir_all(&root);

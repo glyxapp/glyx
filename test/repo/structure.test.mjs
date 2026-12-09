@@ -290,7 +290,7 @@ test("a static is for what the process has one of, and each is named here", () =
     "svc/sync/folder/place/testing.rs": { LAST: "tests only: a counter for the test places' names", MADE: "tests only: the in-memory places a test made, by number", IDS: "tests only: a counter for them" },
     "svc/sync/folder/place/remote_tests.rs": { SPOTS: "tests only: a counter for the remote test folders' names" },
     "updater.rs": { STATUS: "the one updater", PENDING: "the update it found" },
-    "window.rs": { RETURN: "the one main window", TOLD: "the one main window", SEEN: "the one main window", MINIMIZED: "the one main window", ON_SEEN: "the one tray item that says it" },
+    "window.rs": { RETURN: "the one main window", TOLD: "the one main window", SEEN: "the one main window", MINIMIZED: "the one main window", ON_SEEN: "the one tray item that says it", ON_RECEIVE: "the one tray switch of receiving on the LAN" },
   };
   const found = [];
   for (const p of files("src-tauri/src").filter((p) => p.endsWith(".rs") && !p.endsWith("/tests.rs"))) {
