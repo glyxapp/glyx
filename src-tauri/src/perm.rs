@@ -214,6 +214,33 @@ pub fn check_netinfo(plugin: &Plugin, builtin_root: &std::path::Path) -> CallRes
     Ok(())
 }
 
+/// The scopes of `permissions.lan` (docs/lan-drop.md §6.2).
+pub const LAN_SCOPES: [&str; 3] = ["peers", "messages", "files"];
+
+/// `lan.*` (svc/lan_drop): the manifest asks for `scope`, the scopes it needs with it (`peers`
+/// for the others), and the user has not taken one back (access.rs). Any plugin may, the
+/// user's own too: the shell keeps what is dangerous (docs/lan-drop.md §6.1). With no `scope`,
+/// any scope will do (`lan.status`, `lan.wait`).
+pub fn check_lan(plugin: &Plugin, access: &crate::access::Access, scope: Option<&str>) -> CallResult<()> {
+    let declared: Vec<String> = plugin.manifest.permissions.lan.iter().filter(|s| LAN_SCOPES.contains(&s.as_str())).cloned().collect();
+    if declared.is_empty() {
+        return Err(CallError::denied("lan permission not declared"));
+    }
+    let pid = plugin.manifest.id.as_str();
+    let Some(scope) = scope else {
+        return if access.granted(pid, "lan", &declared).is_empty() { Err(CallError::new(Code::Revoked, "every lan scope was turned off in Settings")) } else { Ok(()) };
+    };
+    for need in std::iter::once(scope).chain((scope != "peers").then_some("peers")) {
+        if !declared.iter().any(|s| s == need) {
+            return Err(CallError::denied(format!("lan scope \"{need}\" not declared")));
+        }
+        if !access.allowed(pid, "lan", need, &declared) {
+            return Err(CallError::new(Code::Revoked, format!("lan scope \"{need}\" was turned off in Settings")));
+        }
+    }
+    Ok(())
+}
+
 /// `lock.*` (svc/lock): an app's own lock with Windows Hello. Glyx's own apps only, for now: a
 /// package installed by the user could ask Windows Hello over and over in Glyx's name.
 pub fn check_lock(plugin: &Plugin, builtin_root: &std::path::Path) -> CallResult<()> {

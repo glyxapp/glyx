@@ -756,6 +756,9 @@ function drawer(id, s, env) {
     const may = [
       (perms.net || []).length && h("li", {}, t("Connect to:"), hostsList),
       perms["net.lan"] && h("li", { class: "warn" }, t("Reach devices on your local network")),
+      (perms.lan || []).includes("peers") && h("li", {}, t("See the names of nearby devices on your local network")),
+      (perms.lan || []).includes("messages") && h("li", {}, t("Message itself on devices you paired")),
+      (perms.lan || []).includes("files") && h("li", {}, t("Send files you pick to other devices, and see files you received")),
       (perms.images || []).length && h("li", {}, perms.images.includes("*") ? t("Show images from any website") : t("Show images from {sites}", { sites: perms.images.join(", ") })),
       perms.storage && h("li", {}, t("Keep its own data on this PC")),
       perms.system && h("li", {}, t("Read CPU, memory and disk usage")),

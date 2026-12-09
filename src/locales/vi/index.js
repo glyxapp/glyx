@@ -38,6 +38,7 @@ import palette from "./palette.js";
 import panel from "./panel.js";
 import pin from "./pin.js";
 import pluginsSettings from "./plugins-settings.js";
+import lanSettings from "./lan-settings.js";
 import refreshUi from "./refresh-ui.js";
 import runCommand from "./run-command.js";
 import screenCalls from "./screen-calls.js";
@@ -99,6 +100,7 @@ export default Object.assign(
   panel,
   pin,
   pluginsSettings,
+  lanSettings,
   refreshUi,
   runCommand,
   screenCalls,

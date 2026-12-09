@@ -1,0 +1,33 @@
+{
+  "id": "glyx.drop",
+  "name": "Send on LAN",
+  "version": "0.1.0",
+  "apiVersion": 3,
+  "description": "Send files to the computers and phones on your network, straight from device to device, with no server and no account. Works with LocalSend on Android, iPhone, Mac and Linux: they see this PC and send to it. You pick every file in Windows' own window, and Glyx asks you before each file that comes in. Settings › Local network shows everything it did.",
+  "icon": "send",
+  "category": "productivity",
+  "contributes": {
+    "apps": [
+      {
+        "id": "drop",
+        "name": { "en": "Send on LAN", "vi": "Gửi trong LAN" },
+        "widget": {},
+        "screen": { "entry": "index.html", "route": "drop", "surfaces": ["page", "window"] }
+      }
+    ]
+  },
+  "permissions": {
+    "lan": ["peers", "files"]
+  },
+  "size": {
+    "priority": 3,
+    "defaultHeight": 220,
+    "shapes": ["3x2", "6x2", "3x4", "6x4", "12x4", "6x8", "12x8"],
+    "layouts": { "standard": "6x4", "medium": "6x4", "minimal": "3x2" },
+    "default": "6x4",
+    "adaptive": true
+  },
+  "labels": {
+    "": { "en": "Send on LAN", "vi": "Gửi trong LAN" }
+  }
+}

@@ -1,5 +1,6 @@
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
+mod access;
 mod app_launch;
 mod backup;
 mod bridge;
@@ -14,6 +15,7 @@ mod sealed;
 mod import;
 mod installer;
 mod label;
+mod lan_cmd;
 mod lang;
 mod limit;
 mod locations;
@@ -130,6 +132,7 @@ fn main() {
             let prefs = state.paths.data_dir.join("overlay.json");
             // The network watch, when it ran before and was not turned off (docs/network-app.md §3).
             svc::netwatch::resume(state.paths.data_root.clone());
+            svc::lan_drop::resume(app.handle().clone(), state.paths.data_root.clone());
             app.manage(state);
             let handle = app.handle().clone();
             overlay::init(prefs, move || window::toggle(&handle));
@@ -199,6 +202,12 @@ fn main() {
             backup::data_backups,
             backup::data_backup_now,
             health::data_health,
+            lan_cmd::lan_settings,
+            lan_cmd::lan_settings_set,
+            lan_cmd::lan_pick_folder,
+            lan_cmd::access_set_scope,
+            lan_cmd::access_log,
+            lan_cmd::access_clear,
             sync_cmd::sync_status,
             sync_cmd::sync_start,
             sync_cmd::sync_join,

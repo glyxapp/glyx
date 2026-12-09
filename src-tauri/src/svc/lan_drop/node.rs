@@ -1,0 +1,930 @@
+//! One endpoint of LocalSend on this computer (docs/lan-drop.md §4, §5): the HTTPS server other
+//! devices send to, the multicast that finds them, and the client that sends to them. It knows
+//! nothing of plugins or settings (mod.rs does): tests start two on loopback and send between them.
+//!
+//! - The server answers `register`, `info`, `prepare-upload`, `upload` and `cancel`. A
+//!   prepare-upload is put to the user (`Config::ask`, the shell's dialog in the app) before any
+//!   byte is taken; a refusal is 403, a device already sending 409, too many asks 429.
+//! - Discovery listens to LocalSend's group and answers an announce with a `register` to the
+//!   device (UDP back when that fails). It sends nothing on a schedule: one announce when it
+//!   starts, and when asked again (`announce`), and a /24 sweep of `register`s only when asked.
+//! - Sending checks, before any byte goes, that the device answering has the certificate whose
+//!   SHA-256 it announced: the file goes to the device the user picked, not one that took its
+//!   address.
+
+use std::collections::{BTreeMap, HashMap, HashSet, VecDeque};
+use std::convert::Infallible;
+use std::future::Future;
+use std::io;
+use std::net::{IpAddr, Ipv4Addr, SocketAddr};
+use std::path::PathBuf;
+use std::pin::Pin;
+use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
+use std::sync::{Arc, Mutex};
+use std::task::{Context, Poll};
+use std::time::Duration;
+
+use bytes::Bytes;
+use http_body::{Body, Frame, SizeHint};
+use http_body_util::{combinators::BoxBody, BodyExt as _, Full, Limited};
+use hyper::body::Incoming;
+use hyper::{Method, Request, Response, StatusCode};
+use hyper_util::rt::{TokioIo, TokioTimer};
+use serde_json::{json, Value};
+use tokio::io::{AsyncRead, ReadBuf};
+use tokio::net::{TcpListener, TcpStream, UdpSocket};
+use tokio::sync::Notify;
+use tokio::task::JoinHandle;
+
+use super::cert::{self, Identity};
+use super::proto::{self, FileMeta, Info, PrepareUpload, PrepareUploadAnswer};
+use super::store::{self, Incoming as InFile};
+
+/// How long the user has to answer an incoming ask.
+const ASK_FOR: Duration = Duration::from_secs(60);
+/// Asks from unknown devices: at most this many a minute in all (§7.4).
+const ASKS_PER_MIN: usize = 5;
+/// Files sent at once.
+const PARALLEL: usize = 3;
+/// Progress events at most this often per transfer.
+const PROGRESS_MS: u64 = 250;
+/// Kept in memory for the page: the last events and transfers.
+const MAX_EVENTS: usize = 500;
+const MAX_TRANSFERS: usize = 200;
+/// A file's SHA-256 is worked out before sending up to this size; larger go without (optional
+/// in LocalSend), rather than make the user wait a minute before the other side is even asked.
+const HASH_UP_TO: u64 = 1 << 30;
+
+pub type Asker = Arc<dyn Fn(Ask) -> Pin<Box<dyn Future<Output = bool> + Send>> + Send + Sync>;
+
+/// What the user is asked when a device wants to send.
+#[derive(Debug, Clone)]
+pub struct Ask {
+    pub from: String,
+    pub model: Option<String>,
+    pub files: Vec<(String, u64)>,
+    pub total: u64,
+}
+
+pub struct Config {
+    pub name: String,
+    /// `<data>\state\lan-drop`: the certificate.
+    pub state_dir: PathBuf,
+    pub downloads: PathBuf,
+    /// The address to serve on: this computer's on the LAN (never every adapter), loopback in tests.
+    pub bind: IpAddr,
+    pub port: u16,
+    /// The prefix of `bind`'s subnet: devices on it are of this LAN even when its addresses are
+    /// not of a private range (§7.2).
+    pub prefix: Option<u8>,
+    /// Whether others may send to this computer; without, there is no TCP server at all.
+    pub receive: bool,
+    /// LocalSend's multicast; off in tests (they `register` each other directly).
+    pub multicast: bool,
+    pub ask: Asker,
+}
+
+#[derive(Debug, Clone)]
+pub struct Peer {
+    pub info: Info,
+    pub ip: IpAddr,
+    pub seen: u64,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum Dir {
+    In,
+    Out,
+}
+
+#[derive(Debug, Clone)]
+pub struct TFile {
+    pub id: String,
+    pub name: String,
+    pub size: u64,
+    pub done: u64,
+    /// Where a received file is now (never told to a plugin: `received` has an id).
+    pub path: Option<PathBuf>,
+    pub received_id: Option<String>,
+}
+
+#[derive(Debug, Clone)]
+pub struct Transfer {
+    pub id: String,
+    pub dir: Dir,
+    pub peer: String,
+    pub peer_name: String,
+    pub files: Vec<TFile>,
+    /// asking, sending, receiving, done, declined, failed, cancelled
+    pub state: &'static str,
+    pub error: Option<String>,
+    pub at: u64,
+    cancel: Arc<AtomicBool>,
+}
+
+impl Transfer {
+    pub fn json(&self, peer_id: &dyn Fn(&str) -> String) -> Value {
+        let size: u64 = self.files.iter().map(|f| f.size).sum();
+        let done: u64 = self.files.iter().map(|f| f.done).sum();
+        json!({
+            "id": self.id,
+            "dir": if self.dir == Dir::In { "in" } else { "out" },
+            "peer": peer_id(&self.peer),
+            "peerName": self.peer_name,
+            "state": self.state,
+            "error": self.error,
+            "at": self.at,
+            "size": size,
+            "done": done,
+            "files": self.files.iter().map(|f| json!({ "name": f.name, "size": f.size, "done": f.done, "fileId": f.received_id })).collect::<Vec<_>>(),
+        })
+    }
+}
+
+#[derive(Debug, Clone)]
+pub struct Event {
+    pub seq: u64,
+    pub kind: &'static str,
+    /// The transfer's id for `transfer`; the received file's id for `received`.
+    pub id: String,
+}
+
+struct InSession {
+    peer: String,
+    ip: IpAddr,
+    transfer: String,
+    files: HashMap<String, (FileMeta, String, bool)>,
+}
+
+#[derive(Default)]
+struct St {
+    peers: BTreeMap<String, Peer>,
+    sessions: HashMap<String, InSession>,
+    transfers: VecDeque<Transfer>,
+    events: VecDeque<Event>,
+    seq: u64,
+    asks: VecDeque<u64>,
+    asking: HashSet<IpAddr>,
+    blocked: HashSet<String>,
+    received: HashMap<String, PathBuf>,
+    progress_at: HashMap<String, u64>,
+}
+
+pub struct Node {
+    pub me: Info,
+    identity: Identity,
+    cfg: Config,
+    st: Mutex<St>,
+    pub changed: Notify,
+    tasks: Mutex<Vec<JoinHandle<()>>>,
+    udp: Mutex<Option<Arc<UdpSocket>>>,
+}
+
+fn now_ms() -> u64 {
+    crate::svc::storage::now_ms()
+}
+
+type Resp = Response<Full<Bytes>>;
+
+fn reply(status: StatusCode, body: Value) -> Resp {
+    let mut r = Response::new(Full::new(Bytes::from(if body.is_null() { Vec::new() } else { serde_json::to_vec(&body).unwrap_or_default() })));
+    *r.status_mut() = status;
+    if !body.is_null() {
+        r.headers_mut().insert(hyper::header::CONTENT_TYPE, hyper::header::HeaderValue::from_static("application/json"));
+    }
+    r
+}
+
+fn say(status: StatusCode, message: &str) -> Resp {
+    reply(status, json!({ "message": message }))
+}
+
+impl Node {
+    /// Starts the endpoint: its certificate, the server when it receives, the multicast. Fails
+    /// when the port is taken.
+    pub async fn start(cfg: Config) -> Result<Arc<Node>, String> {
+        let identity = cert::load_or_make(&cfg.state_dir)?;
+        let me = Info {
+            alias: proto::clean_text(&cfg.name, proto::MAX_ALIAS),
+            version: proto::VERSION.into(),
+            device_model: Some("Glyx".into()),
+            device_type: Some("desktop".into()),
+            fingerprint: identity.fingerprint.clone(),
+            port: cfg.port,
+            protocol: "https".into(),
+            download: false,
+            announce: None,
+        };
+        let node = Arc::new(Node { me, identity, cfg, st: Mutex::default(), changed: Notify::new(), tasks: Mutex::default(), udp: Mutex::default() });
+        if node.cfg.receive {
+            let listener = TcpListener::bind((node.cfg.bind, node.cfg.port)).await.map_err(|e| format!("port {}: {e}", node.cfg.port))?;
+            let n = node.clone();
+            node.tasks.lock().unwrap().push(tokio::spawn(async move { n.serve(listener).await }));
+        }
+        if node.cfg.multicast {
+            match multicast_socket(node.cfg.bind) {
+                Ok(sock) => {
+                    let sock = Arc::new(sock);
+                    *node.udp.lock().unwrap() = Some(sock.clone());
+                    let n = node.clone();
+                    node.tasks.lock().unwrap().push(tokio::spawn(async move { n.listen(sock).await }));
+                    node.announce().await;
+                }
+                Err(e) => log::warn!("lan: no multicast ({e}); devices are found by a sweep only"),
+            }
+        }
+        Ok(node)
+    }
+
+    pub fn stop(&self) {
+        for t in self.tasks.lock().unwrap().drain(..) {
+            t.abort();
+        }
+        *self.udp.lock().unwrap() = None;
+        let mut st = self.st.lock().unwrap();
+        for t in st.transfers.iter_mut() {
+            t.cancel.store(true, Ordering::Relaxed);
+        }
+    }
+
+    /// A device of this LAN: an address of a private range, or of this computer's own subnet.
+    pub fn near(&self, ip: IpAddr) -> bool {
+        proto::is_lan(ip) || self.cfg.prefix.is_some_and(|p| proto::same_subnet(ip, self.cfg.bind, p))
+    }
+
+    pub fn receives(&self) -> bool {
+        self.cfg.receive
+    }
+
+    // ---- What the page reads ----
+
+    pub fn peers(&self) -> Vec<Peer> {
+        self.st.lock().unwrap().peers.values().cloned().collect()
+    }
+
+    pub fn peer(&self, fp: &str) -> Option<Peer> {
+        self.st.lock().unwrap().peers.get(fp).cloned()
+    }
+
+    pub fn transfers(&self) -> Vec<Transfer> {
+        self.st.lock().unwrap().transfers.iter().cloned().collect()
+    }
+
+    pub fn transfer(&self, id: &str) -> Option<Transfer> {
+        self.st.lock().unwrap().transfers.iter().find(|t| t.id == id).cloned()
+    }
+
+    pub fn received_path(&self, id: &str) -> Option<PathBuf> {
+        self.st.lock().unwrap().received.get(id).cloned()
+    }
+
+    /// Events after `seq`, and the last seq.
+    pub fn events_after(&self, seq: u64) -> (Vec<Event>, u64) {
+        let st = self.st.lock().unwrap();
+        (st.events.iter().filter(|e| e.seq > seq).cloned().collect(), st.seq)
+    }
+
+    pub fn set_blocked(&self, fps: impl IntoIterator<Item = String>) {
+        self.st.lock().unwrap().blocked = fps.into_iter().collect();
+    }
+
+    fn event(&self, st: &mut St, kind: &'static str, id: &str) {
+        st.seq += 1;
+        let seq = st.seq;
+        st.events.push_back(Event { seq, kind, id: id.to_string() });
+        while st.events.len() > MAX_EVENTS {
+            st.events.pop_front();
+        }
+        self.changed.notify_waiters();
+    }
+
+    fn add_peer(&self, info: Info, ip: IpAddr) {
+        if info.fingerprint == self.me.fingerprint {
+            return;
+        }
+        let mut st = self.st.lock().unwrap();
+        let fp = info.fingerprint.clone();
+        let new = st.peers.get(&fp).is_none_or(|p| p.info != info || p.ip != ip);
+        st.peers.insert(fp.clone(), Peer { info, ip, seen: now_ms() });
+        if new {
+            self.event(&mut st, "peers", &fp);
+        }
+    }
+
+    fn new_transfer(&self, dir: Dir, peer: &Peer, files: Vec<TFile>, state: &'static str) -> (String, Arc<AtomicBool>) {
+        let id = proto::random_hex(8);
+        let cancel = Arc::new(AtomicBool::new(false));
+        let mut st = self.st.lock().unwrap();
+        st.transfers.push_back(Transfer { id: id.clone(), dir, peer: peer.info.fingerprint.clone(), peer_name: peer.info.alias.clone(), files, state, error: None, at: now_ms(), cancel: cancel.clone() });
+        while st.transfers.len() > MAX_TRANSFERS {
+            st.transfers.pop_front();
+        }
+        self.event(&mut st, "transfer", &id);
+        (id, cancel)
+    }
+
+    fn set_state(&self, id: &str, state: &'static str, error: Option<String>) {
+        let mut st = self.st.lock().unwrap();
+        if let Some(t) = st.transfers.iter_mut().find(|t| t.id == id) {
+            // An ending is final: a late "failed" after "cancelled" does not replace it.
+            if matches!(t.state, "done" | "declined" | "cancelled" | "failed") {
+                return;
+            }
+            t.state = state;
+            t.error = error;
+            self.event(&mut st, "transfer", id);
+        }
+    }
+
+    fn progress(&self, id: &str, file: &str, done: u64) {
+        let mut st = self.st.lock().unwrap();
+        let Some(t) = st.transfers.iter_mut().find(|t| t.id == id) else { return };
+        if let Some(f) = t.files.iter_mut().find(|f| f.id == file) {
+            f.done = done;
+        }
+        let now = now_ms();
+        let last = st.progress_at.get(id).copied().unwrap_or(0);
+        if now.saturating_sub(last) >= PROGRESS_MS {
+            st.progress_at.insert(id.to_string(), now);
+            self.event(&mut st, "transfer", id);
+        }
+    }
+
+    // ---- Server ----
+
+    async fn serve(self: Arc<Self>, listener: TcpListener) {
+        let acceptor = tokio_rustls::TlsAcceptor::from(self.identity.server.clone());
+        loop {
+            let Ok((tcp, addr)) = listener.accept().await else { continue };
+            // Only devices of the LAN (§7.2).
+            if !self.near(addr.ip()) {
+                continue;
+            }
+            let node = self.clone();
+            let acceptor = acceptor.clone();
+            tokio::spawn(async move {
+                let Ok(Ok(tls)) = tokio::time::timeout(Duration::from_secs(10), acceptor.accept(tcp)).await else { return };
+                let svc = hyper::service::service_fn(move |req| {
+                    let node = node.clone();
+                    async move { Ok::<_, Infallible>(node.route(req, addr).await) }
+                });
+                let _ = hyper::server::conn::http1::Builder::new()
+                    .timer(TokioTimer::new())
+                    .header_read_timeout(Duration::from_secs(15))
+                    .serve_connection(TokioIo::new(tls), svc)
+                    .await;
+            });
+        }
+    }
+
+    async fn route(self: Arc<Self>, req: Request<Incoming>, addr: SocketAddr) -> Resp {
+        let path = req.uri().path().to_string();
+        let q = proto::query(req.uri().query());
+        match (req.method().clone(), path.as_str()) {
+            (Method::GET, proto::INFO) => reply(StatusCode::OK, json!(self.me)),
+            (Method::POST, proto::REGISTER) => match read_json::<Info>(req).await {
+                Ok(info) => {
+                    if let Some(info) = info.cleaned() {
+                        self.add_peer(Info { announce: None, ..info }, addr.ip());
+                    }
+                    reply(StatusCode::OK, json!(self.me))
+                }
+                Err(r) => *r,
+            },
+            (Method::POST, proto::PREPARE_UPLOAD) => self.prepare_upload(req, addr.ip(), &q).await,
+            (Method::POST, proto::UPLOAD) => self.upload(req, addr.ip(), &q).await,
+            (Method::POST, proto::CANCEL) => {
+                self.cancel_session(q.get("sessionId").map(String::as_str).unwrap_or(""), addr.ip());
+                reply(StatusCode::OK, Value::Null)
+            }
+            _ => say(StatusCode::NOT_FOUND, "not found"),
+        }
+    }
+
+    async fn prepare_upload(&self, req: Request<Incoming>, ip: IpAddr, q: &BTreeMap<String, String>) -> Resp {
+        if !self.cfg.receive {
+            return say(StatusCode::FORBIDDEN, "not receiving");
+        }
+        if q.contains_key("pin") {
+            // Glyx asks the user instead of a PIN; one given is not checked against anything.
+        }
+        let body = match read_json::<PrepareUpload>(req).await {
+            Ok(b) => b,
+            Err(r) => return *r,
+        };
+        let total = match body.check() {
+            Ok(t) => t,
+            Err(_) => return say(StatusCode::BAD_REQUEST, "bad file list"),
+        };
+        let Some(info) = body.info.clone().cleaned() else { return say(StatusCode::BAD_REQUEST, "bad device info") };
+        let peer = Peer { info: Info { announce: None, ..info }, ip, seen: now_ms() };
+        let fp = peer.info.fingerprint.clone();
+        {
+            let mut st = self.st.lock().unwrap();
+            if st.blocked.contains(&fp) {
+                return say(StatusCode::FORBIDDEN, "blocked");
+            }
+            if st.sessions.values().any(|s| s.peer == fp || s.ip == ip) {
+                return say(StatusCode::CONFLICT, "a transfer from this device is going on");
+            }
+            let now = now_ms();
+            while st.asks.front().is_some_and(|t| now.saturating_sub(*t) > 60_000) {
+                st.asks.pop_front();
+            }
+            if st.asking.contains(&ip) || st.asks.len() >= ASKS_PER_MIN {
+                return say(StatusCode::TOO_MANY_REQUESTS, "too many requests");
+            }
+            st.asks.push_back(now);
+            st.asking.insert(ip);
+        }
+        self.add_peer(peer.info.clone(), ip);
+        if let Some(free) = store::free_space(&self.cfg.downloads).or_else(|| self.cfg.downloads.parent().and_then(store::free_space)) {
+            if free < total.saturating_add(64 << 20) {
+                self.st.lock().unwrap().asking.remove(&ip);
+                return say(StatusCode::INTERNAL_SERVER_ERROR, "not enough space on this computer");
+            }
+        }
+        let files: Vec<TFile> = body.files.values().map(|f| TFile { id: f.id.clone(), name: store::clean_name(&f.file_name), size: f.size, done: 0, path: None, received_id: None }).collect();
+        let (tid, _) = self.new_transfer(Dir::In, &peer, files.clone(), "asking");
+        let ask = Ask { from: peer.info.alias.clone(), model: peer.info.device_model.clone(), files: files.iter().map(|f| (f.name.clone(), f.size)).collect(), total };
+        let yes = tokio::time::timeout(ASK_FOR, (self.cfg.ask)(ask)).await.unwrap_or(false);
+        self.st.lock().unwrap().asking.remove(&ip);
+        if !yes {
+            self.set_state(&tid, "declined", None);
+            return say(StatusCode::FORBIDDEN, "declined");
+        }
+        let session = proto::random_hex(16);
+        let mut tokens = BTreeMap::new();
+        let mut map = HashMap::new();
+        for (id, f) in body.files {
+            let token = proto::random_hex(16);
+            tokens.insert(id.clone(), token.clone());
+            map.insert(id, (f, token, false));
+        }
+        self.st.lock().unwrap().sessions.insert(session.clone(), InSession { peer: fp, ip, transfer: tid.clone(), files: map });
+        self.set_state(&tid, "receiving", None);
+        reply(StatusCode::OK, json!(PrepareUploadAnswer { session_id: session, files: tokens }))
+    }
+
+    async fn upload(&self, req: Request<Incoming>, ip: IpAddr, q: &BTreeMap<String, String>) -> Resp {
+        let (Some(session), Some(file_id), Some(token)) = (q.get("sessionId"), q.get("fileId"), q.get("token")) else {
+            return say(StatusCode::BAD_REQUEST, "missing parameters");
+        };
+        let (meta, tid, cancel) = {
+            let mut st = self.st.lock().unwrap();
+            let Some(s) = st.sessions.get_mut(session) else { return say(StatusCode::FORBIDDEN, "no such session") };
+            if s.ip != ip {
+                return say(StatusCode::FORBIDDEN, "not this session's device");
+            }
+            let Some((meta, tok, started)) = s.files.get_mut(file_id) else { return say(StatusCode::FORBIDDEN, "no such file") };
+            if tok != token || *started {
+                return say(StatusCode::FORBIDDEN, "bad token");
+            }
+            *started = true;
+            let meta = meta.clone();
+            let tid = s.transfer.clone();
+            let cancel = st.transfers.iter().find(|t| t.id == tid).map(|t| t.cancel.clone()).unwrap_or_default();
+            (meta, tid, cancel)
+        };
+        let mut file = match InFile::create(&self.cfg.downloads, &meta.file_name).await {
+            Ok(f) => f,
+            Err(e) => {
+                self.set_state(&tid, "failed", Some(e.to_string()));
+                return say(StatusCode::INTERNAL_SERVER_ERROR, "cannot write the file");
+            }
+        };
+        let mut body = req.into_body();
+        while let Some(frame) = body.frame().await {
+            if cancel.load(Ordering::Relaxed) {
+                file.discard().await;
+                return say(StatusCode::CONFLICT, "cancelled");
+            }
+            let Ok(frame) = frame else {
+                file.discard().await;
+                self.set_state(&tid, "failed", Some("the connection broke".into()));
+                return say(StatusCode::BAD_REQUEST, "body broke");
+            };
+            if let Ok(data) = frame.into_data() {
+                if file.written + data.len() as u64 > meta.size {
+                    file.discard().await;
+                    self.set_state(&tid, "failed", Some("more bytes than announced".into()));
+                    return say(StatusCode::BAD_REQUEST, "too long");
+                }
+                if let Err(e) = file.write(&data).await {
+                    file.discard().await;
+                    self.set_state(&tid, "failed", Some(e.to_string()));
+                    return say(StatusCode::INTERNAL_SERVER_ERROR, "cannot write the file");
+                }
+                self.progress(&tid, file_id, file.written);
+            }
+        }
+        match file.finish(meta.size, meta.sha256.as_deref()).await {
+            Ok(path) => {
+                let rid = proto::random_hex(8);
+                let mut st = self.st.lock().unwrap();
+                st.received.insert(rid.clone(), path.clone());
+                let mut all_done = false;
+                if let Some(t) = st.transfers.iter_mut().find(|t| t.id == tid) {
+                    if let Some(f) = t.files.iter_mut().find(|f| f.id == *file_id) {
+                        f.done = f.size;
+                        f.path = Some(path);
+                        f.received_id = Some(rid.clone());
+                    }
+                    all_done = t.files.iter().all(|f| f.received_id.is_some());
+                    if all_done {
+                        t.state = "done";
+                    }
+                }
+                if all_done {
+                    st.sessions.remove(session);
+                }
+                self.event(&mut st, "received", &rid);
+                self.event(&mut st, "transfer", &tid);
+                reply(StatusCode::OK, Value::Null)
+            }
+            Err(store::Finish::Hash) => {
+                self.set_state(&tid, "failed", Some("the file arrived damaged (SHA-256)".into()));
+                say(StatusCode::UNPROCESSABLE_ENTITY, "sha256 mismatch")
+            }
+            Err(e) => {
+                self.set_state(&tid, "failed", Some(format!("{e:?}")));
+                say(StatusCode::BAD_REQUEST, "incomplete")
+            }
+        }
+    }
+
+    fn cancel_session(&self, session: &str, ip: IpAddr) {
+        let tid = {
+            let mut st = self.st.lock().unwrap();
+            match st.sessions.get(session) {
+                Some(s) if s.ip == ip => {
+                    let tid = s.transfer.clone();
+                    st.sessions.remove(session);
+                    if let Some(t) = st.transfers.iter().find(|t| t.id == tid) {
+                        t.cancel.store(true, Ordering::Relaxed);
+                    }
+                    tid
+                }
+                _ => return,
+            }
+        };
+        self.set_state(&tid, "cancelled", None);
+    }
+
+    // ---- Discovery ----
+
+    async fn listen(self: Arc<Self>, sock: Arc<UdpSocket>) {
+        let mut buf = vec![0u8; 8192];
+        loop {
+            let Ok((n, from)) = sock.recv_from(&mut buf).await else { continue };
+            if !self.near(from.ip()) {
+                continue;
+            }
+            let Ok(info) = serde_json::from_slice::<Info>(&buf[..n]) else { continue };
+            let Some(info) = info.cleaned() else { continue };
+            if info.fingerprint == self.me.fingerprint {
+                continue;
+            }
+            let answer = info.announce == Some(true);
+            self.add_peer(Info { announce: None, ..info.clone() }, from.ip());
+            if answer {
+                let node = self.clone();
+                let sock = sock.clone();
+                tokio::spawn(async move {
+                    if node.register_with(from.ip(), info.port, info.protocol == "https").await.is_err() {
+                        let mut me = node.me.clone();
+                        me.announce = Some(false);
+                        let _ = sock.send_to(&serde_json::to_vec(&me).unwrap_or_default(), (proto::GROUP, proto::PORT)).await;
+                    }
+                });
+            }
+        }
+    }
+
+    /// Tells the group this computer is here; devices answer with a `register`.
+    pub async fn announce(&self) {
+        let sock = self.udp.lock().unwrap().clone();
+        if let Some(sock) = sock {
+            let mut me = self.me.clone();
+            me.announce = Some(true);
+            let bytes = serde_json::to_vec(&me).unwrap_or_default();
+            let _ = sock.send_to(&bytes, (proto::GROUP, proto::PORT)).await;
+        }
+    }
+
+    /// `register` with one device: it learns of this one, and this one of it.
+    pub async fn register_with(&self, ip: IpAddr, port: u16, https: bool) -> Result<Info, String> {
+        let body = Full::new(Bytes::from(serde_json::to_vec(&self.me).unwrap_or_default())).map_err(|e| match e {}).boxed();
+        let (status, bytes) = self.request(&To { ip, port, https, expect: None }, Method::POST, proto::REGISTER, body, Duration::from_secs(3)).await?;
+        if !status.is_success() {
+            return Err(format!("register: {status}"));
+        }
+        let info: Info = serde_json::from_slice(&bytes).map_err(|e| e.to_string())?;
+        let info = info.cleaned().ok_or("register: bad device info")?;
+        self.add_peer(info.clone(), ip);
+        Ok(info)
+    }
+
+    /// The /24 of this computer, a `register` to each address, 32 at a time (§4: on a click).
+    pub async fn sweep(self: &Arc<Self>) {
+        let IpAddr::V4(own) = self.cfg.bind else { return };
+        if own.is_loopback() {
+            return;
+        }
+        let [a, b, c, _] = own.octets();
+        let sem = Arc::new(tokio::sync::Semaphore::new(32));
+        let mut all = Vec::new();
+        for d in 1..=254u8 {
+            let ip = Ipv4Addr::new(a, b, c, d);
+            if ip == own {
+                continue;
+            }
+            let node = self.clone();
+            let sem = sem.clone();
+            all.push(tokio::spawn(async move {
+                let _permit = sem.acquire().await;
+                let _ = node.register_with(IpAddr::V4(ip), proto::PORT, true).await;
+            }));
+        }
+        for h in all {
+            let _ = h.await;
+        }
+    }
+
+    // ---- Client ----
+
+    /// One request to a device (`to`), its answer read whole (small JSON only).
+    async fn request(&self, to: &To<'_>, method: Method, path: &str, body: BoxBody<Bytes, io::Error>, wait: Duration) -> Result<(StatusCode, Bytes), String> {
+        let To { ip, port, https, expect: expect_fp } = *to;
+        let go = async {
+            let tcp = tokio::time::timeout(Duration::from_secs(3), TcpStream::connect((ip, port))).await.map_err(|_| "no answer".to_string())?.map_err(|e| e.to_string())?;
+            let req = Request::builder()
+                .method(method)
+                .uri(path)
+                .header(hyper::header::HOST, format!("{ip}:{port}"))
+                .header(hyper::header::CONTENT_TYPE, "application/json")
+                .body(body)
+                .map_err(|e| e.to_string())?;
+            let res = if https {
+                let connector = tokio_rustls::TlsConnector::from(cert::client_config(&self.identity, expect_fp.map(str::to_string))?);
+                let tls = connector.connect(rustls::pki_types::ServerName::IpAddress(ip.into()), tcp).await.map_err(|e| e.to_string())?;
+                send_on(TokioIo::new(tls), req).await?
+            } else {
+                send_on(TokioIo::new(tcp), req).await?
+            };
+            let status = res.status();
+            let bytes = Limited::new(res.into_body(), proto::MAX_JSON).collect().await.map_err(|e| e.to_string())?.to_bytes();
+            Ok((status, bytes))
+        };
+        tokio::time::timeout(wait, go).await.map_err(|_| "timed out".to_string())?
+    }
+
+    /// Sends files to a device: asks it (prepare-upload, as long as its user takes to answer),
+    /// then up to PARALLEL files at a time. Returns the transfer's id at once; how it goes is in
+    /// `transfer` events.
+    pub fn send(self: &Arc<Self>, fp: &str, paths: Vec<PathBuf>) -> Result<String, String> {
+        let peer = self.peer(fp).ok_or("that device is not around any more")?;
+        let mut files = Vec::new();
+        for (n, p) in paths.iter().enumerate() {
+            let meta = std::fs::metadata(p).map_err(|e| format!("{}: {e}", p.display()))?;
+            if !meta.is_file() {
+                return Err(format!("{} is not a file", p.display()));
+            }
+            files.push(TFile { id: format!("f{n}"), name: p.file_name().unwrap_or_default().to_string_lossy().into_owned(), size: meta.len(), done: 0, path: Some(p.clone()), received_id: None });
+        }
+        if files.is_empty() {
+            return Err("no files".into());
+        }
+        let (tid, cancel) = self.new_transfer(Dir::Out, &peer, files.clone(), "asking");
+        let node = self.clone();
+        let id = tid.clone();
+        let task = tokio::spawn(async move {
+            if let Err(e) = node.clone().send_run(&peer, &id, files, cancel.clone()).await {
+                let state = if cancel.load(Ordering::Relaxed) { "cancelled" } else if e == "declined" { "declined" } else { "failed" };
+                node.set_state(&id, state, if state == "failed" { Some(e) } else { None });
+            }
+        });
+        self.tasks.lock().unwrap().push(task);
+        Ok(tid)
+    }
+
+    async fn send_run(self: Arc<Self>, peer: &Peer, tid: &str, files: Vec<TFile>, cancel: Arc<AtomicBool>) -> Result<(), String> {
+        let mut metas = BTreeMap::new();
+        for f in &files {
+            let path = f.path.clone().unwrap_or_default();
+            let sha = if f.size <= HASH_UP_TO { store::sha256_of(&path).await.ok() } else { None };
+            metas.insert(f.id.clone(), FileMeta { id: f.id.clone(), file_name: f.name.clone(), size: f.size, file_type: store::mime_of(&f.name).into(), sha256: sha, preview: None, metadata: None });
+        }
+        if cancel.load(Ordering::Relaxed) {
+            return Err("cancelled".into());
+        }
+        let body = serde_json::to_vec(&json!({ "info": self.me, "files": metas })).unwrap_or_default();
+        let body = Full::new(Bytes::from(body)).map_err(|e| match e {}).boxed();
+        // The other side's user answers: as long as LocalSend lets them, and a little more.
+        let (status, bytes) = self.request(&To::peer(peer), Method::POST, proto::PREPARE_UPLOAD, body, Duration::from_secs(150)).await?;
+        match status {
+            StatusCode::NO_CONTENT => {
+                self.set_state(tid, "done", None);
+                return Ok(());
+            }
+            StatusCode::OK => {}
+            StatusCode::FORBIDDEN => return Err("declined".into()),
+            StatusCode::CONFLICT => return Err("the device is busy with another transfer".into()),
+            StatusCode::TOO_MANY_REQUESTS => return Err("the device asks to wait a moment".into()),
+            StatusCode::UNAUTHORIZED => return Err("the device asks for a PIN, which Glyx does not send yet".into()),
+            s => return Err(format!("the device answered {s}: {}", String::from_utf8_lossy(&bytes).chars().take(120).collect::<String>())),
+        }
+        let answer: PrepareUploadAnswer = serde_json::from_slice(&bytes).map_err(|e| format!("the device's answer: {e}"))?;
+        self.set_state(tid, "sending", None);
+        let sem = Arc::new(tokio::sync::Semaphore::new(PARALLEL));
+        let mut runs = Vec::new();
+        for f in files {
+            let Some(token) = answer.files.get(&f.id).cloned() else {
+                // The other side did not want this one.
+                continue;
+            };
+            let node = self.clone();
+            let sem = sem.clone();
+            let session = answer.session_id.clone();
+            let cancel = cancel.clone();
+            let peer = peer.clone();
+            let tid = tid.to_string();
+            runs.push(tokio::spawn(async move {
+                let _permit = sem.acquire().await;
+                node.upload_one(&peer, &tid, &session, &f, &token, cancel).await
+            }));
+        }
+        let mut err = None;
+        for r in runs {
+            match r.await {
+                Ok(Ok(())) => {}
+                Ok(Err(e)) => err = err.or(Some(e)),
+                Err(e) => err = err.or(Some(e.to_string())),
+            }
+        }
+        if cancel.load(Ordering::Relaxed) {
+            let q = format!("{}?sessionId={}", proto::CANCEL, answer.session_id);
+            let empty = Full::new(Bytes::new()).map_err(|e| match e {}).boxed();
+            let _ = self.request(&To::peer(peer), Method::POST, &q, empty, Duration::from_secs(3)).await;
+            return Err("cancelled".into());
+        }
+        match err {
+            Some(e) => Err(e),
+            None => {
+                self.set_state(tid, "done", None);
+                Ok(())
+            }
+        }
+    }
+
+    async fn upload_one(self: Arc<Self>, peer: &Peer, tid: &str, session: &str, f: &TFile, token: &str, cancel: Arc<AtomicBool>) -> Result<(), String> {
+        let path = f.path.clone().unwrap_or_default();
+        let file = tokio::fs::File::open(&path).await.map_err(|e| e.to_string())?;
+        let sent = Arc::new(AtomicU64::new(0));
+        let body = FileBody { file, left: f.size, buf: vec![0u8; 256 * 1024].into_boxed_slice(), sent: sent.clone(), cancel: cancel.clone() }.boxed();
+        let q = format!("{}?sessionId={}&fileId={}&token={}", proto::UPLOAD, enc(session), enc(&f.id), enc(token));
+        // Progress from the bytes handed to the connection, while it goes.
+        let ticker = {
+            let sent = sent.clone();
+            let tid = tid.to_string();
+            let fid = f.id.clone();
+            let node = self.clone();
+            tokio::spawn(async move {
+                loop {
+                    tokio::time::sleep(Duration::from_millis(PROGRESS_MS)).await;
+                    node.progress(&tid, &fid, sent.load(Ordering::Relaxed));
+                }
+            })
+        };
+        // Large files take long: a minute per 100 MB at the least, never under 10 minutes.
+        let wait = Duration::from_secs(600 + f.size / (100 << 20) * 60);
+        let res = self.request(&To::peer(peer), Method::POST, &q, body, wait).await;
+        ticker.abort();
+        let _ = ticker.await;
+        self.progress(tid, &f.id, sent.load(Ordering::Relaxed));
+        let (status, _) = res?;
+        if !status.is_success() {
+            return Err(match status {
+                StatusCode::UNPROCESSABLE_ENTITY => "the file arrived damaged (SHA-256)".into(),
+                s => format!("the device answered {s}"),
+            });
+        }
+        Ok(())
+    }
+
+    /// Stops a transfer this computer sends or receives.
+    pub fn cancel(&self, id: &str) -> bool {
+        let found = {
+            let mut st = self.st.lock().unwrap();
+            let Some(t) = st.transfers.iter().find(|t| t.id == id) else { return false };
+            t.cancel.store(true, Ordering::Relaxed);
+            let session = st.sessions.iter().find(|(_, s)| s.transfer == id).map(|(k, _)| k.clone());
+            if let Some(s) = session {
+                st.sessions.remove(&s);
+            }
+            true
+        };
+        self.set_state(id, "cancelled", None);
+        found
+    }
+}
+
+/// Where a request goes: the device's address and port, over HTTPS or not, and over HTTPS the
+/// SHA-256 its certificate must have (the one it announced), when known.
+#[derive(Clone, Copy)]
+struct To<'a> {
+    ip: IpAddr,
+    port: u16,
+    https: bool,
+    expect: Option<&'a str>,
+}
+
+impl<'a> To<'a> {
+    fn peer(p: &'a Peer) -> Self {
+        let https = p.info.protocol == "https";
+        To { ip: p.ip, port: p.info.port, https, expect: https.then_some(p.info.fingerprint.as_str()) }
+    }
+}
+
+fn enc(s: &str) -> String {
+    url::form_urlencoded::byte_serialize(s.as_bytes()).collect()
+}
+
+async fn send_on<I>(io: I, req: Request<BoxBody<Bytes, io::Error>>) -> Result<Response<Incoming>, String>
+where
+    I: hyper::rt::Read + hyper::rt::Write + Unpin + Send + 'static,
+{
+    let (mut sender, conn) = hyper::client::conn::http1::handshake(io).await.map_err(|e| e.to_string())?;
+    tokio::spawn(async move {
+        let _ = conn.await;
+    });
+    sender.send_request(req).await.map_err(|e| e.to_string())
+}
+
+/// A JSON body of at most MAX_JSON; the 400 to answer with when it is not.
+async fn read_json<T: serde::de::DeserializeOwned>(req: Request<Incoming>) -> Result<T, Box<Resp>> {
+    let bytes = Limited::new(req.into_body(), proto::MAX_JSON).collect().await.map_err(|_| Box::new(say(StatusCode::BAD_REQUEST, "body too large or broken")))?.to_bytes();
+    serde_json::from_slice(&bytes).map_err(|_| Box::new(say(StatusCode::BAD_REQUEST, "not the JSON expected")))
+}
+
+/// LocalSend's group on the port, joined on this computer's adapter (§7.2: that one only).
+fn multicast_socket(bind: IpAddr) -> io::Result<UdpSocket> {
+    use socket2::{Domain, Protocol, Socket, Type};
+    let IpAddr::V4(iface) = bind else { return Err(io::Error::other("IPv4 only")) };
+    let s = Socket::new(Domain::IPV4, Type::DGRAM, Some(Protocol::UDP))?;
+    s.set_reuse_address(true)?;
+    s.bind(&SocketAddr::from((Ipv4Addr::UNSPECIFIED, proto::PORT)).into())?;
+    s.join_multicast_v4(&proto::GROUP, &iface)?;
+    s.set_multicast_if_v4(&iface)?;
+    s.set_multicast_loop_v4(false)?;
+    s.set_nonblocking(true)?;
+    UdpSocket::from_std(s.into())
+}
+
+/// A file as a request body, read in chunks as the connection takes them.
+struct FileBody {
+    file: tokio::fs::File,
+    left: u64,
+    buf: Box<[u8]>,
+    sent: Arc<AtomicU64>,
+    cancel: Arc<AtomicBool>,
+}
+
+impl Body for FileBody {
+    type Data = Bytes;
+    type Error = io::Error;
+
+    fn poll_frame(mut self: Pin<&mut Self>, cx: &mut Context<'_>) -> Poll<Option<Result<Frame<Bytes>, io::Error>>> {
+        if self.left == 0 {
+            return Poll::Ready(None);
+        }
+        if self.cancel.load(Ordering::Relaxed) {
+            return Poll::Ready(Some(Err(io::Error::other("cancelled"))));
+        }
+        let this = &mut *self;
+        let want = this.buf.len().min(usize::try_from(this.left).unwrap_or(usize::MAX));
+        let mut rb = ReadBuf::new(&mut this.buf[..want]);
+        match Pin::new(&mut this.file).poll_read(cx, &mut rb) {
+            Poll::Pending => Poll::Pending,
+            Poll::Ready(Err(e)) => Poll::Ready(Some(Err(e))),
+            Poll::Ready(Ok(())) => {
+                let n = rb.filled().len();
+                if n == 0 {
+                    return Poll::Ready(Some(Err(io::Error::from(io::ErrorKind::UnexpectedEof))));
+                }
+                let data = Bytes::copy_from_slice(rb.filled());
+                this.left -= n as u64;
+                this.sent.fetch_add(n as u64, Ordering::Relaxed);
+                Poll::Ready(Some(Ok(Frame::data(data))))
+            }
+        }
+    }
+
+    fn is_end_stream(&self) -> bool {
+        self.left == 0
+    }
+
+    fn size_hint(&self) -> SizeHint {
+        SizeHint::with_exact(self.left)
+    }
+}

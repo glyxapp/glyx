@@ -1,6 +1,6 @@
 # Send on the LAN (chat and files between computers on one network)
 
-> Status: **Proposed** (2026-12-09), nothing built yet. · Planned code: `src-tauri/src/svc/lan_drop/`, `src-tauri/src/bridge/drop.rs`, `plugins/glyx.drop/`. · Related: [network-app.en.md](network-app.en.md) (a built-in mini app of the same kind, QR, LAN scan), [extension-kinds.en.md](extension-kinds.en.md) §3 (mini apps), §5 (`services`), [sync.en.md](sync.en.md) §4.5 (device keys), [notification-inbox.en.md](notification-inbox.en.md), [DESIGN.en.md](DESIGN.en.md) §4 (permissions), §14 (performance budget), [PRIVACY.md](../PRIVACY.md).
+> Status: **Phase 1 built, not yet tried on real devices** (2026-12-09): `svc/lan_drop/` (LocalSend v2: discovery, receiving and sending files, the certificate, safe storage), `access.rs` (grants and the log), `host.lan.*` for any plugin with `permissions.lan`, Settings › Local network, `plugins/glyx.drop`. Unlike the design: events reach a page through one long call (`lan.wait`, wrapped by the SDK as `lan.on`) rather than a push from the host; at `off` a UDP multicast socket still opens to find devices (no TCP port); the incoming-file ask is a Windows dialog the host opens. **Not in phase 1:** a checkbox per scope in the install dialog (§6.3; today all are on, turned off in Settings), blocking and unblocking devices in Settings (the host already keeps a `blocked` list), dropping files (§6.8), allowing one given Public network (§7.2). · Planned code: `src-tauri/src/svc/lan_drop/`, `src-tauri/src/bridge/lan.rs`, `src-tauri/src/access.rs`, `plugins/glyx.drop/`. · Related: [network-app.en.md](network-app.en.md) (a built-in mini app of the same kind, QR, LAN scan), [extension-kinds.en.md](extension-kinds.en.md) §3 (mini apps), §5 (`services`), [sync.en.md](sync.en.md) §4.5 (device keys), [notification-inbox.en.md](notification-inbox.en.md), [DESIGN.en.md](DESIGN.en.md) §4 (permissions), §14 (performance budget), [PRIVACY.md](../PRIVACY.md).
 
 A mini app that comes with Glyx for **sending files and messages to other devices on the same network**: the computer next to you, a colleague's laptop, your own phone. No server, no account, nothing goes to the Internet.
 
@@ -45,8 +45,8 @@ Pill: unread messages, or progress while transferring.
 
 ```
 plugins/glyx.drop  (page: list, chat, progress)
-        │ host.drop.*  (bridge calls, built-in app only)
-src-tauri/src/bridge/drop.rs
+        │ host.lan.*  (public SDK API, the `lan` permission, §6)
+src-tauri/src/bridge/lan.rs ── src-tauri/src/access.rs  (grants, access log)
         │
 src-tauri/src/svc/lan_drop/
   mod.rs       on/off, status, events pushed to the page
@@ -147,7 +147,7 @@ Devices found stay in memory; only paired ones are written to disk. Nothing is s
 
 LocalSend v2's spec has no messages. So:
 
-- **Between two paired Glyx computers**: a Glyx route on the same server, `POST /api/glyx/v1/message`, body `{ id, text, at, replyTo? }`, accepted only from a paired fingerprint (unknown: `403`). Body at most 64 KB. Received: `204`; the sender marks it *Delivered*. If the other is offline the message waits on the sender and goes when the device is seen again (up to 7 days).
+- **Between two paired Glyx computers**: a Glyx route on the same server, `POST /api/glyx/v1/message`, body `{ plugin, id, data, at }`, accepted only from a paired fingerprint (unknown: `403`) and handed only to the plugin of the same id here if it has the `messages` scope for that device (§6.3; otherwise `404`). `glyx.drop`'s messages are `{ text, replyTo? }`. Body at most 64 KB. Received: `204`; the sender marks it *Delivered*. If the other is offline the message waits on the sender and goes when the device is seen again (up to 7 days).
 - **To a LocalSend device**: text goes as a `text/plain` file with the text as `preview`, the way the LocalSend app sends text. *Check against the real LocalSend app* before settling: the spec does not say, it only has the `preview` field.
 - **Text from LocalSend** (a small `text/plain` file with `preview`): shown as a message in the chat rather than a file, once the user has accepted it like any file from an unknown device.
 
@@ -160,40 +160,115 @@ For someone with nothing installed: the user picks files, Glyx opens a download 
 - **Plain HTTP**, no TLS: browsers refuse self-signed certificates. So a download session has a **6-digit PIN by default** (`?pin=`), shown beside the QR, and closes after 15 minutes or on *Stop sharing*.
 - Only the chosen files, only in that session. This HTTP server is its own port, open only while sharing.
 
-## 6. Page and SDK
+## 6. SDK: `host.lan.*`, the `lan` permission, the access log
 
-### 6.1 `host.drop.*`
+Changed from the first draft (2026-12-09): this is a **public SDK API**, not only for the built-in app. Packages the user installs can use it, provided the host and shell keep every dangerous part, the user sees each scope granted, can take back each scope, and can see what a plugin did. `glyx.drop` is only the first plugin on it.
 
-Only for the app that comes with Glyx, like `netinfo` (`perm::check_drop` modelled on `check_netinfo`): this app opens a port and writes files to disk, so it is not open to packages the user installs. Not in `glyx-sdk.d.ts` (INTERNAL in `test/sdk/contract.test.mjs`).
+### 6.1 Who holds what
 
-| Call | Args | Returns / does |
+| Host and shell hold (no plugin reaches them) | A plugin does through `host.lan.*` |
+|---|---|
+| Turning listening on or off; private networks only; port; certificate | See nearby and paired devices |
+| The **incoming-file ask** and the **pairing code**, drawn by the shell: no plugin can click *Accept* or *Match* for the user | Ask to send files: the shell opens the file picker, the plugin gets `ref`s, never paths |
+| The folder, name cleaning, Mark-of-the-Web | Send and receive on **the plugin's own channel** with paired devices |
+| Pairing, unpairing, blocking | Hear events: a device comes or goes, progress, a message, a file received |
+| Each plugin's grants, the access log (§6.4, §6.5) | |
+
+No call lets a plugin turn listening on, change the folder, pair or accept a file. Those live in Settings › Local network (§6.6) and in the shell's dialogs.
+
+### 6.2 Scopes (`permissions.lan`)
+
+The manifest declares a list of scopes, not one switch:
+
+```json
+"permissions": { "lan": ["peers", "messages", "files"] }
+```
+
+| Scope | Allows | The install dialog says |
 |---|---|---|
-| `drop.status` | | on or off, why not listening (Public network, port taken, firewall), name, short fingerprint |
-| `drop.setup` | `{ receive: "off" \| "open" \| "always", name?, folder? }` | §7.1 |
-| `drop.peers` | `{ rescan? }` | paired and nearby devices; `rescan: true` scans the /24 (§4) |
-| `drop.pick` | `{ folder? }` | the Windows file picker; returns `[{ ref, name, size }]`. The page never sees a path, only `ref` |
-| `drop.send` | `{ peer, refs }` | opens a send session; returns `transferId` |
-| `drop.message` | `{ peer, text }` | sends a message (§5.2) |
-| `drop.answer` | `{ transferId, accept }` | answers an incoming ask |
-| `drop.cancel` | `{ transferId }` | |
-| `drop.pair` / `drop.confirmPair` / `drop.unpair` | | §3.3 |
-| `drop.share` / `drop.stopShare` | `{ refs }` | §5.3; returns the link and PIN |
-| `drop.open` | `{ fileId, reveal? }` | opens a received file, or shows it in Explorer |
+| `peers` | The device list: name, kind, paired or not, online or not. **No IP, MAC or fingerprint**: each device is an opaque id that differs per plugin, so two plugins cannot match them up | See the names of nearby devices on your local network |
+| `messages` | Send and receive JSON (up to 64 KB a message) with **the same plugin** on paired devices. Needs `peers` | Message itself on paired devices |
+| `files` | Ask to send files the user picks; hear files received (name, size, from which device) and open them. Needs `peers` | Send files you pick to other devices, and see files you received |
 
-The host **pushes** events (`drop.onEvent`): a device appears or leaves, an incoming ask, progress (at most 4 a second per session), done, failed, a message arrived.
+A scope not in the manifest is never had. An unknown scope is reported to the author and not granted (as `Permissions`' `unknown` today).
 
-### 6.2 Dropping files
+### 6.3 Explicit grants from the user
 
-`onDrop` takes only `url` and `text` today. Add kind `file`: the shell listens to Tauri's drag-drop on the window, turns each path into a host `ref` (as `drop.pick` does), and hands the page `{ kind: "file", files: [{ ref, name, size }], target }`. The plugin's page still never sees a path. Opening it to every plugin is a decision of its own; at first only this app gets it.
+Today a plugin's permissions are all or nothing: agreeing at install gives everything. For `lan`, Glyx keeps **what was granted** to each plugin, apart from the manifest, in this computer's `state\access.json` (not synced: each computer decides):
 
-### 6.3 The page's data
+```json
+{ "glyx.drop": { "lan": { "peers": true, "messages": true, "files": true, "devices": "paired" } },
+  "acme.todo": { "lan": { "peers": true, "messages": false, "devices": ["k3f9…", "a01c…"] } } }
+```
+
+- **At install** (or an update adding scopes): each scope is a line with a checkbox in the install dialog, checked by default. Unchecking one leaves that scope out and still installs.
+- **`devices`**: `"paired"` (every paired device, the default) or a list of devices. A device outside the list is not in that plugin's `peers()`, and messages from it are not handed over.
+- **An update asking for more scopes** asks again, for the new scopes only. A scope the user turned off is not turned back on by an update.
+- **Taking a scope back is immediate**: pending calls are cancelled, later calls answer `DENIED` with `reason: "revoked"`, so the plugin can say so rather than show a general error.
+- Removing a plugin removes its grants.
+
+The mechanism is generic (`src-tauri/src/access.rs`), not `lan`-only: this phase only `lan` uses it. Bringing other sensitive permissions under it (`net.lan`, `clipboard`, `media`, `keys`, `commands`) is its own work, in §11.
+
+### 6.4 The access log
+
+Each thing a plugin does through `lan` is recorded, so the user can see which plugin did what, with which device, when:
+
+| Recorded | Example |
+|---|---|
+| Listing devices | `acme.todo` listed devices, 14:02 (merged: 37 times since 13:10) |
+| Sending, receiving a message | `acme.todo` sent 3 messages to *An's laptop* (sizes, no content) |
+| Asking to send a file, the outcome | `glyx.drop` asked to send *report.pdf* (2.1 MB) to *An's Pixel*: the user picked it, delivered |
+| Refused | `acme.todo` messaged a device it may not reach: refused |
+| Grants changed | The user turned off `acme.todo`'s `messages` |
+
+- **No content**: no message text, no file content; only the kind of action, the device, sizes, the outcome.
+- **Merged**: same plugin, action, device and outcome within 10 minutes is one line with a count, so asking for the list every few seconds does not fill the log.
+- **Kept 30 days**, at most 5000 lines, in this computer's `state\access-log.jsonl`. A *Clear log* button.
+- The host writes it, not the plugin: a plugin cannot read, change or turn off the log.
+
+### 6.5 The grants and log screens
+
+Two places, the same data:
+
+- **Settings › Plugins › (a plugin) › Access**: each scope a switch, *Allowed devices* (every paired device, or chosen ones), and that plugin's recent activity.
+- **Settings › Local network › Activity**: every plugin's log, filtered by plugin, device or kind of action, with *Clear log*.
+
+### 6.6 Settings › Local network
+
+The shell's, which no plugin draws:
+
+- *Let others send to me*: `off` / `open` / `always` (§7.1); this computer's name; the folder.
+- Paired devices (unpair), blocked devices (unblock), *Pair with another device* (§3.3).
+- Plugins with `lan` (opening their grants, §6.5), and *Activity* (§6.4).
+
+### 6.7 Calls
+
+Full types in `glyx-sdk.d.ts`; `supports("lan")`. Every call checks the granted scopes (§6.3) before acting, and is logged (§6.4).
+
+| Call | Scope | Does |
+|---|---|---|
+| `lan.status()` | any | `{ receiving, network: "private" \| "public" \| "none", name }`; no IP |
+| `lan.peers()` | `peers` | `[{ id, name, kind, paired, online }]`, the allowed devices only |
+| `lan.pickAndSend(peer, { multiple? })` | `files` | The shell opens the file picker, then sends. Needs a user click (`NO_GESTURE` otherwise). Returns `transferId` |
+| `lan.send(peer, data)` | `messages` | JSON to the same plugin on the other device; resolves when it arrived (`delivered`) or was queued (`queued`) |
+| `lan.cancel(transferId)` | `files` | |
+| `lan.open(fileId, { reveal? })` | `files` | Opens a received file, or shows it in Explorer; needs a click |
+| `lan.on(event, cb)` | per event | `peers`, `transfer` (progress, done, failed), `message` (`{ from, data, at }`), `received` (a file) |
+
+The host **pushes** events to an open page. While the plugin is not open, messages wait in the host up to 7 days, 200 per plugin, and are handed over when its page opens.
+
+### 6.8 Dropping files
+
+`onDrop` takes only `url` and `text` today. Add kind `file` for plugins with the `files` scope: the shell hears Tauri's drag-drop, turns each path into a host `ref`, and hands the page `{ kind: "file", files: [{ ref, name, size }], target }`. `lan.sendRefs(peer, refs)` sends them. The page still never sees a path.
+
+### 6.9 `glyx.drop`'s data
 
 | Table | Fields | `sync` |
 |---|---|---|
-| `messages` | `peer` (fingerprint), `dir` (in/out), `text`, `at`, `state` (waiting, delivered, failed) | `local` |
-| `transfers` | `peer`, `dir`, `name`, `size`, `fileId` (the host's), `at`, `state` | `local` |
+| `messages` | `peer`, `dir` (in/out), `text`, `at`, `state` (waiting, delivered, failed) | `local` |
+| `transfers` | `peer`, `dir`, `name`, `size`, `fileId`, `at`, `state` | `local` |
 
-`local`: each computer's history stays on it, not through sync. Received files are not in Glyx's data, only their names and where they are.
+`local`: each computer's history stays on it. Received files are not in Glyx's data, only their names and where they are.
 
 ## 7. Safety and privacy
 
@@ -254,10 +329,11 @@ Add a section: when on, this computer announces its name and kind on the LAN; wh
 
 | Phase | Includes | Done when |
 |---|---|---|
-| 1 | HTTPS server, discovery, receiving and sending files per LocalSend; levels `off` and `open`; device list and transfer list; safe storage (§5.1) | Files go both ways with the LocalSend app on a phone |
-| 2 | Pairing by code, Glyx ↔ Glyx messages, text ↔ LocalSend; the chat; the `messages` table | Two Glyx computers chat and send files in one conversation |
+| 1 | HTTPS server, discovery, receiving and sending files per LocalSend; levels `off` and `open`; safe storage (§5.1); `host.lan.*` with scopes `peers` and `files`, grants and the access log (`access.rs`, §6.3, §6.4), the shell-drawn incoming ask, Settings › Local network and the grants page (§6.5, §6.6); `glyx.drop` with the device list and transfer list | Files go both ways with the LocalSend app on a phone; with `glyx.drop`'s `files` turned off it is refused, and the log says so |
+| 2 | Pairing by code, scopes `messages` and `devices`, Glyx ↔ Glyx messages, text ↔ LocalSend; the chat; the `messages` table | Two Glyx computers chat and send files in one conversation |
 | 3 | Level `always`, notifications with buttons, tray, pill, card, file drop (§6.2), the `send` command; automatic pairing within a sync group (§3.4) | Files arrive while the app is hidden in the tray |
 | 4 | Share by link and QR (§5.3) | A phone with nothing installed downloads a file |
+| Later | Bring `net.lan`, `clipboard`, `media`, `keys`, `commands` under the same grants and log (§6.3) | Every sensitive permission can be taken back one by one and is logged |
 
 ## 12. Questions to settle
 
@@ -265,4 +341,4 @@ Add a section: when on, this computer announces its name and kind on the LAN; wh
 2. Default `off` or `open`? `open` means opening the app is enough to receive, but also that opening the app opens a port without anyone clicking anything.
 3. Port: exactly LocalSend's 53317 (needed for phones to find and call it), or only the default, changeable?
 4. Should chat history follow sync across one's own computers? (Proposed: no.)
-5. `onDrop` kind `file` for every plugin, or only this app?
+5. ~~Every plugin, or only this app?~~ Settled 2026-12-09: open the SDK now, with explicit grants and the access log (§6).

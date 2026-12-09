@@ -67,6 +67,8 @@
 /* The size step (add-size.js) and a widget panel use .wp-scrim/.wpanel: above an open screen too, so it dims and a click outside closes them. */
 .window.screen-open .wp-scrim{z-index:42}
 .window.screen-open .wpanel{z-index:43}
+/* Settings, opened from the title bar while an app shows: over it, or the screen's frame took every click. */
+.window.screen-open .appset{z-index:42}
 /* Its tab, after the pages' (screen.js appTab): its status dot, the app's name, ⧉ (on the tab shown
    and under the pointer) and ✕. While one shows, the page's tab is not the one shown. */
 .app-tabs{margin-left:6px;padding-left:6px;border-left:1px solid var(--border)}

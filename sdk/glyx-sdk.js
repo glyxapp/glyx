@@ -34,7 +34,7 @@
   // The last weather told to the skin (host.ambient), and when a burst was last asked for.
   let lastAmbient = null;
   let lastBurst = 0;
-  const FEATURES = new Set(["companion", "emit", "share", "commands", "commands.run", "card", "size", "parts", "glance", "cache", "storage.widget", "tick", "locale", "actions", "panel", "config.patch", "items", "toast", "confirm", "clipboard", "drop", "presence", "measure", "state", "state.ops", "state.cas", "state.collection", "states.write", "widget", "source", "source.each", "source.shared", "sources", "hash", "source.host", "revive", "headless", "alarm", "state.atOf", "config.patch.list", "refreshed", "animate", "video", "packs", "actions.choose", "ambient", "celebrate", "app", "visibility", "disposers", "strings", "el", "db", "format"]);
+  const FEATURES = new Set(["companion", "emit", "share", "commands", "commands.run", "card", "size", "parts", "glance", "cache", "storage.widget", "tick", "locale", "actions", "panel", "config.patch", "items", "toast", "confirm", "clipboard", "drop", "presence", "measure", "state", "state.ops", "state.cas", "state.collection", "states.write", "widget", "source", "source.each", "source.shared", "sources", "hash", "source.host", "revive", "headless", "alarm", "state.atOf", "config.patch.list", "refreshed", "animate", "video", "packs", "actions.choose", "ambient", "celebrate", "app", "visibility", "disposers", "strings", "el", "db", "format", "lan"]);
   let seq = 0;
   let running = false;
   let queued = null;
@@ -65,6 +65,41 @@
       if (i >= 0) list.splice(i, 1);
     };
   };
+  /**
+   * host.lan.on: one long call at a time (lan.wait, held by the host until something happens)
+   * while any handler listens, from the moment the first one did; none left, it stops. A refusal
+   * (the scope turned off in Settings) waits half a minute before asking again.
+   */
+  const lanHandlers = { peers: [], transfer: [], received: [] };
+  let lanLoop = false;
+  function lanOn(event, cb) {
+    const list = lanHandlers[event];
+    if (!list) throw new Error(`host.lan.on: "${event}" is not peers, transfer or received`);
+    const stop = sub(list, cb);
+    if (!lanLoop) {
+      lanLoop = true;
+      (async () => {
+        const listening = () => Object.values(lanHandlers).some((l) => l.length);
+        let after = null;
+        while (listening()) {
+          try {
+            const r = await call("lan.wait", { after });
+            if (after !== null) {
+              for (const e of r.events || []) {
+                const arg = e.kind === "transfer" ? { id: e.id } : e.kind === "received" ? { fileId: e.fileId } : {};
+                for (const h of [...(lanHandlers[e.kind] || [])]) Promise.resolve().then(() => h(arg)).catch((err) => console.error(err));
+              }
+            }
+            after = r.seq;
+          } catch (err) {
+            await new Promise((ok) => setTimeout(ok, err?.code === "REVOKED" || err?.code === "PERMISSION_DENIED" ? 30000 : 5000));
+          }
+        }
+        lanLoop = false;
+      })();
+    }
+    return stop;
+  }
   /** As sub, for handlers kept by id (actions, items, commands). */
   const subKey = (map, key, cb) => {
     if (!map.has(key)) map.set(key, []);
@@ -112,7 +147,7 @@
   // need; any other gets no reply in 2 minutes only when the shell lost it (a frame reloaded under
   // it), and then fails with TIMEOUT rather than hanging the page's await for good.
   // A toast is gone in seconds, so it waits as any call does.
-  const UNTIMED = new Set(["confirm", "config.patch", "aiUsage.signIn", "aiUsage.setup", "aiUsage.renew", "claudeAuth.set", "claudeAuth.saveKey", "packs.read", "commands.run", "card.add", "otp.add", "otp.scan", "lock.unlock", "lock.reveal", "lock.guard", "lock.setup"]);
+  const UNTIMED = new Set(["lan.wait", "lan.pickAndSend", "confirm", "config.patch", "aiUsage.signIn", "aiUsage.setup", "aiUsage.renew", "claudeAuth.set", "claudeAuth.saveKey", "packs.read", "commands.run", "card.add", "otp.add", "otp.scan", "lock.unlock", "lock.reveal", "lock.guard", "lock.setup"]);
   const CALL_TIMEOUT = 120000;
   /** `{ name: (args) => call("<group>.<name>", args) }` for each name. */
   const hostCalls = (group, names) => Object.freeze(Object.fromEntries(names.map((n) => [n, (args) => call(`${group}.${n}`, args ?? null)])));
@@ -3111,6 +3146,23 @@
     otp: hostCalls("otp", ["codes", "add", "rename", "remove", "reorder", "scan"]),
     lock: hostCalls("lock", ["status", "unlock", "reveal", "lock", "guard", "setup"]),
     netinfo: /* the Network app's: when the line broke, how each hour went (svc/netwatch) */ hostCalls("netinfo", ["status", "history", "setup", "ports", "kill", "devices", "speedtest", "tool"]),
+    /**
+     * Send on the LAN (docs/lan-drop.md §6; permission "lan": ["peers", "messages", "files"]).
+     * Devices are ids made for this plugin; files to send are picked by the user in Windows'
+     * picker, never named by the page; the user accepts what comes in, in the host's own dialog.
+     * Every call is in the access log (Settings › Local network), and a scope the user turned
+     * off answers REVOKED.
+     */
+    lan: Object.freeze({
+      status: () => call("lan.status", null),
+      peers: () => call("lan.peers", null),
+      rescan: () => call("lan.rescan", { gesture: navigator.userActivation?.isActive !== false }),
+      pickAndSend: (peer, { multiple = true } = {}) => call("lan.pickAndSend", { peer: String(peer), multiple: multiple !== false, gesture: navigator.userActivation?.isActive !== false }),
+      transfers: () => call("lan.transfers", null),
+      cancel: (id) => call("lan.cancel", { id: String(id) }),
+      open: (fileId, { reveal = false } = {}) => call("lan.open", { fileId: String(fileId), reveal: reveal === true, gesture: navigator.userActivation?.isActive !== false }),
+      on: (event, cb) => lanOn(event, cb),
+    }),
     // Whether it comes from a click or a key in this page: the shell asks the user first when not
     // (its own window cannot tell, a click in a frame does not reach it).
     openUrl: (url) => call("openUrl", { url, gesture: navigator.userActivation?.isActive !== false }),

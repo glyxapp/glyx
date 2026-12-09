@@ -48,7 +48,7 @@ notify = "9"
 # which needs a C toolchain of its own.
 reqwest = { version = "0.13", default-features = false, features = ["rustls-no-provider", "gzip", "brotli"] }
 rustls = { version = "0.23", default-features = false, features = ["ring"] }
-tokio = { version = "1", features = ["time", "sync", "net"] }
+tokio = { version = "1", features = ["time", "sync", "net", "io-util", "fs", "macros", "rt"] }
 sysinfo = { version = "0.40", default-features = false, features = ["system", "disk", "network"] }
 url = "2"
 base64 = "0.23"
@@ -78,6 +78,17 @@ minisign-verify = "0.3"
 # The system's UTC offset at a past moment, so AI usage days start at local midnight across
 # summer-time changes (svc/ai_usage); already in the tree with tauri-plugin-log.
 time = { version = "0.3", default-features = false, features = ["std", "local-offset"] }
+# Send on the LAN (svc/lan_drop, docs/lan-drop.md §2.1): the first server of Glyx that other
+# devices call, speaking LocalSend's protocol over HTTPS with a certificate this computer makes
+# for itself (rcgen, on ring). hyper, its body crates and tokio-rustls were in the tree already
+# with reqwest; only HTTP/1.
+rcgen = { version = "0.14.12", default-features = false, features = ["ring", "pem"] }
+hyper = { version = "1", features = ["server", "client", "http1"] }
+hyper-util = { version = "0.1", features = ["tokio"] }
+http-body-util = "0.1"
+http-body = "1"
+tokio-rustls = { version = "0.26", default-features = false, features = ["ring", "tls12"] }
+bytes = "1"
 
 # The sync server, run inside the tests of svc/sync against real calls (it is no part of the app).
 [dev-dependencies]
@@ -93,7 +104,7 @@ windows-core = "0.62"
 # cost (IpHelper, Networking_Connectivity), its link (Ndis, WiFi) and the processes that hold its ports
 # (Threading, Diagnostics_Debug for their command lines).
 windows = { version = "0.62", features = [
-    "Media_Control", "Networking_Connectivity", "Security_Credentials", "Storage_Streams", "Win32_Devices_HumanInterfaceDevice", "Win32_Foundation", "Win32_Globalization", "Win32_Graphics_Dwm", "Win32_Graphics_Gdi", "Win32_Graphics_Imaging", "Win32_NetworkManagement_IpHelper", "Win32_NetworkManagement_Ndis", "Win32_NetworkManagement_WiFi", "Win32_Networking_WinSock", "Win32_Security_Credentials", "Win32_Security_Cryptography", "Win32_System_Com", "Win32_System_DataExchange", "Win32_System_Diagnostics_Debug", "Win32_System_LibraryLoader", "Win32_System_Memory", "Win32_System_Ole", "Win32_System_Power", "Win32_System_Shutdown", "Win32_System_Registry", "Win32_System_Threading",
+    "Media_Control", "Networking_Connectivity", "Security_Credentials", "Storage_Streams", "Win32_Devices_HumanInterfaceDevice", "Win32_Foundation", "Win32_Globalization", "Win32_Graphics_Dwm", "Win32_Graphics_Gdi", "Win32_Graphics_Imaging", "Win32_NetworkManagement_IpHelper", "Win32_NetworkManagement_Ndis", "Win32_NetworkManagement_WiFi", "Win32_Networking_NetworkListManager", "Win32_Networking_WinSock", "Win32_Security_Credentials", "Win32_Security_Cryptography", "Win32_System_Com", "Win32_System_DataExchange", "Win32_System_Diagnostics_Debug", "Win32_System_LibraryLoader", "Win32_System_Memory", "Win32_System_Ole", "Win32_System_Power", "Win32_System_Shutdown", "Win32_System_Registry", "Win32_System_Threading",
     "Win32_UI_Controls", "Win32_UI_HiDpi", "Win32_UI_Input", "Win32_UI_Input_KeyboardAndMouse", "Win32_UI_Shell", "Win32_UI_Shell_Common", "Win32_UI_Shell_PropertiesSystem", "Win32_Storage_EnhancedStorage", "Win32_Storage_FileSystem", "Win32_System_Com_StructuredStorage", "Win32_System_Variant", "Win32_UI_WindowsAndMessaging",
 ] }
 # The native Beage pup, an experiment (src/pet_host.rs, glyx.yml `pet`): its brain, renderer,

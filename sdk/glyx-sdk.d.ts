@@ -29,7 +29,7 @@ export type ErrorCode =
   // State and sources (docs/widget-data.md §4.9); PARTIAL: some parts of a source failed; FAULT:
   // the data itself says something failed (SourceDef.fault); REJECTED: a load gave host.reject;
   // OCCUPIED: never reaches a plugin; Settings moving a folder onto one that already has Glyx files.
-  | "UNDECLARED" | "READ_ONLY" | "MIGRATE_FAILED" | "STALE_CODE" | "STALE_LEASE" | "OFFLINE" | "ABORTED"
+  | "UNDECLARED" | "READ_ONLY" | "REVOKED" | "MIGRATE_FAILED" | "STALE_CODE" | "STALE_LEASE" | "OFFLINE" | "ABORTED"
   | "PARTIAL" | "FAULT" | "REJECTED" | "OCCUPIED"
   | (string & {});
 
@@ -180,6 +180,44 @@ export interface AiUsageSnapshot {
     /** The same per local day for the last 7 days, oldest first and today last; `start` is its midnight (epoch seconds). */
     days?: Array<{ start: number; inputTokens: number; outputTokens: number; freshTokens: number; cacheWriteTokens?: number; cacheReadTokens?: number }>;
   }[];
+}
+
+export interface LanStatus {
+  running: boolean;
+  receiving: boolean;
+  /** What the user chose in Settings: "off" (send only), "open" (while a page uses it), "always". */
+  receive: "off" | "open" | "always";
+  network: "private" | "public" | "none";
+  /** This computer's name, as others see it. */
+  name: string;
+  error: string | null;
+  /** The scopes this plugin has now. */
+  scopes: string[];
+}
+
+export interface LanPeer {
+  /** This plugin's id for the device (another plugin has another). */
+  id: string;
+  name: string;
+  model: string | null;
+  kind: "desktop" | "mobile" | "web" | "headless" | "server";
+  paired: boolean;
+  /** When it was last heard of, epoch ms. */
+  seen: number;
+}
+
+export interface LanTransfer {
+  id: string;
+  dir: "in" | "out";
+  peer: string;
+  peerName: string;
+  state: "asking" | "sending" | "receiving" | "done" | "declined" | "failed" | "cancelled";
+  error: string | null;
+  at: number;
+  size: number;
+  done: number;
+  /** `fileId` once a received file is whole (host.lan.open). */
+  files: { name: string; size: number; done: number; fileId: string | null }[];
 }
 
 export interface Label {
@@ -1149,6 +1187,35 @@ export interface GlyxHost {
    * notify() does (the `notify` permission); without, the page only hears it. A widget's alarm
    * is its own, by name: set() with a name again moves it. At most 16 per widget, a year ahead.
    */
+  /**
+   * Send on the LAN (docs/lan-drop.md §6): devices of this network, LocalSend's among them. Needs
+   * `permissions.lan`, a list of scopes: `peers` (the device list), `files` (send what the user
+   * picks, see what was received), `messages` (later). The user can turn each scope off in
+   * Settings: calls then reject with REVOKED. Every call is in the access log there.
+   * `supports("lan")`.
+   */
+  lan: {
+    /** Whether it runs here and receives; `network` is "public" on a network Windows calls Public (then nothing runs). No address. */
+    status(): Promise<LanStatus>;
+    /** The devices found. `peers`. */
+    peers(): Promise<LanPeer[]>;
+    /** Asks the network again (an announce, then a sweep of the /24). On a click. `peers`. */
+    rescan(): Promise<boolean>;
+    /**
+     * Opens Windows' file picker; what the user picks goes to `peer`, whose user is asked. On a
+     * click (NO_GESTURE otherwise). `{ cancelled: true }` when nothing was picked. `files`.
+     */
+    pickAndSend(peer: string, opts?: { multiple?: boolean }): Promise<{ transferId?: string; cancelled?: true }>;
+    /** What this plugin sent, and every file received, newest first. `files`. */
+    transfers(): Promise<LanTransfer[]>;
+    cancel(transferId: string): Promise<boolean>;
+    /** Opens a received file with its app, or shows it in Explorer. On a click. `files`. */
+    open(fileId: string, opts?: { reveal?: boolean }): Promise<boolean>;
+    /** Hears what happens from now on: the device list changed, a transfer moved, a file arrived. */
+    on(event: "peers", cb: () => void): () => void;
+    on(event: "transfer", cb: (e: { id: string }) => void): () => void;
+    on(event: "received", cb: (e: { fileId: string }) => void): () => void;
+  };
   alarm: {
     set(name: string, at: number | Date, notification?: { title?: string; body?: string }): Promise<void>;
     /** Resolves false when the widget had no alarm of that name. */

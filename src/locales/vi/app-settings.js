@@ -11,6 +11,7 @@ export default {
   "Companion": "Companion",
   "Assistant": "Trợ lý",
   "Plugins": "Plugin",
+  "Local network": "Mạng nội bộ",
   "Gallery": "Thư viện",
   "Get more": "Tìm thêm",
   "Diagnostics": "Chẩn đoán",

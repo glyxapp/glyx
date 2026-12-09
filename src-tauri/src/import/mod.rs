@@ -780,6 +780,12 @@ fn describe_permissions(m: &Manifest) -> Vec<String> {
     if p.net_lan {
         out.push("Reach devices on your local network".into());
     }
+    // One line a scope (docs/lan-drop.md §6.2); each can be turned off in Settings › Local network.
+    for (scope, line) in [("peers", "See the names of nearby devices on your local network"), ("messages", "Message itself on devices you paired"), ("files", "Send files you pick to other devices, and see files you received")] {
+        if p.lan.iter().any(|s| s == scope) {
+            out.push(line.into());
+        }
+    }
     if p.images.iter().any(|h| h == "*") {
         out.push("Show images from any website".into());
     } else if !p.images.is_empty() {

@@ -29,6 +29,7 @@ mod db;
 mod data;
 mod feeds;
 mod lock;
+mod lan;
 mod netinfo;
 mod otp;
 

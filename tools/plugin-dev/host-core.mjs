@@ -59,6 +59,27 @@ export function devHost(manifest, o = {}) {
   let config = Object.assign({}, defaults, copy(o.config || {}));
   const decls = manifest.state || {};
   const permissions = manifest.permissions || {};
+  const needLan = (scope) => {
+    const lan = permissions.lan || [];
+    if (!lan.length || (scope && !lan.includes(scope))) throw fail("PERMISSION_DENIED", `lan scope "${scope || "any"}" not declared`);
+  };
+  const lanPeers = () => [
+    { id: "a1b2c3d4e5f60718", name: "Pixel 8 của An", model: "Pixel 8", kind: "mobile", paired: false, seen: Date.now() - 4000 },
+    { id: "0f1e2d3c4b5a6978", name: "LAPTOP-HOA", model: "Glyx", kind: "desktop", paired: false, seen: Date.now() - 60000 },
+    { id: "99887766554433aa", name: "iPad", model: "iPad", kind: "mobile", paired: false, seen: Date.now() - 300000 },
+  ];
+  const lanLog = [];
+  let lanSeq = 0;
+  const lanEvent = (e) => lanLog.push(e);
+  const lanTransfers = [
+    { id: "t0", dir: "in", peer: "a1b2c3d4e5f60718", peerName: "Pixel 8 của An", state: "done", error: null, at: Date.now() - 3600000, size: 3_145_728, done: 3_145_728, files: [{ name: "IMG_2041.jpg", size: 3_145_728, done: 3_145_728, fileId: "r0" }] },
+  ];
+  // Unref'd: under Node (mock-host.mjs) a transfer still going keeps no test open.
+  const later = (fn, ms) => setTimeout(fn, ms).unref?.();
+  const lanStep = (t) => {
+    later(() => { t.state = "sending"; lanEvent({ kind: "transfer", id: t.id }); }, 1500);
+    for (let i = 1; i <= 5; i++) later(() => { if (t.state !== "sending") return; t.done = t.files[0].done = Math.round(t.size * i / 5); if (i === 5) t.state = "done"; lanEvent({ kind: "transfer", id: t.id }); }, 1500 + i * 600);
+  };
   const needStorage = () => {
     if (!permissions.storage) throw fail("PERMISSION_DENIED", 'the "storage" permission is missing');
   };
@@ -265,6 +286,37 @@ export function devHost(manifest, o = {}) {
       if (!permissions.system) throw fail("PERMISSION_DENIED", "system permission not declared");
       const wave = (Date.now() / 2000) % 6;
       return { cpu: 12, ram: 41, net: { iface: "Ethernet", ip: "192.168.1.42", rx: Math.round(2_600_000 + wave * 180_000), tx: Math.round(310_000 + wave * 20_000), rxTotal: 61e9, txTotal: 7e9 } };
+    },
+    // Send on the LAN (src-tauri/src/svc/lan_drop, docs/lan-drop.md §6): three made-up devices,
+    // a file sent that arrives in a few seconds, one received; scopes as permissions.lan says.
+    "lan.status": () => (needLan(), { running: true, receiving: true, receive: "open", network: "private", name: "DEV-PC", error: null, scopes: permissions.lan }),
+    "lan.peers": () => (needLan("peers"), lanPeers()),
+    "lan.rescan": () => (needLan("peers"), log("lan", "searched the network again"), true),
+    "lan.pickAndSend": (a) => {
+      needLan("files");
+      const p = lanPeers().find((x) => x.id === a?.peer);
+      if (!p) throw fail("NOT_FOUND", "that device is not around any more");
+      const t = { id: `t${++lanSeq}`, dir: "out", peer: p.id, peerName: p.name, state: "asking", error: null, at: Date.now(), size: 2_400_000, done: 0, files: [{ name: "report.pdf", size: 2_400_000, done: 0, fileId: null }] };
+      lanTransfers.unshift(t);
+      log("lan", `send report.pdf to ${p.name} (the picker: report.pdf)`);
+      lanStep(t);
+      return { transferId: t.id };
+    },
+    "lan.transfers": () => (needLan("files"), structuredClone(lanTransfers)),
+    "lan.cancel": (a) => {
+      needLan("files");
+      const t = lanTransfers.find((x) => x.id === a?.id);
+      if (!t) throw fail("NOT_FOUND", "no such transfer");
+      t.state = "cancelled";
+      lanEvent({ kind: "transfer", id: t.id });
+      return true;
+    },
+    "lan.open": (a) => (needLan("files"), log("lan", `${a?.reveal ? "show" : "open"} ${a?.fileId}`), true),
+    "lan.wait": async (a) => {
+      needLan();
+      if (a?.after == null) return { seq: lanLog.length, events: [] };
+      for (let i = 0; i < 50 && lanLog.length <= a.after; i++) await new Promise((r) => later(r, 200));
+      return { seq: lanLog.length, events: lanLog.slice(a.after) };
     },
     "netinfo.status": () => (needNetinfo(), netStatus()),
     "netinfo.history": (a) => {

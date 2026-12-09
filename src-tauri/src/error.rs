@@ -43,6 +43,8 @@ codes! {
     QuotaExceeded = "QUOTA_EXCEEDED",
     RateLimited = "RATE_LIMITED",
     ReadOnly = "READ_ONLY",
+    // The user took back a scope the manifest asks for (access.rs): the plugin says so.
+    Revoked = "REVOKED",
     StaleCode = "STALE_CODE",
     StaleLease = "STALE_LEASE",
     Timeout = "TIMEOUT",

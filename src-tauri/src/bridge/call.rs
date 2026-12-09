@@ -5,7 +5,7 @@
 use serde_json::Value;
 use tauri::AppHandle;
 
-use super::{acts, data, db, feeds, lock, netinfo, otp};
+use super::{acts, data, db, feeds, lan, lock, netinfo, otp};
 use crate::error::CallResult;
 use crate::plugins::Plugin;
 use crate::state::{AppState, Instance};
@@ -111,6 +111,14 @@ methods! {
     NetinfoDevices = "netinfo.devices",
     NetinfoSpeedtest = "netinfo.speedtest",
     NetinfoTool = "netinfo.tool",
+    LanStatus = "lan.status",
+    LanPeers = "lan.peers",
+    LanRescan = "lan.rescan",
+    LanPickAndSend = "lan.pickAndSend",
+    LanTransfers = "lan.transfers",
+    LanCancel = "lan.cancel",
+    LanOpen = "lan.open",
+    LanWait = "lan.wait",
     Device = "device",
     SyncStatus = "sync.status",
     Notify = "notify",
@@ -209,6 +217,14 @@ pub async fn dispatch(c: &Call<'_>, method: Method, args: Value) -> CallResult<V
         NetinfoDevices => netinfo::devices(c, &args).await,
         NetinfoSpeedtest => netinfo::speedtest(c, &args).await,
         NetinfoTool => netinfo::tool(c, &args).await,
+        LanStatus => lan::status(c).await,
+        LanPeers => lan::peers(c).await,
+        LanRescan => lan::rescan(c).await,
+        LanPickAndSend => lan::pick_and_send(c, &args).await,
+        LanTransfers => lan::transfers(c).await,
+        LanCancel => lan::cancel(c, &args).await,
+        LanOpen => lan::open(c, &args).await,
+        LanWait => lan::wait(c, &args).await,
         Device => Ok(super::device(c.state)),
         SyncStatus => Ok(c.state.sync.status_for_pages()),
         Notify => acts::notify_call(c, &args),

@@ -1,6 +1,6 @@
 # Gửi trong LAN (chat và gửi file giữa các máy cùng mạng)
 
-> Trạng thái: **Đề xuất** (2026-12-09), chưa làm gì. · Code dự kiến: `src-tauri/src/svc/lan_drop/`, `src-tauri/src/bridge/drop.rs`, `plugins/glyx.drop/`. · Liên quan: [network-app.md](network-app.md) (mini app có sẵn cùng kiểu, QR, quét LAN), [extension-kinds.md](extension-kinds.md) §3 (mini app), §5 (`services`), [sync.md](sync.md) §4.5 (khoá thiết bị), [notification-inbox.md](notification-inbox.md), [DESIGN.md](DESIGN.md) §4 (quyền), §14 (ngân sách hiệu năng), [PRIVACY.md](../PRIVACY.md).
+> Trạng thái: **Đợt 1 đã làm, chưa thử trên máy thật** (2026-12-09): `svc/lan_drop/` (LocalSend v2: dò máy, nhận và gửi file, chứng chỉ, lưu file an toàn), `access.rs` (quyền đã cho và nhật ký), `host.lan.*` cho mọi plugin có `permissions.lan`, Settings › Mạng nội bộ, `plugins/glyx.drop`. Khác thiết kế: sự kiện tới trang bằng một lời gọi chờ dài (`lan.wait`, SDK bọc thành `lan.on`) thay vì host đẩy; ở mức `off` vẫn mở socket UDP multicast để dò máy (không có cổng TCP); lời hỏi nhận file là hộp thoại của Windows do host mở. **Chưa làm trong đợt 1:** ô chọn từng phạm vi trong hộp thoại cài plugin (§6.3; hôm nay bật hết, tắt trong Settings), chặn và bỏ chặn máy trong Settings (host đã có danh sách `blocked`), thả file (§6.8), cho phép một mạng Public cụ thể (§7.2). · Code dự kiến: `src-tauri/src/svc/lan_drop/`, `src-tauri/src/bridge/lan.rs`, `src-tauri/src/access.rs`, `plugins/glyx.drop/`. · Liên quan: [network-app.md](network-app.md) (mini app có sẵn cùng kiểu, QR, quét LAN), [extension-kinds.md](extension-kinds.md) §3 (mini app), §5 (`services`), [sync.md](sync.md) §4.5 (khoá thiết bị), [notification-inbox.md](notification-inbox.md), [DESIGN.md](DESIGN.md) §4 (quyền), §14 (ngân sách hiệu năng), [PRIVACY.md](../PRIVACY.md).
 
 Một mini app đi kèm Glyx để **gửi file và nhắn tin cho máy khác trong cùng mạng**: máy bên cạnh, laptop của đồng nghiệp, điện thoại của chính mình. Không qua server, không cần tài khoản, không ra Internet.
 
@@ -45,8 +45,8 @@ Pill: số tin chưa đọc, hay tiến độ khi đang truyền.
 
 ```
 plugins/glyx.drop  (trang: danh sách, chat, tiến độ)
-        │ host.drop.*  (lệnh bridge, chỉ app có sẵn)
-src-tauri/src/bridge/drop.rs
+        │ host.lan.*  (API công khai của SDK, quyền `lan`, §6)
+src-tauri/src/bridge/lan.rs ── src-tauri/src/access.rs  (quyền đã cho, nhật ký)
         │
 src-tauri/src/svc/lan_drop/
   mod.rs       bật/tắt, trạng thái, sự kiện đẩy tới trang
@@ -147,7 +147,7 @@ Máy thấy được giữ trong bộ nhớ, không ghi xuống đĩa trừ máy
 
 LocalSend v2 không có tin nhắn trong spec. Vì vậy:
 
-- **Giữa hai máy Glyx đã ghép đôi**: một route riêng của Glyx trên cùng server, `POST /api/glyx/v1/message`, thân `{ id, text, at, replyTo? }`, chỉ nhận từ fingerprint đã ghép đôi (máy lạ: `403`). Thân tối đa 64 KB. Đã nhận thì trả `204`; bên gửi đánh dấu *Đã tới*. Máy kia offline thì tin nằm chờ ở bên gửi và đi khi thấy lại máy đó (tối đa 7 ngày).
+- **Giữa hai máy Glyx đã ghép đôi**: một route riêng của Glyx trên cùng server, `POST /api/glyx/v1/message`, thân `{ plugin, id, data, at }`, chỉ nhận từ fingerprint đã ghép đôi (máy lạ: `403`) và chỉ trao cho plugin cùng id ở máy này nếu nó có phạm vi `messages` với máy đó (§6.3; không thì `404`). Tin của `glyx.drop` là `{ text, replyTo? }`. Thân tối đa 64 KB. Đã nhận thì trả `204`; bên gửi đánh dấu *Đã tới*. Máy kia offline thì tin nằm chờ ở bên gửi và đi khi thấy lại máy đó (tối đa 7 ngày).
 - **Tới máy LocalSend**: gửi chữ như một file `text/plain` có `preview` là đoạn chữ, theo cách app LocalSend đang gửi chữ. *Cần kiểm với app LocalSend thật* trước khi chốt: spec không nói rõ, chỉ có trường `preview`.
 - **Nhận chữ từ LocalSend** (một file `text/plain` nhỏ có `preview`): hiện thành tin nhắn trong khung chat thay vì một file, sau khi người dùng đã đồng ý nhận như mọi file từ máy lạ.
 
@@ -160,40 +160,115 @@ Cho người không cài gì: người dùng chọn file, Glyx mở phiên downl
 - **HTTP thường**, không TLS: trình duyệt không chấp nhận chứng chỉ tự ký. Vì thế phiên download có **PIN 6 số mặc định** (`?pin=`), hiện cạnh QR, và tự tắt sau 15 phút hay khi người dùng bấm *Dừng chia sẻ*.
 - Chỉ những file đã chọn, chỉ trong phiên đó. Server HTTP này là một cổng riêng, chỉ mở trong lúc chia sẻ.
 
-## 6. Trang và SDK
+## 6. SDK: `host.lan.*`, quyền `lan`, nhật ký truy cập
 
-### 6.1 `host.drop.*`
+Đổi từ bản đầu (2026-12-09): đây là **API công khai của SDK**, không chỉ cho app có sẵn. Gói người dùng cài cũng dùng được, với điều kiện host và shell giữ mọi phần nguy hiểm, người dùng thấy từng phạm vi quyền đã cho, rút lại được từng phạm vi, và xem được plugin đã làm gì. `glyx.drop` chỉ là plugin đầu tiên dùng API này.
 
-Chỉ cho app đi kèm Glyx, như `netinfo` (`perm::check_drop` theo kiểu `check_netinfo`): app này mở cổng và nhận file vào đĩa, không mở cho gói người dùng cài. Nằm ngoài `glyx-sdk.d.ts` (INTERNAL trong `test/sdk/contract.test.mjs`).
+### 6.1 Ai giữ gì
 
-| Lệnh | Đối số | Trả / làm |
+| Host và shell giữ (plugin không đụng được) | Plugin làm qua `host.lan.*` |
+|---|---|
+| Bật, tắt việc nghe; chỉ mạng private; cổng; chứng chỉ | Xem máy gần đây và máy đã ghép đôi |
+| **Lời hỏi nhận file** và **mã ghép đôi**, do shell vẽ: plugin không bấm *Nhận* hay *Khớp* thay người dùng được | Xin gửi file: shell mở hộp chọn file, plugin chỉ nhận `ref`, không thấy đường dẫn |
+| Thư mục lưu, làm sạch tên, Mark-of-the-Web | Gửi và nhận tin trên **kênh riêng của plugin** với máy đã ghép đôi |
+| Ghép đôi, gỡ ghép đôi, chặn máy | Nghe sự kiện: máy đến, máy đi, tiến độ, tin tới, file đã nhận |
+| Quyền của từng plugin, nhật ký truy cập (§6.4, §6.5) | |
+
+Không có lời gọi nào để plugin bật nghe, đổi chỗ lưu, ghép đôi hay đồng ý nhận file. Những việc đó nằm trong Settings › Mạng nội bộ (§6.6) và trong hộp thoại của shell.
+
+### 6.2 Phạm vi quyền (`permissions.lan`)
+
+Manifest khai một danh sách phạm vi, không phải một công tắc chung:
+
+```json
+"permissions": { "lan": ["peers", "messages", "files"] }
+```
+
+| Phạm vi | Cho phép | Hộp thoại cài plugin nói |
 |---|---|---|
-| `drop.status` | | bật hay tắt, lý do không nghe (mạng Public, cổng bận, tường lửa), tên máy, fingerprint ngắn |
-| `drop.setup` | `{ receive: "off" \| "open" \| "always", name?, folder? }` | §7.1 |
-| `drop.peers` | `{ rescan? }` | máy đã ghép đôi và máy gần đây; `rescan: true` mới quét /24 (§4) |
-| `drop.pick` | `{ folder? }` | hộp chọn file của Windows; trả `[{ ref, name, size }]`. Trang không bao giờ thấy đường dẫn, chỉ `ref` |
-| `drop.send` | `{ peer, refs }` | mở phiên gửi; trả `transferId` |
-| `drop.message` | `{ peer, text }` | gửi tin (§5.2) |
-| `drop.answer` | `{ transferId, accept }` | trả lời một lời hỏi nhận file |
-| `drop.cancel` | `{ transferId }` | |
-| `drop.pair` / `drop.confirmPair` / `drop.unpair` | | §3.3 |
-| `drop.share` / `drop.stopShare` | `{ refs }` | §5.3; trả link, PIN |
-| `drop.open` | `{ fileId, reveal? }` | mở file nhận được, hay hiện nó trong Explorer |
+| `peers` | Danh sách máy: tên, loại, đã ghép đôi chưa, đang online không. **Không có IP, MAC hay fingerprint**: mỗi máy là một id mờ, khác nhau theo từng plugin, để hai plugin không đối chiếu được | Xem tên các máy gần đây trong mạng nội bộ |
+| `messages` | Gửi và nhận dữ liệu JSON (tối đa 64 KB một tin) với **cùng plugin đó** trên máy đã ghép đôi. Cần `peers` | Nhắn tin với chính nó trên máy đã ghép đôi |
+| `files` | Xin gửi file người dùng chọn; nghe file đã nhận (tên, cỡ, từ máy nào) và mở nó. Cần `peers` | Gửi file bạn chọn tới máy khác, và thấy file bạn đã nhận |
 
-Host **đẩy** sự kiện (`drop.onEvent`): máy xuất hiện hay mất, lời hỏi nhận file, tiến độ (tối đa 4 lần mỗi giây mỗi phiên), xong, lỗi, tin nhắn tới.
+Một phạm vi không khai trong manifest thì không bao giờ có. Phạm vi lạ thì báo cho tác giả, không cho (như `unknown` của `Permissions` hôm nay).
 
-### 6.2 Thả file
+### 6.3 Quyền người dùng cho, tường minh
 
-`onDrop` hôm nay chỉ nhận `url` và `text`. Thêm kind `file`: shell nghe sự kiện kéo thả của Tauri trên cửa sổ, đổi mỗi đường dẫn thành một `ref` ở host (như `drop.pick`), và trao cho trang `{ kind: "file", files: [{ ref, name, size }], target }`. Trang của plugin vẫn không thấy đường dẫn. Mở cho mọi plugin thì cần quyết riêng; đợt đầu chỉ app này dùng được.
+Hôm nay quyền của plugin là tất cả hoặc không: đồng ý lúc cài là có hết. Với `lan`, Glyx giữ **quyền đã cho** của từng plugin, tách khỏi manifest, ở `state\access.json` của máy này (không đi theo sync: mỗi máy tự quyết):
 
-### 6.3 Dữ liệu của trang
+```json
+{ "glyx.drop": { "lan": { "peers": true, "messages": true, "files": true, "devices": "paired" } },
+  "acme.todo": { "lan": { "peers": true, "messages": false, "devices": ["k3f9…", "a01c…"] } } }
+```
+
+- **Lúc cài** (hay lúc cập nhật thêm phạm vi): mỗi phạm vi là một dòng có ô đánh dấu trong hộp thoại cài, mặc định đã đánh dấu. Bỏ một dòng là không cho phạm vi đó, mà vẫn cài.
+- **`devices`**: `"paired"` (mọi máy đã ghép đôi, mặc định) hay một danh sách máy cụ thể. Một máy ngoài danh sách thì không có trong `peers()` của plugin đó, và tin tới từ máy đó cũng không được trao.
+- **Bản cập nhật xin thêm phạm vi** thì hỏi lại, chỉ hỏi phạm vi mới. Phạm vi người dùng đã tắt thì cập nhật không bật lại.
+- **Rút quyền có hiệu lực ngay**: lời gọi đang chờ bị huỷ, lời gọi sau trả `DENIED` với `reason: "revoked"`, để plugin nói đúng với người dùng thay vì báo lỗi chung.
+- Gỡ plugin thì xoá quyền đã cho của nó.
+
+Cơ chế này viết chung (`src-tauri/src/access.rs`), không riêng cho `lan`: đợt này chỉ `lan` dùng nó. Đưa các quyền nhạy cảm khác vào sau (`net.lan`, `clipboard`, `media`, `keys`, `commands`) là việc riêng, ghi ở §11.
+
+### 6.4 Nhật ký truy cập
+
+Mỗi việc một plugin làm qua `lan` được ghi lại, để người dùng xem được plugin nào đã làm gì, với máy nào, lúc nào:
+
+| Ghi | Ví dụ |
+|---|---|
+| Xem danh sách máy | `acme.todo` xem danh sách máy, 14:02 (gộp: 37 lần từ 13:10) |
+| Gửi tin, nhận tin | `acme.todo` gửi 3 tin tới *Laptop của An* (cỡ, không có nội dung) |
+| Xin gửi file, kết quả | `glyx.drop` xin gửi *báo cáo.pdf* (2,1 MB) tới *Pixel của An*: người dùng chọn, đã tới |
+| Bị từ chối | `acme.todo` gửi tin tới một máy không được phép: từ chối |
+| Quyền đổi | Người dùng tắt `messages` của `acme.todo` |
+
+- **Không ghi nội dung**: không có chữ của tin, không có nội dung file; chỉ loại việc, máy, cỡ, kết quả.
+- **Gộp**: cùng plugin, cùng việc, cùng máy, cùng kết quả trong 10 phút là một dòng có đếm, để việc hỏi danh sách máy mỗi vài giây không làm đầy nhật ký.
+- **Giữ 30 ngày**, tối đa 5000 dòng, ở `state\access-log.jsonl` của máy này. Có nút *Xoá nhật ký*.
+- Host ghi, không phải plugin: plugin không đọc, không sửa, không tắt được nhật ký.
+
+### 6.5 Màn hình quyền và nhật ký
+
+Hai chỗ, cùng dữ liệu:
+
+- **Settings › Plugins › (một plugin) › Quyền truy cập**: từng phạm vi là một công tắc, *Máy được phép* (tất cả máy đã ghép đôi, hay chọn), và hoạt động gần đây của riêng plugin đó.
+- **Settings › Mạng nội bộ › Hoạt động**: nhật ký của mọi plugin, lọc theo plugin, theo máy, theo loại việc, có *Xoá nhật ký*.
+
+### 6.6 Settings › Mạng nội bộ
+
+Phần của shell, plugin không vẽ được:
+
+- *Cho máy khác gửi tới*: `off` / `open` / `always` (§7.1); tên máy này; thư mục lưu.
+- Máy đã ghép đôi (gỡ), máy đã chặn (bỏ chặn), nút *Ghép đôi với máy khác* (§3.3).
+- Plugin có quyền `lan` (mở trang quyền §6.5), và *Hoạt động* (§6.4).
+
+### 6.7 Các lời gọi
+
+Kiểu đầy đủ ở `glyx-sdk.d.ts`; `supports("lan")`. Mọi lời gọi kiểm phạm vi đã cho (§6.3) trước khi làm, và ghi nhật ký (§6.4).
+
+| Lời gọi | Phạm vi | Làm gì |
+|---|---|---|
+| `lan.status()` | bất kỳ | `{ receiving, network: "private" \| "public" \| "none", name }`; không có IP |
+| `lan.peers()` | `peers` | `[{ id, name, kind, paired, online }]`, chỉ các máy được phép |
+| `lan.pickAndSend(peer, { multiple? })` | `files` | Shell mở hộp chọn file, rồi gửi. Cần cú click của người dùng (`NO_GESTURE` nếu không). Trả `transferId` |
+| `lan.send(peer, data)` | `messages` | Gửi JSON tới cùng plugin trên máy kia; trả khi máy kia nhận (`delivered`) hay xếp chờ (`queued`) |
+| `lan.cancel(transferId)` | `files` | |
+| `lan.open(fileId, { reveal? })` | `files` | Mở file đã nhận, hay hiện trong Explorer; cần cú click |
+| `lan.on(event, cb)` | theo sự kiện | `peers`, `transfer` (tiến độ, xong, lỗi), `message` (`{ from, data, at }`), `received` (file) |
+
+Host **đẩy** sự kiện tới trang đang mở. Plugin không mở thì tin tới chờ ở host tối đa 7 ngày, 200 tin mỗi plugin, và trao khi trang mở lại.
+
+### 6.8 Thả file
+
+`onDrop` hôm nay chỉ nhận `url` và `text`. Thêm kind `file` cho plugin có phạm vi `files`: shell nghe sự kiện kéo thả của Tauri, đổi mỗi đường dẫn thành một `ref` ở host, và trao cho trang `{ kind: "file", files: [{ ref, name, size }], target }`. `lan.sendRefs(peer, refs)` gửi chúng. Trang vẫn không thấy đường dẫn.
+
+### 6.9 Dữ liệu của `glyx.drop`
 
 | Bảng | Trường | `sync` |
 |---|---|---|
-| `messages` | `peer` (fingerprint), `dir` (in/out), `text`, `at`, `state` (chờ, đã tới, lỗi) | `local` |
-| `transfers` | `peer`, `dir`, `name`, `size`, `fileId` (của host), `at`, `state` | `local` |
+| `messages` | `peer`, `dir` (in/out), `text`, `at`, `state` (chờ, đã tới, lỗi) | `local` |
+| `transfers` | `peer`, `dir`, `name`, `size`, `fileId`, `at`, `state` | `local` |
 
-`local`: lịch sử của máy nào ở máy đó, không đi qua sync. File nhận được không nằm trong dữ liệu của Glyx, chỉ có tên và chỗ của nó.
+`local`: lịch sử của máy nào ở máy đó. File nhận được không nằm trong dữ liệu của Glyx, chỉ có tên và chỗ của nó.
 
 ## 7. An toàn và riêng tư
 
@@ -254,10 +329,11 @@ Thêm một mục: khi bật, máy này phát tên và loại máy trong LAN; g�
 
 | Đợt | Gồm | Xong khi |
 |---|---|---|
-| 1 | Server HTTPS, dò máy, nhận và gửi file theo LocalSend; mức `off` và `open`; màn hình danh sách và hàng truyền; lưu file an toàn (§5.1) | Gửi qua lại được với app LocalSend trên điện thoại |
-| 2 | Ghép đôi bằng mã, tin nhắn Glyx ↔ Glyx, chữ ↔ LocalSend; khung chat; bảng `messages` | Hai máy Glyx chat và gửi file trong một khung |
+| 1 | Server HTTPS, dò máy, nhận và gửi file theo LocalSend; mức `off` và `open`; lưu file an toàn (§5.1); `host.lan.*` với phạm vi `peers` và `files`, quyền đã cho và nhật ký (`access.rs`, §6.3, §6.4), lời hỏi nhận file do shell vẽ, Settings › Mạng nội bộ và trang quyền (§6.5, §6.6); `glyx.drop` với danh sách máy và hàng truyền | Gửi qua lại được với app LocalSend trên điện thoại; tắt `files` của `glyx.drop` thì nó bị từ chối, và nhật ký ghi lại |
+| 2 | Ghép đôi bằng mã, phạm vi `messages` và `devices`, tin nhắn Glyx ↔ Glyx, chữ ↔ LocalSend; khung chat; bảng `messages` | Hai máy Glyx chat và gửi file trong một khung |
 | 3 | Mức `always`, thông báo có nút, tray, pill, thẻ, thả file (§6.2), lệnh `send`; ghép tự động máy cùng nhóm sync (§3.4) | Nhận được khi app ẩn ở tray |
 | 4 | Chia sẻ bằng link và QR (§5.3) | Điện thoại không cài gì tải được file |
+| Sau | Đưa `net.lan`, `clipboard`, `media`, `keys`, `commands` vào cùng cơ chế quyền đã cho và nhật ký (§6.3) | Mọi quyền nhạy cảm rút lại được từng cái và có nhật ký |
 
 ## 12. Câu hỏi để chốt
 
@@ -265,4 +341,4 @@ Thêm một mục: khi bật, máy này phát tên và loại máy trong LAN; g�
 2. Mặc định `off` hay `open`? `open` thì người dùng mở app là nhận được ngay, nhưng mở app cũng là mở cổng mà không ai bấm gì.
 3. Port: dùng đúng 53317 của LocalSend (cần để điện thoại thấy và gọi tới) hay chỉ để nó làm mặc định và cho đổi?
 4. Lịch sử chat có cần đi theo sync giữa các máy của mình không? (Đề xuất: không.)
-5. Mở `onDrop` kind `file` cho mọi plugin, hay chỉ app này?
+5. ~~Mở cho mọi plugin hay chỉ app này?~~ Đã chốt 2026-12-09: mở SDK ngay, kèm quyền đã cho và nhật ký truy cập (§6).

@@ -274,6 +274,9 @@ test("a static is for what the process has one of, and each is named here", () =
     "svc/ai_usage/claude_account.rs": { LAST_RENEW: "one run of the user's Claude Code CLI at a time" },
     "svc/keys.rs": { COUNTER: "the one keyboard hook", TRACKER: "its thread's state" },
     "svc/lock/mod.rs": { LOCKS: "the apps' locks, open or not, which a new run starts closed" },
+    "access.rs": { ALL: "the grants and the access log of each data folder, one file each, written under one lock" },
+    "bridge/lan.rs": { O: "which plugin started each transfer of the one LAN endpoint of the process" },
+    "svc/lan_drop/mod.rs": { L: "the one LAN endpoint of the computer: one port, LocalSend's, whatever the config" },
     "svc/netwatch/mod.rs": { W: "the network watch: one thread reading the network for the whole process, whatever the config" },
     "svc/netwatch/lan.rs": { CACHE: "the names of the devices of the network this computer is on, found for 10 minutes whatever asks" },
     "svc/netwatch/speed.rs": { S: "the one speed test of the computer: one runs at a time, and its numbers are asked for while it runs" },
@@ -349,7 +352,7 @@ test("no file grows past its size", () => {
   const CEILING = {
     "src/main.js": 1794, // +4 for the shell's words in Vietnamese (src/i18n.js), +2 for a mini app's name in the UI's language; the dashboard: the page, its cards and the bridge to their pages; focus, the drags and the tabs are focus.js, card-drag.js and tabs.js, a frame's lifecycle frame-session.js
     "src/settings.js": 1504, // the widget's drawer and the Settings window's shell; +4 for its words in Vietnamese (src/i18n.js)
-    "sdk/glyx-sdk.js": 3456, // +86 for host.ui, a screen's focus kept across a redraw, ARIA tabs and a live region (docs/sdk-kit.md §2); +40 for host.states.write, several states in one save (docs/sync.md §7.10); +30 for a state's `devices`, by "sync", `merge`, host.device and host.sync (docs/sync.md §11); one script on purpose: a plugin page loads it with one <script>; +100 for companions (docs/extension-kinds.md §4), +80 for visibility, the watchdog's pong and errors to the host, +20 for state loads retried while the data folder cannot be read, +240 for tables (docs/data-tables.md §8: rows checked and queried as the host does), +150 for their totals per group and host.format (docs/sdk-kit.md §1); the charts are a script of their own
+    "sdk/glyx-sdk.js": 3508, // +52 for host.lan, the LAN's calls and their one long poll (docs/lan-drop.md §6.7); +86 for host.ui, a screen's focus kept across a redraw, ARIA tabs and a live region (docs/sdk-kit.md §2); +40 for host.states.write, several states in one save (docs/sync.md §7.10); +30 for a state's `devices`, by "sync", `merge`, host.device and host.sync (docs/sync.md §11); one script on purpose: a plugin page loads it with one <script>; +100 for companions (docs/extension-kinds.md §4), +80 for visibility, the watchdog's pong and errors to the host, +20 for state loads retried while the data folder cannot be read, +240 for tables (docs/data-tables.md §8: rows checked and queried as the host does), +150 for their totals per group and host.format (docs/sdk-kit.md §1); the charts are a script of their own
     "src-tauri/src/overlay/mod.rs": 1750, // to split: the GDI drawing from the pill windows
   };
   const RUST_CODE = 1500;

@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<link rel="stylesheet" href="/_sdk/glyx-sdk.css">
+<style>
+  /* A device: its kind as an icon, its name over its model and when it was seen, a Send button.
+     A transfer: the file (or how many), to or from whom, a bar while it goes, what to do after.
+     Shared by the card and the app's screen. */
+  .dev{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;column-gap:10px;padding:7px 4px;border-top:1px solid var(--border)}
+  .dev:first-child{border-top-color:transparent}
+  .ico{display:grid;place-items:center;width:30px;height:30px;border-radius:8px;color:var(--accent);background:color-mix(in srgb,var(--accent) 13%,transparent);flex:none}
+  .ico svg{width:17px;height:17px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+  .who{min-width:0;line-height:1.25}
+  .who b{display:block;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .who small{display:block;font-size:var(--fs-meta);color:var(--dim);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .tr{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;column-gap:10px;padding:7px 4px;border-top:1px solid var(--border)}
+  .tr:first-child{border-top-color:transparent}
+  .tr .dir{color:var(--dim)}
+  .tr .dir svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+  .tr.bad .who small{color:var(--err)}
+  .bar{display:block;width:100%;height:4px;margin-top:5px;border:0;border-radius:2px;background:var(--surface-2);overflow:hidden;appearance:none}
+  .bar::-webkit-progress-bar{background:var(--surface-2)}
+  .bar::-webkit-progress-value{background:var(--accent);border-radius:2px;transition:width .25s}
+  .acts{display:flex;gap:4px}
+  .note{font-size:var(--fs-desc);color:var(--dim);margin:6px 0}
+  .warn{color:var(--warn)}
+  h3.sec{font-size:var(--fs-eyebrow);font-weight:600;letter-spacing:.05em;text-transform:uppercase;color:var(--faint);margin:14px 0 4px}
+  h3.sec:first-child{margin-top:0}
+  @media (prefers-reduced-motion:reduce){.bar::-webkit-progress-value{transition:none}}
+
+  /* The card: the devices, then the last few transfers. Mini: how many devices, that is all. */
+  .card .tr{padding:5px 4px}
+  html[data-w="mini"] .card :is(.who small,.tr,h3.sec){display:none}
+  html[data-w="mini"] .card .dev{grid-template-columns:auto minmax(0,1fr);column-gap:7px;padding:3px 2px}
+  html[data-w="mini"] .card .dev .btn{display:none}
+  html[data-w="mini"] .card .ico{width:20px;height:20px}
+
+  /* The app's screen: the kit's header, then the devices on the left and what went on the right;
+     one column when narrow. */
+  .screen{display:grid;grid-template-columns:minmax(240px,340px) minmax(0,1fr);gap:24px;align-items:start}
+  @media (max-width:720px){.screen{grid-template-columns:1fr}}
+  .screen .g-card{padding:6px 12px}
+  .status{margin:-4px 0 18px;display:flex;align-items:center;gap:8px;font-size:var(--fs-desc);color:var(--dim)}
+  .status .dot{width:8px;height:8px;border-radius:50%;background:var(--faint)}
+  .status.on .dot{background:var(--ok)}
+  .status.off .dot{background:var(--warn)}
+</style>
+</head>
+<body>
+<div id="root"></div>
+<script src="/_sdk/glyx-sdk.js"></script>
+<script src="main.js"></script>
+</body>
+</html>

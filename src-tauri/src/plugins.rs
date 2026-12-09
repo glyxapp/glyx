@@ -901,6 +901,12 @@ impl Manifest {
             out.push(format!("permissions.video: \"{p}\" is not a video provider (\"youtube\")"));
         }
         out.extend(crate::perm::command_errors(&self.permissions.commands));
+        for s in self.permissions.lan.iter().filter(|s| !crate::perm::LAN_SCOPES.contains(&s.as_str())) {
+            out.push(format!("permissions.lan: \"{s}\" is not a scope (peers, messages, files); not granted"));
+        }
+        if self.permissions.lan.iter().any(|s| s == "messages" || s == "files") && !self.permissions.lan.iter().any(|s| s == "peers") {
+            out.push("permissions.lan: messages and files need peers too, to name a device".into());
+        }
         let mut sizes = vec![("size".to_string(), self.size.min.clone(), self.size.max.clone())];
         if let Some(d) = self.size.default.as_deref().filter(|d| grid_size(d).is_none()) {
             out.push(format!("size.default: must be \"<cells>x<rows>\" with 1–24 cells and 2–60 rows (got \"{d}\")"));
@@ -1094,6 +1100,11 @@ pub struct Permissions {
     /// only for the Network app that comes with Glyx (perm.rs `check_netinfo`).
     #[serde(default)]
     pub netinfo: bool,
+    /// Send on the LAN (host.lan, svc/lan_drop, docs/lan-drop.md §6.2): the scopes it asks for,
+    /// of `peers`, `messages`, `files`. Each one the user can take back (access.rs), and what it
+    /// does with them is logged there; an unknown scope is said to the author and never granted.
+    #[serde(default)]
+    pub lan: Vec<String>,
     /// A lock of its own, opened with Windows Hello (host.lock, svc/lock): only for Glyx's own
     /// apps for now (perm.rs `check_lock`).
     #[serde(default)]

@@ -96,6 +96,11 @@ export function callAnswerer(deps) {
         limited("confirm", w);
         if (!(await confirmOnce(w, t("Open {url} in your browser?", { url: String(a.url ?? "").slice(0, 300) }), t("Open")))) throw { code: "CANCELLED", message: "The user chose not to open it" };
       }
+      // A file picker, a file opened, a sweep of the network: from a click or key in a page
+      // someone sees, never on their own (docs/lan-drop.md §6.7).
+      if ((m.method === "lan.pickAndSend" || m.method === "lan.open" || m.method === "lan.rescan") && (a.gesture === false || !seen || f.kind === "headless")) {
+        throw { code: "NO_GESTURE", message: "Only from a click in a page the user sees" };
+      }
       // Glyx's PIN is the shell's to ask (pin.js): none of the page's goes on, and one it needs is asked here.
       m = clean(m);
       const need = pinAsk(m);

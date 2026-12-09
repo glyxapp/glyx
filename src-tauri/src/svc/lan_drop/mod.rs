@@ -1,0 +1,341 @@
+//! Send on the LAN (docs/lan-drop.md): chat and files with the devices of this network, over
+//! LocalSend's protocol. `node.rs` is the endpoint; this is when it runs and with what.
+//!
+//! - **When**: never while *Let others send to me* is `off` and no page uses it. A page of a
+//!   plugin with `lan` keeps it running while it asks (`touch`, every call); LIVE_FOR_MS after the
+//!   last, it stops, unless the setting is `always` (§7.1). With `off` it runs without a server:
+//!   it finds devices and sends, and nothing can send to it.
+//! - **Where**: on this computer's address of the default route only, and not at all while
+//!   Windows calls the network Public (§7.2).
+//! - **Asking**: an incoming file is put to the user in a dialog of Windows the host opens itself,
+//!   never a plugin's page, so no plugin can say yes for the user (§6.1).
+//!
+//! Settings live in this computer's prefs (`lanDrop`): `{ receive, name, folder, blocked }`.
+
+pub mod cert;
+pub mod node;
+pub mod proto;
+pub mod store;
+#[cfg(test)]
+mod tests;
+
+use std::net::IpAddr;
+use std::path::{Path, PathBuf};
+use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
+use std::sync::{Arc, Mutex, OnceLock};
+use std::time::Duration;
+
+use serde_json::{json, Map, Value};
+use tauri::{AppHandle, Manager};
+
+use node::{Ask, Asker, Config, Node};
+
+const PREF: &str = "lanDrop";
+/// A page asked within this long: it is still open.
+const LIVE_FOR_MS: u64 = 45_000;
+
+fn now_ms() -> u64 {
+    crate::svc::storage::now_ms()
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Receive {
+    Off,
+    Open,
+    Always,
+}
+
+impl Receive {
+    pub fn as_str(self) -> &'static str {
+        match self {
+            Receive::Off => "off",
+            Receive::Open => "open",
+            Receive::Always => "always",
+        }
+    }
+
+    pub fn parse(s: &str) -> Option<Self> {
+        match s {
+            "off" => Some(Receive::Off),
+            "open" => Some(Receive::Open),
+            "always" => Some(Receive::Always),
+            _ => None,
+        }
+    }
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Settings {
+    pub receive: Receive,
+    pub name: String,
+    pub folder: Option<PathBuf>,
+    pub blocked: Vec<String>,
+}
+
+pub fn default_name() -> String {
+    std::env::var("COMPUTERNAME").ok().filter(|n| !n.trim().is_empty()).unwrap_or_else(|| "Glyx".into())
+}
+
+pub fn settings(root: &Path) -> Settings {
+    let prefs = crate::prefs::read(root);
+    let v = prefs.get(PREF).cloned().unwrap_or(Value::Null);
+    Settings {
+        receive: v.get("receive").and_then(Value::as_str).and_then(Receive::parse).unwrap_or(Receive::Off),
+        name: v.get("name").and_then(Value::as_str).map(|s| proto::clean_text(s, proto::MAX_ALIAS)).filter(|s| !s.is_empty()).unwrap_or_else(default_name),
+        folder: v.get("folder").and_then(Value::as_str).filter(|s| !s.trim().is_empty()).map(PathBuf::from),
+        blocked: v.get("blocked").and_then(Value::as_array).map(|a| a.iter().filter_map(Value::as_str).map(String::from).collect()).unwrap_or_default(),
+    }
+}
+
+/// Changes the keys of `patch` that are given (`receive`, `name`, `folder`, `blocked`).
+pub fn set_settings(root: &Path, patch: &Map<String, Value>) {
+    crate::prefs::update(root, |prefs| {
+        let mut cur = prefs.get(PREF).and_then(Value::as_object).cloned().unwrap_or_default();
+        for (k, v) in patch {
+            if matches!(k.as_str(), "receive" | "name" | "folder" | "blocked") {
+                cur.insert(k.clone(), v.clone());
+            }
+        }
+        prefs.insert(PREF.into(), Value::Object(cur));
+    });
+}
+
+/// Where received files go: the chosen folder, or `Downloads\Glyx`.
+pub fn downloads(app: &AppHandle, s: &Settings) -> PathBuf {
+    s.folder.clone().unwrap_or_else(|| app.path().download_dir().unwrap_or_else(|_| std::env::temp_dir()).join("Glyx"))
+}
+
+/// What the network is to Windows: "private" (private or a domain's), "public", or "none".
+pub fn network() -> &'static str {
+    #[cfg(windows)]
+    {
+        use windows::Win32::Networking::NetworkListManager::{INetwork, INetworkListManager, NetworkListManager, NLM_ENUM_NETWORK_CONNECTED, NLM_NETWORK_CATEGORY_PUBLIC};
+        use windows::Win32::System::Com::{CoCreateInstance, CoInitializeEx, CLSCTX_ALL, COINIT_MULTITHREADED};
+        // SAFETY: COM is set up for this thread first (a second call only adds a count); every
+        // interface is used while held and released when dropped; Next writes at most one item
+        // into a slice of one, and `fetched` is a valid u32.
+        unsafe {
+            let _ = CoInitializeEx(None, COINIT_MULTITHREADED);
+            let Ok(nlm) = CoCreateInstance::<_, INetworkListManager>(&NetworkListManager, None, CLSCTX_ALL) else { return "private" };
+            let Ok(list) = nlm.GetNetworks(NLM_ENUM_NETWORK_CONNECTED) else { return "private" };
+            let mut any = false;
+            loop {
+                let mut one: [Option<INetwork>; 1] = [None];
+                let mut fetched = 0u32;
+                if list.Next(&mut one, Some(&mut fetched)).is_err() || fetched == 0 {
+                    break;
+                }
+                any = true;
+                if let Some(net) = &one[0] {
+                    if net.GetCategory().is_ok_and(|c| c == NLM_NETWORK_CATEGORY_PUBLIC) {
+                        // Any network Windows calls Public that is connected: not here (§7.2).
+                        return "public";
+                    }
+                }
+            }
+            if any {
+                "private"
+            } else {
+                "none"
+            }
+        }
+    }
+    #[cfg(not(windows))]
+    {
+        "private"
+    }
+}
+
+/// The question an incoming file is, in a dialog of Windows the host opens (never a page's).
+fn asker(app: AppHandle) -> Asker {
+    Arc::new(move |ask: Ask| {
+        let app = app.clone();
+        Box::pin(async move {
+            use tauri_plugin_dialog::{DialogExt as _, MessageDialogButtons, MessageDialogKind};
+            let (tx, rx) = tokio::sync::oneshot::channel();
+            let size = human(ask.total);
+            let what = match ask.files.as_slice() {
+                [(name, _)] => format!("\u{201C}{name}\u{201D} ({size})"),
+                list => crate::lang::say("{n} files ({size})", "{n} tệp ({size})").replace("{n}", &list.len().to_string()).replace("{size}", &size),
+            };
+            let from = match &ask.model {
+                Some(m) if *m != ask.from => format!("{} ({m})", ask.from),
+                _ => ask.from.clone(),
+            };
+            let mut text = crate::lang::say("{from} on your local network wants to send you {what}.", "{from} trong mạng nội bộ muốn gửi cho bạn {what}.").replace("{from}", &from).replace("{what}", &what);
+            if ask.files.len() > 1 {
+                let names: Vec<String> = ask.files.iter().take(6).map(|(n, s)| format!("• {n} ({})", human(*s))).collect();
+                text.push_str("\n\n");
+                text.push_str(&names.join("\n"));
+                if ask.files.len() > 6 {
+                    text.push_str(&format!("\n…+{}", ask.files.len() - 6));
+                }
+            }
+            text.push_str(crate::lang::say("\n\nFiles go to your Glyx downloads folder. Accept only from devices you know.", "\n\nTệp sẽ được lưu vào thư mục tải về của Glyx. Chỉ nhận từ máy bạn biết."));
+            app.dialog()
+                .message(text)
+                .title(crate::lang::say("Glyx: receive files?", "Glyx: nhận tệp?"))
+                .kind(MessageDialogKind::Info)
+                .buttons(MessageDialogButtons::OkCancelCustom(crate::lang::say("Accept", "Nhận").into(), crate::lang::say("Decline", "Từ chối").into()))
+                .show(move |ok| {
+                    let _ = tx.send(ok);
+                });
+            rx.await.unwrap_or(false)
+        })
+    })
+}
+
+pub fn human(bytes: u64) -> String {
+    const U: [&str; 5] = ["B", "KB", "MB", "GB", "TB"];
+    let mut v = bytes as f64;
+    let mut i = 0;
+    while v >= 1024.0 && i < U.len() - 1 {
+        v /= 1024.0;
+        i += 1;
+    }
+    if i == 0 {
+        format!("{bytes} B")
+    } else {
+        format!("{v:.1} {}", U[i])
+    }
+}
+
+/// What the node was started with: a change starts it again.
+#[derive(Debug, Clone, PartialEq, Eq)]
+struct Key {
+    bind: IpAddr,
+    receive: bool,
+    name: String,
+    folder: PathBuf,
+}
+
+pub struct Lan {
+    running: tokio::sync::Mutex<Option<(Arc<Node>, Key)>>,
+    live_until: AtomicU64,
+    reaper: AtomicBool,
+    /// Why it does not run, when it does not: "public", "none", or an error.
+    why_not: Mutex<Option<String>>,
+}
+
+pub fn lan() -> &'static Lan {
+    static L: OnceLock<Lan> = OnceLock::new();
+    L.get_or_init(|| Lan { running: tokio::sync::Mutex::new(None), live_until: AtomicU64::new(0), reaper: AtomicBool::new(false), why_not: Mutex::new(None) })
+}
+
+/// At each start of Glyx: running already when the user chose `always`.
+pub fn resume(app: AppHandle, root: PathBuf) {
+    if settings(&root).receive == Receive::Always {
+        tauri::async_runtime::spawn(async move {
+            let _ = lan().ensure(&app, &root).await;
+        });
+    }
+}
+
+impl Lan {
+    /// A page uses it: it runs (if it may) for LIVE_FOR_MS more.
+    pub async fn touch(&self, app: &AppHandle, root: &Path) -> Option<Arc<Node>> {
+        self.live_until.store(now_ms() + LIVE_FOR_MS, Ordering::Relaxed);
+        self.ensure(app, root).await
+    }
+
+    /// Starts, starts again or stops the node as the settings and the network say now.
+    pub async fn ensure(&self, app: &AppHandle, root: &Path) -> Option<Arc<Node>> {
+        self.start_reaper(app.clone(), root.to_path_buf());
+        let s = settings(root);
+        let live = now_ms() < self.live_until.load(Ordering::Relaxed);
+        let mut running = self.running.lock().await;
+        if !live && s.receive != Receive::Always {
+            if let Some((node, _)) = running.take() {
+                node.stop();
+            }
+            return None;
+        }
+        let net = tauri::async_runtime::spawn_blocking(network).await.unwrap_or("private");
+        let bind = if net == "public" { None } else { tauri::async_runtime::spawn_blocking(crate::svc::netwatch::lan::own_ip).await.ok().flatten() };
+        let Some(bind) = bind else {
+            *self.why_not.lock().unwrap() = Some(if net == "public" { "public" } else { "none" }.into());
+            if let Some((node, _)) = running.take() {
+                node.stop();
+            }
+            return None;
+        };
+        let key = Key { bind: IpAddr::V4(bind), receive: s.receive != Receive::Off, name: s.name.clone(), folder: downloads(app, &s) };
+        if let Some((node, k)) = running.as_ref() {
+            if *k == key {
+                node.set_blocked(s.blocked.clone());
+                return Some(node.clone());
+            }
+        }
+        if let Some((node, _)) = running.take() {
+            node.stop();
+            // The port is let go before it is taken again.
+            tokio::time::sleep(Duration::from_millis(100)).await;
+        }
+        let prefix = tauri::async_runtime::spawn_blocking(move || crate::svc::netwatch::tools::adapter().filter(|a| a.ipv4.iter().any(|ip| *ip == bind.to_string())).and_then(|a| a.prefix)).await.ok().flatten();
+        let cfg = Config { prefix, name: key.name.clone(), state_dir: root.join("state").join("lan-drop"), downloads: key.folder.clone(), bind: key.bind, port: proto::PORT, receive: key.receive, multicast: true, ask: asker(app.clone()) };
+        match Node::start(cfg).await {
+            Ok(node) => {
+                node.set_blocked(s.blocked);
+                *self.why_not.lock().unwrap() = None;
+                log::info!("lan: running on {} (receiving: {})", key.bind, key.receive);
+                *running = Some((node.clone(), key));
+                Some(node)
+            }
+            Err(e) => {
+                log::warn!("lan: not started: {e}");
+                *self.why_not.lock().unwrap() = Some(e);
+                None
+            }
+        }
+    }
+
+    /// The node now, without starting it.
+    pub async fn node(&self) -> Option<Arc<Node>> {
+        self.running.lock().await.as_ref().map(|(n, _)| n.clone())
+    }
+
+    pub async fn stop(&self) {
+        if let Some((node, _)) = self.running.lock().await.take() {
+            node.stop();
+        }
+    }
+
+    /// `{ running, receiving, network, name, error }`: never an address.
+    pub async fn status(&self, root: &Path) -> Value {
+        let s = settings(root);
+        let node = self.node().await;
+        let why = self.why_not.lock().unwrap().clone();
+        let network = match why.as_deref() {
+            Some("public") => "public",
+            Some("none") => "none",
+            _ => "private",
+        };
+        json!({
+            "running": node.is_some(),
+            "receiving": node.as_ref().is_some_and(|n| n.receives()),
+            "receive": s.receive.as_str(),
+            "network": network,
+            "name": s.name,
+            "error": why.filter(|w| w != "public" && w != "none"),
+        })
+    }
+
+    /// Every half minute: stops the node once no page has asked for LIVE_FOR_MS, unless `always`.
+    fn start_reaper(&self, app: AppHandle, root: PathBuf) {
+        if self.reaper.swap(true, Ordering::Relaxed) {
+            return;
+        }
+        tauri::async_runtime::spawn(async move {
+            loop {
+                tokio::time::sleep(Duration::from_secs(30)).await;
+                let l = lan();
+                let live = now_ms() < l.live_until.load(Ordering::Relaxed);
+                if !live && settings(&root).receive != Receive::Always && l.node().await.is_some() {
+                    l.stop().await;
+                    log::info!("lan: stopped, no page uses it");
+                }
+                let _ = &app;
+            }
+        });
+    }
+}
