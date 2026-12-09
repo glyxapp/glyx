@@ -70,6 +70,27 @@
    * while any handler listens, from the moment the first one did; none left, it stops. A refusal
    * (the scope turned off in Settings) waits half a minute before asking again.
    */
+  // host.lan.sendFiles: files dropped on the page go to the host in 2 MB pieces (a page has no
+  // path to give), then to the device once the user says yes in Glyx's own dialog.
+  async function lanSendFiles(peer, files, { onProgress } = {}) {
+    const list = [...(files || [])].filter((f) => f && typeof f.size === "number" && typeof f.slice === "function");
+    const total = list.reduce((m, f) => m + f.size, 0);
+    let sent = 0;
+    const refs = [];
+    for (const f of list) {
+      const { ref } = await call("lan.stage", { name: String(f.name || "file"), size: f.size });
+      for (let at = 0; at < f.size; at += 2 << 20) {
+        const buf = new Uint8Array(await f.slice(at, at + (2 << 20)).arrayBuffer());
+        let bin = "";
+        for (let i = 0; i < buf.length; i += 0x8000) bin += String.fromCharCode.apply(null, buf.subarray(i, i + 0x8000));
+        await call("lan.stageChunk", { ref, offset: at, data: btoa(bin) });
+        sent += buf.length;
+        onProgress?.(sent, total);
+      }
+      refs.push(ref);
+    }
+    return refs.length ? call("lan.sendStaged", { peer: String(peer), refs }) : { cancelled: true };
+  }
   const lanHandlers = { peers: [], transfer: [], received: [], message: [], sent: [] };
   let lanLoop = false;
   function lanOn(event, cb) {
@@ -147,7 +168,7 @@
   // need; any other gets no reply in 2 minutes only when the shell lost it (a frame reloaded under
   // it), and then fails with TIMEOUT rather than hanging the page's await for good.
   // A toast is gone in seconds, so it waits as any call does.
-  const UNTIMED = new Set(["lan.wait", "lan.pickAndSend", "lan.pair", "lan.send", "lan.share", "confirm", "config.patch", "aiUsage.signIn", "aiUsage.setup", "aiUsage.renew", "claudeAuth.set", "claudeAuth.saveKey", "packs.read", "commands.run", "card.add", "otp.add", "otp.scan", "lock.unlock", "lock.reveal", "lock.guard", "lock.setup"]);
+  const UNTIMED = new Set(["lan.wait", "lan.pickAndSend", "lan.pair", "lan.send", "lan.share", "lan.sendStaged", "confirm", "config.patch", "aiUsage.signIn", "aiUsage.setup", "aiUsage.renew", "claudeAuth.set", "claudeAuth.saveKey", "packs.read", "commands.run", "card.add", "otp.add", "otp.scan", "lock.unlock", "lock.reveal", "lock.guard", "lock.setup"]);
   const CALL_TIMEOUT = 120000;
   /** `{ name: (args) => call("<group>.<name>", args) }` for each name. */
   const hostCalls = (group, names) => Object.freeze(Object.fromEntries(names.map((n) => [n, (args) => call(`${group}.${n}`, args ?? null)])));
@@ -3168,6 +3189,7 @@
       share: ({ multiple = true } = {}) => call("lan.share", { multiple: multiple !== false, gesture: navigator.userActivation?.isActive !== false }),
       shareStatus: () => call("lan.shareStatus", null),
       shareStop: () => call("lan.shareStop", null),
+      sendFiles: (peer, files, opts) => lanSendFiles(peer, files, opts),
       on: (event, cb) => lanOn(event, cb),
     }),
     // Whether it comes from a click or a key in this page: the shell asks the user first when not

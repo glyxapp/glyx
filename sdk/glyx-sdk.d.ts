@@ -1266,6 +1266,12 @@ export interface GlyxHost {
     shareStatus(): Promise<LanShare | null>;
     /** Closes the share now. `files`. */
     shareStop(): Promise<boolean>;
+    /**
+     * Files dropped on the page (a drop's `dataTransfer.files`) to `peer`: read and handed to Glyx
+     * (2 GB at most at once), then the user is asked in Glyx's own dialog before they go. Same
+     * answer as `pickAndSend`. `files`.
+     */
+    sendFiles(peer: string, files: FileList | File[], opts?: { onProgress?: (sent: number, total: number) => void }): Promise<{ transferId?: string; cancelled?: true }>;
     /** Hears what happens from now on: the device list changed, a transfer moved, a file arrived, a message came (read `inbox()`), a queued one went. */
     on(event: "peers", cb: () => void): () => void;
     on(event: "message", cb: () => void): () => void;

@@ -349,6 +349,13 @@ export function devHost(manifest, o = {}) {
       return structuredClone(lanShare);
     },
     "lan.shareStatus": () => (needLan("files"), lanShare && structuredClone(lanShare)),
+    "lan.stage": (a) => (needLan("files"), { ref: `s${++lanSeq}`, name: a?.name }),
+    "lan.stageChunk": (a) => (needLan("files"), { written: a?.offset + atob(a?.data || "").length }),
+    "lan.sendStaged": (a) => {
+      needLan("files");
+      log("lan", `send ${a?.refs?.length} dropped files (the dev host says the user agreed)`);
+      return { transferId: `d${++lanSeq}` };
+    },
     "lan.shareStop": () => (needLan("files"), lanShare && !lanShare.ended ? ((lanShare.ended = "stopped"), true) : false),
     "lan.open": (a) => (needLan("files"), log("lan", `${a?.reveal ? "show" : "open"} ${a?.fileId}`), true),
     "lan.wait": async (a) => {

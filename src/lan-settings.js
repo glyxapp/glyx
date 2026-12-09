@@ -30,11 +30,14 @@ const ACTIONS = {
   inbox: () => t("took the messages that came"),
   share: () => t("shared files by link"),
   shareStop: () => t("stopped sharing by link"),
+  sendDropped: () => t("asked to send dropped files"),
+  block: () => t("blocked a device"),
+  unblock: () => t("let a device send again"),
   grant: () => t("access changed"),
   clear: () => t("log cleared"),
 };
 
-/** `ctx`: { env, group, item }. */
+/** `ctx`: { env, group, item }. Its rows, as Settings' other pages give them (a list). */
 export function lanPage(ctx) {
   const { env, group, item } = ctx;
   const root = h("div", { class: "lan-page" }, h("div", { class: "as-row as-empty" }, t("Loading…")));
@@ -84,6 +87,7 @@ export function lanPage(ctx) {
       : st.running ? (st.receiving ? t("Running: devices can find this computer and send to it.") : t("Running: this computer finds devices and sends; nothing can be sent to it."))
       : t("Not running now. It runs while a page of a plugin uses it, or always if you choose so.");
 
+    const when = (ms) => new Date(ms).toLocaleString(undefined, { dateStyle: "short", timeStyle: "short" });
     const out = [
       group(t("This computer on the network"),
         t("Files and messages go straight between devices of your network, never through a server. Devices with LocalSend (phones, other computers) see this one too."),
@@ -92,6 +96,44 @@ export function lanPage(ctx) {
         item(t("Received files go to"), h("span", { class: "as-desc mono" }, s.folder), h("div", { class: "as-btns" }, change, reset), { now: true }),
         h("div", { class: "as-row" }, h("div", { class: "as-text" }, h("div", { class: "as-desc" }, state)))),
     ];
+
+    // The devices: paired, blocked, found now; and when pairings were made and undone.
+    const d = s.devices || { paired: [], blocked: [], found: [], history: [] };
+    const act = (cmd, args) => async () => {
+      try {
+        await env.invoke(cmd, args);
+      } catch (e) {
+        said(e);
+      }
+      draw();
+    };
+    const btn = (label, onclick) => {
+      const b = h("button", { class: "btn small" }, label);
+      b.onclick = onclick;
+      return b;
+    };
+    const HOW = { paired: () => t("paired by code"), group: () => t("paired by your sync group"), unpaired: () => t("unpaired") };
+    const devRows = [
+      h("div", { class: "as-row as-sub" }, h("div", { class: "as-text" }, h("div", { class: "as-label" }, t("Paired computers")))),
+      ...(d.paired.length
+        ? d.paired.map((p) => item(p.name, t("Paired {when}", { when: when(p.at) }), btn(t("Unpair"), act("lan_unpair", { id: p.id })), { now: true }))
+        : [h("div", { class: "as-row as-empty" }, t("None yet. Two computers with Glyx pair from Send on LAN, by comparing a code."))]),
+      h("div", { class: "as-row as-sub" }, h("div", { class: "as-text" }, h("div", { class: "as-label" }, t("Blocked")))),
+      ...(d.blocked.length
+        ? d.blocked.map((p) => item(p.name, t("Nothing it sends is asked or taken."), btn(t("Unblock"), act("lan_block", { id: p.id, on: false })), { now: true }))
+        : [h("div", { class: "as-row as-empty" }, t("No device is blocked."))]),
+    ];
+    if (d.found.length) {
+      devRows.push(h("div", { class: "as-row as-sub" }, h("div", { class: "as-text" }, h("div", { class: "as-label" }, t("On the network now")))),
+        ...d.found.map((p) => item(p.name, p.model || "", btn(t("Block"), act("lan_block", { id: p.id, on: true })), { now: true })));
+    }
+    if (d.history.length) {
+      devRows.push(h("div", { class: "as-row as-sub" }, h("div", { class: "as-text" }, h("div", { class: "as-label" }, t("Pairing history")))),
+        ...d.history.slice(0, 30).map((e) => h("div", { class: "as-row" },
+          h("div", { class: "as-text" }, h("div", { class: "as-label" }, e.name), h("div", { class: "as-desc" }, (HOW[e.what] || (() => e.what))())),
+          h("div", { class: "as-ctl as-value" }, when(e.at)))));
+    }
+    out.push(group(t("Devices"), t("The computers paired with this one, and the devices that may not send to it. Kept on this computer only."), ...devRows));
 
     const why = t("What each plugin may do on your local network. Turn a part off and the plugin is refused at once; what it did stays in the activity below.");
     out.push(group(t("Plugins with access"), why,
@@ -127,7 +169,6 @@ export function lanPage(ctx) {
       await env.invoke("access_clear", { plugin: filter || null }).catch(said);
       draw();
     };
-    const when = (ms) => new Date(ms).toLocaleString(undefined, { dateStyle: "short", timeStyle: "short" });
     const rows = log.map((e) => {
       const what = (ACTIONS[e.action] || (() => e.action))();
       const bits = [e.target, e.detail].filter(Boolean).join(" · ");
@@ -144,5 +185,5 @@ export function lanPage(ctx) {
     root.replaceChildren(...out);
   }
   draw();
-  return root;
+  return [root];
 }

@@ -302,6 +302,11 @@ pub async fn applied(app: &AppHandle, root: &Path) {
     crate::window::receive_changed(s.receive == Receive::Always);
 }
 
+/// The LAN key of this computer's sync group, read when needed (§3.4).
+fn group_key(app: AppHandle) -> node::GroupKey {
+    Arc::new(move || app.state::<crate::state::AppState>().sync.lan_key())
+}
+
 /// Whether a plugin here takes messages: installed, `messages` declared and not turned off.
 fn accepts(app: AppHandle, root: PathBuf) -> Accepts {
     Arc::new(move |pid: &str| {
@@ -316,6 +321,27 @@ fn accepts(app: AppHandle, root: PathBuf) -> Accepts {
         };
         crate::access::shared(&root).allowed(pid, "lan", "messages", &declared)
     })
+}
+
+/// Files dropped on a page, put to the user before they go: the page chose them, not a picker
+/// of Windows, so Glyx asks in a dialog of its own (§6.8).
+pub async fn ask_send(app: &AppHandle, to: &str, names: &[String], total: u64) -> bool {
+    use tauri_plugin_dialog::{DialogExt as _, MessageDialogButtons, MessageDialogKind};
+    let (tx, rx) = tokio::sync::oneshot::channel();
+    let what = match names {
+        [one] => format!("\u{201C}{one}\u{201D} ({})", human(total)),
+        list => crate::lang::say("{n} files ({size})", "{n} tệp ({size})").replace("{n}", &list.len().to_string()).replace("{size}", &human(total)),
+    };
+    let text = crate::lang::say("Send {what} to {to}?", "Gửi {what} tới {to}?").replace("{what}", &what).replace("{to}", to);
+    app.dialog()
+        .message(text)
+        .title(crate::lang::say("Glyx: send dropped files?", "Glyx: gửi các tệp vừa thả?"))
+        .kind(MessageDialogKind::Info)
+        .buttons(MessageDialogButtons::OkCancelCustom(crate::lang::say("Send", "Gửi").into(), crate::lang::say("Cancel", "Huỷ").into()))
+        .show(move |ok| {
+            let _ = tx.send(ok);
+        });
+    rx.await.unwrap_or(false)
 }
 
 pub fn human(bytes: u64) -> String {
@@ -352,15 +378,36 @@ pub struct Lan {
     chat: Mutex<Option<(PathBuf, Arc<chat::Chat>)>>,
     /// The one share by link of the computer, while it is open (§5.3).
     share: Mutex<Option<Arc<share::Share>>>,
+    /// Files dropped on a page, on their way in from it (§6.8), by ref.
+    staged: Mutex<std::collections::HashMap<String, Staged>>,
+}
+
+/// A file a page hands over piece by piece (a page never has a dropped file's path): written to
+/// `<state>\lan-drop\staged\<ref>\`, sent once the user says yes, removed when that ends.
+#[derive(Debug, Clone)]
+pub struct Staged {
+    pub plugin: String,
+    pub path: PathBuf,
+    pub size: u64,
+    pub written: u64,
+}
+
+/// Staged at once, all pages together.
+pub const MAX_STAGED: u64 = 2 << 30;
+
+/// Where dropped files wait to go.
+pub fn staging(root: &Path) -> PathBuf {
+    root.join("state").join("lan-drop").join("staged")
 }
 
 pub fn lan() -> &'static Lan {
     static L: OnceLock<Lan> = OnceLock::new();
-    L.get_or_init(|| Lan { running: tokio::sync::Mutex::new(None), live_until: AtomicU64::new(0), reaper: AtomicBool::new(false), why_not: Mutex::new(None), chat: Mutex::new(None), share: Mutex::new(None) })
+    L.get_or_init(|| Lan { running: tokio::sync::Mutex::new(None), live_until: AtomicU64::new(0), reaper: AtomicBool::new(false), why_not: Mutex::new(None), chat: Mutex::new(None), share: Mutex::new(None), staged: Mutex::new(Default::default()) })
 }
 
-/// At each start of Glyx: running already when the user chose `always`.
+/// At each start of Glyx: dropped files left from before go; running already when the user chose `always`.
 pub fn resume(app: AppHandle, root: PathBuf) {
+    let _ = std::fs::remove_dir_all(staging(&root));
     if settings(&root).receive == Receive::Always {
         tauri::async_runtime::spawn(async move {
             let _ = lan().ensure(&app, &root).await;
@@ -389,6 +436,59 @@ impl Lan {
     /// The share open now (one that ended is said so until another starts).
     pub fn shared(&self) -> Option<Arc<share::Share>> {
         self.share.lock().unwrap().clone()
+    }
+
+    /// A dropped file starts coming in: its ref.
+    pub fn stage(&self, root: &Path, plugin: &str, name: &str, size: u64) -> Result<String, String> {
+        let mut st = self.staged.lock().unwrap();
+        let held: u64 = st.values().map(|s| s.size).sum();
+        if held.saturating_add(size) > MAX_STAGED {
+            return Err("too much at once (2 GB): send the rest after".into());
+        }
+        let r = proto::random_hex(8);
+        let dir = staging(root).join(&r);
+        std::fs::create_dir_all(&dir).map_err(|e| e.to_string())?;
+        let name = store::clean_name(name);
+        let path = dir.join(if name.is_empty() { "file".to_string() } else { name });
+        std::fs::write(&path, b"").map_err(|e| e.to_string())?;
+        st.insert(r.clone(), Staged { plugin: plugin.to_string(), path, size, written: 0 });
+        Ok(r)
+    }
+
+    /// The next piece of a staged file, at the offset it has reached (the page sends in order).
+    pub fn stage_chunk(&self, plugin: &str, r: &str, offset: u64, bytes: &[u8]) -> Result<u64, String> {
+        use std::io::Write as _;
+        let mut st = self.staged.lock().unwrap();
+        let s = st.get_mut(r).filter(|s| s.plugin == plugin).ok_or("no such staged file")?;
+        if offset != s.written || s.written + bytes.len() as u64 > s.size {
+            return Err(format!("expected the piece at {} of {}", s.written, s.size));
+        }
+        let mut f = std::fs::OpenOptions::new().append(true).open(&s.path).map_err(|e| e.to_string())?;
+        f.write_all(bytes).map_err(|e| e.to_string())?;
+        s.written += bytes.len() as u64;
+        Ok(s.written)
+    }
+
+    /// The staged files of `plugin` by ref, whole; taken out of the list (the caller sends or drops them).
+    pub fn take_staged(&self, plugin: &str, refs: &[String]) -> Result<Vec<Staged>, String> {
+        let mut st = self.staged.lock().unwrap();
+        for r in refs {
+            match st.get(r) {
+                Some(s) if s.plugin == plugin && s.written == s.size => {}
+                Some(s) if s.plugin == plugin => return Err(format!("{} is not whole yet", s.path.file_name().unwrap_or_default().to_string_lossy())),
+                _ => return Err("no such staged file".into()),
+            }
+        }
+        Ok(refs.iter().filter_map(|r| st.remove(r)).collect())
+    }
+
+    /// Staged files done with: their folders go.
+    pub fn unstage(files: &[Staged]) {
+        for f in files {
+            if let Some(dir) = f.path.parent() {
+                let _ = std::fs::remove_dir_all(dir);
+            }
+        }
     }
 
     pub fn share_stop(&self) -> bool {
@@ -454,7 +554,7 @@ impl Lan {
             tokio::time::sleep(Duration::from_millis(100)).await;
         }
         let prefix = tauri::async_runtime::spawn_blocking(move || crate::svc::netwatch::tools::adapter().filter(|a| a.ipv4.iter().any(|ip| *ip == bind.to_string())).and_then(|a| a.prefix)).await.ok().flatten();
-        let cfg = Config { prefix, name: key.name.clone(), state_dir: root.join("state").join("lan-drop"), downloads: key.folder.clone(), bind: key.bind, port: proto::PORT, receive: key.receive, multicast: true, ask: asker(app.clone()), confirm: confirmer(app.clone()), news: newsy(app.clone()), accepts: accepts(app.clone(), root.to_path_buf()), chat: self.chat(root) };
+        let cfg = Config { prefix, name: key.name.clone(), state_dir: root.join("state").join("lan-drop"), downloads: key.folder.clone(), bind: key.bind, port: proto::PORT, receive: key.receive, multicast: true, ask: asker(app.clone()), confirm: confirmer(app.clone()), news: newsy(app.clone()), group: group_key(app.clone()), accepts: accepts(app.clone(), root.to_path_buf()), chat: self.chat(root) };
         match Node::start(cfg).await {
             Ok(node) => {
                 node.set_blocked(s.blocked);

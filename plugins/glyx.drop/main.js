@@ -84,6 +84,14 @@
     stopShare: { en: "Stop sharing", vi: "Dừng chia sẻ" },
     shareAgain: { en: "Share other files", vi: "Chia sẻ tệp khác" },
     close: { en: "Close", vi: "Đóng" },
+    allFiles: { en: "All files", vi: "Tất cả tệp" },
+    allFilesNote: { en: "Every file sent and received, from every device, newest first. Kept on this computer.", vi: "Mọi tệp đã gửi và nhận, với mọi máy, mới nhất trước. Lưu trên máy này." },
+    noFiles: { en: "No file sent or received yet.", vi: "Chưa gửi hay nhận tệp nào." },
+    toWho: { en: "To {name}", vi: "Tới {name}" },
+    fromWho: { en: "From {name}", vi: "Từ {name}" },
+    pairedSince: { en: "Paired {when}", vi: "Ghép đôi {when}" },
+    dropHere: { en: "Drop files here to send them to {name}", vi: "Thả tệp vào đây để gửi tới {name}" },
+    preparing: { en: "Getting the files ready for {name}: {pct}%", vi: "Đang chuẩn bị tệp cho {name}: {pct}%" },
   });
   const el = host.el;
   const ICON = {
@@ -105,6 +113,7 @@
   };
   const size = (b) => (b < 1024 ? `${b} B` : b < 1048576 ? `${(b / 1024).toFixed(0)} KB` : b < 1073741824 ? `${(b / 1048576).toFixed(1)} MB` : `${(b / 1073741824).toFixed(2)} GB`);
   const ENDED = ["done", "declined", "failed", "cancelled"];
+  const FILES = "@files"; // the side's "All files", not a device
   // The hour alone under a message: its day is the line above the day's first.
   const hour = (at) => new Date(at).toLocaleTimeString(host.locale || undefined, { hour: "2-digit", minute: "2-digit" });
   const toast = (e) => host.toast?.(e?.message || String(e));
@@ -154,7 +163,7 @@
       if (!ENDED.includes(t.state)) continue;
       const h = await chatOf(t.peer);
       if (items(h).some((i) => i.id === `t-${t.id}`)) continue;
-      const item = { id: `t-${t.id}`, dir: t.dir, kind: "file", files: t.files.map((f) => ({ name: f.name, size: f.size, fileId: f.fileId })), size: t.size, state: t.state, error: t.error, at: t.at };
+      const item = { id: `t-${t.id}`, dir: t.dir, kind: "file", peerName: t.peerName, files: t.files.map((f) => ({ name: f.name, size: f.size, fileId: f.fileId })), size: t.size, state: t.state, error: t.error, at: t.at };
       await h.ops([{ op: "insert", item, at: "end" }]).catch(() => {});
     }
   }
@@ -248,6 +257,46 @@
 
   // ---- Doing ----
 
+  // Files dragged in from Explorer: dropped on a device (the card's rows, the side) or on the
+  // conversation, they go to it once the user says yes in Glyx's dialog (host.lan.sendFiles).
+  let preparing = null;
+  function droppable(node, peerOf) {
+    const files = (e) => [...(e.dataTransfer?.types || [])].includes("Files");
+    node.addEventListener?.("dragover", (e) => {
+      if (!files(e) || !canFiles() || !peerOf()) return;
+      e.preventDefault();
+      e.dataTransfer.dropEffect = "copy";
+      node.classList.add("dropping");
+    });
+    node.addEventListener?.("dragleave", (e) => {
+      if (!node.contains(e.relatedTarget)) node.classList.remove("dropping");
+    });
+    node.addEventListener?.("drop", (e) => {
+      node.classList.remove("dropping");
+      const p = peerOf();
+      if (!files(e) || !p || !canFiles()) return;
+      e.preventDefault();
+      dropSend(p, e.dataTransfer.files);
+    });
+  }
+
+  async function dropSend(p, files) {
+    preparing = { name: p.name, pct: 0 };
+    draw();
+    try {
+      await host.lan.sendFiles(p.id, files, {
+        onProgress: (sent, total) => {
+          preparing = { name: p.name, pct: total ? Math.floor((sent / total) * 100) : 100 };
+          if (screen) screen.note.textContent = T("preparing", preparing);
+        },
+      });
+    } catch (e) {
+      toast(e);
+    }
+    preparing = null;
+    load();
+  }
+
   async function sendFiles(p) {
     try {
       await host.lan.pickAndSend(p.id);
@@ -327,12 +376,12 @@
     return T(t.state);
   }
 
-  function fileBlock(i) {
+  function fileBlock(i, where = "") {
     const t = i.live || { ...i, peerName: "" };
     const files = t.files || [];
     const name = files.length === 1 ? files[0].name : T("files", { n: files.length });
     const box = el("div", `file ${i.dir}${t.state === "failed" ? " bad" : ""}`);
-    const text = el("div", "who", el("b", "", name), el("small", "", `${size(t.size || 0)} · ${fileState(t)}`));
+    const text = el("div", "who", el("b", "", name), el("small", "", [where, size(t.size || 0), fileState(t)].filter(Boolean).join(" · ")));
     if (t.state === "sending" || t.state === "receiving") {
       // A <progress>: no style to set from the page, and read out as a percentage.
       const bar = el("progress", "bar");
@@ -404,7 +453,8 @@
     if (n) name.append(el("span", "badge", String(n)));
     const ico = el("span", `ico${p.online ? " on" : ""}`, svg(p.kind));
     const row = el("div", "dev", ico, el("div", "who", name, el("small", "", line)), b);
-    row.title = p.name;
+    row.title = T("dropHere", { name: p.name });
+    droppable(row, () => p);
     return row;
   }
 
@@ -458,8 +508,11 @@
     const note = el("small", "cnote", "");
     const composer = el("form", "composer", el("div", "cbox", attach, input, go), note);
     const conv = el("section", "conv", convHead, thread, composer);
+    droppable(conv, () => peers.find((x) => x.id === sel));
     const blank = el("div", "g-empty pickone", el("div", "g-empty-icon", svg("link")), el("p", "", T("pick")));
-    const body = el("div", "chat", side, conv, blank);
+    const filesView = el("section", "allfiles");
+    filesView.hidden = true;
+    const body = el("div", "chat", side, conv, blank, filesView);
     composer.onsubmit = (e) => {
       e.preventDefault();
       const p = peers.find((x) => x.id === sel);
@@ -484,7 +537,7 @@
     sharing.onkeydown = (e) => e.key === "Escape" && closeShare();
     root.className = "g-page chatpage";
     root.replaceChildren(head, body, sharing);
-    screen = { shareBtn, shareText, sharing, rescan, st, stext, side, convHead, thread, input, attach, go, note, conv, blank, body, shown: null, count: -1 };
+    screen = { filesView, shareBtn, shareText, sharing, rescan, st, stext, side, convHead, thread, input, attach, go, note, conv, blank, body, shown: null, count: -1 };
   }
 
   function sideItem(p, h, read) {
@@ -497,7 +550,8 @@
     const who = el("span", "who", el("b", "", p.name), el("small", "", line));
     b.append(ico, who);
     if (n) b.append(el("span", "badge", String(n)));
-    b.title = p.name;
+    b.title = T("dropHere", { name: p.name });
+    droppable(b, () => p);
     b.onclick = () => {
       sel = p.id;
       draw();
@@ -518,11 +572,22 @@
     s.shareBtn.classList.toggle("primary", !!open);
     const read = (await readP).value || {};
     const hs = new Map(await Promise.all(peers.map(async (p) => [p.id, await chatOf(p.id)])));
-    if (sel && !peers.some((p) => p.id === sel)) sel = null;
+    if (sel && sel !== FILES && !peers.some((p) => p.id === sel)) sel = null;
     if (!sel && peers.length) sel = (peers.find((p) => p.paired) || peers[0]).id;
 
-    // The devices: paired, then the others found.
+    // All files, then the devices: paired, then the others found.
     const side = [];
+    const fileCount = [...hs.values()].reduce((m, h) => m + items(h).filter((i) => i.kind === "file").length, 0);
+    if (fileCount) {
+      const b = el("button", "", el("span", "ico", svg("file")), el("span", "who", el("b", "", T("allFiles")), el("small", "", T("files", { n: fileCount }))));
+      b.dataset.key = FILES;
+      if (sel === FILES) b.setAttribute("aria-current", "true");
+      b.onclick = () => {
+        sel = FILES;
+        draw();
+      };
+      side.push(b);
+    }
     if (problem) side.push(el("p", "note warn", problemText()));
     const paired = peers.filter((p) => p.paired);
     const near = peers.filter((p) => !p.paired);
@@ -531,6 +596,12 @@
     if (!problem && !peers.length) side.push(el("p", "note", T("none")), el("p", "note", T("getApp")));
     host.ui.keepFocus(s.side, () => s.side.replaceChildren(...side));
 
+    s.filesView.hidden = sel !== FILES;
+    if (sel === FILES) {
+      s.conv.hidden = true;
+      s.blank.hidden = true;
+      return drawFiles(hs);
+    }
     const p = peers.find((x) => x.id === sel);
     s.conv.hidden = !p;
     s.blank.hidden = !!p;
@@ -538,7 +609,7 @@
     const h = hs.get(p.id);
 
     // Its head: who, how it is, what can be done.
-    const sub = [p.online ? T("online") : T("away", { when: host.format.relative(p.seen) }), p.glyx ? (p.paired ? T("paired") : T("notPaired")) : p.model || T("localsend")];
+    const sub = [p.online ? T("online") : T("away", { when: host.format.relative(p.seen) }), p.glyx ? (p.paired ? (p.pairedAt ? T("pairedSince", { when: host.format.date(p.pairedAt) }) : T("paired")) : T("notPaired")) : p.model || T("localsend")];
     const acts = el("div", "acts");
     if (p.chat === "pair" && canMessage()) {
       const b = el("button", "btn", pairingNow === p.id ? T("pairing") : T("pair"));
@@ -587,7 +658,7 @@
     s.input.setAttribute("aria-label", s.input.placeholder);
     s.attach.title = T("sendFilesTo", { name: p.name });
     s.attach.setAttribute("aria-label", s.attach.title);
-    s.note.textContent = p.chat === "text" && canMessage() ? T("textNote") : "";
+    s.note.textContent = preparing ? T("preparing", preparing) : p.chat === "text" && canMessage() ? T("textNote") : "";
     if (document.visibilityState === "visible") markRead(p);
   }
 
@@ -657,6 +728,17 @@
     box.setAttribute("aria-modal", "true");
     box.setAttribute("aria-label", T("share"));
     host.ui.keepFocus(s.sharing, () => s.sharing.replaceChildren(box));
+  }
+
+  /** Every file of every conversation, newest first: what went, to or from whom, open again. */
+  function drawFiles(hs) {
+    const all = [];
+    for (const p of peers) for (const i of items(hs.get(p.id))) if (i.kind === "file") all.push({ i, p });
+    all.sort((a, b) => (b.i.at || 0) - (a.i.at || 0));
+    const rows = all.map(({ i, p }) => fileBlock(i, `${T(i.dir === "out" ? "toWho" : "fromWho", { name: i.peerName || p.name })} · ${host.format.date(i.at, { time: true })}`));
+    const head = el("div", "conv-head", el("span", "ico big", svg("file")), el("div", "who", el("b", "", T("allFiles")), el("small", "", T("allFilesNote"))));
+    const list = el("div", "thread", ...(rows.length ? rows : [el("p", "note center", T("noFiles"))]));
+    screen.filesView.replaceChildren(head, list);
   }
 
   function problemText() {

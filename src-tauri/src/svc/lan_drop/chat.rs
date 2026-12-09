@@ -24,15 +24,31 @@ use serde::{Deserialize, Serialize};
 use serde_json::{json, Value};
 
 use super::node::{read_json, reply, say, Node, PairAsk, Peer, Resp, To};
-use super::proto::{self, FileMeta, Info, Message, PairNonce, PairStart, PrepareUpload};
+use super::proto::{self, FileMeta, Info, Message, PairGroup, PairNonce, PairStart, PrepareUpload};
 
 const FILE: &str = "chat.json";
 const KEEP_MS: u64 = 7 * 24 * 3600 * 1000;
 const MAX_PER_PLUGIN: usize = 200;
+/// Received files remembered (so a page opens them after a restart), and pairings in the history.
+const MAX_RECEIVED: usize = 1000;
+const MAX_HISTORY: usize = 200;
 /// How long a user has to compare the codes.
 const CONFIRM_FOR: Duration = Duration::from_secs(120);
 /// A pairing started and not revealed within this long is dropped.
 const PAIR_PENDING_MS: u64 = 150_000;
+/// A device is tried for pairing by group at most this often.
+const GROUP_RETRY_MS: u64 = 10 * 60 * 1000;
+
+/// The proofs of the group's key, bound to both certificates (the asker's first) and the side.
+fn group_proof(key: &[u8; 32], side: &str, asker: &str, other: &str) -> String {
+    let p = crate::svc::sync::crypto::lan_proof(key, format!("glyx-lan-group\0{side}\0{asker}\0{other}").as_bytes());
+    p.iter().map(|b| format!("{b:02x}")).collect()
+}
+
+/// Equal, in a time that does not tell where they differ.
+fn same(a: &str, b: &str) -> bool {
+    a.len() == b.len() && a.bytes().zip(b.bytes()).fold(0u8, |acc, (x, y)| acc | (x ^ y)) == 0
+}
 /// The plugin a LocalSend device's text goes to: the built-in app, the only one it can mean.
 pub const TEXT_PLUGIN: &str = "glyx.drop";
 
@@ -64,6 +80,23 @@ pub struct OutMsg {
     pub at: u64,
 }
 
+/// A file received whole: where it is now, for `lan.open` after a restart.
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct Received {
+    pub path: PathBuf,
+    pub at: u64,
+}
+
+/// A pairing made or undone, for Settings › Local network.
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct PairEvent {
+    pub fp: String,
+    pub name: String,
+    pub at: u64,
+    /// "paired" (by code), "group" (same sync group), "unpaired".
+    pub what: String,
+}
+
 #[derive(Debug, Default, Serialize, Deserialize)]
 struct Book {
     #[serde(default)]
@@ -72,6 +105,10 @@ struct Book {
     inbox: Vec<InMsg>,
     #[serde(default)]
     outbox: Vec<OutMsg>,
+    #[serde(default)]
+    received: BTreeMap<String, Received>,
+    #[serde(default)]
+    history: Vec<PairEvent>,
 }
 
 /// The paired devices and the messages on their way, of one data folder. Outlives the node
@@ -83,6 +120,12 @@ pub struct Chat {
 
 fn now_ms() -> u64 {
     crate::svc::storage::now_ms()
+}
+
+fn push_history(b: &mut Book, e: PairEvent) {
+    b.history.push(e);
+    let over = b.history.len().saturating_sub(MAX_HISTORY);
+    b.history.drain(..over);
 }
 
 impl Chat {
@@ -117,15 +160,47 @@ impl Chat {
     }
 
     pub fn pair(&self, fp: &str, info: &Info) {
-        self.change(|b| b.paired.insert(fp.to_string(), Paired { name: info.alias.clone(), model: info.device_model.clone(), at: now_ms() }));
+        self.pair_as(fp, info, "paired");
+    }
+
+    /// Paired, and how (`PairEvent::what`): kept in the history.
+    pub fn pair_as(&self, fp: &str, info: &Info, what: &str) {
+        self.change(|b| {
+            b.paired.insert(fp.to_string(), Paired { name: info.alias.clone(), model: info.device_model.clone(), at: now_ms() });
+            push_history(b, PairEvent { fp: fp.to_string(), name: info.alias.clone(), at: now_ms(), what: what.into() });
+        });
     }
 
     /// Forgets a device, and what waited for it. Whether it was paired.
     pub fn unpair(&self, fp: &str) -> bool {
         self.change(|b| {
             b.outbox.retain(|m| m.to != fp);
-            b.paired.remove(fp).is_some()
+            let gone = b.paired.remove(fp);
+            if let Some(p) = &gone {
+                push_history(b, PairEvent { fp: fp.to_string(), name: p.name.clone(), at: now_ms(), what: "unpaired".into() });
+            }
+            gone.is_some()
         })
+    }
+
+    /// The pairings made and undone, newest first.
+    pub fn history(&self) -> Vec<PairEvent> {
+        self.book.lock().unwrap().history.iter().rev().cloned().collect()
+    }
+
+    /// A file received whole, under the id pages know it by.
+    pub fn keep_received(&self, id: &str, path: &Path) {
+        self.change(|b| {
+            b.received.insert(id.to_string(), Received { path: path.to_path_buf(), at: now_ms() });
+            while b.received.len() > MAX_RECEIVED {
+                let oldest = b.received.iter().min_by_key(|(_, r)| r.at).map(|(k, _)| k.clone()).unwrap_or_default();
+                b.received.remove(&oldest);
+            }
+        });
+    }
+
+    pub fn received_path(&self, id: &str) -> Option<PathBuf> {
+        self.book.lock().unwrap().received.get(id).map(|r| r.path.clone())
     }
 
     /// A paired device seen under a new name: the name it has now.
@@ -266,6 +341,74 @@ impl Node {
         self.cfg.chat.pair(who, &p.info);
         self.notify_peers(who);
         reply(StatusCode::NO_CONTENT, Value::Null)
+    }
+
+    /// Pairing by group (§3.4): the asker shows it holds this group's LAN key, bound to both
+    /// certificates; this side answers with its own proof and keeps it paired.
+    pub(super) async fn pair_group_in(&self, req: Request<Incoming>, who: Option<&str>) -> Resp {
+        let Some(who) = who else { return say(StatusCode::FORBIDDEN, "show your certificate") };
+        let body = match read_json::<PairGroup>(req).await {
+            Ok(b) => b,
+            Err(r) => return *r,
+        };
+        let Some(info) = body.info.cleaned().filter(|i| i.fingerprint == who) else { return say(StatusCode::FORBIDDEN, "not your certificate") };
+        if self.st.lock().unwrap().blocked.contains(who) {
+            return say(StatusCode::FORBIDDEN, "blocked");
+        }
+        let Some(key) = (self.cfg.group)() else { return say(StatusCode::NOT_FOUND, "not in a sync group") };
+        if !same(&body.proof, &group_proof(&key, "a", who, &self.me.fingerprint)) {
+            return say(StatusCode::FORBIDDEN, "not of this group");
+        }
+        if !self.cfg.chat.is_paired(who) {
+            self.cfg.chat.pair_as(who, &info, "group");
+            self.notify_peers(who);
+        }
+        reply(StatusCode::OK, json!({ "proof": group_proof(&key, "b", who, &self.me.fingerprint) }))
+    }
+
+    /// Tries pairing by group with a Glyx computer found and not paired, now and then, while this
+    /// computer syncs (§3.4). Nothing is asked of the user: both are theirs.
+    pub(super) fn try_group(&self, fp: &str) {
+        if (self.cfg.group)().is_none() {
+            return;
+        }
+        let Some(p) = self.peer(fp).filter(Self::is_glyx) else { return };
+        {
+            let mut st = self.st.lock().unwrap();
+            let now = now_ms();
+            if st.blocked.contains(fp) || st.group_tried.get(fp).is_some_and(|t| now.saturating_sub(*t) < GROUP_RETRY_MS) {
+                return;
+            }
+            st.group_tried.insert(fp.to_string(), now);
+        }
+        let Some(node) = self.self_ref.get().and_then(std::sync::Weak::upgrade) else { return };
+        tokio::spawn(async move {
+            if let Err(e) = node.pair_group(&p).await {
+                log::debug!("lan: not paired by group with {}: {e}", p.info.alias);
+            }
+        });
+    }
+
+    /// Pairs with `p` by the group's key; Ok(true) when both proved it.
+    pub async fn pair_group(&self, p: &Peer) -> Result<bool, String> {
+        let key = (self.cfg.group)().ok_or("this computer does not sync")?;
+        let fp = &p.info.fingerprint;
+        let ask = PairGroup { info: self.me.clone(), proof: group_proof(&key, "a", &self.me.fingerprint, fp) };
+        let (status, bytes) = self.request(&To::peer(p), Method::POST, proto::PAIR_GROUP, body(&ask), Duration::from_secs(8)).await?;
+        if status != StatusCode::OK {
+            return Err(format!("it answered {status}"));
+        }
+        let theirs: Value = serde_json::from_slice(&bytes).map_err(|e| e.to_string())?;
+        let proof = theirs.get("proof").and_then(Value::as_str).unwrap_or("");
+        if !same(proof, &group_proof(&key, "b", &self.me.fingerprint, fp)) {
+            return Err("its answer does not prove the group's key".into());
+        }
+        if !self.cfg.chat.is_paired(fp) {
+            self.cfg.chat.pair_as(fp, &p.info, "group");
+            self.notify_peers(fp);
+            self.flush(fp);
+        }
+        Ok(true)
     }
 
     pub(super) async fn message_in(&self, req: Request<Incoming>, who: Option<&str>) -> Resp {

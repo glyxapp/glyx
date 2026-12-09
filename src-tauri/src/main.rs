@@ -205,6 +205,8 @@ fn main() {
             lan_cmd::lan_settings,
             lan_cmd::lan_settings_set,
             lan_cmd::lan_pick_folder,
+            lan_cmd::lan_unpair,
+            lan_cmd::lan_block,
             lan_cmd::access_set_scope,
             lan_cmd::access_log,
             lan_cmd::access_clear,

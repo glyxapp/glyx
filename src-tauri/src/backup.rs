@@ -376,6 +376,12 @@ pub fn load(backup_dir: &Path, name: &str) -> Result<Map<String, Value>, String>
 /// read. Another computer's newest stays whether or not that computer is still in use: nothing
 /// here can tell (an earlier install's go from Clean up, `drop_others`).
 pub fn prune(backup_dir: &Path, here: Option<&Path>) {
+    prune_at(backup_dir, here, now_ms());
+}
+
+/// `prune` as at `now` (ms): what a hold keeps is held until then. A snapshot taken at a given
+/// time prunes at that time, so its holds are not judged by another clock.
+fn prune_at(backup_dir: &Path, here: Option<&Path>, now: u64) {
     let dir = backup_dir.join(SNAPSHOTS);
     let snaps = snapshots(&dir);
     if snaps.is_empty() {
@@ -401,7 +407,7 @@ pub fn prune(backup_dir: &Path, here: Option<&Path>) {
         }
         if mine {
             // Taken before something was deleted or merged (`safety`): kept until its time is up.
-            keep.extend(holds(&index, now_ms()).into_iter().filter(|s| by(s) == Some(c)));
+            keep.extend(holds(&index, now).into_iter().filter(|s| by(s) == Some(c)));
         }
     }
     let mut todo: Vec<String> = keep.iter().cloned().collect();
@@ -487,7 +493,8 @@ pub fn take(storage: &Storage, backup_dir: &Path, now: SystemTime) -> Result<boo
     let stamp = settings::backups::free_stamp(backup_dir, &crate::stamp::utc_stamp(now));
     let wrote = snapshot(storage, backup_dir, &stamp)?;
     if wrote {
-        prune(backup_dir, Some(storage.root()));
+        let at = now.duration_since(SystemTime::UNIX_EPOCH).map_or_else(|_| now_ms(), |d| u64::try_from(d.as_millis()).unwrap_or(u64::MAX));
+        prune_at(backup_dir, Some(storage.root()), at);
         // And to the second copy, when the user keeps one elsewhere (mirror.rs).
         crate::mirror::later(storage.root(), backup_dir);
     }

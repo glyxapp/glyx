@@ -53,7 +53,9 @@
   .side [aria-current="true"] .who small{color:var(--text)}
   .side .note{padding:0 10px}
   .conv{display:flex;flex-direction:column;min-width:0;min-height:0}
-  .conv[hidden],.pickone[hidden]{display:none}
+  .conv[hidden],.pickone[hidden],.allfiles[hidden]{display:none}
+  .allfiles{display:flex;flex-direction:column;min-width:0;min-height:0}
+  .allfiles .file{width:auto;align-self:stretch}
   .pickone{justify-content:center}
   .conv-head{display:flex;align-items:center;gap:12px;padding:12px 16px;border-bottom:1px solid var(--border);flex:none}
   .conv-head .who b{font-size:15px}
@@ -83,6 +85,8 @@
   .send{flex:none}
   .cnote{display:block;margin:6px 4px 0;color:var(--faint);font-size:var(--fs-meta)}
   .cnote:empty{display:none}
+  /* A device or the conversation while files are dragged over it. */
+  .dropping{outline:2px dashed var(--accent);outline-offset:-3px;background:var(--accent-soft)}
   /* Share by link: a panel over the conversation, the QR beside what to type and the PIN. */
   .sharing{position:fixed;inset:0;z-index:5;display:grid;place-items:center;padding:20px;background:color-mix(in srgb,#000 45%,transparent)}
   .sharing[hidden]{display:none}

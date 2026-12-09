@@ -59,6 +59,7 @@ async fn node(root: &std::path::Path, name: &str, yes: bool, asked: Arc<AtomicUs
         confirm: matches(true),
         accepts: Arc::new(|_: &str| true),
         news: quiet(),
+        group: Arc::new(|| None),
         chat: super::chat::Chat::open(&(root.join(name).join("state"))),
     })
     .await
@@ -173,6 +174,7 @@ async fn a_device_with_another_certificate_is_not_sent_to() {
         confirm: matches(true),
         accepts: Arc::new(|_: &str| true),
         news: quiet(),
+        group: Arc::new(|| None),
         chat: super::chat::Chat::open(&(root.join("C").join("state"))),
     })
     .await
@@ -210,6 +212,7 @@ async fn a_second_sender_waits_its_turn_and_cancel_ends_it() {
         confirm: matches(true),
         accepts: Arc::new(|_: &str| true),
         news: quiet(),
+        group: Arc::new(|| None),
         chat: super::chat::Chat::open(&(root.join("B").join("state"))),
     })
     .await
@@ -248,6 +251,7 @@ async fn a_node_that_does_not_receive_has_no_server() {
         confirm: matches(true),
         accepts: Arc::new(|_: &str| true),
         news: quiet(),
+        group: Arc::new(|| None),
         chat: super::chat::Chat::open(&(root.join("state"))),
     })
     .await
@@ -276,6 +280,7 @@ async fn chatty_told(root: &std::path::Path, name: &str, confirm: Confirmer, acc
         confirm,
         accepts,
         news,
+        group: Arc::new(|| None),
         chat: super::chat::Chat::open(&root.join(name).join("state")),
     })
     .await
@@ -390,6 +395,7 @@ async fn a_message_to_a_computer_away_waits_and_goes_when_it_is_seen() {
         confirm: matches(true),
         accepts: every_app(),
         news: quiet(),
+        group: Arc::new(|| None),
         chat: super::chat::Chat::open(&root.join("B").join("state")),
     })
     .await
@@ -435,6 +441,7 @@ async fn text_goes_to_a_localsend_device_as_its_app_sends_it_and_comes_back_as_a
         confirm: matches(true),
         accepts: every_app(),
         news: quiet(),
+        group: Arc::new(|| None),
         chat: super::chat::Chat::open(&root.join("B").join("state")),
     })
     .await
@@ -482,5 +489,95 @@ async fn files_received_whole_are_told_once() {
     assert_eq!((from.as_str(), names, total), ("A", vec!["x.txt".to_string(), "y.txt".to_string()], 8));
     a.stop();
     b.stop();
+    let _ = std::fs::remove_dir_all(&root);
+}
+
+#[test]
+fn a_dropped_file_comes_in_piece_by_piece_and_only_for_its_page() {
+    let root = dir("stage");
+    let lan = super::lan();
+    let r = lan.stage(&root, "glyx.drop", "../../evil name.txt", 10).unwrap();
+    assert!(lan.stage_chunk("glyx.drop", &r, 5, b"later").is_err(), "a piece out of order");
+    assert!(lan.stage_chunk("acme.spy", &r, 0, b"12345").is_err(), "another plugin's ref");
+    assert_eq!(lan.stage_chunk("glyx.drop", &r, 0, b"12345").unwrap(), 5);
+    assert!(lan.take_staged("glyx.drop", std::slice::from_ref(&r)).is_err(), "not whole yet");
+    assert!(lan.stage_chunk("glyx.drop", &r, 5, b"6789012").is_err(), "more than it said");
+    assert_eq!(lan.stage_chunk("glyx.drop", &r, 5, b"67890").unwrap(), 10);
+    let got = lan.take_staged("glyx.drop", std::slice::from_ref(&r)).unwrap();
+    assert_eq!(std::fs::read(&got[0].path).unwrap(), b"1234567890");
+    // Its name is cleaned, and it stays in the staging folder.
+    assert!(got[0].path.starts_with(super::staging(&root)), "{:?}", got[0].path);
+    assert!(!got[0].path.to_string_lossy().contains(".."));
+    super::Lan::unstage(&got);
+    assert!(!got[0].path.exists());
+    assert!(lan.stage(&root, "glyx.drop", "big.iso", super::MAX_STAGED + 1).is_err(), "2 GB at most");
+    let _ = std::fs::remove_dir_all(&root);
+}
+
+/// A node of a sync group whose LAN key is `key` (None: it does not sync).
+async fn grouped(root: &std::path::Path, name: &str, key: Option<[u8; 32]>) -> Arc<Node> {
+    Node::start(Config {
+        name: name.into(),
+        state_dir: root.join(name).join("state"),
+        downloads: root.join(name).join("downloads"),
+        bind: LOCAL,
+        port: free_port(),
+        prefix: None,
+        receive: true,
+        multicast: false,
+        ask: answer(true, Arc::default()),
+        confirm: matches(false),
+        accepts: every_app(),
+        news: quiet(),
+        group: Arc::new(move || key),
+        chat: super::chat::Chat::open(&root.join(name).join("state")),
+    })
+    .await
+    .unwrap()
+}
+
+async fn until_paired(n: &Node, fp: &str) -> bool {
+    for _ in 0..80 {
+        if n.chat().is_paired(fp) {
+            return true;
+        }
+        tokio::time::sleep(Duration::from_millis(25)).await;
+    }
+    false
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+async fn computers_of_one_sync_group_pair_without_a_code() {
+    let root = dir("group");
+    let key = [7u8; 32];
+    let a = grouped(&root, "A", Some(key)).await;
+    let b = grouped(&root, "B", Some(key)).await;
+    // A finds B: it proves the group's key, B proves it back; nobody is asked for a code.
+    a.register_with(LOCAL, b.me.port, true).await.unwrap();
+    assert!(until_paired(&a, &b.me.fingerprint).await, "A has B");
+    assert!(until_paired(&b, &a.me.fingerprint).await, "B has A");
+    assert_eq!(b.chat().history()[0].what, "group");
+    a.stop();
+    b.stop();
+    let _ = std::fs::remove_dir_all(&root);
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+async fn another_group_or_none_does_not_pair() {
+    let root = dir("nogroup");
+    let a = grouped(&root, "A", Some([1u8; 32])).await;
+    let b = grouped(&root, "B", Some([2u8; 32])).await;
+    let c = grouped(&root, "C", None).await;
+    a.register_with(LOCAL, b.me.port, true).await.unwrap();
+    a.register_with(LOCAL, c.me.port, true).await.unwrap();
+    tokio::time::sleep(Duration::from_millis(600)).await;
+    assert!(!a.chat().is_paired(&b.me.fingerprint) && !b.chat().is_paired(&a.me.fingerprint), "another group's key");
+    assert!(!a.chat().is_paired(&c.me.fingerprint) && !c.chat().is_paired(&a.me.fingerprint), "one that does not sync");
+    // Asked straight, the proof of a wrong key is refused.
+    let peer = a.peer(&b.me.fingerprint).unwrap();
+    assert!(a.pair_group(&peer).await.is_err());
+    a.stop();
+    b.stop();
+    c.stop();
     let _ = std::fs::remove_dir_all(&root);
 }

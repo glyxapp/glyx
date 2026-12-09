@@ -60,6 +60,9 @@ pub type Asker = Arc<dyn Fn(Ask) -> Pin<Box<dyn Future<Output = bool> + Send>> +
 pub type Confirmer = Arc<dyn Fn(PairAsk) -> Pin<Box<dyn Future<Output = bool> + Send>> + Send + Sync>;
 /// Whether a plugin of this id here takes messages (installed, the `messages` scope declared and on).
 pub type Accepts = Arc<dyn Fn(&str) -> bool + Send + Sync>;
+/// The LAN key of this computer's sync group, when it syncs (svc/sync `lan_key`): read each time,
+/// since the group and its key change.
+pub type GroupKey = Arc<dyn Fn() -> Option<[u8; 32]> + Send + Sync>;
 /// What came, said to the user while Glyx is not in front (mod.rs: a Windows notification).
 pub type Newsy = Arc<dyn Fn(News) + Send + Sync>;
 
@@ -110,6 +113,7 @@ pub struct Config {
     pub confirm: Confirmer,
     pub accepts: Accepts,
     pub news: Newsy,
+    pub group: GroupKey,
     /// The paired devices and the messages on their way (chat.rs); outlives the node.
     pub chat: Arc<super::chat::Chat>,
 }
@@ -202,6 +206,8 @@ pub(super) struct St {
     asking: HashSet<IpAddr>,
     pub(super) blocked: HashSet<String>,
     pub(super) pairing: HashMap<String, super::chat::PendingPair>,
+    /// Devices tried for pairing by group, and when (once in a while each).
+    pub(super) group_tried: HashMap<String, u64>,
     received: HashMap<String, PathBuf>,
     progress_at: HashMap<String, u64>,
 }
@@ -315,8 +321,10 @@ impl Node {
         self.st.lock().unwrap().transfers.iter().find(|t| t.id == id).cloned()
     }
 
+    /// Where a received file is: this run's, or one kept from before (chat.rs).
     pub fn received_path(&self, id: &str) -> Option<PathBuf> {
-        self.st.lock().unwrap().received.get(id).cloned()
+        let now = self.st.lock().unwrap().received.get(id).cloned();
+        now.or_else(|| self.cfg.chat.received_path(id))
     }
 
     /// Events after `seq`, and the last seq.
@@ -362,10 +370,13 @@ impl Node {
                 self.event(&mut st, "peers", &fp);
             }
         }
-        // A paired device seen again: its new name, and what waited for it.
+        // A paired device seen again: its new name, and what waited for it. A Glyx computer not
+        // paired: of this sync group, perhaps.
         if self.cfg.chat.is_paired(&fp) {
             self.cfg.chat.rename(&fp, &name);
             self.flush(&fp);
+        } else {
+            self.try_group(&fp);
         }
     }
 
@@ -461,6 +472,7 @@ impl Node {
             (Method::POST, proto::PAIR_START) => self.pair_start(req, addr.ip(), who).await,
             (Method::POST, proto::PAIR_REVEAL) => self.pair_reveal(req, who).await,
             (Method::POST, proto::MESSAGE) => self.message_in(req, who).await,
+            (Method::POST, proto::PAIR_GROUP) => self.pair_group_in(req, who).await,
             (Method::POST, proto::UPLOAD) => self.upload(req, addr.ip(), &q).await,
             (Method::POST, proto::CANCEL) => {
                 self.cancel_session(q.get("sessionId").map(String::as_str).unwrap_or(""), addr.ip());
@@ -598,6 +610,7 @@ impl Node {
         match file.finish(meta.size, meta.sha256.as_deref()).await {
             Ok(path) => {
                 let rid = proto::random_hex(8);
+                let kept = path.clone();
                 let mut st = self.st.lock().unwrap();
                 st.received.insert(rid.clone(), path.clone());
                 let mut all_done = false;
@@ -623,6 +636,7 @@ impl Node {
                 self.event(&mut st, "received", &rid);
                 self.event(&mut st, "transfer", &tid);
                 drop(st);
+                self.cfg.chat.keep_received(&rid, &kept);
                 if let Some(n) = news {
                     (self.cfg.news)(n);
                 }

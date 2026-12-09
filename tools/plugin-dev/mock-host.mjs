@@ -132,7 +132,7 @@ export async function mockHost(dir, o = {}) {
     activeElement: null,
   };
   const win = {
-    console, URL, URLSearchParams, Intl, Date, Math, JSON, Promise, Map, Set, WeakMap, Array, Object, String, Number, Boolean, Symbol, Error, RegExp, TextEncoder, TextDecoder, AbortController, structuredClone,
+    console, URL, URLSearchParams, Intl, Date, Math, JSON, Promise, Map, Set, WeakMap, Array, Object, String, Number, Boolean, Symbol, Error, RegExp, TextEncoder, TextDecoder, AbortController, structuredClone, btoa, atob,
     // The page's timers keep nothing alive: a widget that ticks each second would hold the test
     // run open for good once its tests are done. They fire while a test waits (settle).
     setTimeout: (...a) => unref(setTimeout(...a)), clearTimeout, setInterval: (...a) => unref(setInterval(...a)), clearInterval, queueMicrotask,

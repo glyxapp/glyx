@@ -27,7 +27,7 @@ const DIRECT = new Set([
   "clipboard.write", "notify", "log",
   "otp.codes", "otp.add", "otp.rename", "otp.remove", "otp.reorder", "otp.scan",
   "lock.status", "lock.unlock", "lock.reveal", "lock.lock", "lock.guard", "lock.setup",
-  "lan.status", "lan.peers", "lan.transfers", "lan.cancel", "lan.wait", "lan.send", "lan.inbox", "lan.shareStatus", "lan.shareStop",
+  "lan.status", "lan.peers", "lan.transfers", "lan.cancel", "lan.wait", "lan.send", "lan.inbox", "lan.shareStatus", "lan.shareStop", "lan.stage", "lan.stageChunk", "lan.sendStaged",
   "netinfo.status", "netinfo.history", "netinfo.setup", "netinfo.ports", "netinfo.kill", "netinfo.devices", "netinfo.speedtest",
 ]);
 

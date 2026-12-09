@@ -98,6 +98,7 @@ fn peer_list(pid: &str, node: &Node) -> Vec<Value> {
             let fp = &p.info.fingerprint;
             let glyx = Node::is_glyx(p);
             let is_paired = paired.contains_key(fp);
+            let paired_at = paired.get(fp).map(|p| p.at);
             json!({
                 "id": peer_id(pid, fp),
                 "name": p.info.alias,
@@ -107,6 +108,7 @@ fn peer_list(pid: &str, node: &Node) -> Vec<Value> {
                 "paired": is_paired,
                 "online": now.saturating_sub(p.seen) < ONLINE_MS,
                 "chat": if glyx { if is_paired { "messages" } else { "pair" } } else { "text" },
+                "pairedAt": paired_at,
                 "seen": p.seen,
             })
         })
@@ -114,7 +116,7 @@ fn peer_list(pid: &str, node: &Node) -> Vec<Value> {
     for (fp, p) in paired.iter().filter(|(fp, _)| node.peer(fp).is_none()) {
         list.push(json!({
             "id": peer_id(pid, fp), "name": p.name, "model": p.model, "kind": "desktop", "glyx": true,
-            "paired": true, "online": false, "chat": "messages", "seen": p.at,
+            "paired": true, "online": false, "chat": "messages", "pairedAt": p.at, "seen": p.at,
         }));
     }
     list
@@ -310,6 +312,80 @@ pub async fn share_stop(c: &Call<'_>) -> CallResult<Value> {
     Ok(json!(stopped))
 }
 
+/// `lan.stage`: `{ name, size }`, a file dropped on the page starts coming in (§6.8): `{ ref }`.
+/// `files`.
+pub async fn stage(c: &Call<'_>, args: &Value) -> CallResult<Value> {
+    check(c, Some("files"), "stage")?;
+    no_preview(c)?;
+    let name = args.get("name").and_then(Value::as_str).ok_or_else(|| CallError::bad_args("name: the file's name"))?;
+    let size = args.get("size").and_then(Value::as_u64).ok_or_else(|| CallError::bad_args("size: its bytes"))?;
+    let r = lan_drop::lan().stage(&c.state.paths.data_root, c.pid(), name, size).map_err(|e| CallError::new(Code::TooLarge, e))?;
+    Ok(json!({ "ref": r }))
+}
+
+/// `lan.stageChunk`: `{ ref, offset, data }`, the next piece (base64, at most 4 MB). `{ written }`.
+pub async fn stage_chunk(c: &Call<'_>, args: &Value) -> CallResult<Value> {
+    check(c, Some("files"), "stage")?;
+    use base64::Engine as _;
+    let r = args.get("ref").and_then(Value::as_str).ok_or_else(|| CallError::bad_args("ref: from lan.stage"))?;
+    let offset = args.get("offset").and_then(Value::as_u64).ok_or_else(|| CallError::bad_args("offset"))?;
+    let data = args.get("data").and_then(Value::as_str).ok_or_else(|| CallError::bad_args("data: base64"))?;
+    if data.len() > 6 << 20 {
+        return Err(CallError::new(Code::TooLarge, "a piece is 4 MB at most"));
+    }
+    let bytes = base64::engine::general_purpose::STANDARD.decode(data).map_err(|_| CallError::bad_args("data: base64"))?;
+    let (pid, r) = (c.pid().to_string(), r.to_string());
+    let written = blocking(move || lan_drop::lan().stage_chunk(&pid, &r, offset, &bytes).map_err(CallError::bad_args)).await?;
+    Ok(json!({ "written": written }))
+}
+
+/// `lan.sendStaged`: `{ peer, refs }`, the dropped files, whole, to a device; the user is asked
+/// first in Glyx's own dialog (the page chose them). `{ transferId }` or `{ cancelled: true }`;
+/// the staged copies go when the transfer ends. `files`.
+pub async fn send_staged(c: &Call<'_>, args: &Value) -> CallResult<Value> {
+    let a = check(c, Some("files"), "sendDropped")?;
+    no_preview(c)?;
+    let peer_arg = args.get("peer").and_then(Value::as_str).ok_or_else(|| CallError::bad_args("peer: a device's id from lan.peers()"))?;
+    let refs: Vec<String> = args.get("refs").and_then(Value::as_array).map(|a| a.iter().filter_map(Value::as_str).map(String::from).collect()).unwrap_or_default();
+    let lan = lan_drop::lan();
+    let node = node(c).await?;
+    let peer = find_peer(c, &node, peer_arg)?;
+    let files = lan.take_staged(c.pid(), &refs).map_err(|e| CallError::new(Code::NotFound, e))?;
+    let names: Vec<String> = files.iter().map(|f| f.path.file_name().unwrap_or_default().to_string_lossy().into_owned()).collect();
+    let total: u64 = files.iter().map(|f| f.size).sum();
+    let detail = match names.as_slice() {
+        [one] => format!("{one}, {}", lan_drop::human(total)),
+        list => format!("{} files, {}", list.len(), lan_drop::human(total)),
+    };
+    if !lan_drop::ask_send(c.app, &peer.info.alias, &names, total).await {
+        lan_drop::Lan::unstage(&files);
+        a.record(&Did { plugin: c.pid(), perm: "lan", action: "sendDropped", target: Some(&peer.info.alias), detail: Some(&detail), refused: Some("the user said no") });
+        return Ok(json!({ "cancelled": true }));
+    }
+    match node.send(&peer.info.fingerprint, files.iter().map(|f| f.path.clone()).collect()) {
+        Ok(id) => {
+            origins().lock().unwrap().insert(id.clone(), c.pid().to_string());
+            a.record(&Did { plugin: c.pid(), perm: "lan", action: "sendDropped", target: Some(&peer.info.alias), detail: Some(&detail), ..Default::default() });
+            // The copies go once the transfer ended, however it did.
+            let (n, tid) = (node.clone(), id.clone());
+            tauri::async_runtime::spawn(async move {
+                loop {
+                    tokio::time::sleep(Duration::from_secs(2)).await;
+                    if n.transfer(&tid).is_none_or(|t| matches!(t.state, "done" | "declined" | "failed" | "cancelled")) {
+                        break;
+                    }
+                }
+                lan_drop::Lan::unstage(&files);
+            });
+            Ok(json!({ "transferId": id }))
+        }
+        Err(e) => {
+            lan_drop::Lan::unstage(&files);
+            Err(CallError::new(Code::NotFound, e))
+        }
+    }
+}
+
 /// `lan.transfers`: what this plugin sent and every file received, newest first. `files`.
 pub async fn transfers(c: &Call<'_>) -> CallResult<Value> {
     check(c, Some("files"), "transfers")?;
@@ -338,8 +414,12 @@ pub async fn open(c: &Call<'_>, args: &Value) -> CallResult<Value> {
     no_preview(c)?;
     let id = args.get("fileId").and_then(Value::as_str).ok_or_else(|| CallError::bad_args("fileId: from a transfer's files"))?;
     let reveal = args.get("reveal").and_then(Value::as_bool).unwrap_or(false);
-    let node = lan_drop::lan().node().await.ok_or_else(|| CallError::new(Code::NotFound, "no such file"))?;
-    let path = node.received_path(id).filter(|p| p.is_file()).ok_or_else(|| CallError::new(Code::NotFound, "that file is not there any more"))?;
+    // This run's, or one kept from before: it opens after a restart, the service running or not.
+    let path = match lan_drop::lan().node().await {
+        Some(n) => n.received_path(id),
+        None => lan_drop::lan().chat(&c.state.paths.data_root).received_path(id),
+    };
+    let path = path.filter(|p| p.is_file()).ok_or_else(|| CallError::new(Code::NotFound, "that file is not there any more"))?;
     let name = path.file_name().unwrap_or_default().to_string_lossy().into_owned();
     a.record(&Did { plugin: c.pid(), perm: "lan", action: if reveal { "reveal" } else { "open" }, detail: Some(&name), ..Default::default() });
     if reveal {

@@ -26,6 +26,7 @@ pub const CANCEL: &str = "/api/localsend/v2/cancel";
 pub const PAIR_START: &str = "/api/glyx/v1/pair/start";
 pub const PAIR_REVEAL: &str = "/api/glyx/v1/pair/reveal";
 pub const MESSAGE: &str = "/api/glyx/v1/message";
+pub const PAIR_GROUP: &str = "/api/glyx/v1/pair/group";
 /// What a Glyx computer calls itself in `deviceModel`: it speaks the routes above.
 pub const GLYX_MODEL: &str = "Glyx";
 /// The longest text that goes as a message (to LocalSend: a text "file" with it as `preview`).
@@ -172,6 +173,13 @@ impl PrepareUpload {
 pub struct PairStart {
     pub info: Info,
     pub commit: String,
+}
+
+/// Pairing within a sync group (§3.4): who asks, and its proof of the group's key.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct PairGroup {
+    pub info: Info,
+    pub proof: String,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]

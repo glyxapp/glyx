@@ -61,6 +61,8 @@
     "allow-lan-settings",
     "allow-lan-settings-set",
     "allow-lan-pick-folder",
+    "allow-lan-unpair",
+    "allow-lan-block",
     "allow-access-set-scope",
     "allow-access-log",
     "allow-access-clear",

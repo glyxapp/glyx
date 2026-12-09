@@ -966,6 +966,14 @@ impl Service {
         Ok(done)
     }
 
+    /// The key this computer proves it is of the group with on the LAN (docs/lan-drop.md §3.4);
+    /// None while it does not sync.
+    pub fn lan_key(&self) -> Option<[u8; 32]> {
+        let inner = self.inner.lock().unwrap();
+        let (_, k) = inner.member.as_ref()?.keys().latest()?;
+        Some(super::crypto::lan_key(k))
+    }
+
     /// The keys this computer syncs, by plugin: what earlier versions can be asked of.
     pub fn keys(&self) -> Value {
         let inner = self.inner.lock().unwrap();

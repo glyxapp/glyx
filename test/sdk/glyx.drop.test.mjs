@@ -129,3 +129,27 @@ test("share by link shows the QR, the address and the PIN, and stops", async () 
   assert.match(p.run('document.querySelector(".sharing").textContent'), /Đã dừng/);
   assert.equal((await p.host.lan.shareStatus()).ended, "stopped");
 });
+
+test("All files lists every file of every device, with who it went to or came from", async () => {
+  const p = await mockHost(DIR, { mode: "panel", locale: "vi-VN" });
+  await p.settle();
+  pick(p, "Tất cả tệp");
+  await p.settle();
+  const view = p.run('document.querySelector(".allfiles").textContent');
+  assert.ok(!p.run('document.querySelector(".allfiles").hidden'));
+  assert.match(view, /IMG_2041\.jpg/);
+  assert.match(view, /Từ Pixel 8 của An · /);
+  assert.match(view, /Mở thư mục/, "a received file opens again from here");
+});
+
+test("files dropped on the page go to the host in pieces, then to the device", async () => {
+  const p = await mockHost(DIR, { mode: "panel", locale: "vi-VN" });
+  await p.settle();
+  // A File as a drop gives it: a name, a size, slice() to read.
+  const file = (name, text) => ({ name, size: text.length, slice: (a, b) => ({ arrayBuffer: async () => new TextEncoder().encode(text.slice(a, b)).buffer }) });
+  const seen = [];
+  const r = await p.host.lan.sendFiles("a1b2c3d4e5f60718", [file("a.txt", "hello"), file("b.txt", "")], { onProgress: (s, t) => seen.push([s, t]) });
+  assert.ok(r.transferId);
+  assert.deepEqual(seen, [[5, 5]], "progress by the bytes handed over");
+  assert.deepEqual(await p.host.lan.sendFiles("a1b2c3d4e5f60718", []), { cancelled: true });
+});

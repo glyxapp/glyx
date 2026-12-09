@@ -52,6 +52,18 @@ fn hmac(key: &[u8], msg: &[u8]) -> [u8; 32] {
     ring::hmac::sign(&k, msg).as_ref().try_into().unwrap_or([0; 32])
 }
 
+/// Send on the LAN (docs/lan-drop.md §3.4): the key two computers of this group prove they hold,
+/// to pair without a code. From the newest generation's key, so a computer removed from the group
+/// (the key moved on without it) no longer pairs this way.
+pub fn lan_key(k: &SpaceKey) -> [u8; 32] {
+    derive(&k.0, b"glyx-lan-pair")
+}
+
+/// HMAC-SHA256 under a LAN key: a proof bound to both certificates (svc/lan_drop/chat.rs).
+pub fn lan_proof(key: &[u8; 32], msg: &[u8]) -> [u8; 32] {
+    hmac(key, msg)
+}
+
 /// `plain` sealed with `key`: a random nonce (12 bytes), then ChaCha20-Poly1305 of it, bound to
 /// `aad` (what it is: a block's name, a purpose), so one sealed thing cannot stand in for another.
 pub fn seal(key: &[u8; 32], aad: &[u8], plain: &[u8]) -> Vec<u8> {
