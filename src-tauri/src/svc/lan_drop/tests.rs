@@ -46,6 +46,10 @@ fn answer(yes: bool, asked: Arc<AtomicUsize>) -> Asker {
 }
 
 async fn node(root: &std::path::Path, name: &str, yes: bool, asked: Arc<AtomicUsize>) -> Arc<Node> {
+    node_asking(root, name, answer(yes, asked)).await
+}
+
+async fn node_asking(root: &std::path::Path, name: &str, ask: Asker) -> Arc<Node> {
     Node::start(Config {
         name: name.into(),
         state_dir: root.join(name).join("state"),
@@ -55,7 +59,7 @@ async fn node(root: &std::path::Path, name: &str, yes: bool, asked: Arc<AtomicUs
         prefix: None,
         receive: true,
         multicast: false,
-        ask: answer(yes, asked),
+        ask,
         confirm: matches(true),
         accepts: Arc::new(|_: &str| true),
         news: quiet(),
@@ -111,6 +115,26 @@ async fn two_devices_find_each_other_and_a_file_arrives_whole() {
     let (events, _) = b.events_after(0);
     assert!(events.iter().any(|e| e.kind == "received"));
     a.stop();
+    b.stop();
+    let _ = std::fs::remove_dir_all(&root);
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+async fn a_send_still_going_when_the_node_stops_ends_as_cancelled() {
+    let root = dir("stop");
+    let a = node(&root, "A", true, Arc::default()).await;
+    // B's user never answers: A's send waits on the question.
+    let b = node_asking(&root, "B", Arc::new(|_: Ask| Box::pin(std::future::pending::<bool>()))).await;
+    a.register_with(LOCAL, b.me.port, true).await.unwrap();
+    let src = root.join("x.txt");
+    std::fs::write(&src, b"hello").unwrap();
+    let id = a.send(&b.me.fingerprint, vec![src]).unwrap();
+    tokio::time::sleep(Duration::from_millis(200)).await;
+    assert!(!matches!(a.transfer(&id).unwrap().state, "done" | "declined" | "failed" | "cancelled"));
+    a.stop();
+    // Its task is gone, so nothing else would end it (what waits on its end, as the staged
+    // copies of a dropped file, waited for good).
+    assert_eq!(a.transfer(&id).unwrap().state, "cancelled");
     b.stop();
     let _ = std::fs::remove_dir_all(&root);
 }
@@ -511,6 +535,23 @@ fn a_dropped_file_comes_in_piece_by_piece_and_only_for_its_page() {
     super::Lan::unstage(&got);
     assert!(!got[0].path.exists());
     assert!(lan.stage(&root, "glyx.drop", "big.iso", super::MAX_STAGED + 1).is_err(), "2 GB at most");
+    let _ = std::fs::remove_dir_all(&root);
+}
+
+#[test]
+fn a_staged_file_the_page_gave_up_on_goes_and_frees_its_room() {
+    let root = dir("stage-idle");
+    let lan = super::lan();
+    let r = lan.stage(&root, "glyx.idle", "half.iso", super::MAX_STAGED / 2).unwrap();
+    lan.stage_chunk("glyx.idle", &r, 0, b"some").unwrap();
+    let folder = super::staging(&root).join(&r);
+    // Still within STAGE_IDLE of its last piece: kept.
+    lan.expire_staged_at(std::time::Instant::now());
+    assert!(folder.exists());
+    // No piece for longer: gone, folder and room.
+    lan.expire_staged_at(std::time::Instant::now() + super::STAGE_IDLE + Duration::from_secs(1));
+    assert!(!folder.exists());
+    assert!(lan.stage_chunk("glyx.idle", &r, 4, b"more").is_err(), "its ref is gone");
     let _ = std::fs::remove_dir_all(&root);
 }
 

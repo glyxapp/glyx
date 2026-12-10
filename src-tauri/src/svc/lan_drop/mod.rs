@@ -390,10 +390,15 @@ pub struct Staged {
     pub path: PathBuf,
     pub size: u64,
     pub written: u64,
+    /// When a piece last came: one the page gave up on (it failed or closed) goes after STAGE_IDLE.
+    pub touched: std::time::Instant,
 }
 
 /// Staged at once, all pages together.
 pub const MAX_STAGED: u64 = 2 << 30;
+/// A staged file no piece came for in this long was given up on: it goes, so it no longer holds
+/// MAX_STAGED from every page. A page sends its pieces one after another and sendStaged right after.
+pub const STAGE_IDLE: Duration = Duration::from_secs(120);
 
 /// Where dropped files wait to go.
 pub fn staging(root: &Path) -> PathBuf {
@@ -441,6 +446,7 @@ impl Lan {
     /// A dropped file starts coming in: its ref.
     pub fn stage(&self, root: &Path, plugin: &str, name: &str, size: u64) -> Result<String, String> {
         let mut st = self.staged.lock().unwrap();
+        Self::expire_staged(&mut st, std::time::Instant::now());
         let held: u64 = st.values().map(|s| s.size).sum();
         if held.saturating_add(size) > MAX_STAGED {
             return Err("too much at once (2 GB): send the rest after".into());
@@ -451,8 +457,20 @@ impl Lan {
         let name = store::clean_name(name);
         let path = dir.join(if name.is_empty() { "file".to_string() } else { name });
         std::fs::write(&path, b"").map_err(|e| e.to_string())?;
-        st.insert(r.clone(), Staged { plugin: plugin.to_string(), path, size, written: 0 });
+        st.insert(r.clone(), Staged { plugin: plugin.to_string(), path, size, written: 0, touched: std::time::Instant::now() });
         Ok(r)
+    }
+
+    /// Staged files no piece came for in STAGE_IDLE, as of `now`: out of the list, their folders gone.
+    fn expire_staged(st: &mut std::collections::HashMap<String, Staged>, now: std::time::Instant) {
+        let idle: Vec<String> = st.iter().filter(|(_, s)| now.saturating_duration_since(s.touched) > STAGE_IDLE).map(|(r, _)| r.clone()).collect();
+        let gone: Vec<Staged> = idle.iter().filter_map(|r| st.remove(r)).collect();
+        Self::unstage(&gone);
+    }
+
+    #[cfg(test)]
+    pub fn expire_staged_at(&self, now: std::time::Instant) {
+        Self::expire_staged(&mut self.staged.lock().unwrap(), now);
     }
 
     /// The next piece of a staged file, at the offset it has reached (the page sends in order).
@@ -466,6 +484,7 @@ impl Lan {
         let mut f = std::fs::OpenOptions::new().append(true).open(&s.path).map_err(|e| e.to_string())?;
         f.write_all(bytes).map_err(|e| e.to_string())?;
         s.written += bytes.len() as u64;
+        s.touched = std::time::Instant::now();
         Ok(s.written)
     }
 

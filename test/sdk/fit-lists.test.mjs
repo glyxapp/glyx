@@ -101,3 +101,44 @@ test("a long list is fitted in a few layouts, not one per item", () => {
   // One to see that it overflows, then log2(200) tries (8) and the last one checked.
   assert.ok(p.layouts() <= 11, `${p.layouts()} layouts for 200 items`);
 });
+
+// fitPage's step 3 around fitLists: squeezed first (each step here 5 px off the rest of the page),
+// lists cut after; run as the SDK has it, its other steps idle (no size class, no part to drop).
+const FIT_PAGE = SDK.match(/\n  function fitPage\(\) \{[\s\S]*?\n  \}\r?\n/)?.[0];
+function card(heights, other, frame) {
+  const items = heights.map((px) => ({ px, dataset: {} }));
+  for (const it of items) it.toggleAttribute = (name, on) => (on ? (it.dataset.cut = "") : delete it.dataset.cut);
+  const list = { children: items };
+  const attrs = {};
+  const root = { dataset: attrs, hasAttribute: (n) => n === "data-squeeze" && "squeeze" in attrs, removeAttribute: () => delete attrs.squeeze, toggleAttribute: () => {} };
+  const height = () => other - 5 * Number(attrs.squeeze || 0) + items.filter((i) => !("cut" in i.dataset)).reduce((n, i) => n + i.px, 0);
+  const document = {
+    documentElement: root,
+    body: { getBoundingClientRect: () => ({ bottom: height() }) },
+    querySelectorAll: (sel) => (sel === "[data-fit]" ? [list] : sel === "[data-fit]>*" ? items : []),
+  };
+  const scope = { innerHeight: frame };
+  const stubs = "let fitting = false; const sizeClass = () => null, shows = () => true, glances = new Map(), drawGlance = () => {}, ROLE_KEEP = {}, auditSoon = () => {};";
+  const getComputedStyle = (c) => ({ display: "cut" in (c.dataset || {}) ? "none" : "block" });
+  const { fitPage } = new Function("document", "context", "scope", "getComputedStyle", `with (scope) { ${stubs} ${SOURCE} ${FIT_PAGE}; return { fitPage }; }`)(document, { fixed: true }, scope, getComputedStyle);
+  return { fitPage, grow: (px) => (scope.innerHeight = px), kept: () => items.filter((i) => !("cut" in i.dataset)).length, squeeze: () => attrs.squeeze };
+}
+
+test("the SDK's fitPage is found", () => assert.ok(FIT_PAGE, "function fitPage() in glyx-sdk.js"));
+
+test("a card a few px short is squeezed and keeps every item", () => {
+  const p = card([20, 20, 20, 20], 30, 102);
+  p.fitPage();
+  assert.deepEqual([p.kept(), p.squeeze()], [4, "2"]);
+});
+
+test("items cut at one fit come back at the next once the card grew, squeezed or not", () => {
+  const p = card([20, 20, 20, 20], 30, 60);
+  p.fitPage();
+  assert.deepEqual([p.kept(), p.squeeze()], [2, "2"]);
+  p.fitPage();
+  assert.deepEqual([p.kept(), p.squeeze()], [2, "2"], "the same at the same size");
+  p.grow(200);
+  p.fitPage();
+  assert.deepEqual([p.kept(), p.squeeze()], [4, undefined]);
+});

@@ -291,6 +291,12 @@ impl Node {
         let mut st = self.st.lock().unwrap();
         for t in st.transfers.iter_mut() {
             t.cancel.store(true, Ordering::Relaxed);
+            // Its task was aborted above, before it could say how it ended: a transfer still
+            // going would stay "sending" for good, and what waits on its end (the staged copies
+            // of a dropped file, bridge/lan.rs send_staged) would wait for good too.
+            if !matches!(t.state, "done" | "declined" | "cancelled" | "failed") {
+                t.state = "cancelled";
+            }
         }
     }
 

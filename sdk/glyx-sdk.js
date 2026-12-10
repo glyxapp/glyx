@@ -500,16 +500,15 @@
     // 3. still too tall: squeezed before anything is given up, a step at a time
     //    (html[data-squeeze="1|2"]: glyx-sdk.css tightens the page's margins, a plugin's own CSS
     //    its gaps and sizes), so a card that is a few px short keeps all it shows.
+    //    Lists are whole while that is judged, and cut after at every fit, so what was cut comes back once the card grew.
     const root = document.documentElement;
-    if (root.hasAttribute("data-squeeze")) {
-      root.removeAttribute("data-squeeze");
-      fitLists();
-    }
+    root.removeAttribute("data-squeeze");
+    for (const it of document.querySelectorAll("[data-fit]>*")) delete it.dataset.cut;
     for (const step of ["1", "2"]) {
       if (!context.fixed || !overflows()) break;
       root.dataset.squeeze = step;
-      fitLists();
     }
+    fitLists();
     if (context.fixed && overflows()) {
       const keep = (el) => Number(el.dataset.keep ?? ROLE_KEEP[el.dataset.part]);
       // Lowest keep first; of equal ones, the one further down the page.
