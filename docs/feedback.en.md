@@ -18,7 +18,7 @@ GitHub's new-issue chooser (`.github/ISSUE_TEMPLATE/config.yml`) also points to 
 
 ## 2. What the app sends
 
-`feedback.rs` opens one fixed address, `https://glyx.org/feedback/?from=app&v=<version>&lang=<en|vi>`, with `&kind=` added when the kind is known. Nothing else goes with it: no log, no config, nothing that identifies the computer. The page shows the version, and the user can untick *Include the version* before sending.
+`feedback.rs` opens one fixed address, `https://glyx.org/feedback/?from=app&v=<version>&lang=<en|vi>`, with `&kind=` added when the kind is known. Nothing else goes with it: no log, no config, nothing that identifies the computer. The page fills the version into the *Glyx version* field; the user can change it, pick another from the releases listed on GitHub, or clear it before sending.
 
 ## 3. Making the Google Form
 

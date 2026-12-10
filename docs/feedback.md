@@ -18,7 +18,7 @@ Trang chọn issue mới trên GitHub (`.github/ISSUE_TEMPLATE/config.yml`) cũn
 
 ## 2. App gửi gì
 
-`feedback.rs` mở đúng một địa chỉ cố định, `https://glyx.org/feedback/?from=app&v=<phiên bản>&lang=<en|vi>`, có thêm `&kind=` nếu biết loại góp ý. App không gửi gì khác: không log, không cấu hình, không định danh máy. Trang hiện phiên bản ra cho người dùng thấy, và họ bỏ chọn được ô *Gửi kèm phiên bản* trước khi gửi.
+`feedback.rs` mở đúng một địa chỉ cố định, `https://glyx.org/feedback/?from=app&v=<phiên bản>&lang=<en|vi>`, có thêm `&kind=` nếu biết loại góp ý. App không gửi gì khác: không log, không cấu hình, không định danh máy. Trang điền sẵn phiên bản vào ô *Phiên bản Glyx*; người dùng sửa được, chọn bản khác trong danh sách release lấy từ GitHub, hoặc xoá trống trước khi gửi.
 
 ## 3. Tạo Google Form
 
