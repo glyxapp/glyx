@@ -1,0 +1,61 @@
+# Signs the gallery catalog of glyx.org (glyxapp/website, catalog/catalog.json) with the release
+# key, the one Glyx checks it with (plugins.updater.pubkey, src-tauri/src/catalog.rs), using this
+# repository's secrets: no one has to type the key's password on their own computer.
+#
+# Run it by hand (Actions › Sign catalog › Run workflow) after pushing a catalog built with
+# `python tools/build.py` in the website repo, naming the commit or branch to sign. It prints the
+# .sig file in the run's summary and log; the website's tools/sign-from-ci.py fetches it into
+# catalog/catalog.json.sig, then commit and push it there. A signature is public: nothing secret
+# leaves the job. Only someone who can run this repository's workflows can start it, and it signs
+# only the website repository's catalog.json.
+name: Sign catalog
+
+on:
+  workflow_dispatch:
+    inputs:
+      ref:
+        description: "Commit or branch of glyxapp/website whose catalog/catalog.json to sign"
+        required: true
+        default: main
+
+permissions:
+  contents: read
+
+jobs:
+  sign:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          repository: glyxapp/website
+          ref: ${{ inputs.ref }}
+          persist-credentials: false
+
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7
+        with:
+          node-version: 22
+
+      # The Tauri CLI the website's build.py signs with (TAURI_CLI there).
+      - name: Sign catalog/catalog.json
+        env:
+          TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
+          TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
+        run: npx --yes @tauri-apps/cli@2.12.4 signer sign catalog/catalog.json > /dev/null
+
+      - name: The signature
+        run: |
+          commit=$(git rev-parse HEAD)
+          sum=$(sha256sum catalog/catalog.json | cut -d' ' -f1)
+          sig=$(base64 -w0 catalog/catalog.json.sig)
+          echo "commit $commit"
+          echo "catalog.json sha256 $sum"
+          echo "GLYX-CATALOG-SIG $sig"
+          {
+            echo "### catalog.json.sig"
+            echo
+            echo "Website commit \`$commit\`, catalog.json sha256 \`$sum\`."
+            echo
+            echo '```'
+            cat catalog/catalog.json.sig
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"

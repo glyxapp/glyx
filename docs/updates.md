@@ -47,6 +47,8 @@ Glyx (Rust, updater.rs)
 
 Key này cũng ký catalog của gallery trên glyx.org (`catalog/catalog.json.sig`, `src-tauri/src/catalog.rs`): app kiểm chữ ký bằng chính `plugins.updater.pubkey`, rồi so gói widget source tải về với sha256 mà catalog ghi. Ở repo website, `python tools/build.py` ký lại catalog mỗi khi nó đổi, với `TAURI_SIGNING_PRIVATE_KEY_PATH` (hoặc `TAURI_SIGNING_PRIVATE_KEY`) và `TAURI_SIGNING_PRIVATE_KEY_PASSWORD` trong môi trường. Catalog chưa ký hoặc ký sai thì gallery vẫn chạy, nhưng mọi gói cài đều là "chưa xác minh".
 
+Không có mật khẩu của key trong tay thì ký trên GitHub bằng secret của repo này: push catalog mà `build.py` đã build (nó dừng ở bước ký), chạy *Actions › Sign catalog* (`.github/workflows/sign-catalog.yml`, `gh workflow run sign-catalog.yml --repo glyxapp/glyx -f ref=<commit>`), rồi `python tools/sign-from-ci.py` ở repo website ghi `catalog.json.sig` từ lần chạy đó, chỉ khi lần chạy ký đúng `catalog.json` này, và kiểm nó bằng `plugins.updater.pubkey`. Commit và push chữ ký ở đó.
+
 Key này không phải chứng chỉ code-signing Authenticode. Không có Authenticode thì Windows SmartScreen vẫn cảnh báo lúc cài lần đầu, nhưng updater vẫn chạy bình thường.
 
 ## 3. Phát hành một bản

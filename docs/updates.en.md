@@ -47,6 +47,8 @@ Glyx (Rust, updater.rs)
 
 This key also signs the gallery catalog on glyx.org (`catalog/catalog.json.sig`, `src-tauri/src/catalog.rs`): the app checks the signature with that same `plugins.updater.pubkey`, then compares a downloaded widget source package with the sha256 the catalog records. In the website repo, `python tools/build.py` re-signs the catalog whenever it changes, with `TAURI_SIGNING_PRIVATE_KEY_PATH` (or `TAURI_SIGNING_PRIVATE_KEY`) and `TAURI_SIGNING_PRIVATE_KEY_PASSWORD` in the environment. With an unsigned or wrongly signed catalog the gallery still works, but every package installed is "unverified".
 
+Without the key's password at hand, sign on GitHub with the secrets of this repository: push the catalog `build.py` made (it stops at signing), run *Actions › Sign catalog* (`.github/workflows/sign-catalog.yml`, `gh workflow run sign-catalog.yml --repo glyxapp/glyx -f ref=<commit>`), then `python tools/sign-from-ci.py` in the website repo writes `catalog.json.sig` from that run, only when the run signed that very `catalog.json`, and checks it against `plugins.updater.pubkey`. Commit and push the signature there.
+
 This key is not an Authenticode code-signing certificate. Without Authenticode, Windows SmartScreen still warns at the first install, but the updater works normally.
 
 ## 3. Releasing a version
