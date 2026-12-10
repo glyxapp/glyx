@@ -83,7 +83,7 @@
 
 ### Mini apps
 
-Some widgets open into a full app of their own, in a tab beside your pages or in a window: Portfolio, Vocabulary, Notes, Lịch âm, Authenticator, Ôn thi GPLX, Network and Claude mode.
+Some widgets open into a full app of their own, in a tab beside your pages or in a window: Portfolio, Vocabulary, Notes, Lịch âm, Authenticator, Network and Claude mode; more, such as Ôn thi GPLX, are in the gallery.
 
 <p align="center">
   <img src="docs/media/mini-apps.webp" width="900" alt="Four mini apps: Portfolio with its value chart and daily rise and fall, Vocabulary's study session, Notes with Markdown, and the lunar calendar">

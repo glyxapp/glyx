@@ -25,7 +25,7 @@ globalThis.document = {
 };
 Object.defineProperty(globalThis, "navigator", { value: { language: "vi-VN" }, configurable: true });
 
-const { USES, shouldWelcome, maybeWelcome } = await import("../../src/welcome.js");
+const { USES, shouldWelcome, maybeWelcome, appsSection } = await import("../../src/welcome.js");
 
 test("welcome: only on the sample, read without an error, and not answered before", () => {
   assert.equal(shouldWelcome({ sample: true }, false), true);
@@ -85,4 +85,28 @@ test("welcome: every template, or keeping the sample, are answers too", async ()
   assert.equal(await w.answer, null);
   assert.deepEqual(w.opened, []);
   assert.equal(store.get("glyx.welcomed"), "1");
+});
+
+test("welcome: the mini apps not built in, each added through the gallery's confirmation; none, no section", async () => {
+  made.length = 0;
+  const installed = [];
+  const box = appsSection({
+    apps: async () => [{ id: "cleon.gplx", name: "Driving theory", sizeText: "3.4 MB download", link: "glyx://install?url=https://glyx.org/catalog/sources/cleon.gplx.zip" }],
+    install: (link) => installed.push(link),
+  });
+  assert.equal(box.attrs.hidden, "");
+  await new Promise((r) => setTimeout(r, 0));
+  assert.equal(box.hidden, false);
+  const textOf = (n) => (typeof n === "string" ? n : (n.children || []).map(textOf).join(""));
+  assert.match(textOf(box), /Driving theory · 3\.4 MB download/);
+  const add = made.find((n) => n.tag === "button");
+  add.listeners.click();
+  assert.deepEqual(installed, ["glyx://install?url=https://glyx.org/catalog/sources/cleon.gplx.zip"]);
+  assert.equal(add.disabled, true);
+
+  const none = appsSection({ apps: async () => [] });
+  await new Promise((r) => setTimeout(r, 0));
+  assert.equal(none.attrs.hidden, "");
+  assert.equal(none.hidden, undefined);
+  assert.equal(none.children.length, 0);
 });

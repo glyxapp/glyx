@@ -30,6 +30,13 @@ const STR = {
   },
   all: { en: "See every template", vi: "Xem tất cả mẫu" },
   keep: { en: "Keep this dashboard", vi: "Giữ dashboard này" },
+  apps: { en: "Mini apps", vi: "Mini app" },
+  appsAsk: {
+    en: "These do not come with Glyx: add the ones you want, now or later from Gallery › Mini apps.",
+    vi: "Các app này không có sẵn trong Glyx: thêm app bạn cần, ngay bây giờ hoặc sau này ở Gallery › Mini app.",
+  },
+  add: { en: "Add", vi: "Thêm" },
+  adding: { en: "Adding…", vi: "Đang thêm…" },
 };
 const say = (k) => text(STR[k]);
 
@@ -62,8 +69,39 @@ export function shouldWelcome(head, wasSeen = seen()) {
 }
 
 /**
+ * The mini apps the catalogs offer that are not installed (`env.apps()`: catalog entries with
+ * `sizeText` and `link`), each with an Add button that installs it through the gallery's own
+ * confirmation (`env.install(link)`). Filled in when the catalog is read; nothing when it cannot
+ * be, or every app is there.
+ */
+export function appsSection(env) {
+  const box = h("div", { class: "wel-apps", hidden: true });
+  Promise.resolve(env.apps?.()).then((items) => {
+    if (!items?.length) return;
+    box.append(
+      h("h3", { class: "wel-sub" }, say("apps")),
+      h("p", { class: "m-hint" }, say("appsAsk")),
+      ...items.map((item) => {
+        const btn = h("button", { type: "button", class: "btn", onclick: () => {
+          btn.disabled = true;
+          btn.textContent = say("adding");
+          env.install(item.link);
+        } }, say("add"));
+        return h("div", { class: "wel-app" },
+          h("div", { class: "wel-app-t" }, h("b", {}, item.name || item.id), item.sizeText ? h("span", { class: "m-hint" }, ` · ${item.sizeText}`) : "",
+            item.description ? h("div", { class: "m-hint" }, item.description) : ""),
+          btn);
+      }),
+    );
+    box.hidden = false;
+  }).catch(() => {});
+  return box;
+}
+
+/**
  * Asks once, after the first paint: `env.invoke` reads settings_head, `env.openGallery(tab, {tag})`
- * opens the Gallery. Resolves with the tag picked, "" for every template, or null.
+ * opens the Gallery, `env.apps` and `env.install` offer the mini apps not built in (appsSection).
+ * Resolves with the tag picked, "" for every template, or null.
  */
 export async function maybeWelcome(env) {
   const head = await env.invoke("settings_head").catch(() => null);
@@ -80,6 +118,7 @@ export async function maybeWelcome(env) {
         h("p", { class: "m-text" }, say("ask")),
         h("div", { class: "wel-grid" }, ...USES.map((u, i) => h("button", { type: "button", class: "wel-use", onclick: () => go(u.tag) },
           iconOf(u, i), h("span", {}, text(u.label))))),
+        appsSection(env),
         h("div", { class: "d-actions" },
           h("button", { class: "btn", onclick: () => go(null) }, say("keep")),
           h("button", { class: "btn primary", onclick: () => go("") }, say("all"))),

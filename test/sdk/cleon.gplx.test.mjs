@@ -1,5 +1,5 @@
-// node --test test/sdk/glyx.gplx.test.mjs
-// Driving theory (plugins/glyx.gplx): the 600 questions as tools/gplx/build.py made them, a
+// node --test test/sdk/cleon.gplx.test.mjs
+// Driving theory (packages/cleon.gplx): the 600 questions as tools/gplx/build.py made them, a
 // picture for each that says it has one; each licence's test made as letter 2262/CSGT-P5 makes
 // it (so many per chapter, from its own questions, exactly one critical); a wrong critical
 // question fails a test whatever the score; the card picks one of the licence's questions; a mock
@@ -10,7 +10,7 @@ import assert from "node:assert";
 import { readdirSync, readFileSync } from "node:fs";
 import { mockHost } from "../../tools/plugin-dev/mock-host.mjs";
 
-const DIR = "plugins/glyx.gplx";
+const DIR = "packages/cleon.gplx";
 const ROOT = new URL("../../", import.meta.url);
 
 test("600 questions, each with one right choice among its own, and the pictures that go with them", async () => {

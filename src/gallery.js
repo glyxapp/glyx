@@ -101,6 +101,42 @@ export function sourceLink(item) {
   return `${item.link}${item.link.includes("?") ? "&" : "?"}sha256=${item.sha256}`;
 }
 
+/** The catalogs' entry of package `pid` (the first, glyx.org's before others), or null. */
+export async function findSource(pid) {
+  const c = await loadCatalog().catch(() => null);
+  return (c?.sources || []).find((s) => s.id === pid && s.link) || null;
+}
+
+/** "3.4 MB download" for catalog entry `item`, or "" when the catalog gives no size. */
+export function downloadSize(item) {
+  const n = Number(item?.size);
+  if (!(n > 0)) return "";
+  return n < 1048576 ? t("{size} KB download", { size: Math.ceil(n / 1024) }) : t("{size} MB download", { size: (n / 1048576).toFixed(1) });
+}
+
+/** The catalogs' mini apps not installed, for the welcome (welcome.js appsSection); none where packages cannot be installed. */
+export async function welcomeApps() {
+  const [c, have] = await Promise.all([loadCatalog(), invoke("gallery_installed")]);
+  if (!have?.canInstall) return [];
+  return tabItems(c, "apps").filter((i) => !have.plugins?.[i.id]).map((i) => ({ ...i, sizeText: downloadSize(i), link: sourceLink(i) })).filter((i) => i.link);
+}
+
+/**
+ * A card whose package is not installed, and a catalog lists it (a mini app that left the
+ * installer for the gallery, docs/gplx.md §1; a template or backup from another computer): its
+ * name, and a button that installs it through the gallery's own confirmation (`title`, `err`:
+ * the blocked card's title and error line, main.js renderBlocked).
+ */
+export async function offerMissing(cfg, title, err, notify) {
+  const item = await findSource(cfg.plugin);
+  if (!item) return;
+  if (cfg.title === cfg.plugin && item.name) title.textContent = item.name;
+  const size = downloadSize(item);
+  const install = () => invoke("gallery_open", { link: sourceLink(item) }).catch((e) => notify?.(t("Cannot open: {error}", { error: e?.message || e })));
+  err.replaceChildren(t("{name} is not installed. It is in the gallery.", { name: item.name || cfg.plugin }) + (size ? ` (${size})` : ""),
+    h("button", { class: "w-fix", onclick: install }, t("Install")));
+}
+
 /**
  * Asks, then uninstalls widget source `pid` (named `name`; `have` its entry of gallery_installed).
  * Its widgets stay on their pages, marked not installed, and its data stays until Settings ›

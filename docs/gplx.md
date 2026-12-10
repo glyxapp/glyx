@@ -1,6 +1,6 @@
-# Ôn thi GPLX (glyx.gplx)
+# Ôn thi GPLX (cleon.gplx)
 
-> Trạng thái: **Đã làm** (2026-11-29) · Code: `plugins/glyx.gplx/`, `tools/gplx/build.py` · Test: `test/sdk/glyx.gplx.test.mjs`.
+> Trạng thái: **Đã làm** (2026-11-29) · Code: `packages/cleon.gplx/`, `tools/gplx/build.py` · Test: `test/sdk/cleon.gplx.test.mjs`. · Cài từ Gallery từ 2026-12-10 (§1.1).
 
 Mini app ôn thi lý thuyết lái xe bằng bộ 600 câu hỏi của Cục Cảnh sát giao thông (Bộ Công an), dùng để sát hạch từ 01/6/2025. Một thẻ hỏi từng câu trên dashboard; màn hình của app cho ôn theo chương và theo bộ câu, và thi thử như đề thật của từng hạng.
 
@@ -8,12 +8,21 @@ Mini app ôn thi lý thuyết lái xe bằng bộ 600 câu hỏi của Cục C�
 
 `tools/gplx/build.py` đọc PDF của Cục (đáp án đúng là ý **gạch chân**) và ghi:
 
-- `plugins/glyx.gplx/data.js`: 600 câu `[câu hỏi, các ý, ý đúng (từ 1), [rộng, cao] của hình]`, 6 chương, 60 câu điểm liệt, bộ 250 câu (A1, A) và 300 câu (B1) kèm câu điểm liệt riêng của chúng. 222 KB.
-- `plugins/glyx.gplx/img/NNN.webp`: hình của 318 câu, cắt từ PDF theo vùng hình của câu, rộng tối đa 640 px, WebP. 2,6 MB.
+- `packages/cleon.gplx/data.js`: 600 câu `[câu hỏi, các ý, ý đúng (từ 1), [rộng, cao] của hình]`, 6 chương, 60 câu điểm liệt, bộ 250 câu (A1, A) và 300 câu (B1) kèm câu điểm liệt riêng của chúng. 222 KB.
+- `packages/cleon.gplx/img/NNN.webp`: hình của 318 câu, cắt từ PDF theo vùng hình của câu, rộng tối đa 640 px, WebP. 2,6 MB.
 
 Script từ chối PDF khác SHA-256 đã ghi, và kiểm: đủ câu 1–600, ý đánh số liên tục từ 1, đúng một ý gạch chân mỗi câu, cỡ các bộ 250/300 và câu điểm liệt của chúng nằm trong 60 câu. Vài chỗ PDF xếp hai ý một dòng (câu 301: "1. Biển 1. 3. Biển 1 và biển 3.") được tách theo vị trí chữ. Lần dựng ngày 2026-11-29: cả 600 đáp án và các câu có hình khớp với hai bản đọc khác của cùng PDF (trên GitHub, không giấy phép, chỉ dùng để so). Nguồn và hash: `tools/gplx/README.md`.
 
-Hình nằm trong plugin chứ không thành pack (docs/packs.md §3): 2,6 MB, ai dùng app cũng cần, và phải dùng được khi không có mạng.
+Hình nằm trong package chứ không thành pack (docs/packs.md §3): ai dùng app cũng cần, và phải dùng được khi không có mạng.
+
+### 1.1 Cài từ Gallery, không đi kèm installer
+
+App chỉ dành cho người Việt ôn thi bằng lái, nhưng nặng 3,4 MB, nhất trong các plugin dựng sẵn. Từ 2026-12-10 app là một package trong Gallery (*Gallery › Mini app*, `sources/cleon.gplx` của glyx.org), cài như mọi package khác, qua hộp thoại cài với các quyền (storage, label). Glyx 1.0 có sẵn app với tên `glyx.gplx`; `glyx.*` vẫn chỉ dành cho những gì installer mang theo, nên package tên là `cleon.gplx`, và `plugins::MOVED_OUT` giữ lại những gì người dùng 1.0 đã có:
+
+- `glyx.yml`: widget, tray hay pill ghi `glyx.gplx` được hiểu là `cleon.gplx` (`config::migrate`; file chỉ đổi khi Glyx ghi lại). Shortcut `glyx://app?plugin=glyx.gplx` cũng vậy (`app_launch::open`).
+- Dữ liệu: package khai `formerly: ["glyx.gplx"]` và nhận `data/glyx.gplx.json` (câu đã làm, đánh dấu, bài thi thử) ở lần nạp đầu, không hỏi, như plugin dựng sẵn (`backup::adopt_formerly`). Package khác không nhận được `glyx.gplx`: chỉ package có trong `MOVED_OUT`.
+- Khi chưa cài, thẻ của app báo chưa được cài và có trong Gallery, kèm dung lượng tải và nút *Cài* (`missing` trong layout, `gallery.js` `offerMissing`).
+- Màn chào mừng lần chạy đầu liệt kê các mini app có trong catalog mà chưa cài, mỗi app kèm dung lượng và nút *Thêm* (`welcome.js` `appsSection`).
 
 Câu chữ giữ nguyên như bản của Cục, kể cả vài lỗi chính tả có sẵn ("xuât", câu 269). Chỉ một chỗ PDF tách đôi âm tiết ("đường b ộ", câu 3) được nối lại (`FIXES`).
 

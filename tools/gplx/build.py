@@ -1,11 +1,11 @@
-"""The 600 questions of the driving theory test (Cục CSGT, 2025) for plugins/glyx.gplx.
+"""The 600 questions of the driving theory test (Cục CSGT, 2025) for packages/cleon.gplx.
 
 Reads the PDF the Cục Cảnh sát giao thông published (600 câu hỏi dùng cho sát hạch lái xe cơ giới
 đường bộ, in use from 1 June 2025 by its letter 2262/CSGT-P5 of 7 May 2025), and writes:
 
-  plugins/glyx.gplx/data.js       the questions, their choices and the right one, the chapters,
+  packages/cleon.gplx/data.js       the questions, their choices and the right one, the chapters,
                                   the 60 critical questions and the 250 (A1, A) and 300 (B1)
-  plugins/glyx.gplx/img/NNN.webp  the picture of question NNN, for the 318 that have one
+  packages/cleon.gplx/img/NNN.webp  the picture of question NNN, for the 318 that have one
 
 How the PDF is laid out (it was exported from Word): "Câu N." in bold, the question in bold, the
 choices "1. ...", "2. ..." plain, sometimes two to a row ("1. Biển 1.   3. Biển 1 và biển 3.");
@@ -29,7 +29,7 @@ import pymupdf
 from PIL import Image
 
 ROOT = Path(__file__).resolve().parents[2]
-OUT = ROOT / "plugins" / "glyx.gplx"
+OUT = ROOT / "packages" / "cleon.gplx"
 PDF_SHA256 = "7a9505ac9110a316160b403bfe06c119c810724a2834794926df170524dac9bb"
 
 # Its foreword and letter 2262/CSGT-P5 §I.1.

@@ -924,14 +924,13 @@ function renderWidget(cfg) {
 
 function renderBlocked(cfg, settings) {
   // "invalid" (bad config) or "setup" (required options missing): the host does not run it.
+  const title = h("span", { class: "t", title: cfg.plugin }, cfg.title);
+  const err = h("div", { class: "w-err" }, cfg.error, h("button", { class: "w-fix", onclick: settings }, cfg.status === "setup" ? t("Set up") : t("Open settings")));
   const el = h("section", { class: "widget", "data-status": cfg.status || "error", "data-id": cfg.id, "data-plugin": cfg.plugin, "data-span": "1" },
-    h("div", { class: "w-head" },
-      h("span", { class: "dot" }),
-      h("span", { class: "t", title: cfg.plugin }, cfg.title),
-      h("button", { class: "ibtn w-settings", title: t("Widget settings"), onclick: settings }, icon("sliders")),
-    ),
-    h("div", { class: "w-err" }, cfg.error, h("button", { class: "w-fix", onclick: settings }, cfg.status === "setup" ? t("Set up") : t("Open settings"))),
+    h("div", { class: "w-head" }, h("span", { class: "dot" }), title, h("button", { class: "ibtn w-settings", title: t("Widget settings"), onclick: settings }, icon("sliders"))),
+    err,
   );
+  if (cfg.missing) galleryJs().then((g) => g.offerMissing(cfg, title, err, settingsEnv.notify)).catch(() => {});
   sizeWatch.observe(el);
   return el;
 }
@@ -1787,8 +1786,9 @@ setInterval(() => {
   }
   if (moved === "page") renderTabs(), renderPage();
 }, 60000);
+const welcomeEnv = { invoke, openGallery, apps: () => galleryJs().then((g) => g.welcomeApps()), install: (link) => invoke("gallery_open", { link }).catch(() => {}) };
 // A link that launched Glyx may have come first (it goes first); else a first run's welcome.
 load()
   .then(() => (watchDrops(importEnv), ext.restoreScreens(), ext.openPlugin(), invoke("view_pending").then(openView, () => {}), invoke("import_pending")))
-  .then((s) => (s ? showImport(s) : welcomeJs().then((m) => m.maybeWelcome({ invoke, openGallery }))))
+  .then((s) => (s ? showImport(s) : welcomeJs().then((m) => m.maybeWelcome(welcomeEnv))))
   .catch(reportError);

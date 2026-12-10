@@ -49,7 +49,7 @@ The Vocabulary widget (`plugins/glyx.vocab`) ships the first level of each langu
 
 ## Driving theory questions
 
-The Driving theory app (`plugins/glyx.gplx`) ships the 600 questions, their answers and pictures of *600 câu hỏi dùng cho sát hạch lái xe cơ giới đường bộ*, compiled and published by the Cục Cảnh sát giao thông (Traffic Police Department), Bộ Công an, Hà Nội 2025, for the driving theory test, with the lists of letter 2262/CSGT-P5 of 7 May 2025 (the critical questions, and the questions of licences A1, A and B1). `tools/gplx/build.py` reads them from the Cục's PDF as published; they are reproduced as published, for study, and are not under Glyx's MIT license.
+The Driving theory app (`packages/cleon.gplx`) ships the 600 questions, their answers and pictures of *600 câu hỏi dùng cho sát hạch lái xe cơ giới đường bộ*, compiled and published by the Cục Cảnh sát giao thông (Traffic Police Department), Bộ Công an, Hà Nội 2025, for the driving theory test, with the lists of letter 2262/CSGT-P5 of 7 May 2025 (the critical questions, and the questions of licences A1, A and B1). `tools/gplx/build.py` reads them from the Cục's PDF as published; they are reproduced as published, for study, and are not under Glyx's MIT license.
 
 ## Fonts
 

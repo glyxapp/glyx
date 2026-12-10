@@ -1,6 +1,6 @@
 # tools/gplx
 
-Makes `plugins/glyx.gplx/data.js` and `plugins/glyx.gplx/img/` (the Driving theory app) from the
+Makes `packages/cleon.gplx/data.js` and `packages/cleon.gplx/img/` (the Driving theory app) from the
 600 questions the Cục Cảnh sát giao thông (Bộ Công an) published for the driving theory test,
 in use from 1 June 2025.
 
@@ -13,7 +13,7 @@ in use from 1 June 2025.
 | Thông tư 12/2025/TT-BCA, Phụ lục II, III and mục A of Phụ lục IV: the minutes and the pass mark of each licence | luatvietnam.vn, the circular's text | |
 
 The letter's lists are typed into `build.py` (`CRITICAL`, `POOL_A`, `POOL_B1` and theirs); the
-minutes and pass marks into the app (`plugins/glyx.gplx/core.js`, `CLASSES`).
+minutes and pass marks into the app (`packages/cleon.gplx/core.js`, `CLASSES`).
 
 ## Make
 

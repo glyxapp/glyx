@@ -1,6 +1,6 @@
-# Driving theory test practice, GPLX (glyx.gplx)
+# Driving theory test practice, GPLX (cleon.gplx)
 
-> Status: **Done** (2026-11-29) · Code: `plugins/glyx.gplx/`, `tools/gplx/build.py` · Tests: `test/sdk/glyx.gplx.test.mjs`.
+> Status: **Done** (2026-11-29) · Code: `packages/cleon.gplx/`, `tools/gplx/build.py` · Tests: `test/sdk/cleon.gplx.test.mjs`. · Installed from the gallery since 2026-12-10 (§1.1).
 
 A mini app for practising the Vietnamese driving licence (GPLX, *giấy phép lái xe*) theory test with the 600-question bank of the Traffic Police Department (Ministry of Public Security), used for testing since 01/6/2025. A card asks one question at a time on the dashboard; the app's screen offers practice by chapter and by question set, and mock tests like the real test of each licence class.
 
@@ -8,12 +8,21 @@ A mini app for practising the Vietnamese driving licence (GPLX, *giấy phép l�
 
 `tools/gplx/build.py` reads the Department's PDF (the correct answer is the **underlined** option) and writes:
 
-- `plugins/glyx.gplx/data.js`: 600 questions `[question, options, correct option (from 1), [width, height] of the image]`, 6 chapters, 60 critical questions (*câu điểm liệt*, a wrong answer fails the test), the 250-question set (A1, A) and the 300-question set (B1) with their own critical questions. 222 KB.
-- `plugins/glyx.gplx/img/NNN.webp`: images for 318 questions, cut from the PDF by each question's image area, at most 640 px wide, WebP. 2.6 MB.
+- `packages/cleon.gplx/data.js`: 600 questions `[question, options, correct option (from 1), [width, height] of the image]`, 6 chapters, 60 critical questions (*câu điểm liệt*, a wrong answer fails the test), the 250-question set (A1, A) and the 300-question set (B1) with their own critical questions. 222 KB.
+- `packages/cleon.gplx/img/NNN.webp`: images for 318 questions, cut from the PDF by each question's image area, at most 640 px wide, WebP. 2.6 MB.
 
 The script refuses a PDF whose SHA-256 differs from the recorded one, and checks: all questions 1–600 present, options numbered continuously from 1, exactly one underlined option per question, the sizes of the 250/300 sets, and that their critical questions are among the 60. A few places where the PDF puts two options on one line (question 301: "1. Biển 1. 3. Biển 1 và biển 3.") are split by text position. The build of 2026-11-29: all 600 answers and the questions with images match two other readings of the same PDF (on GitHub, no licence, used only for comparison). Source and hash: `tools/gplx/README.md`.
 
-The images are in the plugin, not in a pack (docs/packs.en.md §3): 2.6 MB, everyone using the app needs them, and they must work offline.
+The images are in the package, not in a pack (docs/packs.en.md §3): everyone using the app needs them, and they must work offline.
+
+### 1.1 From the gallery, not the installer
+
+The app is for Vietnamese learner drivers only, yet at 3.4 MB it was the heaviest of the built-in plugins. Since 2026-12-10 it is a package in the gallery (*Gallery › Mini apps*, glyx.org's `sources/cleon.gplx`), installed like any other, with the install dialog's permissions (storage, label). Glyx 1.0 had it built in as `glyx.gplx`; `glyx.*` stays reserved for what the installer ships, so the package is `cleon.gplx`, and `plugins::MOVED_OUT` keeps what 1.0 users had:
+
+- `glyx.yml`: a widget, the tray or a pill naming `glyx.gplx` means `cleon.gplx` (`config::migrate`; the file changes when Glyx next writes it). So does a `glyx://app?plugin=glyx.gplx` shortcut (`app_launch::open`).
+- Data: the package declares `formerly: ["glyx.gplx"]` and takes over `data/glyx.gplx.json` (answers, marks, mock tests) the first time it loads, without asking, as a built-in plugin would (`backup::adopt_formerly`). Another package cannot name `glyx.gplx`: only the one in `MOVED_OUT`.
+- Until it is installed, its card says it is not installed and is in the gallery, with its download size and an *Install* button (`missing` in the layout, `gallery.js` `offerMissing`).
+- A first run's welcome lists the mini apps the catalogs have that are not installed, each with its size and *Add* (`welcome.js` `appsSection`).
 
 The wording is kept exactly as in the Department's version, including a few spelling mistakes it already has ("xuât", question 269). Only one place where the PDF splits a syllable in two ("đường b ộ", question 3) is joined again (`FIXES`).
 

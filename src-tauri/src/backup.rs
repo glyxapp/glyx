@@ -1054,7 +1054,8 @@ fn claimants(plugins: &HashMap<String, Plugin>, from: &str) -> Vec<String> {
 }
 
 /// After every plugin scan: a built-in plugin seen for the first time takes over the data of the
-/// ids it had before (`formerly`); another plugin waits for the user (`pending`, `data_adopt`).
+/// ids it had before (`formerly`), as does the package a built-in plugin became when it left the
+/// installer (`plugins::MOVED_OUT`); another plugin waits for the user (`pending`, `data_adopt`).
 /// An old id that is installed itself still uses its file. Returns warnings for Diagnostics.
 pub fn adopt_formerly(storage: &Storage, plugins: &HashMap<String, Plugin>) -> Vec<String> {
     let mut out = Vec::new();
@@ -1062,7 +1063,7 @@ pub fn adopt_formerly(storage: &Storage, plugins: &HashMap<String, Plugin>) -> V
     if storage.read_only().is_some() {
         return out;
     }
-    for p in plugins.values().filter(|p| p.manifest.builtin_id()) {
+    for p in plugins.values().filter(|p| p.manifest.builtin_id() || p.manifest.moved_in()) {
         for from in p.manifest.formerly_ids().iter().filter(|f| !plugins.contains_key(*f)) {
             match storage.adopt(&p.manifest.id, from, &p.manifest.states().0, &claimants(plugins, from)) {
                 Err(e) => out.push(format!("{}: cannot take over the data of {from}: {}", p.manifest.name, e.message)),
@@ -1082,7 +1083,7 @@ pub fn adopt_formerly(storage: &Storage, plugins: &HashMap<String, Plugin>) -> V
 /// has not allowed yet: [{ plugin, name, from }], for Diagnostics.
 pub fn pending(storage: &Storage, plugins: &HashMap<String, Plugin>) -> Vec<Value> {
     let mut out = Vec::new();
-    for p in plugins.values().filter(|p| !p.manifest.builtin_id()) {
+    for p in plugins.values().filter(|p| !p.manifest.builtin_id() && !p.manifest.moved_in()) {
         for from in p.manifest.formerly_ids().iter().filter(|f| !plugins.contains_key(*f)) {
             if storage.adopted_by(from).is_some_and(|by| !by.contains(&p.manifest.id)) {
                 out.push(json!({ "plugin": p.manifest.id, "name": p.manifest.name, "from": from }));

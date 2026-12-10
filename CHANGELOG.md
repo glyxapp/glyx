@@ -2,6 +2,10 @@
 
 All notable changes to Glyx. The release workflow publishes the section of a version as its release notes, so write each one for people installing Glyx.
 
+## [Unreleased]
+
+- Ôn thi GPLX (Driving theory) no longer comes with Glyx: it is in *Gallery › Mini apps*, so the installer is 3.4 MB smaller for everyone who does not study for a Vietnamese driving licence. If you use it, its card says so and installs it with one click; your answers, marked questions and mock tests are kept. A first run's welcome lists the mini apps you can add, with their download size.
+
 ## [1.0.0]
 
 The first release: a small Windows dashboard where every widget is a sandboxed plugin, configured with one `glyx.yml`.

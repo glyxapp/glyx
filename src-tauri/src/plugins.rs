@@ -839,7 +839,17 @@ impl Manifest {
     /// for a built-in plugin, else only those of its own namespace (`acme.*` for `acme.x`).
     pub fn formerly_ids(&self) -> Vec<String> {
         let space = |id: &str| id.split('.').next().unwrap_or("").to_string();
-        self.formerly.iter().filter(|id| valid_id(id) && **id != self.id && (self.builtin_id() || space(id) == space(&self.id))).cloned().collect()
+        self.formerly
+            .iter()
+            .filter(|id| valid_id(id) && **id != self.id && (self.builtin_id() || space(id) == space(&self.id) || moved_to(id) == Some(self.id.as_str())))
+            .cloned()
+            .collect()
+    }
+
+    /// A package that a built-in plugin became when it left the installer (`MOVED_OUT`): it takes
+    /// over that plugin's data as a built-in plugin would, without asking.
+    pub fn moved_in(&self) -> bool {
+        MOVED_OUT.iter().any(|(_, to)| *to == self.id)
     }
 
     /// Ids in `glyx.*` are the built-in plugins' (discover refuses them anywhere else).
@@ -877,7 +887,7 @@ impl Manifest {
         for id in &self.formerly {
             if !valid_id(id) || *id == self.id {
                 out.push(format!("formerly: \"{id}\" is not the id of another plugin"));
-            } else if !self.builtin_id() && space(id) != space(&self.id) {
+            } else if !self.builtin_id() && space(id) != space(&self.id) && moved_to(id) != Some(self.id.as_str()) {
                 // Only built-in plugins may take over another namespace's data.
                 out.push(format!("formerly: \"{id}\" is outside this plugin's namespace \"{}\"", space(&self.id)));
             }
@@ -1256,6 +1266,17 @@ pub fn decls_from_raw(plugin: &str, raw: &Value) -> Vec<Decl> {
     // Not a plugin's own declaration: no version of it to note.
     let decls = serde_json::from_value::<Manifest>(manifest).map(|m| m.states().0).unwrap_or_default();
     decls.into_iter().map(|d| Decl { plugin: String::new(), ..d }).collect()
+}
+
+/// Built-in plugins that left the installer for the gallery, and the package each became
+/// (docs/gplx.md §1): a widget or link that names the old id means the package, and the
+/// package takes over the old id's data. The package is not built in, so it has an id of
+/// its own: `glyx.*` stays reserved for what ships in the installer.
+pub const MOVED_OUT: [(&str, &str); 1] = [("glyx.gplx", "cleon.gplx")];
+
+/// The package built-in plugin `id` became, when it left the installer (`MOVED_OUT`).
+pub fn moved_to(id: &str) -> Option<&'static str> {
+    MOVED_OUT.iter().find(|(from, _)| *from == id).map(|(_, to)| *to)
 }
 
 pub fn valid_id(id: &str) -> bool {
@@ -1696,6 +1717,21 @@ mod tests {
         m.formerly = vec!["glyx.ai-usage".into(), "acme.words".into()];
         assert!(m.check_extras().is_empty());
         assert_eq!(m.formerly_ids(), ["glyx.ai-usage", "acme.words"]);
+    }
+
+    #[test]
+    fn moved_out() {
+        // The package a built-in plugin became takes over its data; no other package does.
+        let mut m = with_state(true, serde_json::json!({}));
+        m.id = "cleon.gplx".into();
+        m.formerly = vec!["glyx.gplx".into()];
+        assert!(m.check_extras().is_empty());
+        assert_eq!(m.formerly_ids(), ["glyx.gplx"]);
+        assert!(m.moved_in() && !m.builtin_id());
+        m.id = "cleon.other".into();
+        assert!(m.formerly_ids().is_empty() && !m.moved_in());
+        assert_eq!(moved_to("glyx.gplx"), Some("cleon.gplx"));
+        assert_eq!(moved_to("glyx.vocab"), None);
     }
 
     #[test]
