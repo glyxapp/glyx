@@ -32,9 +32,9 @@ Không gò plugin vào React hay DOM ảo. `render` vẫn là một hàm tự s�
 
 **V1. Mỗi plugin tự viết lại vòng "lấy, đệm, vẽ ngay, lỗi thì giữ cũ".** Weather (`plugins/glyx.weather/main.js:341-374`), RSS (`plugins/glyx.rss/main.js:927-936, 1006`), Hacker News (`plugins/glyx.hackernews/main.js:170-183`), Releases (`plugins/glyx.releases/main.js:351-377`), Markets (`plugins/glyx.markets/main.js:173-190`), System (`plugins/glyx.system/main.js:125-142`), Claude/ChatGPT usage (`plugins/glyx.claude-usage/main.js:490-497`), data widget (`sdk/data-widget.js:293, 309-325`). Mỗi bản tự kiểm "dữ liệu đệm có khớp cấu hình không" bằng một khoá riêng (`feedsKey` của RSS, `{feed}` của HN, `{range, keys}` của Markets), tự hồi sinh `Date`, tự viết câu "lỗi, đang hiện dữ liệu lúc HH:MM". Data widget còn đệm view đã định dạng theo locale, không khoá theo cấu hình (`data-widget.js:83, 95, 293, 312-318`).
 
-**V2. Đọc–sửa–ghi tự viết, vẫn mất cập nhật.** Host chỉ có `get` và `set` rời (`bridge.rs:157-168`), không có merge hay so-và-đổi. Vocab giữ `pending` và chuỗi `saving` (`plugins/glyx.vocab/main.js:174-200`), To-do có `queue` (`plugins/glyx.todo/main.js:65-81`), Releases có `inTurn` (`plugins/glyx.releases/main.js:207-208`). Cả ba chỉ tuần tự **trong một trang**; hai widget, hoặc thẻ và panel của nó, vẫn xen nhau giữa `get` và `set` và làm mất một dấu.
+**V2. Đọc–sửa–ghi tự viết, vẫn mất cập nhật.** Host chỉ có `get` và `set` rời (`bridge.rs:157-168`), không có merge hay so-và-đổi. Vocab giữ `pending` và chuỗi `saving` (`packages/cleon.vocab/main.js:174-200`), To-do có `queue` (`plugins/glyx.todo/main.js:65-81`), Releases có `inTurn` (`plugins/glyx.releases/main.js:207-208`). Cả ba chỉ tuần tự **trong một trang**; hai widget, hoặc thẻ và panel của nó, vẫn xen nhau giữa `get` và `set` và làm mất một dấu.
 
-**V3. Panel ghi, thẻ của nó không biết.** Panel gọi qua `answer(w, …)` với chính `w` của thẻ (`src/panel.js:64`). Shell bỏ qua người gửi khi phát `storage` (`o !== w`, `src/main.js:1324`), và panel không nằm trong `byId`, nên thẻ không nghe được panel của mình, còn panel không nghe ai. Vocab phải dò lại ở `pointerenter`, `onPanelResult`, tick phút và refresh 10 phút (`plugins/glyx.vocab/main.js:731, 768-784`).
+**V3. Panel ghi, thẻ của nó không biết.** Panel gọi qua `answer(w, …)` với chính `w` của thẻ (`src/panel.js:64`). Shell bỏ qua người gửi khi phát `storage` (`o !== w`, `src/main.js:1324`), và panel không nằm trong `byId`, nên thẻ không nghe được panel của mình, còn panel không nghe ai. Vocab phải dò lại ở `pointerenter`, `onPanelResult`, tick phút và refresh 10 phút (`packages/cleon.vocab/main.js:731, 768-784`).
 
 **V4. Dữ liệu quý và bộ nhớ đệm lẫn vào nhau.** Cùng một file, cùng quota, cùng nút *Clear*. Từ đã thuộc của Vocab, việc của To-do nằm cạnh 40 KB tin đệm của RSS. Ghi đệm có thể đẩy ghi dữ liệu người dùng vào `QUOTA_EXCEEDED`, còn lỗi ghi đệm thì bị nuốt (`glyx-sdk.js:581`). Settings không biết "63 từ đã thuộc", chỉ biết "34 KB".
 
@@ -701,7 +701,7 @@ Host và Settings cần biết state **mà không chạy plugin**: để hiện 
 
 `seen` đổi hình (từ `{feeds, keys}` URL đầy đủ sang `{feeds, keys}` băm, 7.1), nên lưu ở khoá mới `@w/<id>/seen2` và đọc `@w/<id>/seen` cũ một lần qua `legacy` (5.3.3).
 
-Vocab, có khoá theo tham số. `pack.id` chính là `config.language` (`plugins/glyx.vocab/main.js:92`), còn cấp là `${language}/${system}-${level}` (`levelKey`, `main.js:87`), ví dụ `en/cefr-b1`:
+Vocab, có khoá theo tham số. `pack.id` chính là `config.language` (`packages/cleon.vocab/main.js:92`), còn cấp là `${language}/${system}-${level}` (`levelKey`, `main.js:87`), ví dụ `en/cefr-b1`:
 
 ```json
 "state": {
@@ -968,7 +968,7 @@ khai báo ──► chưa có gì ──(legacy có?)──► đọc khoá cũ,
 
 #### 5.3.2 Giá trị đầu
 
-- Không có gì trong file và không có `legacy`: `default`. `default` là hàm (hạt giống Vocab, `plugins/glyx.vocab/main.js:715-719`): SDK chạy, lưu bằng `cas(rev, …)` với `rev` mà `state.load` vừa trả cho khoá (0 khi chưa từng ghi, lớn hơn khi khoá đã bị xoá, vì rev không giảm, 4.4.1). Hai khung cùng lúc: một thắng, khung kia nhận `CONFLICT`, đọc lại giá trị đã lưu, nên mọi khung có cùng một hạt giống.
+- Không có gì trong file và không có `legacy`: `default`. `default` là hàm (hạt giống Vocab, `packages/cleon.vocab/main.js:715-719`): SDK chạy, lưu bằng `cas(rev, …)` với `rev` mà `state.load` vừa trả cho khoá (0 khi chưa từng ghi, lớn hơn khi khoá đã bị xoá, vì rev không giảm, 4.4.1). Hai khung cùng lúc: một thắng, khung kia nhận `CONFLICT`, đọc lại giá trị đã lưu, nên mọi khung có cùng một hạt giống.
 - `default` là giá trị thì không được lưu: khoá không tồn tại cho tới lần ghi đầu, như hôm nay (`storage.rs:95-97`; test `storage.rs:134-135`).
 
 #### 5.3.3 Phiên bản và migrate
@@ -980,7 +980,7 @@ khai báo ──► chưa có gì ──(legacy có?)──► đọc khoá cũ,
 5. Khung chạy code cũ ghi vào khoá đã migrate: lời ghi mang `v` cũ, host từ chối `STALE_CODE` (4.4.1), shell tải lại khung đó.
 6. **Đổi hình thì đổi khoá.** Một state tăng `version` mà giá trị đổi hình (code cũ đọc sai) thì lưu ở khoá mới (quy ước: thêm số phiên bản, `seen` → `seen2`), đọc khoá cũ một lần qua `legacy` và **không** ghi hay xoá khoá cũ cho tới khi quét `obsolete` (4.7). Nhờ vậy Glyx hạ cấp chạy plugin dựng sẵn cũ trên khoá cũ đúng hình của nó (9.5), và host không bao giờ phải đoán một giá trị đang ở hình nào. Tăng `version` tại chỗ chỉ dùng khi hình mới đọc được bằng code cũ (thêm trường tuỳ chọn).
 
-Vocab đổi id từ (`pack.renamed`, `plugins/glyx.vocab/main.js:180-181`) **không** là migrate theo `version`: gói từ đổi độc lập với plugin, và gói hôm nay không có số phiên bản (`packs/en/pack.js` có `format`, `id`, `renamed` mà không có trường phiên bản). Giữ cách hôm nay: áp `renamed` khi đọc (`renamed(id)`, `main.js:181`), không ghi lại. Muốn dọn id cũ khỏi `known` thì thêm `"version"` vào định dạng gói (và vào script dựng gói), rồi `onData` của nguồn gói từ gọi `state.known.ops([{op:"remove", values: oldIds}, {op:"add", values: newIds}])` một lần cho mỗi phiên bản gói (ghi vào một state mới `packVer:<language>` khai báo khi đó).
+Vocab đổi id từ (`pack.renamed`, `packages/cleon.vocab/main.js:180-181`) **không** là migrate theo `version`: gói từ đổi độc lập với plugin, và gói hôm nay không có số phiên bản (`packs/en/pack.js` có `format`, `id`, `renamed` mà không có trường phiên bản). Giữ cách hôm nay: áp `renamed` khi đọc (`renamed(id)`, `main.js:181`), không ghi lại. Muốn dọn id cũ khỏi `known` thì thêm `"version"` vào định dạng gói (và vào script dựng gói), rồi `onData` của nguồn gói từ gọi `state.known.ops([{op:"remove", values: oldIds}, {op:"add", values: newIds}])` một lần cho mỗi phiên bản gói (ghi vào một state mới `packVer:<language>` khai báo khi đó).
 
 #### 5.3.4 Gộp
 
@@ -1123,7 +1123,7 @@ Khoá hôm nay → chỗ của nó trong mô hình. "–" là không có.
 
 | Plugin | Khoá / dữ liệu hôm nay | Nguồn | State (scope, kind, shape, giới hạn) | View (phiên) |
 |---|---|---|---|---|
-| **glyx.vocab** | `known:<language>` (`main.js:183-193`); `daily:<language>/<system>-<level>` (`:241-257`); `voiceHint:<language>` (`:489-492`); `@w/<id>/at:<language>/<system>-<level>` (`:169`); `@w/<id>/seed` (`:715-719`) | gói từ cục bộ: `load` nạp `pack.js` + tệp của cấp (`<script>`), `key: language+system+level`, `keep:"forever"`, `every:"0"`; panel khoá theo cấp đang chọn (`view`) | `known` plugin/user/set; **mới** `learning` plugin/user/set; `daily` plugin/state (key `daily:*`); `voiceHint` plugin/state; `at` widget/state (key `at:*`); `seed` widget/state, default hàm | `revealed`, `reviewing`, `flipped`, `page`, ô tìm của panel, cấp đang chọn trong panel (`:58-65, 575-596`) |
+| **cleon.vocab** | `known:<language>` (`main.js:183-193`); `daily:<language>/<system>-<level>` (`:241-257`); `voiceHint:<language>` (`:489-492`); `@w/<id>/at:<language>/<system>-<level>` (`:169`); `@w/<id>/seed` (`:715-719`) | gói từ cục bộ: `load` nạp `pack.js` + tệp của cấp (`<script>`), `key: language+system+level`, `keep:"forever"`, `every:"0"`; panel khoá theo cấp đang chọn (`view`) | `known` plugin/user/set; **mới** `learning` plugin/user/set; `daily` plugin/state (key `daily:*`); `voiceHint` plugin/state; `at` widget/state (key `at:*`); `seed` widget/state, default hàm | `revealed`, `reviewing`, `flipped`, `page`, ô tìm của panel, cấp đang chọn trong panel (`:58-65, 575-596`) |
 | **glyx.rss** | `hidden`, `opened` (`main.js:322-339`); `@w/<id>/seen` (`:1003`); `seen:<feeds>` (`:1005`); `@cache/<id>/stories` (`:1006`); `layout:<feeds>` cũ | `load` theo feed (`each: feed URL`, `key` rỗng, `keep:"1d"`, `trim` 60 tin) | `hidden`, `opened` plugin/state/map 30d/400; `seen` widget/state/value `{feeds, keys}` băm, khoá mới `seen2`, `legacy` = `@w/<id>/seen` rồi `seen:<feeds>`; **mới** `saved` plugin/user/map, `later` plugin/user/list; `page` widget/state | `fresh`, `marked`, `undo`, `extra`, `showHidden`, vị trí slide/ticker (`:881-888, 518-531`) |
 | **glyx.hackernews** | `@cache/<id>/stories` (`main.js:170-183`) | `load` ids + items, `key: feed`, `every:"15m"`, `keep:"1d"`; luôn lấy 30, cắt theo `limit` khi vẽ; `host.reject` khi mọi item lỗi | **mới** `read` plugin/state/map 7d/500; `saved` plugin/user/map. Manifest thêm `"storage": true` (hôm nay chỉ có `net`, `manifest.json:9`) | – |
 | **glyx.releases** | `seen` `{repo: tag}` (`main.js:197-238`); `@cache/<id>/releases` (`:351-377`) | `each: repo`, `keep:"7d"`, `every` 1h; 403/429 → `RATE_LIMITED` | `seen` plugin/state/map `keepMax:"date"`, giá trị `{tag, date}`, khoá mới `seen2`, `legacy` = `seen` (chuỗi tag) qua `migrate`; mark-first trong `onData` | – |
@@ -1158,7 +1158,7 @@ Khoá hôm nay → chỗ của nó trong mô hình. "–" là không có.
 
 **Đổi `list` của To-do.** Khoá cũ `todo:Việc nhà` không mất. Settings › Data liệt kê nó dưới "To-do · Việc nhà · 5 việc · không widget nào dùng" với *Đổi thành Công việc* (gộp `list` theo id) và *Xoá*. Host biết "không widget nào dùng" vì SDK báo khoá đã tính của mọi state khai báo (8.4, `state.keys`); khoá chưa ai báo từ khi nâng cấp thì hiện "chưa rõ", không phải "không dùng" (8.7). Hôm nay khoá cũ mồ côi im lặng.
 
-**Hai khung, một panel: thẻ Vocab và panel của nó cùng đánh dấu.** Cả hai gửi `ops add/remove` tới host; Mutex xếp thứ tự; cả hai nhận `state` với `rev` cuối. Không còn `pending`, `saving`, `readKnown`, `catchUp` (`plugins/glyx.vocab/main.js:174-226, 768-784`).
+**Hai khung, một panel: thẻ Vocab và panel của nó cùng đánh dấu.** Cả hai gửi `ops add/remove` tới host; Mutex xếp thứ tự; cả hai nhận `state` với `rev` cuối. Không còn `pending`, `saving`, `readKnown`, `catchUp` (`packages/cleon.vocab/main.js:174-226, 768-784`).
 
 **RSS "N tin mới" qua nhiều lần làm mới và khởi động lại.** Giữ đúng nghĩa hôm nay: "mới" là mới **kể từ lần tải trước**. Hôm nay mỗi lần tải ghi mọi khoá hiện có vào `seen` (`plugins/glyx.rss/main.js:1001-1003`); tin chưa bấm thì vẫn chấm "mới" trong phiên (`fresh`), bấm nút `fresh` chỉ chuyển chúng sang `marked` giữ chấm tới lần tải sau (`main.js:914-919, 996`), và sau khi khởi động lại thì không còn gì mới. `seen` cũng gieo lại khi bộ feed đổi (`mine.feeds === feedsKey`, `main.js:994`). Bản mới: `seen` (widget/state/value) là `{feeds: hash(bộ feed), keys: [băm…]}`; trong `onData` khi `complete` (mọi feed đã về, 4.5), view `fresh` thêm các khoá không có trong `seen.value` đọc **trước** lần ghi, rồi `seen.set({feeds, keys: currentKeys})`. `seen` chưa có, hoặc `feeds` khác bộ feed hiện tại: chỉ gieo, không gì là mới. `fresh` và `marked` vẫn là view của phiên.
 
@@ -1299,7 +1299,7 @@ Khoảng 75 dòng mất, khoảng 55 dòng mới, và có thêm hai tính năng 
 ### 7.2 Vocab: đã thuộc, đang học, hạt giống xáo
 
 ```js
-// plugins/glyx.vocab/main.js (phần dữ liệu)
+// packages/cleon.vocab/main.js (phần dữ liệu)
 // Hệ cấp của mỗi ngôn ngữ: khớp "system" trong packs/<lang>/pack.js và tên option trong manifest (cefr, hsk, jlpt).
 // Script dựng gói kiểm bảng này khi thêm ngôn ngữ, vì khoá phải tính được từ config mà không nạp gói.
 const SYSTEM = { en: "cefr", zh: "hsk", ja: "jlpt" };
@@ -1853,7 +1853,7 @@ Số đếm: `count` của khai báo với `n` = số phần tử (`set`, `list`
 `storage_info` (`settings/`) trả thêm cho mỗi plugin:
 
 ```json
-{ "id": "plugin:glyx.vocab", "kind": "widget", "plugin": "glyx.vocab", "name": "Vocabulary", "used": true, "installed": true,
+{ "id": "plugin:cleon.vocab", "kind": "widget", "plugin": "cleon.vocab", "name": "Vocabulary", "used": true, "installed": true,
   "size": 59392, "byKind": { "user": 6144, "state": 1024, "cache": 52224, "other": 0 },
   "entries": [
     { "name": "known", "key": "known:en", "kind": "user", "scope": "plugin", "label": "Known words", "count": 63, "size": 4096, "used": "yes" },
@@ -1888,7 +1888,7 @@ Thư mục config có thể nằm trong OneDrive (settings.md §2.1); dữ liệ
   "app": "1.0.0",
   "config": "<nội dung glyx.yml, nguyên văn>",
   "data": {
-    "glyx.vocab": {
+    "cleon.vocab": {
       "plugin": "1.4.0",
       "entries": [
         { "name": "known", "scope": "plugin", "key": "known:en", "shape": "set", "v": 1, "value": ["w1", "w9"], "at": { "w1": 1761900000000 } }
@@ -2106,7 +2106,7 @@ Nhỏ mà dùng được trước. State trước nguồn, nguồn trước rend
 |---|---|---|---|
 | **0. Sửa lỗi đang có** | V6: ghim id trước thao tác cấu trúc (8.3); phát `storage` tới thẻ của panel và tới panel (sửa V3 cho API cũ); lab không ghi kho thật; `cache.set` không nuốt lỗi quota (warn) | `settings/`, `main.js:1321-1325`, `panel.js`, `bridge.rs:517-571`, `glyx-sdk.js:581` | test `remove_does_not_renumber` xanh; Vocab thấy ghi của panel không cần dò |
 | **1. Kho state** | `Decl`, `patch`/`ops`/`cas`, `rev`, `@meta`, `@at`, cắt, phát `glyx:state` từ Rust; manifest `state` + kiểm ở `plugins.rs`; lời gọi `state.*`; SDK `state` handle (chưa có `host.widget`) dùng được độc lập: `host.state(name)` | `svc/storage/`, `bridge.rs`, `plugins.rs`, `main.js`, `glyx-sdk.js/.d.ts/.d.mts/.mjs` | test 11.1 phần storage xanh; `host.supports("state")` |
-| **2. Tách file, thùng rác, Settings** | `cache/`, `trash/`, quota theo loại, ghi gộp, chuyển `@cache/*`; `storage_info`/`storage_clean` mới; khối *Widget data*; Undo bỏ widget; To-do và Vocab chuyển sang `host.state` | `svc/storage/`, `settings/`, `locations.rs`, `app-settings.js`, `main.js`, `plugins/glyx.todo`, `plugins/glyx.vocab` | Settings hiện "63 từ đã thuộc", xoá cache riêng; kiểm tay 1–4, 9 |
+| **2. Tách file, thùng rác, Settings** | `cache/`, `trash/`, quota theo loại, ghi gộp, chuyển `@cache/*`; `storage_info`/`storage_clean` mới; khối *Widget data*; Undo bỏ widget; To-do và Vocab chuyển sang `host.state` | `svc/storage/`, `settings/`, `locations.rs`, `app-settings.js`, `main.js`, `plugins/glyx.todo`, `packages/cleon.vocab` | Settings hiện "63 từ đã thuộc", xoá cache riêng; kiểm tay 1–4, 9 |
 | **3. Nguồn** | `source.peek/claim/put/fail` với lease, `frame` và `frame_closed`, cache nguồn, `each`, `shared`, lịch nguồn theo khoá ở Rust (kể cả nhiều nguồn và `retryAt`), backoff, offline (`net_state`), resume; `host.widget` với cổng khởi động, `source` + `state` + `render` + `glance` + `onData` + `onTick`; RSS, Releases chuyển | `svc/source.rs` (mới), `bridge.rs`, `scheduler.rs`, `window.rs`, `main.js`, `panel.js`, `lab.js`, `glyx-sdk.js`, `plugins/glyx.rss`, `plugins/glyx.releases` | kiểm tay 5–8, 15; `glyx.rss.json` < 150 KB |
 | **4. Backup và gói** | bản chụp `backup/data/`; *Restore* hỏi dữ liệu và ghim id; gói `.glyx.json` (`Kind::Bundle`) xuất/nhập với luật gộp; `formerly`; `obsolete` | `settings/`, `import/`, `app-settings.js`, `plugins.rs` | kiểm tay 10–11 |
 | **5. Phần còn lại** | HN, Markets, Weather, data widget, Monitor chuyển; tick do `host.widget` giữ; bảng Data của Widget lab; tải lại khung khi plugin đổi version | `plugins/*`, `sdk/data-widget.js`, `src/lab.js`, `main.js` | không plugin dựng sẵn nào còn gọi `cache.*` |
@@ -2455,5 +2455,5 @@ Những tính năng mà mô hình dữ liệu được làm ra cho chúng (7.1, 
 7. **Lịch sử gõ có phải "dữ liệu của bạn" để backup không?** Là dữ liệu hành vi chi tiết theo 15 phút. Đề xuất: không backup cùng config, chỉ xuất tay.
 8. **Giới hạn 1 MB cho `user` + `state` có đủ?** Không, với Notes (mọi ghi chú chung 1 MB) và lịch sử dài (Claude usage giữ các tuần đã qua). Đã đổi: mỗi khoá một file (5.3.7), quota 16 MB mỗi plugin, 1 MB một giá trị state.
 9. **`render` có nên nhận `prev` (args lần trước)?** Giúp sửa một phần mà không giữ biến toàn cục. Rẻ để thêm; chờ thấy plugin thứ hai cần.
-10. **`tick: "day"` theo múi giờ nào?** Theo `host.timeZone` (Settings), như Vocab và To-do đang tính ngày (`plugins/glyx.vocab/main.js:231-234`; `plugins/glyx.todo/main.js:63`). Khi người dùng đổi múi giờ giữa ngày, phát `now` ngay.
+10. **`tick: "day"` theo múi giờ nào?** Theo `host.timeZone` (Settings), như Vocab và To-do đang tính ngày (`packages/cleon.vocab/main.js:231-234`; `plugins/glyx.todo/main.js:63`). Khi người dùng đổi múi giờ giữa ngày, phát `now` ngay.
 11. **Plugin bên thứ ba khai báo state mà không có `storage`.** Cho phép `kind: "cache"` theo widget không cần quyền (như `host.cache`; cache theo plugin cần, 4.8); `state` kind `state` có nên cần quyền không, khi nó chỉ là vị trí UI? Đề xuất: vẫn cần, để quyền nói đúng "widget này lưu dữ liệu trên máy".

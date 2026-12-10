@@ -1101,8 +1101,8 @@ services: [{ plugin: cleon.uptime, config: { every: 5 } }]
         // It shares the notes the user marks, in full (a Notes card on a page shares nothing).
         assert_eq!((&notes["share"], &notes["shareText"]), (&json!(true), &json!(true)));
         assert!(!rt.plugins["glyx.notes"].manifest.card_shares(false));
-        let vocab = apps.iter().find(|a| a["plugin"] == "glyx.vocab").unwrap();
-        assert_eq!((&vocab["share"], &vocab["shareText"]), (&json!(false), &json!(false)));
+        let network = apps.iter().find(|a| a["plugin"] == "glyx.network").unwrap();
+        assert_eq!((&network["share"], &network["shareText"]), (&json!(false), &json!(false)));
         // A summary only: its own instance shares its glance (share.js fromFrame), no texts.
         let calendar = apps.iter().find(|a| a["plugin"] == "glyx.calendar").unwrap();
         assert_eq!((&calendar["share"], &calendar["shareText"]), (&json!(true), &json!(false)));

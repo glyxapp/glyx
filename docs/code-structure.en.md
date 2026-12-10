@@ -121,8 +121,8 @@ A new convention that can be checked gets a test in `structure.test.mjs`; breaki
 
 - [x] **JS tests did not run in CI.** 114 tests (`node:test`) passed locally, but CI only ran `node --check`, and `package.json` had no `test`. Added `npm test` and a CI step.
 - [x] **Test files were packaged.** `frontendDist: ../src` and the `../sdk/` resources carried `*.test.mjs` along; SDK tests could even be read through `plugin://_sdk/`. Moved to `test/shell/`, `test/sdk/`.
-- [x] **The CI syntax check missed files.** It lacked `src/themes/*.js` and `plugins/*/**/*.js` in subfolders (`plugins/glyx.vocab/packs/`). Now it uses `globstar`.
-- [x] **Inconsistent file names.** `smartlayout.js` → `smart-layout.js`, `addsize.js` → `add-size.js`, `items.js` → `item-menu.js` (toast moved to `dialog.js`), `glyx.vocab/script.js` → `writing.js` (global `VocabScript` → `VocabWriting`).
+- [x] **The CI syntax check missed files.** It lacked `src/themes/*.js` and `plugins/*/**/*.js` in subfolders (`packages/cleon.vocab/packs/`). Now it uses `globstar`.
+- [x] **Inconsistent file names.** `smartlayout.js` → `smart-layout.js`, `addsize.js` → `add-size.js`, `items.js` → `item-menu.js` (toast moved to `dialog.js`), `cleon.vocab/script.js` → `writing.js` (global `VocabScript` → `VocabWriting`).
 - [x] **Outdated docs.** `widget-data.md` still said "No JS test runner yet"; README said Node 18+, while `node --test` with globs needs Node 21+ (CI uses 22).
 
 ### 2.2 Module boundaries and names

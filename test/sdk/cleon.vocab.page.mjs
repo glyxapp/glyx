@@ -1,4 +1,4 @@
-// The Vocabulary page in a bare VM for the tests (glyx.vocab*.test.mjs): the real English pack,
+// The Vocabulary page in a bare VM for the tests (cleon.vocab*.test.mjs): the real English pack,
 // then the scripts index.html loads, in its order (the SDK aside), and those the page adds itself
 // for the frame it is (main.js loadParts: the screen's in a panel, the quick quiz's in a quiz
 // card, none in another card), run as it asks for them, over a small DOM, with a host
@@ -10,7 +10,7 @@ import vm from "node:vm";
 import { hostHelpers } from "../support/host-helpers.mjs";
 
 export const read = (path) => readFileSync(new URL(path, import.meta.url), "utf8");
-const DIR = "../../plugins/glyx.vocab/";
+const DIR = "../../packages/cleon.vocab/";
 export const plain = (v) => JSON.parse(JSON.stringify(v));
 
 /**

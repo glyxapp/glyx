@@ -106,5 +106,5 @@
   }
  ],
  "renamed": {},
- "full": "glyx.vocab-zh"
+ "full": "cleon.vocab-zh"
 };

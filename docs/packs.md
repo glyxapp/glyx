@@ -41,11 +41,11 @@ Hình: chỉ các từ viết tay có emoji (148 emoji, 146 có trong Fluent Emo
 | Ở đâu | Nội dung | Cỡ |
 |---|---|---|
 | Trong plugin (bộ cài) | cấp đầu mỗi ngôn ngữ: A1 1 164 từ, HSK 1 513, N5 676 | ~430 KB |
-| `glyx.vocab-en` | A1–C2 | 439 KB zip |
-| `glyx.vocab-zh` | HSK 1–9 | 688 KB zip |
-| `glyx.vocab-ja` | N5–N1 | 402 KB zip |
-| `glyx.vocab-art-flat` | hình Fluent Emoji phẳng của mọi emoji trong các danh sách | 168 KB zip |
-| `glyx.vocab-art-color` | cùng các hình, bản màu | 470 KB zip |
+| `cleon.vocab-en` | A1–C2 | 439 KB zip |
+| `cleon.vocab-zh` | HSK 1–9 | 688 KB zip |
+| `cleon.vocab-ja` | N5–N1 | 402 KB zip |
+| `cleon.vocab-art-flat` | hình Fluent Emoji phẳng của mọi emoji trong các danh sách | 168 KB zip |
+| `cleon.vocab-art-color` | cùng các hình, bản màu | 470 KB zip |
 
 Hình dùng chung cho mọi ngôn ngữ (tên file là mã emoji: `flat/1f34e.svg`), nên là pack riêng.
 
@@ -87,9 +87,9 @@ Một `.zip` có `manifest.json` ở gốc:
 
 ```json
 {
-  "id": "glyx.vocab-ja",
+  "id": "cleon.vocab-ja",
   "kind": "pack",
-  "for": "glyx.vocab",
+  "for": "cleon.vocab",
   "version": "5eda342b4c26",
   "name": { "en": "Japanese", "vi": "Tiếng Nhật" },
   "provides": { "language": ["ja"] },

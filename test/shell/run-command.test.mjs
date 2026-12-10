@@ -119,7 +119,7 @@ const CHECKED = { plugin: "glyx.todo", id: "add", text: "Call Nam back", name: "
 const NOTES = { id: "notes-1", cfg: { title: "Notes", plugin: "glyx.notes" } };
 const WITH_SRC = {
   pages: [{ widgets: [{ id: "todo-h", plugin: "glyx.todo", title: "Hidden list", hidden: true, src: "x" }, { id: "todo-2", plugin: "glyx.todo", title: "Shopping", src: "x" }] }],
-  apps: [{ id: "@app:glyx.calendar", plugin: "glyx.calendar", title: "Lịch âm", own: true, app: {}, src: "x" }, { id: "@app:glyx.vocab", plugin: "glyx.vocab", title: "Vocab", own: true, error: "Needs setup" }],
+  apps: [{ id: "@app:glyx.calendar", plugin: "glyx.calendar", title: "Lịch âm", own: true, app: {}, src: "x" }, { id: "@app:cleon.vocab", plugin: "cleon.vocab", title: "Vocab", own: true, error: "Needs setup" }],
 };
 
 test("commands.run with a gesture runs in the target's first running card and says only its name and title", async () => {
@@ -167,7 +167,7 @@ test("commands.run to a mini app with no card runs in its own instance", async (
 test("commands.run: no widget to run in, one that needs setup, a failure, no frame, no answer", async () => {
   const t = setup({ layout: WITH_SRC, startMs: 100 });
   await assert.rejects(t.runFor(NOTES, { gesture: true }, { ...CHECKED, plugin: "glyx.habits", name: "Habits" }), { code: "NO_CARD", message: /^Habits has no widget/ });
-  await assert.rejects(t.runFor(NOTES, { gesture: true }, { ...CHECKED, plugin: "glyx.vocab", name: "Vocab" }), { code: "BLOCKED", message: "Vocab cannot run it: Needs setup" });
+  await assert.rejects(t.runFor(NOTES, { gesture: true }, { ...CHECKED, plugin: "cleon.vocab", name: "Vocab" }), { code: "BLOCKED", message: "Vocab cannot run it: Needs setup" });
   // The target's own words, at most 200 characters.
   const card = t.frame("todo-2");
   t.byId.set("todo-2", card);

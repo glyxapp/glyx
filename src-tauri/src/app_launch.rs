@@ -549,7 +549,7 @@ mod tests {
     fn names_and_links() {
         assert_eq!(file_name("Vocab: words?"), "Vocab words");
         assert_eq!(file_name("  ..."), "Mini app");
-        assert_eq!(link("glyx.vocab"), "glyx://app?plugin=glyx.vocab&surface=window");
+        assert_eq!(link("cleon.vocab"), "glyx://app?plugin=cleon.vocab&surface=window");
         *PENDING.lock().unwrap() = None;
         assert_eq!(app_pending(), Value::Null);
         assert_eq!(view_link("palette", ""), "glyx://palette");
@@ -629,39 +629,41 @@ mod tests {
         let mut plugins = std::collections::HashMap::new();
         let root = std::path::PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../plugins");
         crate::plugins::discover(&root, true, &mut plugins, &mut Vec::new());
-        let config = crate::config::parse("pages: [{ name: a, columns: [{ widgets: [{ plugin: glyx.vocab }, { plugin: glyx.clock }] }] }]").unwrap();
+        // Vocabulary is a package from the gallery (packages/), as the user would install it.
+        crate::plugins::discover(&root.join("../packages"), false, &mut plugins, &mut Vec::new());
+        let config = crate::config::parse("pages: [{ name: a, columns: [{ widgets: [{ plugin: cleon.vocab }, { plugin: glyx.clock }] }] }]").unwrap();
         let mut rt = Runtime { widget_ids: assign_ids(&config), config, plugins, ..Runtime::default() };
         let id = rt.widget_ids[0][0].clone();
         // Blocked (no instance): no card, so a link ends in the dashboard.
-        assert_eq!(app_surfaces(&rt, "glyx.vocab"), None);
-        let list = [json!({ "plugin": "glyx.vocab", "widget": id })];
+        assert_eq!(app_surfaces(&rt, "cleon.vocab"), None);
+        let list = [json!({ "plugin": "cleon.vocab", "widget": id })];
         assert!(reopened(&rt, &list).is_empty());
         let inst = Instance {
-            plugin_id: "glyx.vocab".into(), title: "Vocabulary".into(), config: json!({}), refresh: None, own_refresh: false, height: 200,
+            plugin_id: "cleon.vocab".into(), title: "Vocabulary".into(), config: json!({}), refresh: None, own_refresh: false, height: 200,
             fixed: false, rows: None, x: None, y: None, cols: None, pinned: false, width: None, variant: None,
         };
         rt.instances.insert(id.clone(), inst);
-        assert!(app_surfaces(&rt, "glyx.vocab").is_some_and(|s| s.iter().any(|x| x == "window")));
-        assert_eq!(reopened(&rt, &list), ["glyx.vocab"]);
+        assert!(app_surfaces(&rt, "cleon.vocab").is_some_and(|s| s.iter().any(|x| x == "window")));
+        assert_eq!(reopened(&rt, &list), ["cleon.vocab"]);
         // A widget that is no app reopens nothing; one gone since, as the app's card.
         assert_eq!(app_surfaces(&rt, "glyx.clock"), None);
-        assert_eq!(reopened(&rt, &[json!({ "plugin": "glyx.vocab", "widget": "vocab-9" })]), ["glyx.vocab"]);
+        assert_eq!(reopened(&rt, &[json!({ "plugin": "cleon.vocab", "widget": "vocab-9" })]), ["cleon.vocab"]);
         // An id another plugin's widget has now: not this app's window.
         let clock = rt.widget_ids[0][1].clone();
         let clock_inst = Instance { plugin_id: "glyx.clock".into(), ..rt.instances[&id].clone() };
         rt.instances.insert(clock.clone(), clock_inst);
-        assert!(reopened(&rt, &[json!({ "plugin": "glyx.vocab", "widget": clock })]).is_empty());
-        assert_eq!(label_of("glyx.vocab"), "screen-glyx_vocab");
+        assert!(reopened(&rt, &[json!({ "plugin": "cleon.vocab", "widget": clock })]).is_empty());
+        assert_eq!(label_of("cleon.vocab"), "screen-cleon_vocab");
         // No card running: the app's own instance opens it, and a blocked one nothing.
         rt.instances.remove(&id);
-        assert_eq!(app_surfaces(&rt, "glyx.vocab"), None);
-        assert!(reopened(&rt, &[json!({ "plugin": "glyx.vocab", "widget": "vocab-9" })]).is_empty());
-        let own = crate::config::app_id("glyx.vocab");
-        rt.instances.insert(own.clone(), Instance { plugin_id: "glyx.vocab".into(), ..rt.instances[&clock].clone() });
-        assert!(app_surfaces(&rt, "glyx.vocab").is_some_and(|s| s.iter().any(|x| x == "window")));
-        assert_eq!(reopened(&rt, &[json!({ "plugin": "glyx.vocab", "widget": "vocab-9" })]), ["glyx.vocab"]);
-        assert_eq!(reopened(&rt, &[json!({ "plugin": "glyx.vocab", "widget": own })]), ["glyx.vocab"]);
-        assert!(reopened(&rt, &[json!({ "plugin": "glyx.vocab", "widget": clock })]).is_empty());
+        assert_eq!(app_surfaces(&rt, "cleon.vocab"), None);
+        assert!(reopened(&rt, &[json!({ "plugin": "cleon.vocab", "widget": "vocab-9" })]).is_empty());
+        let own = crate::config::app_id("cleon.vocab");
+        rt.instances.insert(own.clone(), Instance { plugin_id: "cleon.vocab".into(), ..rt.instances[&clock].clone() });
+        assert!(app_surfaces(&rt, "cleon.vocab").is_some_and(|s| s.iter().any(|x| x == "window")));
+        assert_eq!(reopened(&rt, &[json!({ "plugin": "cleon.vocab", "widget": "vocab-9" })]), ["cleon.vocab"]);
+        assert_eq!(reopened(&rt, &[json!({ "plugin": "cleon.vocab", "widget": own })]), ["cleon.vocab"]);
+        assert!(reopened(&rt, &[json!({ "plugin": "cleon.vocab", "widget": clock })]).is_empty());
         assert!(reopened(&rt, &[json!({ "plugin": "acme.gone", "widget": "x-1" })]).is_empty());
     }
 

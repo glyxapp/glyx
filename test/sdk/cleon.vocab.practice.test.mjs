@@ -1,4 +1,4 @@
-// node --test test/sdk/glyx.vocab.practice.test.mjs
+// node --test test/sdk/cleon.vocab.practice.test.mjs
 // Vocabulary's varied exercises on the study screen (practice.js, settings.js, main.js hooks), with
 // the new defaults (studyPrefs {say: true}): a new word shown first and checked two steps later,
 // options picked by digit and committed once, what each answer writes (the same states and order
@@ -6,9 +6,9 @@
 // animationend and its token, the ⋯ menu, no timers, and Classic cards as 0.6 had them.
 import test from "node:test";
 import assert from "node:assert";
-import { load, plain, D, read, DIR, ORDER, SCRIPTS, PARTS } from "./glyx.vocab.page.mjs";
+import { load, plain, D, read, DIR, ORDER, SCRIPTS, PARTS } from "./cleon.vocab.page.mjs";
 
-// The varied exercises with the session's first card up (Home is glyx.vocab.home.test.mjs's).
+// The varied exercises with the session's first card up (Home is cleon.vocab.home.test.mjs's).
 const VARIED = { studyPrefs: { say: true, home: false } };
 const study = (names) => (w) => names.includes(w[0]);
 const progress = study(["known", "learning", "srs", "days"]);

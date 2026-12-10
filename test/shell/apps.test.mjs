@@ -14,10 +14,10 @@ const blockedOwn = (plugin, name) => ({ id: `${APP_PREFIX}${plugin}`, plugin, ti
 function layout() {
   return {
     pages: [
-      { name: "Home", widgets: [{ id: "clock-1", plugin: "glyx.clock" }, card("vocab-2", "glyx.vocab")] },
-      { name: "Study", widgets: [card("vocab-1", "glyx.vocab", { hidden: true, app: undefined }), card("calendar-1", "glyx.calendar", { app: undefined, status: "invalid", error: "bad" })] },
+      { name: "Home", widgets: [{ id: "clock-1", plugin: "glyx.clock" }, card("vocab-2", "cleon.vocab")] },
+      { name: "Study", widgets: [card("vocab-1", "cleon.vocab", { hidden: true, app: undefined }), card("calendar-1", "glyx.calendar", { app: undefined, status: "invalid", error: "bad" })] },
     ],
-    apps: [own("glyx.calendar", "Lịch âm"), own("glyx.notes", "Notes"), blockedOwn("acme.secret", "Secret"), own("glyx.vocab", "Vocab")],
+    apps: [own("glyx.calendar", "Lịch âm"), own("glyx.notes", "Notes"), blockedOwn("acme.secret", "Secret"), own("cleon.vocab", "Vocab")],
   };
 }
 
@@ -29,8 +29,8 @@ test("an own instance id is never a widget's", () => {
 
 test("the first running card wins; with none, the app's own instance; needing setup, why", () => {
   const l = layout();
-  assert.deepEqual(appTarget(l, "glyx.vocab"), { id: "vocab-2", card: true });
-  assert.deepEqual(cardsOf(l, "glyx.vocab").map((c) => [c.id, c.page]), [["vocab-2", "Home"]]);
+  assert.deepEqual(appTarget(l, "cleon.vocab"), { id: "vocab-2", card: true });
+  assert.deepEqual(cardsOf(l, "cleon.vocab").map((c) => [c.id, c.page]), [["vocab-2", "Home"]]);
   // No card at all: Notes opens as its own instance (it used to be greyed out).
   assert.deepEqual(appTarget(l, "glyx.notes"), { id: "@app:glyx.notes", card: false });
   // A blocked card has no "app": the own instance stands in.
@@ -55,15 +55,15 @@ test("a stand-in's config comes from a card or from the app's own instance", () 
 
 test("a window kept from last time opens as the same instance, else as what opens the app now", () => {
   const l = layout();
-  assert.equal(reopenTarget(l, { plugin: "glyx.vocab", widget: "vocab-2" }), "vocab-2");
+  assert.equal(reopenTarget(l, { plugin: "cleon.vocab", widget: "vocab-2" }), "vocab-2");
   // Turned off since: the running card opens it.
-  assert.equal(reopenTarget(l, { plugin: "glyx.vocab", widget: "vocab-1" }), "vocab-2");
+  assert.equal(reopenTarget(l, { plugin: "cleon.vocab", widget: "vocab-1" }), "vocab-2");
   // Its card gone: the app's own instance.
   assert.equal(reopenTarget(l, { plugin: "glyx.notes", widget: "notes-3" }), "@app:glyx.notes");
   assert.equal(reopenTarget(l, { plugin: "glyx.notes", widget: "@app:glyx.notes" }), "@app:glyx.notes");
   // The id is another plugin's now (renumbered), or another app's own instance: not this window.
   assert.equal(reopenTarget(l, { plugin: "glyx.notes", widget: "clock-1" }), null);
-  assert.equal(reopenTarget(l, { plugin: "glyx.notes", widget: "@app:glyx.vocab" }), null);
+  assert.equal(reopenTarget(l, { plugin: "glyx.notes", widget: "@app:cleon.vocab" }), null);
   assert.equal(reopenTarget(l, { plugin: "glyx.notes", widget: "@app:acme.gone" }), null);
   // Uninstalled, or needing setup: nothing, without a word.
   assert.equal(reopenTarget(l, { plugin: "acme.gone", widget: "gone-1" }), null);
@@ -113,14 +113,14 @@ test("a reload closes a screen whose instance went, and tells one whose options 
 
 test("screens stay across a reload for every widget on the pages and every own instance that runs", () => {
   const ids = screenIds(layout());
-  for (const id of ["clock-1", "vocab-2", "vocab-1", "calendar-1", "@app:glyx.notes", "@app:glyx.vocab", "@app:glyx.calendar"]) assert.ok(ids.has(id), id);
+  for (const id of ["clock-1", "vocab-2", "vocab-1", "calendar-1", "@app:glyx.notes", "@app:cleon.vocab", "@app:glyx.calendar"]) assert.ok(ids.has(id), id);
   assert.ok(!ids.has("@app:acme.secret"), "needs setup: its screen closes");
   assert.ok(!screenIds({ pages: [] }).has("@app:glyx.notes"), "uninstalled: its screen closes");
 });
 
 test("the jump list: apps with a card in page order, then those that open on their own, each once", () => {
   assert.deepEqual(jumpApps(layout()), [
-    { plugin: "glyx.vocab", name: "vocab" },
+    { plugin: "cleon.vocab", name: "vocab" },
     { plugin: "glyx.calendar", name: "Lịch âm" },
     { plugin: "glyx.notes", name: "Notes" },
   ]);
@@ -133,7 +133,7 @@ test("the palette lists every app: its card first, else its own instance; one ne
     ["glyx.calendar", "@app:glyx.calendar", false],
     ["glyx.notes", "@app:glyx.notes", false],
     ["acme.secret", null, true],
-    ["glyx.vocab", "vocab-2", false],
+    ["cleon.vocab", "vocab-2", false],
   ]);
   assert.equal(rows[1].note, "Mini app, no card on a page");
   assert.equal(rows[1].name, "Notes");
@@ -154,7 +154,7 @@ test("a command runs in the first widget that runs, a plain one too; else in the
       { name: "Home", widgets: [withSrc({ id: "todo-0", plugin: "glyx.todo", hidden: true }), withSrc({ id: "todo-1", plugin: "glyx.todo" })] },
       { name: "Study", widgets: [withSrc(card("notes-0", "glyx.notes", { error: "bad", app: undefined })), { id: "notes-x", plugin: "glyx.notes" }] },
     ],
-    apps: [withSrc(own("glyx.notes", "Notes")), blockedOwn("acme.secret", "Secret"), own("glyx.vocab", "Vocab")],
+    apps: [withSrc(own("glyx.notes", "Notes")), blockedOwn("acme.secret", "Secret"), own("cleon.vocab", "Vocab")],
   };
   // To-do has no app: its first card that runs (the turned-off one is skipped).
   assert.deepEqual(commandTarget(l, "glyx.todo"), { id: "todo-1" });
@@ -165,7 +165,7 @@ test("a command runs in the first widget that runs, a plain one too; else in the
   assert.deepEqual(commandTarget(l, "glyx.notes"), { id: "notes-2" });
   assert.deepEqual(commandTarget(l, "acme.secret"), { error: "Needs setup, fill in: token", name: "Secret" });
   // An own instance with no widget page to run in, or no widget at all: nothing to run in.
-  assert.equal(commandTarget(l, "glyx.vocab"), null);
+  assert.equal(commandTarget(l, "cleon.vocab"), null);
   assert.equal(commandTarget(l, "glyx.clock"), null);
   assert.equal(commandTarget(null, "glyx.todo"), null);
 });

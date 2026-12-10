@@ -393,7 +393,7 @@ Built-in hiện có:
 | glyx.countdown | — | Tết and holidays (VN), Family dates (lunar), Work week, Exam day |
 | glyx.free-games | — | PC games, Every store, Free loot |
 | glyx.football | — | Premier League, Vietnam national team, Champions League night |
-| glyx.vocab | card, daily, grid, quiz | English A1, English word of the day, English A2 grid, Chinese HSK 1, Chinese HSK 1, traditional, Japanese N5, Japanese N5 self-test, English quick quiz |
+| cleon.vocab | card, daily, grid, quiz | English A1, English word of the day, English A2 grid, Chinese HSK 1, Chinese HSK 1, traditional, Japanese N5, Japanese N5 self-test, English quick quiz |
 
 Tên preset ghi ở đây là `name` tiếng Anh (hay chuỗi duy nhất) trong manifest.
 
@@ -405,7 +405,7 @@ Mỗi tin RSS còn có nút đồng hồ (*Read later*) và bookmark (*Save*) c�
 
 `glyx.hackernews`: bài đã mở hiện mờ ở mọi widget HN (giữ 7 ngày); bookmark ở cuối dòng meta lưu bài, "N saved" ở thanh trên mở danh sách bài đã lưu. `order: feed | shuffle` (mặc định `feed`): `shuffle` chọn ngẫu nhiên trong 30 bài đầu của chuyên mục theo hạt giống của widget, ⇄ *Reshuffle* đổi thứ tự.
 
-`glyx.vocab`: mỗi từ là *đã thuộc* (✓), *đang học* (◐) hoặc *mới*. Thẻ có hai nút ✓ và ◐ ở thanh trên (phím `K`, `L`), menu chuột phải của từ có cả hai; panel *All words* lọc *All · Learning · New · Known*. Từ của ngày chọn từ chưa thuộc (đang học hoặc mới). Với `order: shuffle`, nút ⇄ *Reshuffle* trên thẻ xáo lại và về từ đầu của thứ tự mới.
+`cleon.vocab`: mỗi từ là *đã thuộc* (✓), *đang học* (◐) hoặc *mới*. Thẻ có hai nút ✓ và ◐ ở thanh trên (phím `K`, `L`), menu chuột phải của từ có cả hai; panel *All words* lọc *All · Learning · New · Known*. Từ của ngày chọn từ chưa thuộc (đang học hoặc mới). Với `order: shuffle`, nút ⇄ *Reshuffle* trên thẻ xáo lại và về từ đầu của thứ tự mới.
 
 ---
 

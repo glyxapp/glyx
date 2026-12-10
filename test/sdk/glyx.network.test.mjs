@@ -131,7 +131,7 @@ test("a port is said by the tool and project that hold it", async () => {
   const d = (x) => json(p, `NetView.describe(${JSON.stringify(x)})`);
   assert.deepEqual(d({ process: "node.exe", cmd: '"node"   "D:\\code\\Glyx\\node_modules\\.bin\\\\..\\@tauri-apps\\cli\\tauri.js" dev', cwd: "D:\\code\\Glyx\\src-tauri" }), { tool: "tauri dev", project: "Glyx", dir: "D:\\code\\Glyx" });
   assert.deepEqual(d({ process: "node.exe", cmd: '"node" "D:\\web\\shop\\node_modules\\vite\\bin\\vite.js" --port 3000', cwd: "D:\\web\\shop" }), { tool: "vite", project: "shop", dir: "D:\\web\\shop" });
-  assert.deepEqual(d({ process: "node.exe", cmd: "C:\\nodejs\\node.exe tools/plugin-dev/server.mjs plugins/glyx.vocab 5173", cwd: "D:\\code\\Glyx" }), { tool: "plugin-dev/server", project: "Glyx", dir: "D:\\code\\Glyx" });
+  assert.deepEqual(d({ process: "node.exe", cmd: "C:\\nodejs\\node.exe tools/plugin-dev/server.mjs plugins/cleon.vocab 5173", cwd: "D:\\code\\Glyx" }), { tool: "plugin-dev/server", project: "Glyx", dir: "D:\\code\\Glyx" });
   assert.equal(d({ process: "node.exe", cmd: "node D:\\app\\node_modules\\next\\dist\\bin\\next dev", cwd: "D:\\app" }).tool, "next dev");
   assert.equal(d({ process: "python.exe", cmd: "python -m http.server 8000", cwd: "D:\\site" }).tool, "http.server");
   assert.equal(d({ process: "python.exe", cmd: "python manage.py runserver", cwd: "D:\\blog" }).tool, "django");

@@ -293,7 +293,7 @@ Mục tiêu trong DESIGN.md §1 vẫn là ràng buộc cứng. Vai trò mới ch
 | Hiện là widget | Đề xuất | Vì sao |
 |---|---|---|
 | `glyx.pet` (Beage) | **Companion › Pet**, tên **Beagle** | Không phải widget, không phải app: là nhân vật để chơi cùng. Không hiện ở Add widget, không nằm trong danh sách widget hay plugin của Gallery. Rời bản cài (7,8 MB trên tổng 9,8 MB của `plugins/`); tải ở Gallery › Companions, sprite tách thành pack |
-| `glyx.vocab` | **Mini App** (widget + màn hình ôn tập) | Thẻ hiện từ của hôm nay; ôn tập cần màn hình riêng |
+| `cleon.vocab` | **Mini App** (widget + màn hình ôn tập) | Thẻ hiện từ của hôm nay; ôn tập cần màn hình riêng |
 | `glyx.tv` | **Mini App** (widget + màn hình ở `window`) | Thẻ phát kênh; xem lớn cần cửa sổ đổi cỡ được |
 | `glyx.notes` | **Mini App** (widget + màn hình soạn) | Thẻ hiện ghi chú; ghi chú dài không vừa một thẻ |
 | `glyx.jira`, `glyx.gitlab`, `glyx.linear`, `glyx.github`, `glyx.home-assistant` | Widget + **Plugin** (`accounts`) | Một lần đăng nhập cho mọi widget cùng dịch vụ |

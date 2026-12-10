@@ -236,7 +236,7 @@ test("Hacker News: the manifest has storage and declares read (7 days, 500) and 
   assert.equal(m.config.order.default, "feed");
 });
 
-const VOCAB = ["../../plugins/glyx.vocab/main.js"];
+const VOCAB = ["../../packages/cleon.vocab/main.js"];
 test("Vocabulary: a word is known, learning or new; marking one takes it out of the other; the renamed ids go too", () => {
   const page = load(VOCAB, {
     variant: "grid",
@@ -290,7 +290,7 @@ test("Vocabulary: Reshuffle gives the widget a new seed and the words a new orde
 });
 
 test("Vocabulary: the manifest declares learning by language, with its count", () => {
-  const m = JSON.parse(read("../../plugins/glyx.vocab/manifest.json"));
+  const m = JSON.parse(read("../../packages/cleon.vocab/manifest.json"));
   assert.deepEqual(m.state.learning, { scope: "plugin", kind: "user", shape: "set", key: "learning:*", label: { en: "Learning", vi: "Đang học" }, count: { en: "{n} learning", vi: "{n} từ đang học" } });
   for (const id of ["learning", "unlearning"]) assert.ok(m.itemActions[id], id);
   assert.equal(m.actions.learning.kind, "toggle");

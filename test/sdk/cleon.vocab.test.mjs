@@ -1,15 +1,15 @@
-// node --test test/sdk/glyx.vocab.test.mjs
-// Vocabulary's study screen (plugins/glyx.vocab, route "study"): the pure rules of study.js
+// node --test test/sdk/cleon.vocab.test.mjs
+// Vocabulary's study screen (packages/cleon.vocab, route "study"): the pure rules of study.js
 // (scheduling, the session's words, requeueing, typed answers, streaks and the week ahead) and
 // the screen itself, run in a bare VM over a small DOM with the real English pack: what a grade
 // writes and in which order, Undo, the keys, the routes, the tabs only a screen has, no timers,
-// and that cards never open the study states. The page is glyx.vocab.page.mjs's, in the 0.6 flow
-// (Classic cards); glyx.vocab.practice.test.mjs drives the varied exercises.
+// and that cards never open the study states. The page is cleon.vocab.page.mjs's, in the 0.6 flow
+// (Classic cards); cleon.vocab.practice.test.mjs drives the varied exercises.
 import test from "node:test";
 // Loose asserts: values made inside the VM have its prototypes, which strict ones compare.
 import assert from "node:assert";
 import { readdirSync } from "node:fs";
-import { load, plain, NOW, D, tick, read, DIR, ORDER, SCRIPTS, PARTS } from "./glyx.vocab.page.mjs";
+import { load, plain, NOW, D, tick, read, DIR, ORDER, SCRIPTS, PARTS } from "./cleon.vocab.page.mjs";
 
 // ---- study.js, pure ----
 

@@ -161,7 +161,7 @@ test("db: update is a shallow patch, put the whole row, remove the rows; a refus
 
 test("db: another page's write reaches the rows; a state that is no table is refused", async () => {
   const p = await open();
-  p.event({ plugin: "glyx.portfolio", scope: "plugin", instance: "pf-2", frame: "card:9", name: "txns", key: "txns", rev: 9, epoch: "e1", v: 1, value: { z: { symbol: "Z", qty: 1 } } });
+  p.event({ plugin: "cleon.portfolio", scope: "plugin", instance: "pf-2", frame: "card:9", name: "txns", key: "txns", rev: 9, epoch: "e1", v: 1, value: { z: { symbol: "Z", qty: 1 } } });
   await new Promise((r) => setTimeout(r, 0));
   assert.deepEqual(plain(p.t.rows), [{ id: "z", symbol: "Z", qty: 1 }]);
   const q = page();

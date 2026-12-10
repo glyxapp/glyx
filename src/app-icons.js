@@ -35,7 +35,7 @@ const ART = {
     + `<rect x="19" y="27" width="20" height="3.2" rx="1.6" fill="#f6b73c"/><rect x="19" y="34" width="22" height="3.2" rx="1.6" fill="#f9cf7a"/><rect x="19" y="41" width="13" height="3.2" rx="1.6" fill="#f9cf7a"/>`
     + `<g transform="rotate(45 44 42)"><rect x="41" y="28" width="6" height="22" rx="1.5" fill="#5b4a9e"/><path d="M41 50h6l-3 5z" fill="#ffcf8a"/><rect x="41" y="28" width="6" height="4" rx="1.5" fill="#f26d8f"/></g>`,
   // Vocabulary: an open book with a speech bubble saying "Aa".
-  "glyx.vocab": (id) => base(id, "#7c8cff", "#7c3aed")
+  "cleon.vocab": (id) => base(id, "#7c8cff", "#7c3aed")
     + `<path d="M32 22c-5-4-11-5-18-4v26c7-1 13 0 18 4z" fill="#fff"/><path d="M32 22c5-4 11-5 18-4v26c-7-1-13 0-18 4z" fill="#e6e3ff"/>`
     + `<path d="M32 22v26" stroke="#b9b2f5" stroke-width="1.5"/>`
     + `<path d="M18 25.5c3.5-.4 7 .2 10 1.6M18 31c3.5-.4 7 .2 10 1.6M18 36.5c3.5-.4 7 .2 10 1.6" stroke="#c7c1f7" stroke-width="2" stroke-linecap="round" fill="none"/>`

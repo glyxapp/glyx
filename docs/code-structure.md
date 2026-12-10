@@ -121,8 +121,8 @@ Một quy ước mới mà kiểm được thì thêm test vào `structure.test.
 
 - [x] **Test JS không chạy trong CI.** 114 test (`node:test`) pass trên máy nhưng CI chỉ `node --check`, `package.json` không có `test`. Thêm `npm test` và bước CI.
 - [x] **File test bị đóng gói.** `frontendDist: ../src` và resources `../sdk/` mang theo `*.test.mjs`; test SDK còn đọc được qua `plugin://_sdk/`. Chuyển sang `test/shell/`, `test/sdk/`.
-- [x] **CI kiểm cú pháp sót file.** Thiếu `src/themes/*.js` và `plugins/*/**/*.js` ở thư mục con (`plugins/glyx.vocab/packs/`). Giờ dùng `globstar`.
-- [x] **Tên file không thống nhất.** `smartlayout.js` → `smart-layout.js`, `addsize.js` → `add-size.js`, `items.js` → `item-menu.js` (toast sang `dialog.js`), `glyx.vocab/script.js` → `writing.js` (global `VocabScript` → `VocabWriting`).
+- [x] **CI kiểm cú pháp sót file.** Thiếu `src/themes/*.js` và `plugins/*/**/*.js` ở thư mục con (`packages/cleon.vocab/packs/`). Giờ dùng `globstar`.
+- [x] **Tên file không thống nhất.** `smartlayout.js` → `smart-layout.js`, `addsize.js` → `add-size.js`, `items.js` → `item-menu.js` (toast sang `dialog.js`), `cleon.vocab/script.js` → `writing.js` (global `VocabScript` → `VocabWriting`).
 - [x] **Docs lỗi thời.** `widget-data.md` còn ghi "Chưa có bộ chạy test JS"; README ghi Node 18+ trong khi `node --test` với glob cần Node 21+ (CI dùng 22).
 
 ### 2.2 Ranh giới module và tên

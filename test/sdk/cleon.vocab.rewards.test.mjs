@@ -1,11 +1,11 @@
-// node --test test/sdk/glyx.vocab.rewards.test.mjs
-// Vocabulary's rewards, pure (plugins/glyx.vocab/rewards.js): a day's XP (an entry from before
+// node --test test/sdk/cleon.vocab.rewards.test.mjs
+// Vocabulary's rewards, pure (packages/cleon.vocab/rewards.js): a day's XP (an entry from before
 // 0.8 counts what it has), the combo (only a word right the first time it is asked), the week
 // from the locale's first day, the day's quests (the same all day, only possible ones, the first
 // day's own), every badge's rule and progress, badges kept once earned, and the heatmap.
 import test from "node:test";
 import assert from "node:assert";
-import { load, plain, D } from "./glyx.vocab.page.mjs";
+import { load, plain, D } from "./cleon.vocab.page.mjs";
 
 function lab() {
   const p = load();

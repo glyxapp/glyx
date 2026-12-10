@@ -46,7 +46,7 @@ Every request below comes from your PC directly, so the service sees your IP add
 | `glyx.on-this-day` | `en.wikipedia.org` or `vi.wikipedia.org` | Today's date and the kind of entries shown |
 | `glyx.free-games` | `www.gamerpower.com` | The stores and kind of giveaway you pick |
 | `glyx.football` | `site.api.espn.com`, and `a.espncdn.com` for the crests | The competitions you pick and the teams you follow |
-| `glyx.portfolio` | `services.entrade.com.vn` (DNSE), `query1.finance.yahoo.com`, `www.vang.today` | The symbols you hold, and the currencies they are in. Quantities and what you paid never leave your PC |
+| `cleon.portfolio` | `services.entrade.com.vn` (DNSE), `query1.finance.yahoo.com`, `www.vang.today` | The symbols you hold, and the currencies they are in. Quantities and what you paid never leave your PC |
 | `glyx.certs` | `api.certspotter.com`, and `crt.sh` when it does not answer; the RDAP server of each domain's registry (`rdap.verisign.com`, `rdap.publicinterestregistry.org` and the others its manifest lists) | The sites and domains you list |
 | `glyx.sentry` | The Sentry address you set (`sentry.io` by default) | Your auth token, the organization, projects and search you set |
 | `glyx.ai-cost` | `api.anthropic.com`, `api.openai.com` | The admin keys you add (kept in Windows Credential Manager), to read your organization's cost reports |

@@ -1,4 +1,4 @@
-// node --test test/sdk/glyx.vocab.games.test.mjs
+// node --test test/sdk/cleon.vocab.games.test.mjs
 // Vocabulary's Play tab and Difficult words (0.9: games.js, play.js, difficult.js and their
 // main.js hooks): the rules, pure (the pool, a Match board, a Speed question, the score, misses
 // bounded and counted once a round, records only ever better); then the page: a round leaves the
@@ -8,7 +8,7 @@
 // words, and Undo; a Drill not cut off by midnight; no timers anywhere; the manifest and strings.
 import test from "node:test";
 import assert from "node:assert";
-import { load, plain, D, read, DIR, tick, ORDER } from "./glyx.vocab.page.mjs";
+import { load, plain, D, read, DIR, tick, ORDER } from "./cleon.vocab.page.mjs";
 
 const NEW = { studyPrefs: { say: true } };
 

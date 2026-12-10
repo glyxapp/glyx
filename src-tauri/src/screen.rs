@@ -557,7 +557,7 @@ mod tests {
 
     #[test]
     fn only_screen_labels() {
-        assert!(valid_label("screen-glyx_vocab"));
+        assert!(valid_label("screen-cleon_vocab"));
         assert!(!valid_label("main"));
         assert!(!valid_label("screen-"));
         assert!(!valid_label("screen-../x"));
@@ -565,7 +565,7 @@ mod tests {
 
     #[test]
     fn labels_as_the_shell_names_them() {
-        assert_eq!(label_of("glyx.vocab"), "screen-glyx_vocab");
+        assert_eq!(label_of("cleon.vocab"), "screen-cleon_vocab");
         assert_eq!(label_of("cleon.uptime-2"), "screen-cleon_uptime-2");
         assert!(valid_label(&label_of("glyx.calendar")));
     }
@@ -683,9 +683,9 @@ mod tests {
         let _ = std::fs::remove_dir_all(&root);
         assert!(to_reopen(&root).is_empty());
         std::fs::create_dir_all(root.join("state")).unwrap();
-        let open = r#""screens": { "open": [{ "plugin": "glyx.vocab", "widget": "vocab-1" }] }"#;
+        let open = r#""screens": { "open": [{ "plugin": "cleon.vocab", "widget": "vocab-1" }] }"#;
         std::fs::write(root.join("state/prefs.json"), format!("{{ {open} }}")).unwrap();
-        assert_eq!(to_reopen(&root), vec![json!({ "plugin": "glyx.vocab", "widget": "vocab-1" })]);
+        assert_eq!(to_reopen(&root), vec![json!({ "plugin": "cleon.vocab", "widget": "vocab-1" })]);
         std::fs::write(root.join("state/prefs.json"), format!("{{ {open}, \"{REOPEN_PREF}\": false }}")).unwrap();
         assert!(to_reopen(&root).is_empty());
         let _ = std::fs::remove_dir_all(&root);

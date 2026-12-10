@@ -4,7 +4,7 @@
 // options) and what it asked (toasts, notifications), not how it looks.
 //
 //   import { mockHost } from "../../tools/plugin-dev/mock-host.mjs";
-//   const p = await mockHost("plugins/glyx.portfolio", { locale: "vi-VN" });
+//   const p = await mockHost("packages/cleon.portfolio", { locale: "vi-VN" });
 //   await p.command("add", "mua 100 FPT 95k");
 //   p.rows("txns")            // [{ id, symbol: "FPT", qty: 100, … }]
 //   p.said                    // [["toast", "Đã lưu"], …]

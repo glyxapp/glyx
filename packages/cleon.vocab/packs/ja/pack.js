@@ -72,5 +72,5 @@
   }
  ],
  "renamed": {},
- "full": "glyx.vocab-ja"
+ "full": "cleon.vocab-ja"
 };

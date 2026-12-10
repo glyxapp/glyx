@@ -1,5 +1,5 @@
 // Builds the Vocabulary widget's words (docs/packs.md): the starter that ships in the plugin
-// (plugins/glyx.vocab/packs: each language's first level) and the packs downloaded when a widget
+// (packages/cleon.vocab/packs: each language's first level) and the packs downloaded when a widget
 // needs them (dist/packs: each language's every level, and the pictures), listed with their
 // SHA-256 in src-tauri/packs.lock.json, which the app is built with.
 // The words: the hand-written lists next to this file (en.tsv, zh.tsv, ja.tsv), and the full
@@ -23,12 +23,12 @@ import { fileURLToPath } from "node:url";
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = path.resolve(HERE, "../..");
-const OUT = path.join(ROOT, "plugins/glyx.vocab/packs");
+const OUT = path.join(ROOT, "packages/cleon.vocab/packs");
 const DIST = path.join(ROOT, "dist/packs");
 const PACK_LOCK = path.join(ROOT, "src-tauri/packs.lock.json");
 const FLUENT = path.join(HERE, "sources/fluent-emoji/assets");
-const PLUGIN = "glyx.vocab";
-const MANIFEST = path.join(ROOT, "plugins/glyx.vocab/manifest.json");
+const PLUGIN = "cleon.vocab";
+const MANIFEST = path.join(ROOT, "packages/cleon.vocab/manifest.json");
 const CHECK = process.argv.includes("--check");
 
 const META = JSON.parse(fs.readFileSync(path.join(HERE, "packs.json"), "utf8"));

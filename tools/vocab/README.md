@@ -1,6 +1,6 @@
 # Vocabulary word packs
 
-The Vocabulary widget (`plugins/glyx.vocab`) draws any language that has a pack. The plugin has
+The Vocabulary widget (`packages/cleon.vocab`) draws any language that has a pack. The plugin has
 each language's first level; the rest download as packs once a widget's options name the
 language (docs/packs.md). Both are built from the lists here:
 
@@ -19,7 +19,7 @@ renames.json   { "<pack>": { "<old id>": "<new id>" } }, when a published word c
 fetch.mjs    downloads the sources into sources/ (not committed), each at a pinned version
              checked by SHA-256; the vi.wiktionary extract is kaikki.org's latest, not pinned
 import.mjs   sources/ + vi-extra/ -> base/
-build.mjs    checks every row and writes plugins/glyx.vocab/packs/ (the first levels),
+build.mjs    checks every row and writes packages/cleon.vocab/packs/ (the first levels),
              dist/packs/*.zip (every level, and the pictures) and src-tauri/packs.lock.json
 test-app.mjs tries the packs in a dev Glyx
 ```
@@ -79,5 +79,5 @@ above; it wins over the dictionaries' on the next import.
   (`cefr`, `hsk` or `jlpt`) and to the tabs action's `options`; the build fails until the
   manifest offers exactly the levels that have words.
 - A language: add it to `packs.json` (its `script` is `Latn`, `Hani` or `Jpan`; another script
-  needs a renderer in `plugins/glyx.vocab/writing.js`), write `<lang>.tsv` with a row builder in
+  needs a renderer in `packages/cleon.vocab/writing.js`), write `<lang>.tsv` with a row builder in
   `build.mjs`, and add it to the manifest's `language` values with its level option.

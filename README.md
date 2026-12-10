@@ -70,11 +70,9 @@
 | `glyx.on-this-day` | What happened on today's date in history from Wikipedia (selected events, events, births, deaths or holidays), in English or Vietnamese, with pictures | `net`, `images`, `label` |
 | `glyx.picture-of-the-day` | A photo a day filling the card, from Bing, NASA's Astronomy Picture of the Day or Wikimedia Commons, with its title and credit; go back through earlier days | `net`, `images`, `label` |
 | `glyx.tv` | Your YouTube channels on a TV in the look you like (old sets, a modern screen or a starship's viewscreen), with what is new from them and a search for videos; YouTube's player plays them in its privacy-enhanced mode | `video`, `net`, `images`, `storage` |
-| `glyx.vocab` | Words to learn by level in English (CEFR), Chinese (HSK) or Japanese (JLPT), with their meaning, an example and the word read aloud; study sessions with spaced review, games, a word of the day and a quick quiz card | `storage`, `label` |
 | `glyx.countdown` | Days, or hours and minutes, to your dates: once, every year, every lunar year (death anniversaries, Tết), the 1st and 15th of every lunar month, every month (payday), some weekdays or every day at a time (the end of the work day); reminds you days before | `notify`, `label` |
 | `glyx.free-games` | Games free to keep now on Epic Games Store, Steam, GOG and other stores, with what they usually cost and when the offer ends, from GamerPower (no API key) | `net`, `images`, `label` |
 | `glyx.football` | Your teams' next match in your time with a reminder before kick-off, their last result, and today's matches of the competitions you pick with live scores (Premier League, La Liga, Champions League, World Cup, Vietnam in the AFF Cup and Asian qualifiers), from ESPN (no API key) | `net`, `images`, `notify`, `label` |
-| `glyx.portfolio` | What you hold, worth now: Vietnamese stocks (DNSE), stocks, funds and coins (Yahoo Finance), gold by the tael (vang.today) and anything else at a price you type in. A table of buys, sales, dividends and fees (open it in Settings › Data, or as CSV) makes each position at its average cost, with the gain realized and not yet, today's change and each one's share; amounts can stay blurred until you point at them. A mini app: the value over time against its cost and against the VN-Index and gold, each day's rise and fall, a daily report (copied as CSV); price alerts; `dt:` in the command palette | `net`, `label`, `storage`, `notify`, `clipboard` |
 | `glyx.spending` | What you spend, typed the way you say it (35k phở, 1,2tr tiền điện, +15tr lương): this month against your budget, today, by category (guessed from the words, or named with #) and the latest entries; add from the command palette with `chi …`. Kept on this computer, no bank connected | `storage`, `label` |
 | `glyx.certs` | When the TLS certificates of your sites and the domains themselves run out, from certificate transparency logs (Cert Spotter, crt.sh) and the registries' RDAP, with no key and nothing installed on the servers; reminds you weeks before | `net`, `notify`, `label` |
 | `glyx.sentry` | Unresolved Sentry issues seen most in the last day or week, with their events, users and which are new, on sentry.io or your own Sentry, with an auth token | `net` (your Sentry), `net.lan`, `label` |
@@ -83,11 +81,21 @@
 
 ### Mini apps
 
-Some widgets open into a full app of their own, in a tab beside your pages or in a window: Portfolio, Vocabulary, Notes, Lịch âm, Authenticator, Network and Claude mode; more, such as Ôn thi GPLX, are in the gallery.
+Some widgets open into a full app of their own, in a tab beside your pages or in a window: Notes, Lịch âm, Authenticator, Network and Claude mode. Portfolio, Vocabulary and Ôn thi GPLX are in the gallery (below).
 
 <p align="center">
   <img src="docs/media/mini-apps.webp" width="900" alt="Four mini apps: Portfolio with its value chart and daily rise and fall, Vocabulary's study session, Notes with Markdown, and the lunar calendar">
 </p>
+
+### From the gallery
+
+These do not come with Glyx, so the installer stays small for those who do not use them: add them from *Gallery › Mini apps*, or from the welcome on a first run.
+
+| Widget | What it shows | Permissions |
+|---|---|---|
+| `cleon.vocab` | Words to learn by level in English (CEFR), Chinese (HSK) or Japanese (JLPT), with their meaning, an example and the word read aloud; study sessions with spaced review, games, a word of the day and a quick quiz card | `storage`, `label` |
+| `cleon.portfolio` | What you hold, worth now: Vietnamese stocks (DNSE), stocks, funds and coins (Yahoo Finance), gold by the tael (vang.today) and anything else at a price you type in. A table of buys, sales, dividends and fees (open it in Settings › Data, or as CSV) makes each position at its average cost, with the gain realized and not yet, today's change and each one's share; amounts can stay blurred until you point at them. A mini app: the value over time against its cost and against the VN-Index and gold, each day's rise and fall, a daily report (copied as CSV); price alerts; `dt:` in the command palette | `net`, `label`, `storage`, `notify`, `clipboard` |
+| `cleon.gplx` | Ôn thi GPLX: the 600 questions of Vietnam's driving theory test as the Cục Cảnh sát giao thông published them, with their pictures; a card asks one at a time, and its mini app studies them by chapter and takes mock tests made as the real one is for each licence | `storage`, `label` |
 
 ## Window modes
 

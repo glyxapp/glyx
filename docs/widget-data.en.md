@@ -32,9 +32,9 @@ Plugins are not tied to React or a virtual DOM. `render` is still a function tha
 
 **V1. Each plugin rewrites the loop "fetch, cache, draw at once, keep the old on error" itself.** Weather (`plugins/glyx.weather/main.js:341-374`), RSS (`plugins/glyx.rss/main.js:927-936, 1006`), Hacker News (`plugins/glyx.hackernews/main.js:170-183`), Releases (`plugins/glyx.releases/main.js:351-377`), Markets (`plugins/glyx.markets/main.js:173-190`), System (`plugins/glyx.system/main.js:125-142`), Claude/ChatGPT usage (`plugins/glyx.claude-usage/main.js:490-497`), data widget (`sdk/data-widget.js:293, 309-325`). Each one checks "does the cached data match the configuration" with its own key (`feedsKey` in RSS, `{feed}` in HN, `{range, keys}` in Markets), revives `Date` itself, writes the line "error, showing data from HH:MM" itself. The data widget also caches a view formatted for the locale, not keyed by configuration (`data-widget.js:83, 95, 293, 312-318`).
 
-**V2. Hand-written read–modify–write, and updates are still lost.** The host only has separate `get` and `set` (`bridge.rs:157-168`), no merge or compare-and-set. Vocab keeps `pending` and a `saving` chain (`plugins/glyx.vocab/main.js:174-200`), To-do has a `queue` (`plugins/glyx.todo/main.js:65-81`), Releases has `inTurn` (`plugins/glyx.releases/main.js:207-208`). All three are sequential only **within one page**; two widgets, or a card and its panel, still interleave between `get` and `set` and lose a mark.
+**V2. Hand-written read–modify–write, and updates are still lost.** The host only has separate `get` and `set` (`bridge.rs:157-168`), no merge or compare-and-set. Vocab keeps `pending` and a `saving` chain (`packages/cleon.vocab/main.js:174-200`), To-do has a `queue` (`plugins/glyx.todo/main.js:65-81`), Releases has `inTurn` (`plugins/glyx.releases/main.js:207-208`). All three are sequential only **within one page**; two widgets, or a card and its panel, still interleave between `get` and `set` and lose a mark.
 
-**V3. The panel writes and its card does not know.** The panel calls through `answer(w, …)` with the card's own `w` (`src/panel.js:64`). The shell skips the sender when it sends `storage` (`o !== w`, `src/main.js:1324`), and the panel is not in `byId`, so a card cannot hear its own panel, and the panel hears no one. Vocab has to re-check on `pointerenter`, `onPanelResult`, the minute tick and a 10-minute refresh (`plugins/glyx.vocab/main.js:731, 768-784`).
+**V3. The panel writes and its card does not know.** The panel calls through `answer(w, …)` with the card's own `w` (`src/panel.js:64`). The shell skips the sender when it sends `storage` (`o !== w`, `src/main.js:1324`), and the panel is not in `byId`, so a card cannot hear its own panel, and the panel hears no one. Vocab has to re-check on `pointerenter`, `onPanelResult`, the minute tick and a 10-minute refresh (`packages/cleon.vocab/main.js:731, 768-784`).
 
 **V4. Valuable data and cache are mixed.** The same file, the same quota, the same *Clear* button. Vocab's learned words and To-do's tasks sit next to 40 KB of RSS's cached stories. A cache write can push a user-data write into `QUOTA_EXCEEDED`, and cache write errors are swallowed (`glyx-sdk.js:581`). Settings does not know "63 words learned", only "34 KB".
 
@@ -701,7 +701,7 @@ The host and Settings need to know the state **without running the plugin**: to 
 
 `seen` changes shape (from `{feeds, keys}` with full URLs to `{feeds, keys}` hashed, 7.1), so it is stored under the new key `@w/<id>/seen2` and reads the old `@w/<id>/seen` once through `legacy` (5.3.3).
 
-Vocab, with keys from parameters. `pack.id` is `config.language` itself (`plugins/glyx.vocab/main.js:92`), and the level is `${language}/${system}-${level}` (`levelKey`, `main.js:87`), for example `en/cefr-b1`:
+Vocab, with keys from parameters. `pack.id` is `config.language` itself (`packages/cleon.vocab/main.js:92`), and the level is `${language}/${system}-${level}` (`levelKey`, `main.js:87`), for example `en/cefr-b1`:
 
 ```json
 "state": {
@@ -968,7 +968,7 @@ declared ──► nothing yet ──(legacy?)──► read old key, migrate �
 
 #### 5.3.2 Initial value
 
-- Nothing in the file and no `legacy`: `default`. When `default` is a function (Vocab's seed, `plugins/glyx.vocab/main.js:715-719`): the SDK runs it and stores it with `cas(rev, …)` using the `rev` that `state.load` just returned for the key (0 when never written, higher when the key has been deleted, because rev never decreases, 4.4.1). Two frames at once: one wins, the other gets `CONFLICT` and reads the stored value again, so every frame has the same seed.
+- Nothing in the file and no `legacy`: `default`. When `default` is a function (Vocab's seed, `packages/cleon.vocab/main.js:715-719`): the SDK runs it and stores it with `cas(rev, …)` using the `rev` that `state.load` just returned for the key (0 when never written, higher when the key has been deleted, because rev never decreases, 4.4.1). Two frames at once: one wins, the other gets `CONFLICT` and reads the stored value again, so every frame has the same seed.
 - When `default` is a value, it is not stored: the key does not exist until the first write, as today (`storage.rs:95-97`; test `storage.rs:134-135`).
 
 #### 5.3.3 Versions and migrate
@@ -980,7 +980,7 @@ declared ──► nothing yet ──(legacy?)──► read old key, migrate �
 5. A frame running old code writes into a migrated key: the write carries the old `v`, the host refuses with `STALE_CODE` (4.4.1), the shell reloads that frame.
 6. **A shape change means a key change.** A state that raises `version` with a value of a new shape (old code would read it wrong) is stored under a new key (convention: add the version number, `seen` → `seen2`), reads the old key once through `legacy` and does **not** write or delete the old key until the `obsolete` sweep (4.7). That way a downgraded Glyx runs the old built-in plugin on the old key in its right shape (9.5), and the host never has to guess which shape a value is in. Raising `version` in place is only for a new shape old code can still read (adding an optional field).
 
-Vocab's word id changes (`pack.renamed`, `plugins/glyx.vocab/main.js:180-181`) are **not** a `version` migration: word packs change independently of the plugin, and today's packs have no version number (`packs/en/pack.js` has `format`, `id`, `renamed` but no version field). Keep today's way: apply `renamed` when reading (`renamed(id)`, `main.js:181`), never write it back. To clean old ids out of `known`, add `"version"` to the pack format (and to the pack build script), then the word pack source's `onData` calls `state.known.ops([{op:"remove", values: oldIds}, {op:"add", values: newIds}])` once per pack version (recorded in a new state `packVer:<language>` declared at that time).
+Vocab's word id changes (`pack.renamed`, `packages/cleon.vocab/main.js:180-181`) are **not** a `version` migration: word packs change independently of the plugin, and today's packs have no version number (`packs/en/pack.js` has `format`, `id`, `renamed` but no version field). Keep today's way: apply `renamed` when reading (`renamed(id)`, `main.js:181`), never write it back. To clean old ids out of `known`, add `"version"` to the pack format (and to the pack build script), then the word pack source's `onData` calls `state.known.ops([{op:"remove", values: oldIds}, {op:"add", values: newIds}])` once per pack version (recorded in a new state `packVer:<language>` declared at that time).
 
 #### 5.3.4 Merging
 
@@ -1123,7 +1123,7 @@ Today's keys → their place in the model. "–" means none.
 
 | Plugin | Keys / data today | Source | State (scope, kind, shape, limits) | View (session) |
 |---|---|---|---|---|
-| **glyx.vocab** | `known:<language>` (`main.js:183-193`); `daily:<language>/<system>-<level>` (`:241-257`); `voiceHint:<language>` (`:489-492`); `@w/<id>/at:<language>/<system>-<level>` (`:169`); `@w/<id>/seed` (`:715-719`) | local word pack: `load` loads `pack.js` + the level's file (`<script>`), `key: language+system+level`, `keep:"forever"`, `every:"0"`; the panel keys by the chosen level (`view`) | `known` plugin/user/set; **new** `learning` plugin/user/set; `daily` plugin/state (key `daily:*`); `voiceHint` plugin/state; `at` widget/state (key `at:*`); `seed` widget/state, default a function | `revealed`, `reviewing`, `flipped`, `page`, the panel's search box, the level chosen in the panel (`:58-65, 575-596`) |
+| **cleon.vocab** | `known:<language>` (`main.js:183-193`); `daily:<language>/<system>-<level>` (`:241-257`); `voiceHint:<language>` (`:489-492`); `@w/<id>/at:<language>/<system>-<level>` (`:169`); `@w/<id>/seed` (`:715-719`) | local word pack: `load` loads `pack.js` + the level's file (`<script>`), `key: language+system+level`, `keep:"forever"`, `every:"0"`; the panel keys by the chosen level (`view`) | `known` plugin/user/set; **new** `learning` plugin/user/set; `daily` plugin/state (key `daily:*`); `voiceHint` plugin/state; `at` widget/state (key `at:*`); `seed` widget/state, default a function | `revealed`, `reviewing`, `flipped`, `page`, the panel's search box, the level chosen in the panel (`:58-65, 575-596`) |
 | **glyx.rss** | `hidden`, `opened` (`main.js:322-339`); `@w/<id>/seen` (`:1003`); `seen:<feeds>` (`:1005`); `@cache/<id>/stories` (`:1006`); old `layout:<feeds>` | `load` per feed (`each: feed URL`, `key` empty, `keep:"1d"`, `trim` 60 stories) | `hidden`, `opened` plugin/state/map 30d/400; `seen` widget/state/value `{feeds, keys}` hashed, new key `seen2`, `legacy` = `@w/<id>/seen` then `seen:<feeds>`; **new** `saved` plugin/user/map, `later` plugin/user/list; `page` widget/state | `fresh`, `marked`, `undo`, `extra`, `showHidden`, slide/ticker position (`:881-888, 518-531`) |
 | **glyx.hackernews** | `@cache/<id>/stories` (`main.js:170-183`) | `load` ids + items, `key: feed`, `every:"15m"`, `keep:"1d"`; always fetches 30, cut by `limit` when drawing; `host.reject` when every item fails | **new** `read` plugin/state/map 7d/500; `saved` plugin/user/map. The manifest adds `"storage": true` (today it only has `net`, `manifest.json:9`) | – |
 | **glyx.releases** | `seen` `{repo: tag}` (`main.js:197-238`); `@cache/<id>/releases` (`:351-377`) | `each: repo`, `keep:"7d"`, `every` 1h; 403/429 → `RATE_LIMITED` | `seen` plugin/state/map `keepMax:"date"`, value `{tag, date}`, new key `seen2`, `legacy` = `seen` (tag string) through `migrate`; mark-first in `onData` | – |
@@ -1158,7 +1158,7 @@ Today's keys → their place in the model. "–" means none.
 
 **Changing To-do's `list`.** The old key `todo:Việc nhà` is not lost. Settings › Data lists it under "To-do · Việc nhà · 5 tasks · no widget uses it" with *Rename to Công việc* (merging `list` by id) and *Delete*. The host knows "no widget uses it" because the SDK reports the computed keys of every declared state (8.4, `state.keys`); a key nobody has reported since the upgrade shows "unknown", not "unused" (8.7). Today the old key is orphaned silently.
 
-**Two frames, one panel: the Vocab card and its panel mark at the same time.** Both send `ops add/remove` to the host; the Mutex orders them; both receive `state` with the final `rev`. No more `pending`, `saving`, `readKnown`, `catchUp` (`plugins/glyx.vocab/main.js:174-226, 768-784`).
+**Two frames, one panel: the Vocab card and its panel mark at the same time.** Both send `ops add/remove` to the host; the Mutex orders them; both receive `state` with the final `rev`. No more `pending`, `saving`, `readKnown`, `catchUp` (`packages/cleon.vocab/main.js:174-226, 768-784`).
 
 **RSS "N new stories" across refreshes and restarts.** Keep today's meaning exactly: "new" means new **since the previous load**. Today each load writes every present key into `seen` (`plugins/glyx.rss/main.js:1001-1003`); stories not clicked keep the "new" dot within the session (`fresh`), pressing the `fresh` button only moves them to `marked`, which keeps the dot until the next load (`main.js:914-919, 996`), and after a restart nothing is new. `seen` is also re-seeded when the feed set changes (`mine.feeds === feedsKey`, `main.js:994`). New version: `seen` (widget/state/value) is `{feeds: hash(feed set), keys: [hashes…]}`; in `onData` when `complete` (every feed has arrived, 4.5), the `fresh` view adds the keys not in `seen.value` read **before** the write, then `seen.set({feeds, keys: currentKeys})`. `seen` absent, or `feeds` different from the current feed set: only seed, nothing is new. `fresh` and `marked` stay session view.
 
@@ -1299,7 +1299,7 @@ About 75 lines gone, about 55 new lines, plus two features (saved, read later) t
 ### 7.2 Vocab: known, learning, shuffle seed
 
 ```js
-// plugins/glyx.vocab/main.js (data part)
+// packages/cleon.vocab/main.js (data part)
 // Each language's level system: matches "system" in packs/<lang>/pack.js and the option name in the manifest (cefr, hsk, jlpt).
 // The pack build script checks this table when a language is added, because the key must be computable from config without loading the pack.
 const SYSTEM = { en: "cefr", zh: "hsk", ja: "jlpt" };
@@ -1853,7 +1853,7 @@ Counts: the declaration's `count` with `n` = the number of elements (`set`, `lis
 `storage_info` (`settings/`) also returns for each plugin:
 
 ```json
-{ "id": "plugin:glyx.vocab", "kind": "widget", "plugin": "glyx.vocab", "name": "Vocabulary", "used": true, "installed": true,
+{ "id": "plugin:cleon.vocab", "kind": "widget", "plugin": "cleon.vocab", "name": "Vocabulary", "used": true, "installed": true,
   "size": 59392, "byKind": { "user": 6144, "state": 1024, "cache": 52224, "other": 0 },
   "entries": [
     { "name": "known", "key": "known:en", "kind": "user", "scope": "plugin", "label": "Known words", "count": 63, "size": 4096, "used": "yes" },
@@ -1888,7 +1888,7 @@ The config folder may be in OneDrive (settings.md §2.1); `user` data therefore 
   "app": "1.0.0",
   "config": "<content of glyx.yml, verbatim>",
   "data": {
-    "glyx.vocab": {
+    "cleon.vocab": {
       "plugin": "1.4.0",
       "entries": [
         { "name": "known", "scope": "plugin", "key": "known:en", "shape": "set", "v": 1, "value": ["w1", "w9"], "at": { "w1": 1761900000000 } }
@@ -2106,7 +2106,7 @@ Small and usable first. State before sources, sources before declarative render.
 |---|---|---|---|
 | **0. Fix existing bugs** | V6: pin ids before structural operations (8.3); broadcast `storage` to the panel's card and to the panel (fixes V3 for the old API); lab does not write the real store; `cache.set` does not swallow quota errors (warn) | `settings/`, `main.js:1321-1325`, `panel.js`, `bridge.rs:517-571`, `glyx-sdk.js:581` | the `remove_does_not_renumber` test is green; Vocab sees the panel's writes without re-checking |
 | **1. State store** | `Decl`, `patch`/`ops`/`cas`, `rev`, `@meta`, `@at`, trimming, `glyx:state` sent from Rust; manifest `state` + checks in `plugins.rs`; `state.*` calls; the SDK `state` handle (without `host.widget` yet) usable on its own: `host.state(name)` | `svc/storage/`, `bridge.rs`, `plugins.rs`, `main.js`, `glyx-sdk.js/.d.ts/.d.mts/.mjs` | the storage part of the 11.1 tests is green; `host.supports("state")` |
-| **2. Split files, trash, Settings** | `cache/`, `trash/`, quota by kind, batched writes, moving `@cache/*`; new `storage_info`/`storage_clean`; the *Widget data* block; Undo of widget removal; To-do and Vocab move to `host.state` | `svc/storage/`, `settings/`, `locations.rs`, `app-settings.js`, `main.js`, `plugins/glyx.todo`, `plugins/glyx.vocab` | Settings shows "63 words known", clears the cache separately; manual checks 1–4, 9 |
+| **2. Split files, trash, Settings** | `cache/`, `trash/`, quota by kind, batched writes, moving `@cache/*`; new `storage_info`/`storage_clean`; the *Widget data* block; Undo of widget removal; To-do and Vocab move to `host.state` | `svc/storage/`, `settings/`, `locations.rs`, `app-settings.js`, `main.js`, `plugins/glyx.todo`, `packages/cleon.vocab` | Settings shows "63 words known", clears the cache separately; manual checks 1–4, 9 |
 | **3. Sources** | `source.peek/claim/put/fail` with lease, `frame` and `frame_closed`, source cache, `each`, `shared`, per-key source schedule in Rust (including several sources and `retryAt`), backoff, offline (`net_state`), resume; `host.widget` with the start gate, `source` + `state` + `render` + `glance` + `onData` + `onTick`; RSS, Releases move | `svc/source.rs` (new), `bridge.rs`, `scheduler.rs`, `window.rs`, `main.js`, `panel.js`, `lab.js`, `glyx-sdk.js`, `plugins/glyx.rss`, `plugins/glyx.releases` | manual checks 5–8, 15; `glyx.rss.json` < 150 KB |
 | **4. Backup and bundles** | `backup/data/` snapshots; *Restore* asks about data and pins ids; `.glyx.json` bundle (`Kind::Bundle`) export/import with merge rules; `formerly`; `obsolete` | `settings/`, `import/`, `app-settings.js`, `plugins.rs` | manual checks 10–11 |
 | **5. The rest** | HN, Markets, Weather, data widget, Monitor move; tick kept by `host.widget`; Widget lab's Data panel; frames reloaded when the plugin version changes | `plugins/*`, `sdk/data-widget.js`, `src/lab.js`, `main.js` | no built-in plugin calls `cache.*` any more |
@@ -2455,5 +2455,5 @@ The features the data model was made for (7.1, 7.2, 6.1): RSS's saved stories an
 7. **Is typing history "your data" to back up?** It is detailed behavioural data in 15-minute steps. Proposed: no backup with the config, manual export only.
 8. **Is the 1 MB limit for `user` + `state` enough?** No, for Notes (all notes sharing 1 MB) and long histories (Claude usage keeping past weeks). Changed: one file per key (5.3.7), a 16 MB quota per plugin, 1 MB per state value.
 9. **Should `render` receive `prev` (the previous args)?** It helps change one part without keeping global variables. Cheap to add; waiting until a second plugin needs it.
-10. **Which time zone does `tick: "day"` follow?** `host.timeZone` (Settings), as Vocab and To-do compute the day today (`plugins/glyx.vocab/main.js:231-234`; `plugins/glyx.todo/main.js:63`). When the user changes time zone mid-day, send `now` at once.
+10. **Which time zone does `tick: "day"` follow?** `host.timeZone` (Settings), as Vocab and To-do compute the day today (`packages/cleon.vocab/main.js:231-234`; `plugins/glyx.todo/main.js:63`). When the user changes time zone mid-day, send `now` at once.
 11. **Third-party plugins declaring state without `storage`.** Per-widget `kind: "cache"` is allowed without the permission (like `host.cache`; per-plugin cache needs it, 4.8); should `state` of kind `state` need the permission when it is only UI position? Proposed: still needed, so the permission says truthfully "this widget stores data on the computer".

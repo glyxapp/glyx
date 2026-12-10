@@ -77,7 +77,7 @@ Chỉ một trục (không bao giờ hai thang đo trên một biểu đồ); v�
 ### 4.1 Dev server
 
 ```
-node tools/plugin-dev/server.mjs plugins/glyx.portfolio [port]
+node tools/plugin-dev/server.mjs packages/cleon.portfolio [port]
 ```
 
 Mở `http://localhost:5170`. Trang của plugin chạy **SDK thật** trong một iframe sandbox như trong Glyx; trang bao quanh đóng vai shell (`tools/plugin-dev/harness.js`), và `host-core.mjs` trả lời lời gọi của SDK như shell và host làm: option (mặc định từ manifest, `config.patch` chỉ option `quick`), `fetch` qua server và chỉ tới host có trong `permissions.net`, storage, state (luật gộp lấy từ chính `glyx-sdk.js`), bảng (`db.*`, kiểm bằng luật của SDK), nguồn (một trang: mọi khoá trang xin đều do nó tải), toast, thông báo, alarm, clipboard (ghi vào cột bên phải).
@@ -90,7 +90,7 @@ Nguồn do Glyx cung cấp trả về số liệu bịa (`tools/plugin-dev/sampl
 
 ```js
 import { mockHost } from "../../tools/plugin-dev/mock-host.mjs";
-const p = await mockHost("plugins/glyx.portfolio", { locale: "vi-VN" });
+const p = await mockHost("packages/cleon.portfolio", { locale: "vi-VN" });
 const done = await p.command("add", "mua 100 FPT 95k");   // { ok, say }
 p.rows("txns");      // các hàng của bảng, kèm id
 p.state("prices");   // giá trị của một state

@@ -393,7 +393,7 @@ Built-in today:
 | glyx.countdown | — | Tết and holidays (VN), Family dates (lunar), Work week, Exam day |
 | glyx.free-games | — | PC games, Every store, Free loot |
 | glyx.football | — | Premier League, Vietnam national team, Champions League night |
-| glyx.vocab | card, daily, grid, quiz | English A1, English word of the day, English A2 grid, Chinese HSK 1, Chinese HSK 1, traditional, Japanese N5, Japanese N5 self-test, English quick quiz |
+| cleon.vocab | card, daily, grid, quiz | English A1, English word of the day, English A2 grid, Chinese HSK 1, Chinese HSK 1, traditional, Japanese N5, Japanese N5 self-test, English quick quiz |
 
 The preset names given here are the English `name` (or the only string) in the manifest.
 
@@ -405,7 +405,7 @@ Each RSS story also has a clock button (*Read later*) and a bookmark (*Save*) ne
 
 `glyx.hackernews`: opened stories are shown faded in every HN widget (kept 7 days); the bookmark at the end of the meta line saves a story, and "N saved" in the top bar opens the list of saved stories. `order: feed | shuffle` (default `feed`): `shuffle` picks at random among the first 30 stories of the section by the widget's seed, and ⇄ *Reshuffle* changes the order.
 
-`glyx.vocab`: each word is *known* (✓), *learning* (◐) or *new*. The card has two buttons ✓ and ◐ in the top bar (keys `K`, `L`), and a word's right-click menu has both; the *All words* panel filters *All · Learning · New · Known*. The word of the day is chosen from words not yet known (learning or new). With `order: shuffle`, the ⇄ *Reshuffle* button on the card reshuffles and goes to the first word of the new order.
+`cleon.vocab`: each word is *known* (✓), *learning* (◐) or *new*. The card has two buttons ✓ and ◐ in the top bar (keys `K`, `L`), and a word's right-click menu has both; the *All words* panel filters *All · Learning · New · Known*. The word of the day is chosen from words not yet known (learning or new). With `order: shuffle`, the ⇄ *Reshuffle* button on the card reshuffles and goes to the first word of the new order.
 
 ---
 

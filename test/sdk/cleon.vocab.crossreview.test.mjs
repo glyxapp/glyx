@@ -1,4 +1,4 @@
-// node --test test/sdk/glyx.vocab.crossreview.test.mjs
+// node --test test/sdk/cleon.vocab.crossreview.test.mjs
 // Vocabulary, what a cross-review found (0.9): a session with grades in it is never dropped by
 // Review known, Fix, a Drill or Practise; Undo keeps a game played since; a session counted in
 // trophies once even when another window finished one since; a refused save said on Play and on
@@ -6,7 +6,7 @@
 // focus follows its cursor.
 import test from "node:test";
 import assert from "node:assert";
-import { load, plain, D, tick } from "./glyx.vocab.page.mjs";
+import { load, plain, D, tick } from "./cleon.vocab.page.mjs";
 
 const NEW = { studyPrefs: { say: true } };
 

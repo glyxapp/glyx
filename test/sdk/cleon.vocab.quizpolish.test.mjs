@@ -1,4 +1,4 @@
-// node --test test/sdk/glyx.vocab.quizpolish.test.mjs
+// node --test test/sdk/cleon.vocab.quizpolish.test.mjs
 // Vocabulary 0.10, after review: the Quick quiz's pool (one or two marked words are topped up from
 // the level), its options on a small level (never two right ones, never the same text, never cut
 // in JS), its feedback (animated for the pick only, a redraw keeping the nodes and the focus), a
@@ -7,7 +7,7 @@
 // Chinese tiles (none beside a short word, neutral otherwise); flag is "lá cờ".
 import test from "node:test";
 import assert from "node:assert";
-import { load, plain, tick, read, DIR } from "./glyx.vocab.page.mjs";
+import { load, plain, tick, read, DIR } from "./cleon.vocab.page.mjs";
 
 async function quizCard({ states = {}, width = "narrow", height = "short", cfg } = {}) {
   const p = load({ mode: "card", surface: null, route: null, states, width, height });

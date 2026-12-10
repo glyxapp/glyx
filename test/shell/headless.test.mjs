@@ -63,7 +63,7 @@ test("a mini app's own instance runs for a command with no card; blocked or with
   const layout = {
     pages: [{ widgets: [] }, { widgets: many }],
     routed: many.map((w) => w.id),
-    apps: [own("glyx.notes"), own("acme.secret", { app: undefined, src: undefined, error: "Needs setup" }), own("glyx.vocab", { src: undefined })],
+    apps: [own("glyx.notes"), own("acme.secret", { app: undefined, src: undefined, error: "Needs setup" }), own("cleon.vocab", { src: undefined })],
   };
   // A command id comes first, so it keeps its place within the cap.
   const ids = headlessWanted(layout, 0, [], ["@app:glyx.notes"]).map((w) => w.id);
@@ -71,7 +71,7 @@ test("a mini app's own instance runs for a command with no card; blocked or with
   assert.equal(ids[0], "@app:glyx.notes");
   assert.equal(headlessWanted(layout, 0, [], ["@app:glyx.notes"])[0].plugin, "glyx.notes");
   // Blocked (no "app", an error) or with no widget page: no frame.
-  assert.deepEqual(headlessWanted({ ...layout, routed: [] }, 0, [], ["@app:acme.secret", "@app:glyx.vocab"]), []);
+  assert.deepEqual(headlessWanted({ ...layout, routed: [] }, 0, [], ["@app:acme.secret", "@app:cleon.vocab"]), []);
   // Not asked for: an own instance never runs by itself.
   assert.ok(!headlessWanted(layout, 0).some((w) => w.id.startsWith("@app:")));
 });

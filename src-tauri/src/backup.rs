@@ -1215,7 +1215,7 @@ mod tests {
     use crate::svc::storage::{Op, Write, At};
 
     const TODO: &str = "glyx.todo";
-    const WORDS: &str = "glyx.vocab";
+    const WORDS: &str = "cleon.vocab";
 
     /// A folder of its own, removed when the test ends.
     struct Temp(std::path::PathBuf);
@@ -1933,7 +1933,7 @@ mod tests {
         assert_eq!(there.get(WORDS, "known:en"), json!(["w1", "w2"]));
         // A plugin not installed keeps the declarations that came with it.
         there.flush().unwrap();
-        let words: Value = serde_json::from_slice(&std::fs::read(t.0.join("there/data/glyx.vocab/_meta.json")).unwrap()).unwrap();
+        let words: Value = serde_json::from_slice(&std::fs::read(t.0.join("there/data/cleon.vocab/_meta.json")).unwrap()).unwrap();
         assert_eq!(words["decl"]["known"]["key"], "known:*");
         assert!(there.get(TODO, "@cache/todo-1/view").is_null() && there.get(TODO, "loose").is_null());
         // The same again changes nothing; what a bundle cannot be is refused.

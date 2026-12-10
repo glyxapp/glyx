@@ -42,7 +42,7 @@ test("a refused write from the panel shows on its error line, a full store with 
     errorText: (w, message, code) => (code === "QUOTA_EXCEEDED" ? `The storage of ${w.cfg.title} is full (${message}).` : message),
     openData: (w) => opened.push(w.cfg.plugin),
   };
-  const w = { id: "vocab-1", cfg: { title: "Vocab", plugin: "glyx.vocab", src: "http://plugin.localhost/vocab/index.html" } };
+  const w = { id: "vocab-1", cfg: { title: "Vocab", plugin: "cleon.vocab", src: "http://plugin.localhost/vocab/index.html" } };
   let panel;
   document.getElementById = () => ({ append: (...c) => (panel = c[1]) });
   openPanel(w, "all", null, env);
@@ -56,7 +56,7 @@ test("a refused write from the panel shows on its error line, a full store with 
   const fix = err.children.find((c) => c.tag === "button");
   assert.equal(fix.textContent, "Open Settings › Data & backups");
   fix.onclick();
-  assert.deepEqual(opened, ["glyx.vocab"]);
+  assert.deepEqual(opened, ["cleon.vocab"]);
   // Another refusal (read-only data) says the host's sentence, with no button.
   openPanel(w, "all", null, env);
   const [, err2, frame2] = panel.children;

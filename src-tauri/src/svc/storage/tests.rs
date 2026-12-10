@@ -66,19 +66,19 @@ fn a_lab_preview_never_changes_the_users_data() {
     let dir = std::env::temp_dir().join(format!("glyx-storage-lab-test-{}", std::process::id()));
     let _ = std::fs::remove_dir_all(&dir);
     let storage = Storage::new(dir.clone());
-    storage.set("glyx.vocab", "known:en", serde_json::json!(["apple/n"])).unwrap();
-    let lab = "lab~glyx.vocab";
-    assert_eq!(storage.lab_get("glyx.vocab", lab, "known:en"), serde_json::json!(["apple/n"]));
+    storage.set("cleon.vocab", "known:en", serde_json::json!(["apple/n"])).unwrap();
+    let lab = "lab~cleon.vocab";
+    assert_eq!(storage.lab_get("cleon.vocab", lab, "known:en"), serde_json::json!(["apple/n"]));
     storage.lab_set(lab, "known:en", serde_json::json!(["apple/n", "bed/n"])).unwrap();
-    storage.lab_set(lab, "@cache/lab~glyx.vocab/view", serde_json::json!(1)).unwrap();
-    assert_eq!(storage.lab_get("glyx.vocab", lab, "known:en"), serde_json::json!(["apple/n", "bed/n"]));
-    assert_eq!(storage.get("glyx.vocab", "known:en"), serde_json::json!(["apple/n"]));
-    assert_eq!(saved(&dir, "glyx.vocab"), json!({ "known:en": ["apple/n"] }));
+    storage.lab_set(lab, "@cache/lab~cleon.vocab/view", serde_json::json!(1)).unwrap();
+    assert_eq!(storage.lab_get("cleon.vocab", lab, "known:en"), serde_json::json!(["apple/n", "bed/n"]));
+    assert_eq!(storage.get("cleon.vocab", "known:en"), serde_json::json!(["apple/n"]));
+    assert_eq!(saved(&dir, "cleon.vocab"), json!({ "known:en": ["apple/n"] }));
     // A delete in the lab hides the key there only.
     storage.lab_set(lab, "known:en", Value::Null).unwrap();
-    assert_eq!(storage.lab_get("glyx.vocab", lab, "known:en"), Value::Null);
+    assert_eq!(storage.lab_get("cleon.vocab", lab, "known:en"), Value::Null);
     storage.lab_clear(lab);
-    assert_eq!(storage.lab_get("glyx.vocab", lab, "known:en"), serde_json::json!(["apple/n"]));
+    assert_eq!(storage.lab_get("cleon.vocab", lab, "known:en"), serde_json::json!(["apple/n"]));
     assert!(storage.lab_set(lab, "big", Value::String("x".repeat(QUOTA_BYTES))).is_err_and(|e| e.code == "QUOTA_EXCEEDED"));
     // A delete is never refused, even with the lab's store full.
     storage.lab_set(lab, "fill", Value::String("x".repeat(QUOTA_BYTES - 100))).unwrap();

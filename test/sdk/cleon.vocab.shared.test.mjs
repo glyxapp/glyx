@@ -1,4 +1,4 @@
-// node --test test/sdk/glyx.vocab.shared.test.mjs
+// node --test test/sdk/cleon.vocab.shared.test.mjs
 // Vocabulary in two frames at once (the screen on the page and in its own window, a screen and
 // Play): the day's entry and the study screen's options are one value each on the host
 // (test/support/shared-state.mjs), and each page writes before it has heard of the other's
@@ -6,7 +6,7 @@
 // grade only; an option changed here keeps the one changed there, and so do the tips seen.
 import test from "node:test";
 import assert from "node:assert";
-import { load, plain, D, tick } from "./glyx.vocab.page.mjs";
+import { load, plain, D, tick } from "./cleon.vocab.page.mjs";
 import { sharedState } from "../support/shared-state.mjs";
 
 // The 0.6 flow (a card, Space, K), as the page's own tests use it; VARIED starts on an Intro.

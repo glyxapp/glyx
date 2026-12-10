@@ -293,7 +293,7 @@ The goals in DESIGN.md §1 are still hard constraints. The new role holds only i
 | Now a widget | Proposal | Why |
 |---|---|---|
 | `glyx.pet` (Beage) | **Companion › Pet**, named **Beagle** | Not a widget, not an app: a character to play with. Not shown in Add widget, not in the Gallery's widget or plugin lists. Leaves the installer (7.8 MB of the 9.8 MB total of `plugins/`); downloaded from Gallery › Companions, sprites split into a pack |
-| `glyx.vocab` | **Mini App** (widget + review screen) | The card shows today's word; review needs its own screen |
+| `cleon.vocab` | **Mini App** (widget + review screen) | The card shows today's word; review needs its own screen |
 | `glyx.tv` | **Mini App** (widget + screen in `window`) | The card plays a channel; watching large needs a resizable window |
 | `glyx.notes` | **Mini App** (widget + editing screen) | The card shows a note; long notes do not fit a card |
 | `glyx.jira`, `glyx.gitlab`, `glyx.linear`, `glyx.github`, `glyx.home-assistant` | Widget + **Plugin** (`accounts`) | One sign-in for every widget of the same service |

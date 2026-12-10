@@ -1,11 +1,11 @@
-// node --test test/sdk/glyx.vocab.drills.test.mjs
-// Vocabulary's exercises, pure (plugins/glyx.vocab/drills.js): which kind a word gets by its box,
+// node --test test/sdk/cleon.vocab.drills.test.mjs
+// Vocabulary's exercises, pure (packages/cleon.vocab/drills.js): which kind a word gets by its box,
 // the same question for the same seed, the wrong options (never the same word, meaning or one
 // holding the other), the gap of a sentence only on an exact match, tiles in each script, tones,
 // the "hard" grade of study.js, and what an answer earns. Run on the real starter levels.
 import test from "node:test";
 import assert from "node:assert";
-import { load, plain, D, read, DIR } from "./glyx.vocab.page.mjs";
+import { load, plain, D, read, DIR } from "./cleon.vocab.page.mjs";
 
 /** The page as a card (no screen), with the Chinese and Japanese starter levels loaded too. */
 function lab() {

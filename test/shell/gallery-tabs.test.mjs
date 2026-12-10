@@ -15,7 +15,7 @@ const catalog = {
   sources: [
     { id: "old.widget" }, // listed before `kinds`: a widget
     { id: "cleon.pomodoro", kinds: ["widget"] },
-    { id: "glyx.vocab", kinds: ["widget", "app"] },
+    { id: "cleon.vocab", kinds: ["widget", "app"] },
     { id: "cleon.uptime", kinds: ["plugin"] },
     { id: "cleon.beagle", kinds: ["companion"] },
     { id: "cleon.dusk", kinds: ["theme"] },
@@ -25,8 +25,8 @@ const ids = (tab) => tabItems(catalog, tab).map((i) => i.id ?? i.name);
 
 test("each tab lists the packages that bring its kind", () => {
   assert.deepEqual(ids("templates"), ["Developer desk"]);
-  assert.deepEqual(ids("sources"), ["old.widget", "cleon.pomodoro", "glyx.vocab"]);
-  assert.deepEqual(ids("apps"), ["glyx.vocab"]);
+  assert.deepEqual(ids("sources"), ["old.widget", "cleon.pomodoro", "cleon.vocab"]);
+  assert.deepEqual(ids("apps"), ["cleon.vocab"]);
   assert.deepEqual(ids("plugins"), ["cleon.uptime"]);
   assert.deepEqual(ids("companions"), ["cleon.beagle"]);
   assert.deepEqual(ids("themes"), ["cleon.dusk"]);

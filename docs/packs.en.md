@@ -41,11 +41,11 @@ Pictures: only hand-written words have emoji (148 emoji, 146 of them in Fluent E
 | Where | Content | Size |
 |---|---|---|
 | In the plugin (installer) | the first level of each language: A1 1 164 words, HSK 1 513, N5 676 | ~430 KB |
-| `glyx.vocab-en` | A1–C2 | 439 KB zip |
-| `glyx.vocab-zh` | HSK 1–9 | 688 KB zip |
-| `glyx.vocab-ja` | N5–N1 | 402 KB zip |
-| `glyx.vocab-art-flat` | flat Fluent Emoji pictures of every emoji in the lists | 168 KB zip |
-| `glyx.vocab-art-color` | the same pictures, colour version | 470 KB zip |
+| `cleon.vocab-en` | A1–C2 | 439 KB zip |
+| `cleon.vocab-zh` | HSK 1–9 | 688 KB zip |
+| `cleon.vocab-ja` | N5–N1 | 402 KB zip |
+| `cleon.vocab-art-flat` | flat Fluent Emoji pictures of every emoji in the lists | 168 KB zip |
+| `cleon.vocab-art-color` | the same pictures, colour version | 470 KB zip |
 
 Pictures are shared by all languages (the file name is the emoji code: `flat/1f34e.svg`), so they are a separate pack.
 
@@ -87,9 +87,9 @@ A `.zip` with `manifest.json` at its root:
 
 ```json
 {
-  "id": "glyx.vocab-ja",
+  "id": "cleon.vocab-ja",
   "kind": "pack",
-  "for": "glyx.vocab",
+  "for": "cleon.vocab",
   "version": "5eda342b4c26",
   "name": { "en": "Japanese", "vi": "Tiếng Nhật" },
   "provides": { "language": ["ja"] },

@@ -472,10 +472,10 @@ mod tests {
 
     fn official_ja() -> Official {
         Official {
-            id: "glyx.vocab-ja".into(),
-            plugin: "glyx.vocab".into(),
+            id: "cleon.vocab-ja".into(),
+            plugin: "cleon.vocab".into(),
             version: "abc".into(),
-            file: "glyx.vocab-ja-abc.zip".into(),
+            file: "cleon.vocab-ja-abc.zip".into(),
             size: 0,
             sha256: String::new(),
             name: Value::Null,
@@ -483,7 +483,7 @@ mod tests {
         }
     }
 
-    const MANIFEST: &[u8] = br#"{"id":"glyx.vocab-ja","kind":"pack","for":"glyx.vocab","version":"abc"}"#;
+    const MANIFEST: &[u8] = br#"{"id":"cleon.vocab-ja","kind":"pack","for":"cleon.vocab","version":"abc"}"#;
 
     #[test]
     fn unpacks_data_files() {
@@ -496,7 +496,7 @@ mod tests {
     fn refuses_code_and_other_packs() {
         let z = zip_of(&[("manifest.json", MANIFEST), ("evil.js", b"alert(1)")]);
         assert!(unpack(&z, &official_ja()).unwrap_err().contains("not a data file"));
-        let other = br#"{"id":"glyx.vocab-en","kind":"pack","for":"glyx.vocab","version":"abc"}"#;
+        let other = br#"{"id":"cleon.vocab-en","kind":"pack","for":"cleon.vocab","version":"abc"}"#;
         let z = zip_of(&[("manifest.json", other)]);
         assert!(unpack(&z, &official_ja()).unwrap_err().contains("does not describe"));
         let z = zip_of(&[("jlpt-n5.json", b"{}")]);
@@ -517,10 +517,10 @@ mod tests {
     fn sizes_are_walked_once_until_the_pack_changes() {
         let root = std::env::temp_dir().join(format!("glyx-packs-size-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&root);
-        let pack = root.join("glyx.vocab").join("glyx.vocab-ja");
+        let pack = root.join("cleon.vocab").join("cleon.vocab-ja");
         std::fs::create_dir_all(pack.join("img")).unwrap();
         std::fs::write(pack.join("manifest.json"), MANIFEST).unwrap();
-        let bytes = || installed(&root, "glyx.vocab")[0].bytes;
+        let bytes = || installed(&root, "cleon.vocab")[0].bytes;
         assert_eq!(bytes(), MANIFEST.len() as u64);
         // Listed again: not walked again.
         std::fs::write(pack.join("img/a.svg"), b"<svg/>").unwrap();
@@ -528,7 +528,7 @@ mod tests {
         // Installed again or removed: walked anew.
         forget_size(&pack);
         assert_eq!(bytes(), MANIFEST.len() as u64 + 6);
-        remove(&root.join("glyx.vocab"), "glyx.vocab-ja").unwrap();
+        remove(&root.join("cleon.vocab"), "cleon.vocab-ja").unwrap();
         assert!(!sizes().lock().unwrap().contains_key(&pack));
         let _ = std::fs::remove_dir_all(&root);
     }
@@ -546,15 +546,15 @@ mod tests {
     fn removes_a_pack_at_once() {
         let dir = std::env::temp_dir().join(format!("glyx-packs-remove-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&dir);
-        std::fs::create_dir_all(dir.join("glyx.vocab-ja/img")).unwrap();
-        std::fs::write(dir.join("glyx.vocab-ja/manifest.json"), MANIFEST).unwrap();
-        std::fs::write(dir.join("glyx.vocab-ja/img/a.svg"), b"<svg/>").unwrap();
+        std::fs::create_dir_all(dir.join("cleon.vocab-ja/img")).unwrap();
+        std::fs::write(dir.join("cleon.vocab-ja/manifest.json"), MANIFEST).unwrap();
+        std::fs::write(dir.join("cleon.vocab-ja/img/a.svg"), b"<svg/>").unwrap();
         // Left aside by a removal that could not finish.
-        std::fs::create_dir_all(dir.join(".glyx.vocab-ja.removing")).unwrap();
-        remove(&dir, "glyx.vocab-ja").unwrap();
-        assert!(!dir.join("glyx.vocab-ja").exists());
-        assert!(!dir.join(".glyx.vocab-ja.removing").exists());
-        assert!(remove(&dir, "glyx.vocab-ja").is_err());
+        std::fs::create_dir_all(dir.join(".cleon.vocab-ja.removing")).unwrap();
+        remove(&dir, "cleon.vocab-ja").unwrap();
+        assert!(!dir.join("cleon.vocab-ja").exists());
+        assert!(!dir.join(".cleon.vocab-ja.removing").exists());
+        assert!(remove(&dir, "cleon.vocab-ja").is_err());
         let _ = std::fs::remove_dir_all(&dir);
     }
 
@@ -562,15 +562,18 @@ mod tests {
     #[test]
     fn an_apps_own_instance_wants_no_pack() {
         let mut plugins = HashMap::new();
-        crate::plugins::discover(&std::path::PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../plugins"), true, &mut plugins, &mut Vec::new());
+        let root = std::path::PathBuf::from(env!("CARGO_MANIFEST_DIR"));
+        crate::plugins::discover(&root.join("../plugins"), true, &mut plugins, &mut Vec::new());
+        // Vocabulary is a package from the gallery (packages/), as the user would install it.
+        crate::plugins::discover(&root.join("../packages"), false, &mut plugins, &mut Vec::new());
         let (instances, _) = crate::state::build_apps(&Default::default(), &plugins, &|_, _, _| None);
-        let mut own = instances["@app:glyx.vocab"].clone();
+        let mut own = instances["@app:cleon.vocab"].clone();
         let mut rt = Rt { plugins, instances, ..Default::default() };
         own.config["language"] = Value::String("ja".into());
-        rt.instances.insert("@app:glyx.vocab".into(), own.clone());
+        rt.instances.insert("@app:cleon.vocab".into(), own.clone());
         assert!(wanted(&rt).is_empty());
         rt.instances.insert("vocab-1".into(), own);
-        if official().iter().any(|o| o.plugin == "glyx.vocab" && o.provides.get("language").is_some_and(|l| l.iter().any(|x| x == "ja"))) {
+        if official().iter().any(|o| o.plugin == "cleon.vocab" && o.provides.get("language").is_some_and(|l| l.iter().any(|x| x == "ja"))) {
             assert!(!wanted(&rt).is_empty());
         }
     }

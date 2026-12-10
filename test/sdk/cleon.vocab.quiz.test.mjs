@@ -1,13 +1,13 @@
-// node --test test/sdk/glyx.vocab.quiz.test.mjs
+// node --test test/sdk/cleon.vocab.quiz.test.mjs
 // Vocabulary 0.10: the Quick quiz card (quiz.js, variant "quiz") and the word page (wordpage.js,
-// main.js drawDetail's hook), on glyx.vocab.page.mjs's page. The quiz never opens the study
+// main.js drawDetail's hook), on cleon.vocab.page.mjs's page. The quiz never opens the study
 // states, keeps its question in the widget's `quiz` state (a reload shows the same one), counts
 // a run of right answers and its best, and takes 1-3, → and Enter; the word page shows the
 // word's box on a ladder, starts a one-word Drill, draws a monogram where there is no picture,
 // lists the Chinese words sharing a character and goes ← → through the list it came from.
 import test from "node:test";
 import assert from "node:assert";
-import { load, plain, D, tick, read, DIR, ORDER, PARTS } from "./glyx.vocab.page.mjs";
+import { load, plain, D, tick, read, DIR, ORDER, PARTS } from "./cleon.vocab.page.mjs";
 
 /** A quick quiz card at `width` x `height` (6x4: narrow, short). */
 async function quizCard({ states = {}, width = "narrow", height = "short", cfg } = {}) {

@@ -35,12 +35,14 @@ fs.writeFileSync(path.join(configDir, "glyx.json"), JSON.stringify({
   pages: [{
     name: "Home",
     widgets: [
-      { plugin: "glyx.vocab", id: "ja", config: { language: "ja", jlpt: "n4" } },
-      { plugin: "glyx.vocab", id: "en", config: { art: "flat" } },
+      { plugin: "cleon.vocab", id: "ja", config: { language: "ja", jlpt: "n4" } },
+      { plugin: "cleon.vocab", id: "en", config: { art: "flat" } },
     ],
   }],
 }, null, 2));
-const packDir = (id) => path.join(configDir, "packs", "glyx.vocab", id);
+// Vocabulary is a package (packages/, not built in), installed as the user's.
+fs.cpSync(path.join(ROOT, "packages/cleon.vocab"), path.join(configDir, "plugins/cleon.vocab"), { recursive: true });
+const packDir = (id) => path.join(configDir, "packs", "cleon.vocab", id);
 
 const app = spawn(exe, [], {
   env: {
@@ -109,25 +111,25 @@ const until = async (test, ms = 30000) => {
 const shell = await connect((t) => t.type === "page" && /^http:\/\/(tauri\.localhost|127\.0\.0\.1:\d+)\//.test(t.url));
 if (!shell) throw new Error("Glyx did not start");
 const invoke = (cmd, args) => shell.run(`window.__TAURI__.core.invoke(${JSON.stringify(cmd)}, ${JSON.stringify(args)}).then((v) => ({ ok: v ?? null }), (e) => ({ error: String(e?.message || e) }))`);
-const state = async (id) => (await invoke("packs_list"))?.ok?.["glyx.vocab"]?.offered?.find((o) => o.id === id);
+const state = async (id) => (await invoke("packs_list"))?.ok?.["cleon.vocab"]?.offered?.find((o) => o.id === id);
 
 console.log("Packs the options need");
-check(await until(() => ["glyx.vocab-ja", "glyx.vocab-en", "glyx.vocab-art-flat"].every((id) => fs.existsSync(path.join(packDir(id), "manifest.json")))),
+check(await until(() => ["cleon.vocab-ja", "cleon.vocab-en", "cleon.vocab-art-flat"].every((id) => fs.existsSync(path.join(packDir(id), "manifest.json")))),
   "Japanese, English and the flat pictures download");
-for (const id of ["glyx.vocab-ja", "glyx.vocab-en", "glyx.vocab-art-flat"]) {
+for (const id of ["cleon.vocab-ja", "cleon.vocab-en", "cleon.vocab-art-flat"]) {
   const o = await state(id);
   check(o?.state === "installed" && o.used, `${id} is installed and used`, JSON.stringify(o));
 }
-check(!fs.existsSync(packDir("glyx.vocab-zh")) && !fs.existsSync(packDir("glyx.vocab-art-color")), "Chinese and the colour pictures do not");
-const ja = lock.find((p) => p.id === "glyx.vocab-ja");
-check(JSON.parse(fs.readFileSync(path.join(packDir("glyx.vocab-ja"), "manifest.json"), "utf8")).version === ja.version, "the pack is the version the app was built with");
+check(!fs.existsSync(packDir("cleon.vocab-zh")) && !fs.existsSync(packDir("cleon.vocab-art-color")), "Chinese and the colour pictures do not");
+const ja = lock.find((p) => p.id === "cleon.vocab-ja");
+check(JSON.parse(fs.readFileSync(path.join(packDir("cleon.vocab-ja"), "manifest.json"), "utf8")).version === ja.version, "the pack is the version the app was built with");
 
 console.log("The widgets read them");
 /** The page of the Vocabulary widget that shows `lang` (its iframe, a DevTools target of its own). */
 async function frame(lang) {
   let page = null;
   await until(async () => {
-    const targets = (await (await fetch(`http://127.0.0.1:${PORT}/json`)).json()).filter((t) => t.type === "iframe" && t.url.includes("plugin.localhost/glyx.vocab/"));
+    const targets = (await (await fetch(`http://127.0.0.1:${PORT}/json`)).json()).filter((t) => t.type === "iframe" && t.url.includes("plugin.localhost/cleon.vocab/"));
     for (const t of targets) {
       const p = await connect((x) => x.id === t.id, 1);
       if (p && (await p.run("document.documentElement.dataset.pack")) === lang) return (page = p);
@@ -142,10 +144,10 @@ const enPage = await frame("en");
 if (!jaPage || !enPage) check(false, "the widgets' pages are reachable over DevTools");
 else {
   // The word on the card, without its ruby: one of N4, which only the pack has.
-  const n4 = new Set(JSON.parse(fs.readFileSync(path.join(packDir("glyx.vocab-ja"), "jlpt-n4.json"), "utf8")).words.map((w) => w.w));
+  const n4 = new Set(JSON.parse(fs.readFileSync(path.join(packDir("cleon.vocab-ja"), "jlpt-n4.json"), "utf8")).words.map((w) => w.w));
   const word = () => jaPage.run(`(() => { const n = document.querySelector("#card .w")?.cloneNode(true); n?.querySelectorAll("rt, rp").forEach((x) => x.remove()); return n?.textContent.trim() || ""; })()`);
   check(await until(async () => n4.has(await word()), 15000), "the Japanese widget shows an N4 word, which only the pack has", await word());
-  check(await until(async () => (await enPage.run(`[...document.querySelectorAll("img")].some((i) => i.src.includes("_packs/glyx.vocab-art-flat/") && i.complete && i.naturalWidth > 0)`)) === true, 15000),
+  check(await until(async () => (await enPage.run(`[...document.querySelectorAll("img")].some((i) => i.src.includes("_packs/cleon.vocab-art-flat/") && i.complete && i.naturalWidth > 0)`)) === true, 15000),
     "the English widget draws a flat picture from its pack");
 }
 await sleep(1000);
@@ -167,12 +169,12 @@ if (shots) {
   const { result } = await shell.call("Page.captureScreenshot", { format: "png" });
   fs.writeFileSync(path.join(shots, "settings-packs.png"), Buffer.from(result.data, "base64"));
 }
-let r = await invoke("packs_remove", { plugin: "glyx.vocab", id: "glyx.vocab-ja" });
+let r = await invoke("packs_remove", { plugin: "cleon.vocab", id: "cleon.vocab-ja" });
 check(/uses this pack/.test(r?.error || ""), "a pack a widget uses cannot be removed", JSON.stringify(r));
-r = await invoke("packs_get", { plugin: "glyx.vocab", id: "glyx.vocab-art-color" });
-check(!r?.error && (await until(async () => (await state("glyx.vocab-art-color"))?.state === "installed")), "Download fetches a pack no widget needs", JSON.stringify(r));
-r = await invoke("packs_remove", { plugin: "glyx.vocab", id: "glyx.vocab-art-color" });
-check(!r?.error && !fs.existsSync(packDir("glyx.vocab-art-color")) && (await state("glyx.vocab-art-color"))?.state === "missing", "and Remove takes it away", JSON.stringify(r));
+r = await invoke("packs_get", { plugin: "cleon.vocab", id: "cleon.vocab-art-color" });
+check(!r?.error && (await until(async () => (await state("cleon.vocab-art-color"))?.state === "installed")), "Download fetches a pack no widget needs", JSON.stringify(r));
+r = await invoke("packs_remove", { plugin: "cleon.vocab", id: "cleon.vocab-art-color" });
+check(!r?.error && !fs.existsSync(packDir("cleon.vocab-art-color")) && (await state("cleon.vocab-art-color"))?.state === "missing", "and Remove takes it away", JSON.stringify(r));
 
 app.kill();
 await sleep(1000);

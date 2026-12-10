@@ -1,6 +1,6 @@
 // A plugin in a browser, without Glyx (docs/sdk-kit.md §4):
 //
-//   node tools/plugin-dev/server.mjs plugins/glyx.portfolio [port]
+//   node tools/plugin-dev/server.mjs packages/cleon.portfolio [port]
 //
 // then open http://localhost:5170. The plugin's page runs the real SDK in a sandboxed iframe, as
 // in Glyx; the page around it plays the shell (harness.js, with host-core.mjs answering the

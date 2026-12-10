@@ -1,5 +1,5 @@
-// node --test test/sdk/glyx.portfolio.test.mjs
-// Portfolio (plugins/glyx.portfolio): a load from DNSE, Yahoo and vang.today with the rates of
+// node --test test/sdk/cleon.portfolio.test.mjs
+// Portfolio (packages/cleon.portfolio): a load from DNSE, Yahoo and vang.today with the rates of
 // other currencies, the sums (value, cost, gain, today's change, shares) in VND and USD, a holding
 // without a price or a cost, the order, money in words, the glance with amounts private, coins and
 // typed-in prices, the day's prices written down, and history.js: closes by day, merging, the
@@ -13,7 +13,7 @@ import { createHash } from "node:crypto";
 import { hostHelpers } from "../support/host-helpers.mjs";
 
 const read = (path) => readFileSync(new URL(path, import.meta.url), "utf8");
-const manifest = JSON.parse(read("../../plugins/glyx.portfolio/manifest.json"));
+const manifest = JSON.parse(read("../../packages/cleon.portfolio/manifest.json"));
 
 function load({ locale = "en", patched = [] } = {}) {
   let def;
@@ -30,8 +30,8 @@ function load({ locale = "en", patched = [] } = {}) {
   };
   win.window = win;
   vm.createContext(hostHelpers(win));
-  vm.runInContext(read("../../plugins/glyx.portfolio/book.js"), win);
-  vm.runInContext(read("../../plugins/glyx.portfolio/main.js"), win);
+  vm.runInContext(read("../../packages/cleon.portfolio/book.js"), win);
+  vm.runInContext(read("../../packages/cleon.portfolio/main.js"), win);
   return { def, run: (code) => vm.runInContext(code, win) };
 }
 const plain = (v) => JSON.parse(JSON.stringify(v));
@@ -211,7 +211,7 @@ test("portfolio: the day's prices written down in đồng, with the dollar's rat
 function history() {
   const win = { Intl, Date, Math, Number, Map, Set, Object, Array, String, JSON };
   vm.createContext(win);
-  vm.runInContext(`${read("../../plugins/glyx.portfolio/book.js")}\n${read("../../plugins/glyx.portfolio/history.js")}\nthis.H = PortfolioHistory;`, win);
+  vm.runInContext(`${read("../../packages/cleon.portfolio/book.js")}\n${read("../../packages/cleon.portfolio/history.js")}\nthis.H = PortfolioHistory;`, win);
   return win.H;
 }
 

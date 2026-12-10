@@ -93,5 +93,5 @@
   }
  ],
  "renamed": {},
- "full": "glyx.vocab-en"
+ "full": "cleon.vocab-en"
 };

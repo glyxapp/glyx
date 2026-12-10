@@ -1,9 +1,9 @@
 // Vocabulary 0.11: the word map (wordmap.js) and Listen (listen.js), driven in the bare page of
-// glyx.vocab.page.mjs. The page there has no voice (no speechSynthesis), so Listen's steps wait
+// cleon.vocab.page.mjs. The page there has no voice (no speechSynthesis), so Listen's steps wait
 // for their animation (.ls-wait), which a test ends by hand.
 import test from "node:test";
 import assert from "node:assert";
-import { load, plain, D, tick } from "./glyx.vocab.page.mjs";
+import { load, plain, D, tick } from "./cleon.vocab.page.mjs";
 
 const NEW = { studyPrefs: { say: true } };
 async function page(opts = {}) {

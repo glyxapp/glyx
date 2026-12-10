@@ -77,7 +77,7 @@ One axis only (never two scales on one chart); round axis ticks (1, 2, 2.5, 5 ×
 ### 4.1 Dev server
 
 ```
-node tools/plugin-dev/server.mjs plugins/glyx.portfolio [port]
+node tools/plugin-dev/server.mjs packages/cleon.portfolio [port]
 ```
 
 Open `http://localhost:5170`. The plugin's page runs the **real SDK** in a sandboxed iframe as in Glyx; the surrounding page plays the shell (`tools/plugin-dev/harness.js`), and `host-core.mjs` answers the SDK's calls as the shell and host do: options (defaults from the manifest, `config.patch` only for `quick` options), `fetch` through the server and only to hosts listed in `permissions.net`, storage, state (merge rules taken from `glyx-sdk.js` itself), tables (`db.*`, checked with the SDK's rules), sources (a page: every key the page asks for is fetched by it), toasts, notifications, alarms, clipboard (written to the right-hand column).
@@ -90,7 +90,7 @@ The sources Glyx provides answer made-up readings (`tools/plugin-dev/samples.mjs
 
 ```js
 import { mockHost } from "../../tools/plugin-dev/mock-host.mjs";
-const p = await mockHost("plugins/glyx.portfolio", { locale: "vi-VN" });
+const p = await mockHost("packages/cleon.portfolio", { locale: "vi-VN" });
 const done = await p.command("add", "mua 100 FPT 95k");   // { ok, say }
 p.rows("txns");      // the table's rows, with ids
 p.state("prices");   // the value of a state

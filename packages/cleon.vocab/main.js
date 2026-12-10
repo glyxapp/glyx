@@ -292,7 +292,7 @@ function listPacks() {
   );
   return packList;
 }
-const packOf = (lang) => `glyx.vocab-${lang}`;
+const packOf = (lang) => `cleon.vocab-${lang}`;
 
 /** The words of level `l` of `p`: from its pack, or from the plugin when the level is in it. */
 function loadLevel(l, p = pack) {
@@ -566,7 +566,7 @@ const artName = (emoji) => [...emoji].map((c) => c.codePointAt(0)).filter((c) =>
 function picInto(node, e) {
   const emoji = picOf(e);
   const style = cfg.art === "flat" || cfg.art === "color" ? cfg.art : null;
-  const id = style && `glyx.vocab-art-${style}`;
+  const id = style && `cleon.vocab-art-${style}`;
   if (!emoji || !id || !packIds.has(id)) {
     node.textContent = emoji;
     return node;

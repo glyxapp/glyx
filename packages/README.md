@@ -8,6 +8,8 @@ written alongside the app.
 |---|---|---|
 | `cleon.beagle` | A companion, class pet (docs/extension-kinds.md §4): a puppy on the dashboard | About 8 MB of sprite sheets, most of what the built-in plugins weigh together |
 | `cleon.gplx` | A mini app (docs/gplx.md): Ôn thi GPLX, the 600 questions of Vietnam's driving theory test, with mock tests | 3.4 MB, most of it the questions' pictures, for Vietnamese learner drivers only |
+| `cleon.vocab` | A widget and mini app (docs/packs.md): words to learn in English, Chinese or Japanese with Vietnamese meanings, study sessions, games | 1.1 MB with each language's first level, for Vietnamese learners only; the other levels and the pictures are packs (`src-tauri/packs.lock.json`, `tools/vocab/build.mjs`) |
+| `cleon.portfolio` | A widget and mini app (docs/data-tables.md): stocks, gold and coins held, their value, gain and history | Vietnamese stocks and gold, for few users |
 | `cleon.dusk` | A skin (docs/themes.md §5): violet and orange, stars behind the dashboard | An example of a package skin, for the gallery |
 | `cleon.uptime` | A plugin with a service (§5): checks an address in the background, Up or Down in a pill, a notification when it changes | An example of a service, for the gallery |
 

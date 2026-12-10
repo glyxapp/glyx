@@ -478,7 +478,7 @@ export const TAG_GLYPH = {
   news: "news", morning: "news", focus: "check", ops: "chip", health: "check", space: "sparkle", vietnam: "calendar",
 };
 /** The glyph of a mini app: Glyx's own by package, any other by its manifest `icon` (a sprite name). */
-export const APP_GLYPH = { "glyx.calendar": "calendar", "glyx.notes": "note", "glyx.vocab": "book", "glyx.authenticator": "lock" };
+export const APP_GLYPH = { "glyx.calendar": "calendar", "glyx.notes": "note", "cleon.vocab": "book", "glyx.authenticator": "lock" };
 export const ICON_GLYPH = {
   calendar: "calendar", note: "note", chart: "chart", tv: "tv", clock: "clock", coin: "coin", music: "music", sparkle: "sparkle",
   checklist: "check", keyboard: "code", network: "chart", battery: "battery", hourglass: "hourglass", news: "news", rss: "news",

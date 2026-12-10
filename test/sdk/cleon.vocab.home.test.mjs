@@ -1,4 +1,4 @@
-// node --test test/sdk/glyx.vocab.home.test.mjs
+// node --test test/sdk/cleon.vocab.home.test.mjs
 // Vocabulary's Home, summary and Progress (home.js, progress.js, fx.js, main.js hooks), with the
 // new defaults (studyPrefs {say: true}): the screen opens on Home and Enter starts; a session
 // writes the same review states as without Home; the day entry's combo, typed answers and
@@ -7,7 +7,7 @@
 // when calm; no AudioContext until sounds are on; no timers anywhere.
 import test from "node:test";
 import assert from "node:assert";
-import { load, plain, D, read, DIR, tick, ORDER } from "./glyx.vocab.page.mjs";
+import { load, plain, D, read, DIR, tick, ORDER } from "./cleon.vocab.page.mjs";
 
 const NEW = { studyPrefs: { say: true } };
 

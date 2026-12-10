@@ -29,7 +29,7 @@ test("dev host: options, a table's rules, the network as the manifest allows", a
 });
 
 test("mock host: Portfolio's dt: command writes its table, through the real SDK", async () => {
-  const p = await mockHost("plugins/glyx.portfolio", { locale: "vi-VN" });
+  const p = await mockHost("packages/cleon.portfolio", { locale: "vi-VN" });
   const done = await p.command("add", "mua 100 FPT 95k");
   assert.equal(done.ok, true, done.say);
   assert.match(done.say, /Đã mua 100 FPT/);

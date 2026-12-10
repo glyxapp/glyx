@@ -1131,7 +1131,7 @@ pages: []
         let (mut plugins, _) = builtin();
         let none = |_: &str, _: &str, _: &str| None;
         let (ok, blocked) = build_apps(&Default::default(), &plugins, &none);
-        for p in ["glyx.notes", "glyx.vocab", "glyx.calendar"] {
+        for p in ["glyx.notes", "glyx.network", "glyx.calendar"] {
             assert!(ok.contains_key(&config::app_id(p)), "{p}");
         }
         assert!(!ok.contains_key(&config::app_id("glyx.clock")));
