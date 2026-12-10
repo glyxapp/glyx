@@ -343,16 +343,18 @@ pub fn apply_mode<R: Runtime>(app: &AppHandle<R>, mode: &str) {
         place_near_tray(&w);
     }
     let state = app.state::<AppState>();
-    let (backdrop, preset) = {
+    let (backdrop, preset, bare) = {
         let rt = state.runtime.read().unwrap();
-        (rt.config.window.backdrop.clone(), rt.config.theme.scheme(&rt.user_skins, state.time_scheme()).to_string())
+        let win = &rt.config.window;
+        (win.backdrop.clone(), rt.config.theme.scheme(&rt.user_skins, state.time_scheme()).to_string(), win.bare_desktop(mode))
     };
-    apply_backdrop(&w, if widget { "none" } else { &backdrop }, &preset);
+    apply_backdrop(&w, if bare { "none" } else { &backdrop }, &preset);
 }
 
 /// Blurs what is behind a see-through window, so text stays readable over any wallpaper.
-/// The shell paints its own tint (`window.opacity`) on top. Desktop-widget mode passes
-/// `none`: there the cards float on the wallpaper and carry their own background.
+/// The shell paints its own tint (`window.opacity`) on top. Desktop-widget mode with
+/// `window.desktop: cards` passes `none`: there the cards float on the wallpaper and carry
+/// their own background.
 ///
 /// `auto` is clear: the desktop shows as it is and `window.opacity` alone sets how much of
 /// the window covers it. Blur stays on while the window is in the background; Mica and

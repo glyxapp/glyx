@@ -91,6 +91,7 @@ window:
   mode: normal                # normal | top | widget | tray
   opacity: 0.95               # 0.2–1.0
   backdrop: auto              # auto hay none (= trong, nhìn rõ desktop) | blur | mica | acrylic: làm mờ thứ nằm sau; Mica/Acrylic thành màu đặc khi cửa sổ không focus
+  desktop: cards              # cards | window: ghim xuống màn hình nền (mode: widget) thì chỉ các thẻ nằm trên hình nền (cửa sổ không nền, không backdrop, không ảnh nền) hay giữ cả nền cửa sổ như các mode khác; cards thì không ghi
 
 label:                        # DESIGN §13.1
   tray: glyx.weather

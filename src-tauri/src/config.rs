@@ -363,15 +363,33 @@ pub struct WindowCfg {
     /// What shows through a see-through window on Windows: `auto` or `none` (the desktop as
     /// it is), `blur`, `mica` or `acrylic`. Mica and Acrylic turn solid while the window is
     /// not focused; blur stays.
-    /// Desktop-widget mode never uses one, so its cards float on the wallpaper.
+    /// Desktop-widget mode uses none while `desktop` is `cards`.
     pub backdrop: String,
+    /// What a window pinned to the desktop (`mode: widget`) shows: `cards` (they float on the
+    /// wallpaper, the window has no background, backdrop or picture) or `window` (its background,
+    /// backdrop and picture as in the other modes). `cards` is not written.
+    #[serde(skip_serializing_if = "is_cards_desktop")]
+    pub desktop: String,
 }
 
 impl Default for WindowCfg {
     fn default() -> Self {
-        Self { mode: "normal".into(), opacity: 0.95, backdrop: "auto".into() }
+        Self { mode: "normal".into(), opacity: 0.95, backdrop: "auto".into(), desktop: "cards".into() }
     }
 }
+
+impl WindowCfg {
+    /// Pinned to the desktop with the cards alone: no window background, no backdrop.
+    pub fn bare_desktop(&self, mode: &str) -> bool {
+        mode == "widget" && self.desktop != "window"
+    }
+}
+
+fn is_cards_desktop(desktop: &String) -> bool {
+    desktop == "cards"
+}
+
+pub const DESKTOPS: [&str; 2] = ["cards", "window"];
 
 pub const BACKDROPS: [&str; 5] = ["auto", "mica", "acrylic", "blur", "none"];
 
@@ -969,6 +987,9 @@ pub fn validate(cfg: &Config) -> Result<(), String> {
     if !BACKDROPS.contains(&cfg.window.backdrop.as_str()) {
         return Err(format!("window.backdrop must be one of {} (got \"{}\")", BACKDROPS.join(", "), cfg.window.backdrop));
     }
+    if !DESKTOPS.contains(&cfg.window.desktop.as_str()) {
+        return Err(format!("window.desktop must be cards or window (got \"{}\")", cfg.window.desktop));
+    }
     let mut pills = std::collections::HashSet::new();
     if let Some(dup) = cfg.label.pills.iter().map(PillCfg::source).find(|p| !pills.insert(*p)) {
         return Err(format!("label.pills lists \"{dup}\" twice"));
@@ -1037,6 +1058,7 @@ fn defaults_for_unknown(cfg: &mut Config) -> Vec<String> {
     fix("theme.motion", &mut cfg.theme.motion, &|v| MOTIONS.contains(&v), "full", &mut warn);
     fix("window.mode", &mut cfg.window.mode, &|v| ["normal", "top", "widget", "tray"].contains(&v), &defaults.window.mode, &mut warn);
     fix("window.backdrop", &mut cfg.window.backdrop, &|v| BACKDROPS.contains(&v), &defaults.window.backdrop, &mut warn);
+    fix("window.desktop", &mut cfg.window.desktop, &|v| DESKTOPS.contains(&v), &defaults.window.desktop, &mut warn);
     fix("label.overlay.corner", &mut cfg.label.overlay.corner, &|v| ["top-left", "top-right", "bottom-left", "bottom-right"].contains(&v), &defaults.label.overlay.corner, &mut warn);
     let level = |field: &str, detail: &mut Option<String>, notes: &mut Option<String>, warn: &mut dyn FnMut(&str, &str, &str)| {
         if let Some(d) = detail.take_if(|d| !DETAIL_LEVELS.contains(&d.as_str())) {
@@ -1267,6 +1289,8 @@ mod tests {
         assert!(warned("theme: { skin: blue }", "theme.skin"));
         assert!(parse("theme: { motion: off }").is_ok());
         assert!(warned("theme: { motion: slow }", "theme.motion"));
+        assert!(parse("window: { desktop: window }").is_ok());
+        assert!(warned("window: { desktop: glass }", "window.desktop"));
         assert_eq!(theme("tet", "dark").scheme(&[], TimeScheme::Unknown), "light");
         assert!(parse("theme: { preset: time }").is_ok());
         assert_eq!(theme("ocean", "time").scheme(&[], TimeScheme::Unknown), "dark");

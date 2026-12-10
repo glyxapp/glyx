@@ -180,7 +180,8 @@ body.fullscreen .window{border-radius:0;border-color:transparent}
 .widget iframe{display:block;width:100%;border:0;background:transparent;color-scheme:normal}
 
 /* Widget mode: frameless, translucent, title bar only on hover. */
-body.mode-widget .window{background:transparent;border-color:transparent}
+/* Pinned to the desktop with the cards alone (window.desktop: cards): no window behind them. */
+body.desk-bare .window{background:transparent;border-color:transparent}
 body.mode-widget .titlebar{opacity:0;transition:opacity .2s;border-color:transparent;background:var(--card);margin:6px 14px 0;border-radius:var(--r)}
 body.mode-widget .window:hover .titlebar{opacity:1}
 body.mode-tray .dash{grid-template-columns:minmax(0,1fr)!important}
@@ -433,7 +434,7 @@ body.pointer-dragging .f-grip{cursor:grabbing}
 .widget{position:relative}
 .widget[data-bg="plain"]{background:transparent;border-color:transparent}
 .widget[data-bg="tinted"]{background:color-mix(in srgb,var(--accent) 9%,var(--card));border-color:color-mix(in srgb,var(--accent) 35%,var(--border))}
-body.mode-widget .widget[data-bg="plain"]{background:transparent}
+body.desk-bare .widget[data-bg="plain"]{background:transparent}
 .widget.no-head .w-head,.widget.head-hover .w-head{position:absolute;top:0;left:0;right:0;z-index:2;opacity:0;transition:opacity .15s;
   background:linear-gradient(var(--card) 60%,transparent);padding-bottom:10px}
 .widget.no-head:hover .w-head,.widget.no-head .w-head:focus-within,

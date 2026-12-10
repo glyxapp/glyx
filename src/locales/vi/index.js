@@ -57,6 +57,7 @@ import tableEditor from "./table-editor.js";
 import tabs from "./tabs.js";
 import themes from "./themes.js";
 import traySettings from "./tray-settings.js";
+import transparencySettings from "./transparency-settings.js";
 import unsaved from "./unsaved.js";
 import video from "./video.js";
 import watchdog from "./watchdog.js";
@@ -118,6 +119,7 @@ export default Object.assign(
   tabs,
   themes,
   traySettings,
+  transparencySettings,
   unsaved,
   video,
   watchdog,

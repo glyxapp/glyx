@@ -91,6 +91,7 @@ window:
   mode: normal                # normal | top | widget | tray
   opacity: 0.95               # 0.2–1.0
   backdrop: auto              # auto or none (= clear, the desktop fully visible) | blur | mica | acrylic: blurs what is behind; Mica/Acrylic become a solid colour when the window is not focused
+  desktop: cards              # cards | window: pinned to the desktop (mode: widget), only the cards on the wallpaper (no window background, backdrop or picture) or the whole window as in the other modes; cards is not written
 
 label:                        # DESIGN §13.1
   tray: glyx.weather

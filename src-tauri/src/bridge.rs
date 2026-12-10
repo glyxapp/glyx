@@ -97,13 +97,15 @@ pub fn layout_get(state: State<'_, AppState>) -> Value {
                                 // only tell it to re-read its options when they changed.
                                 "configRev": config_rev(&inst.config, inst.refresh),
                             }),
-                            (_, _, Some(b)) => json!({
+                            (_, p, Some(b)) => json!({
                                 "id": id,
                                 "plugin": w.plugin,
                                 "title": b.title,
                                 "stack": w.stack,
                                 "status": b.status,
                                 "error": b.message,
+                                // Its package is not installed: the shell offers it from the gallery.
+                                "missing": p.is_none(),
                             }),
                             _ => json!({ "id": id, "plugin": w.plugin, "title": w.plugin, "status": "invalid", "error": "Widget unavailable" }),
                         }
@@ -879,15 +881,17 @@ pub fn window_action(app: AppHandle, action: String) -> Result<String, String> {
         }
         // The mark in the skin's material (src/facet.js), for the window and the tray.
         other if other.starts_with("brand-icon:") => crate::label::set_brand_icon(&app, &other["brand-icon:".len()..])?,
-        // Preview from Settings, "backdrop:<kind>:<theme preset as the skin allows it>"; nothing is saved.
+        // Preview from Settings, "backdrop:<kind>:<theme preset as the skin allows it>[:<window.desktop>]";
+        // nothing is saved. Pinned to the desktop with the cards alone (desktop `cards`, the
+        // default), the window has none.
         other if other.starts_with("backdrop:") => {
             let mut parts = other.split(':').skip(1);
             let (kind, preset) = (parts.next().unwrap_or("auto"), parts.next().unwrap_or("dark"));
             if !crate::config::BACKDROPS.contains(&kind) {
                 return Err(format!("unknown backdrop {kind}"));
             }
-            let widget = crate::window::current_mode(&app) == "widget";
-            crate::window::apply_backdrop(&w, if widget { "none" } else { kind }, preset);
+            let bare = crate::window::current_mode(&app) == "widget" && parts.next() != Some("window");
+            crate::window::apply_backdrop(&w, if bare { "none" } else { kind }, preset);
         }
         other => return Err(format!("unknown action {other}")),
     }

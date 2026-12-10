@@ -163,14 +163,15 @@ function applyTheme() {
   skinDeco(skin, root.dataset.motion);
   root.style.setProperty("--win-alpha", String(win.opacity));
   // See-through: "blur" when Windows blurs the desktop behind the window (Mica, Acrylic),
-  // "raw" when the wallpaper shows as it is. CSS raises contrast for both.
-  const backdrop = win.mode === "widget" ? "none" : win.backdrop || "auto";
-  if (win.mode === "widget" || (win.opacity < 0.99 && backdrop === "none")) root.dataset.glass = "raw";
+  // "raw" when the wallpaper shows as it is. CSS raises contrast for both. Pinned to the desktop with the cards alone (window.desktop "cards"), no window background.
+  const bareDesk = win.mode === "widget" && win.desktop !== "window"; document.body.classList.toggle("desk-bare", bareDesk);
+  const backdrop = bareDesk ? "none" : win.backdrop || "auto";
+  if (bareDesk || (win.opacity < 0.99 && backdrop === "none")) root.dataset.glass = "raw";
   else if (win.opacity < 0.99) root.dataset.glass = "blur";
   else delete root.dataset.glass;
   // A bare focus has none, whatever the skin and the time of day say (enterFocus).
   const bare = dash.focusId && document.body.classList.contains("focus-bare");
-  const key = bare ? "backdrop:none:dark" : `backdrop:${win.backdrop || "auto"}:${hostPreset(skin.id, look.preset, tod)}`;
+  const key = bare ? "backdrop:none:dark" : `backdrop:${win.backdrop || "auto"}:${hostPreset(skin.id, look.preset, tod)}:${win.desktop || "cards"}`;
   if (key !== dash.appliedBackdrop) {
     dash.appliedBackdrop = key;
     invoke("window_action", { action: key }).catch(() => {});

@@ -94,7 +94,7 @@
    ====================================================================================== */
 .window{isolation:isolate}
 .deco{position:absolute;inset:0;z-index:-1;overflow:hidden;pointer-events:none}
-:root:is([data-glass],[data-motion="off"]) .deco,body:is(.mode-tray,.mode-widget) .deco{display:none}
+:root:is([data-glass],[data-motion="off"]) .deco,body:is(.mode-tray,.desk-bare) .deco{display:none}
 /* data-rest: nobody has touched the window for a while (themes/effects.js); the scene stands still. */
 :root:is([data-motion="reduced"],[data-hidden],[data-rest]) :is(.deco,.deco *){animation-play-state:paused!important}
 @media (prefers-reduced-motion:reduce){.deco,.deco *{animation-play-state:paused!important}}

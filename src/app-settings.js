@@ -15,6 +15,7 @@ import { SKINS, DEFAULT_SKIN, skinOf } from "./themes/index.js";
 import { sortMoments, minuteOf, daysOf } from "./moments.js";
 import { momentsPage } from "./moments-settings.js";
 import { trayPage, pillsPage } from "./tray-settings.js";
+import { transparencyGroup } from "./transparency-settings.js";
 import { palette, accentOf, loadImage } from "./themes/wallpaper.js";
 import { read, readHead, commit, takenIds, restoreWidget } from "./config.js";
 import { ask, modal } from "./dialog.js";
@@ -223,7 +224,7 @@ function panel(s, env, at = null) {
   }
 
   function preview() {
-    env.previewTheme({ theme: draft.theme, window: { opacity: draft.window.opacity, backdrop: draft.window.backdrop } });
+    env.previewTheme({ theme: draft.theme, window: { opacity: draft.window.opacity, backdrop: draft.window.backdrop, desktop: draft.window.desktop } });
   }
 
   function general() {
@@ -335,6 +336,7 @@ function panel(s, env, at = null) {
       b.disabled = single;
       if (single) b.setAttribute("aria-checked", String(values[i] === skin.schemes[0]));
     }
+    const see = transparencyGroup({ win: draft.window, wall, preview, group, item, seg, slider });
     // This page's own skin (right-click its tab) masks the app skin once Settings is saved, though
     // the preview above shows the app's. Say so where it is picked, and offer to clear it.
     const pg = env.currentPage?.() || { name: "", skin: null };
@@ -354,17 +356,9 @@ function panel(s, env, at = null) {
           ["off", t("Off"), t("No scene behind the dashboard; only the skin's colors and card frames.")],
         ], draft.theme.motion || "full", (v) => { if (v === "full") delete draft.theme.motion; else draft.theme.motion = v; preview(); })),
         item(t("Accent color"), t("Buttons, highlights and charts. Each widget can still set its own."), accents),
-        item(t("Wallpaper"), t("A picture behind the dashboard while the window is solid. It belongs to this computer, so it is not stored in glyx.yml."), wallBox, { now: true }),
+        item(t("Wallpaper"), h("div", {}, h("div", { class: "as-desc" }, t("A picture behind the dashboard while the window is solid. It belongs to this computer, so it is not stored in glyx.yml.")), see.wallNote), wallBox, { now: true }),
         ...(wall && wallColors.url === wall.url && wallColors.list.length ? [item(t("Accent from wallpaper"), t("Colors of the picture, made bright enough for buttons and charts."), fromWall)] : [])),
-      group(t("Transparency"), null,
-        item(t("Background effect"), ...seg([
-          ["auto", text({ en: "Clear", vi: "Trong suốt" }), t("Shows the desktop behind Glyx as it is, sharp.")],
-          ["blur", t("Blur"), t("Frosts the desktop so text stays readable on busy wallpapers.")],
-          ["mica", "Mica", t("Smooth Windows material. Windows draws it solid while Glyx is not focused.")],
-          ["acrylic", "Acrylic", t("Frosted Windows material. Windows draws it solid while Glyx is not focused.")],
-        ], draft.window.backdrop === "none" ? "auto" : draft.window.backdrop, (v) => { draft.window.backdrop = v; preview(); })),
-        item(t("Window opacity"), t("How solid the window and cards are. Lower shows more of what is behind."),
-          slider(20, 100, Math.round(draft.window.opacity * 100), "%", (v) => { draft.window.opacity = v / 100; preview(); }))),
+      see.group,
     ];
   }
 
