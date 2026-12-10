@@ -63,14 +63,14 @@ sha2 = "0.11"
 # of the design that can be guessed offline.
 ring = "0.17"
 x25519-dalek = { version = "3", features = ["static_secrets"] }
-argon2 = { version = "0.5", default-features = false, features = ["alloc"] }
+argon2 = { version = "0.6", default-features = false, features = ["alloc"] }
 # Authenticator (svc/otp.rs): TOTP codes are HMAC-SHA1 for most sites (RFC 6238), and the QR code
 # of a new account is read from a picture or the screen. rqrr without `img`: it is handed grey
 # pixels, never an image file, so the `image` crate stays out of the build.
 sha1 = { version = "0.11", default-features = false }
 rqrr = { version = "0.11", default-features = false }
 # The nonces of an app lock's sealed data (svc/lock/vault.rs); already in the tree.
-getrandom = "0.3"
+getrandom = "0.4"
 # The network watch's handshake abroad, closed with a reset (svc/netwatch/probe.rs); already in the tree.
 socket2 = "0.6"
 # The gallery catalog's signature (catalog.rs); already in the tree with the updater.
