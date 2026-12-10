@@ -39,7 +39,7 @@
 /* The catalog filter, before the tags, when catalogs besides glyx.org's were read (docs/catalogs.md §7). */
 .gal-chip-cap{align-self:center;font-size:11.5px;color:var(--faint)}
 .gal-chip-sep{width:1px;align-self:stretch;margin:2px 4px;background:var(--border)}
-.gal-grid{flex:1;overflow:auto;display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));align-content:start;grid-auto-rows:max-content;gap:14px;padding:6px 20px 20px}
+.gal-grid{flex:1;overflow:auto;display:grid;grid-template-columns:repeat(auto-fill,minmax(min(230px,100%),1fr));align-content:start;grid-auto-rows:max-content;gap:14px;padding:6px 20px 20px}
 .gal-card{display:flex;flex-direction:column;border:1px solid var(--border);border-radius:12px;background:var(--surface-2);overflow:hidden;min-width:0}
 .gal-card:hover{border-color:color-mix(in srgb,var(--accent) 45%,var(--border))}
 .gal-shot{flex:none;aspect-ratio:16/10;display:grid;place-items:center;background:var(--bg,var(--surface));border-bottom:1px solid var(--border);overflow:hidden}
@@ -102,6 +102,10 @@
 .lab-card>*{flex:none}
 .lab-card>iframe{flex:1 1 0;min-height:0}
 .lab-card[data-status="error"]{border-color:color-mix(in srgb,var(--err) 50%,var(--border))}
+/* A size whose page still spills out of its frame after fitting (glyx-sdk.js auditFit,
+   docs/responsive.md): a dashed edge and a mark on its caption; the card's tooltip says where. */
+.lab .lab-card[data-overflow]{outline:2px dashed var(--warn);outline-offset:3px}
+.lab-slot:has(.lab-card[data-overflow]) .lab-cap::after{content:" ⚠";color:var(--warn);font-weight:700}
 /* The lab's Data view (docs/widget-data.md §11.3): the widget's frames at the left, what it
    keeps at the right. A pressed toggle is a plain fill, as an active item elsewhere. */
 .lab-data{display:flex;align-items:flex-start;gap:24px;flex-wrap:wrap}

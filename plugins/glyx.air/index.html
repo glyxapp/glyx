@@ -41,6 +41,7 @@
   /* Short: no advice under the level, it is in the hero's title. Half wide or more: the hero and
      pollutants on the left, the hours on the right. */
   html[data-h="short"] .advice{-webkit-line-clamp:2}
+  html[data-squeeze] .advice{-webkit-line-clamp:1}
   html[data-h="short"] .hero{padding-bottom:6px}
   html:is([data-w="half"],[data-w="full"]) body{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);grid-template-rows:auto minmax(0,1fr) auto;column-gap:24px}
   html:is([data-w="half"],[data-w="full"]) .hero{grid-column:1;grid-row:1}
@@ -56,7 +57,7 @@
 <body>
 <section class="hero" id="hero" data-part="hero">
   <div class="dial"><b class="hero-num" id="aqi">–</b><small id="scale"></small></div>
-  <div class="h-txt"><div class="lvl" id="lvl"></div><div class="place" id="place"></div><div class="who" id="who" hidden></div><div class="advice" id="advice" data-min-w="narrow"></div></div>
+  <div class="h-txt"><div class="lvl" id="lvl"></div><div class="place" id="place"></div><div class="who" id="who" hidden></div><div class="advice" id="advice" data-min-w="narrow" data-keep="1"></div></div>
 </section>
 <ul class="pol" id="pol" data-part="detail" data-min-w="narrow" data-min-h="tall"></ul>
 <div class="hours" id="hours" data-part="chart" data-min-w="narrow" data-min-h="short">

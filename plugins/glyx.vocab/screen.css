@@ -503,7 +503,7 @@ html:is([data-w=half],[data-w=full]):not([data-h=short]) .hm-sum .hm-wpair{backg
 .pg-legend span:last-child{margin-left:3px}
 .pg-empty{margin:8px 0 0;font-size:12.5px;color:var(--dim)}
 /* Badges: earned in an accent-soft circle with the day; locked in grey, with how far along. */
-.pg-bgrid{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(84px,1fr));gap:12px 8px}
+.pg-bgrid{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(min(84px,100%),1fr));gap:12px 8px}
 .pg-badge{display:flex;flex-direction:column;align-items:center;gap:4px;text-align:center;min-width:0}
 .pg-bc{width:40px;height:40px;display:grid;place-items:center;border-radius:50%;background:var(--accent-soft);font-size:21px}
 .pg-bn{font-size:12px;font-weight:600;max-width:100%;line-height:1.2}

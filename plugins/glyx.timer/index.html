@@ -94,6 +94,8 @@
   html[data-w="narrow"][data-h="short"] .dots{margin:7px 0 0}
   html[data-w="narrow"][data-h="short"] .chips button:nth-child(n+4){display:none}
   html[data-w="narrow"][data-h="short"] .controls{flex-wrap:nowrap;margin-top:9px}
+  /* Under 240 px (a 6-cell card in a window under 1100 px): Start as its icon too, so Reset stays in. */
+  @container (max-width:200px){html[data-w="narrow"][data-h="short"] #go{font-size:0;width:34px;height:28px;padding:0;gap:0}}
   /* Tight (6×4 at a larger text size): the meta keeps one line; the goal's dots stand for its
      count. */
   @container (max-width:259px){html[data-variant="pomodoro"][data-h="short"] .meta .m2{display:none}}
@@ -176,6 +178,8 @@
   html[data-w="mini"][data-h="line"] .dsub{font-size:10px}
   html[data-w="mini"][data-h="line"] .side{flex:none}
   html[data-w="mini"][data-h="line"] .controls{margin:0}
+  /* A mini card in a window under 1100 px is under 100 px inside: a smaller time and button, so the button stays in. */
+  @container (max-width:96px){html[data-w="mini"][data-h="line"] .wrap{gap:4px}html[data-w="mini"][data-h="line"] .dial .time{font-size:min(var(--glance-size),20px)}html[data-w="mini"][data-h="line"] #go{width:24px;height:24px}html[data-w="mini"][data-h="line"] .dial{flex:1 1 0;min-width:0;overflow:hidden}html[data-w="mini"][data-h="line"] .dc{min-width:0;max-width:100%}html[data-w="mini"][data-h="line"] .dsub{max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}}
   html[data-w="mini"]:not([data-h="line"]) .wrap{justify-content:center;margin:auto 0;--dial:min(calc(100cqh - 16px),100cqw)}
   html[data-w="mini"]:not([data-h="line"]) .side{display:none}
   html[data-w="mini"]:not([data-h="line"]) .dial{cursor:pointer}

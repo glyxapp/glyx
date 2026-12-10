@@ -18,7 +18,7 @@ import { watchRightClicks, cardMenuAt } from "./context-menu.js";
 import { initVideo, videoCall, dropVideo, videoSight } from "./video.js";
 import { DEFAULT_SKIN, togglePreset, schemeOf, hostPreset, skinOf, todOf, flavorOf, syncWordOf, clockLineOf, addUserSkins, ensureSkinCss, paintAccent } from "./themes/index.js";
 import { initEffects, skinDeco, setAmbient, weatherSource, skinWeather, burst, showWallpaper, currentWallpaper, placeGlass, pillLens, onSeenChange } from "./themes/effects.js";
-import { h, icon } from "./dom.js";
+import { h, icon, markOverflow } from "./dom.js";
 import { edit, restoreWidget, oneAtATime, patchConfig } from "./config.js";
 import { ask, askPin, toast, lazy } from "./dialog.js";
 import { renderBanner } from "./banner.js";
@@ -1213,6 +1213,7 @@ window.addEventListener("message", async (e) => {
       if (m.text) w.el.setAttribute("aria-label", `${w.cfg.title}: ${String(m.text).slice(0, 200)}`);
       else w.el.removeAttribute("aria-label");
       return;
+    case "overflow": return void markOverflow(w.el, m); // what still spills out after fitting (glyx-sdk.js auditFit, docs/responsive.md)
     case "status":
       setStatus(w, String(m.status), m.message && String(m.message), { at: Number(m.at) || null, stale: m.stale === true, code: typeof m.code === "string" ? m.code : null });
       return;

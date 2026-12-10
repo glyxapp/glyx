@@ -58,7 +58,7 @@
   html[data-h="line"] #hero .num b{font-size:min(var(--glance-size),28px)}
   html[data-h="line"] #hero .unit{font-size:12px}
   html[data-h="line"] #hero :is(.sub,.trend:empty){display:none}
-  html[data-h="line"] #items{flex:1;min-width:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(78px,1fr));grid-template-rows:auto;grid-auto-rows:0;overflow:hidden;margin:0;padding:0;border:0}
+  html[data-h="line"] #items{flex:1;min-width:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(min(78px,100%),1fr));grid-template-rows:auto;grid-auto-rows:0;overflow:hidden;margin:0;padding:0;border:0}
   html[data-h="line"] #items li{flex-direction:column;align-items:flex-start;align-self:start;gap:3px;padding:0 0 0 12px;border:0;border-left:1px solid var(--border)}
   html[data-h="line"] #items li span small{display:none}
   html[data-h="line"] #items li b{font-size:14px}
@@ -69,7 +69,7 @@
   /* Codes beside a glance (currencies, tickers; body.cells, data-widget.js): cells of the code
      over its value instead of rows, in the --cells columns that make the best cells (none under
      --cell-min wide), as tall as the room allows and the value growing with them (--cell-font). */
-  html[data-h="line"] body.both.cells #items{grid-template-columns:repeat(auto-fill,minmax(62px,1fr))}
+  html[data-h="line"] body.both.cells #items{grid-template-columns:repeat(auto-fill,minmax(min(62px,100%),1fr))}
   html:not([data-h="line"]) body.both.cells #items{--cell-min:54px;display:grid;grid-template-columns:repeat(var(--cells,2),minmax(0,1fr));grid-auto-rows:minmax(min-content,1fr);align-content:stretch;gap:6px}
   body.both.cells #hero:not([hidden]) + #items{margin-top:12px;padding-top:0;border-top:0}
   html:not([data-h="line"]) body.both.cells #items li{flex-direction:column;align-items:flex-start;justify-content:center;gap:4px;padding:6px 10px 7px;border:0;border-radius:8px;background:var(--surface-2)}
@@ -83,7 +83,7 @@
   html:is([data-w="mini"],[data-w="narrow"])[data-h="short"] body.both.cells #hero{gap:2px}
   html:is([data-w="mini"],[data-w="narrow"])[data-h="short"] body.both.cells #hero .lbl{font-size:11.5px;line-height:1.3}
   html:is([data-w="mini"],[data-w="narrow"])[data-h="short"] body.both.cells #hero .num b{font-size:min(var(--hero-size),26px)}
-  html:is([data-w="mini"],[data-w="narrow"])[data-h="short"] body.both.cells #items{grid-template-columns:repeat(auto-fill,minmax(60px,1fr))}
+  html:is([data-w="mini"],[data-w="narrow"])[data-h="short"] body.both.cells #items{grid-template-columns:repeat(auto-fill,minmax(min(60px,100%),1fr))}
   html:is([data-w="mini"],[data-w="narrow"])[data-h="short"] body.both.cells #hero:not([hidden]) + #items{margin-top:5px}
   html:is([data-w="mini"],[data-w="narrow"])[data-h="short"] body.both.cells #items li{padding:3px 8px;gap:1px}
   html:is([data-w="mini"],[data-w="narrow"])[data-h="short"] body.both.cells #items li span.code{line-height:1.3}

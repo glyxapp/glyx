@@ -53,6 +53,8 @@
   html[data-w="mini"] .line{justify-content:center}
   html[data-w="mini"] .l-txt{display:none}
   html[data-w="mini"][data-h="line"] .l-hl{display:flex}
+  /* A mini card in a window under 1100 px is under 100 px inside: the high and low go, the gap closes. */
+  @container (max-width:96px){html[data-w="mini"][data-h="line"] .line .l-hl{display:none}html[data-w="mini"] .line{gap:6px}html[data-w="mini"][data-h="line"] .l-ic{font-size:24px}}
   html[data-w="mini"]:not([data-h="line"]) .line{flex-direction:column;gap:4px}
   html[data-w="mini"]:not([data-h="line"]) .l-ic{font-size:32px;margin-bottom:2px}
   html[data-w="mini"]:not([data-h="line"]) .l-temp{font-size:var(--glance-size)}

@@ -48,6 +48,13 @@ a:hover{color:var(--accent)}
 .mono{font-family:var(--mono)}
 .small{font-size:12px}
 .empty{color:var(--faint);padding:6px 0}
+/* In a card a notice (data-part="notice": a page's "nothing yet" or "add …", text only) never
+   runs past the frame: as many lines as its height class has room for, the rest cut with "…"
+   (docs/responsive.md §3). A notice with elements in it lays itself out. */
+html[data-mode="card"] [data-part="notice"]:not([hidden]):not(:has(*)){display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:var(--notice-lines,8);overflow:hidden;overflow-wrap:anywhere}
+html[data-mode="card"][data-h="short"] [data-part="notice"]{--notice-lines:4}
+html[data-mode="card"][data-h="line"] [data-part="notice"]{--notice-lines:2}
+html[data-mode="card"][data-h="line"][data-w="mini"] [data-part="notice"]:not(:has(*)){font-size:12px;line-height:1.3;padding-block:2px}
 
 .list{list-style:none;margin:0;padding:0}
 .list li{padding:8px 0;border-top:1px solid var(--border)}
@@ -87,7 +94,19 @@ a:hover{color:var(--accent)}
 /* The pieces a mini app's screen is made of (docs/sdk-kit.md §2), in the theme's tokens so they
    follow every skin: tabs, a segmented choice, figures, a card, a table, a form field. Prefixed
    g- so a plugin's own classes never meet them. */
-.g-tabs{display:flex;gap:2px;border-bottom:1px solid var(--border);margin-bottom:12px;overflow-x:auto}
+.g-tabs{display:flex;gap:2px;border-bottom:1px solid var(--border);margin-bottom:12px;overflow-x:auto;scrollbar-width:none;min-width:0}
+/* Fitting a narrow frame (docs/responsive.md §3): one line cut with "…" (.g-line); at most
+   --lines lines (.g-lines, 2 by default); a row that wraps rather than running past the edge
+   (.g-wrap); a row that scrolls across with no scrollbar, as a row of tabs (.g-scroll-x, the SDK
+   turns the mouse wheel into a scroll across and keeps the selected one in sight); the block
+   that takes the room left and gives it back first (.g-fill). Each has min-width:0, which a flex
+   or grid child needs to shrink below its text. */
+.g-line{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.g-lines{min-width:0;overflow:hidden;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:var(--lines,2);overflow-wrap:anywhere}
+.g-wrap{display:flex;flex-wrap:wrap;align-items:center;gap:var(--gap,4px 10px);min-width:0}
+.g-wrap>*{min-width:0;max-width:100%}
+.g-scroll-x{min-width:0;max-width:100%;overflow-x:auto;overflow-y:hidden;scrollbar-width:none;overscroll-behavior-x:contain;padding-block:3px;margin-block:-3px}
+.g-fill{flex:1 1 auto;min-width:0;min-height:0;overflow:hidden}
 .g-tab{position:relative;height:34px;padding:0 12px;border:0;background:none;color:var(--dim);font:inherit;font-size:13.5px;cursor:pointer;white-space:nowrap}
 .g-tab:hover{color:var(--text)}
 .g-tab[aria-selected=true]{color:var(--text);font-weight:600}
@@ -96,7 +115,7 @@ a:hover{color:var(--accent)}
 .g-seg button{height:26px;padding:0 10px;border:0;border-radius:6px;background:none;color:var(--dim);font:inherit;font-size:12.5px;cursor:pointer;white-space:nowrap}
 .g-seg button:hover{color:var(--text)}
 .g-seg button:is([aria-pressed=true],[aria-checked=true],[aria-selected=true]){background:var(--sel-bg-quiet);color:var(--text);font-weight:600}
-.g-kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px}
+.g-kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(150px,100%),1fr));gap:8px}
 .g-kpi{display:flex;flex-direction:column;min-width:0;padding:10px 12px;border-radius:var(--r);background:var(--surface-2)}
 .g-kpi>span{font-size:11px;font-weight:600;letter-spacing:.04em;text-transform:uppercase;color:var(--dim)}
 .g-kpi>b{margin-top:2px;font-size:19px;font-weight:600;font-variant-numeric:tabular-nums;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -263,6 +282,11 @@ html[data-mode="panel"]{overflow:auto}
    so CSS container queries on its width work too. */
 body{container-type:inline-size}
 [data-off],[data-dropped]{display:none!important}
+/* A fixed card a little too short for its page is squeezed before parts are dropped (glyx-sdk.js
+   fitPage, docs/responsive.md §2): its margins first, then its text and lines. A plugin adds its
+   own steps under html[data-squeeze] (smaller gaps, a picture left out). */
+html[data-squeeze] body{padding-top:0;padding-bottom:8px}
+html[data-squeeze="2"] body{font-size:12.5px;line-height:1.3}
 .glance{font-size:var(--glance-size);font-family:var(--display);font-weight:var(--display-weight);line-height:1;letter-spacing:var(--display-track);color:var(--hero-color,currentColor);text-shadow:var(--glow,var(--text-shadow,none));font-variant-numeric:tabular-nums}
 .hero-num{font-size:var(--hero-size);font-family:var(--display);font-weight:var(--display-weight);line-height:1;letter-spacing:var(--display-track);color:var(--hero-color,currentColor);text-shadow:var(--glow,var(--text-shadow,none));font-variant-numeric:tabular-nums}
 [data-part="chart"]{flex:1 1 auto;min-height:0}

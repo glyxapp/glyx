@@ -18,7 +18,7 @@ import { errorText } from "./status-text.js";
 import { SKINS } from "./themes/index.js";
 import { inOrder, onAppReturn } from "./frames.js";
 import { frameSession } from "./frame-session.js";
-import { h } from "./dom.js";
+import { h, markOverflow } from "./dom.js";
 import { previewRefusal } from "./frame-calls.js";
 import { t } from "./i18n.js";
 
@@ -28,7 +28,9 @@ const { listen } = window.__TAURI__.event;
 /** Methods that reach outside the widget, failed or slowed down by the lab's Data switch. */
 const OUTSIDE = new Set(["fetch", "system", "keys", "aiUsage"]);
 const SLOW_MS = 2500;
-const WIDTHS = [1282, 1920];
+// 960: the narrowest window before a page stacks (main.js MIN_COLUMN_PX: a 6-cell card is 220 px
+// there), where most of what spills out was found (docs/responsive.md §1).
+const WIDTHS = [960, 1282, 1920];
 const TEXT = [["small", "S"], ["medium", "M"], ["large", "L"]];
 // The app's theme, or one scheme of a skin: "<skin>:<scheme>".
 const THEMES = [["app", t("App")], ...SKINS.flatMap((k) => k.schemes.map((sc) => [`${k.id}:${sc}`,
@@ -424,6 +426,12 @@ export function previewCard(lab, { variant = null, cols, rows, cell, theme = "ap
         // As on the dashboard, without the pills.
         if (m.presence === "alert") card.dataset.alert = m.level === "warn" ? "warn" : "error";
         else delete card.dataset.alert;
+        return;
+      case "overflow":
+        // What still spills out after fitting (glyx-sdk.js auditFit): the Widget lab draws it
+        // (lab.css), Add widget and the size tiles only keep it.
+        markOverflow(card, m);
+        if (card.dataset.status !== "error") card.title = card.dataset.overflow ? t("Spills out of its frame: {what}", { what: card.dataset.overflowAt }) : "";
         return;
       case "header":
         refreshBtn.hidden = m.refresh === false;

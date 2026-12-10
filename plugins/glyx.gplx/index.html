@@ -111,7 +111,7 @@
   .chap-row .rr-t{white-space:normal;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
   .chap-row .stack{grid-column:1/-1;height:4px}
   .only-narrow{display:none}
-  .home-list{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:1px 20px}
+  .home-list{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(250px,100%),1fr));gap:1px 20px}
 
   /* The licence studied, in the header: its vehicle, its name, and "Change license", which opens
      the others. A button like the others; open, the quiet fill of a pressed one. */
@@ -240,7 +240,7 @@
   .nav .btn{height:38px;padding:0 16px;font-size:var(--fs-text)}
   .side{display:flex;flex-direction:column;gap:12px;position:sticky;top:16px;padding:4px 0 4px 24px;border-left:1px solid var(--border)}
   .side h3{margin:0;font-size:var(--fs-label);font-weight:600;color:var(--text)}
-  .nums{display:grid;grid-template-columns:repeat(auto-fill,minmax(36px,1fr));gap:6px;max-height:420px;overflow:auto;padding:2px;scrollbar-width:thin}
+  .nums{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(36px,100%),1fr));gap:6px;max-height:420px;overflow:auto;padding:2px;scrollbar-width:thin}
   .num{height:32px;border:1px solid var(--border);border-radius:7px;background:none;color:var(--dim);font:inherit;font-size:var(--fs-meta);font-variant-numeric:tabular-nums;cursor:pointer;padding:0}
   .num:hover{background:var(--hover);color:var(--text)}
   .num:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
@@ -398,7 +398,7 @@
     .focus,.focus+.focus{padding:12px 0 0;border-left:0}
     .focus+.focus{margin-top:12px;border-top:1px solid var(--border)}
     .stats-box{grid-template-columns:minmax(0,1fr)}
-    .pick-grid{grid-template-columns:repeat(auto-fill,minmax(160px,1fr))}
+    .pick-grid{grid-template-columns:repeat(auto-fill,minmax(min(160px,100%),1fr))}
     .test-hero{grid-template-columns:auto minmax(0,1fr)}
     .scr .q-text{font-size:20px}
     .clock{font-size:28px}

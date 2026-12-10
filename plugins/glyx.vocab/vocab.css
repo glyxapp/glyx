@@ -73,9 +73,12 @@ html:is([data-script=Hani],[data-script=Jpan]) .qz-s{font-style:normal}
 html:is([data-w=half],[data-w=full])[data-h=short] .qz{display:grid;grid-template-columns:minmax(0,.85fr) minmax(0,1.15fr);grid-template-rows:minmax(0,1fr) auto;column-gap:18px;row-gap:6px}
 html:is([data-w=half],[data-w=full])[data-h=short] .qz-q{grid-column:1;grid-row:1;flex-direction:column;justify-content:center;gap:6px;text-align:center}
 html:is([data-w=half],[data-w=full])[data-h=short] .qz-wcol{flex:none;max-width:100%;align-items:center}
-html:is([data-w=half],[data-w=full])[data-h=short] .qz-opts{grid-column:2;grid-row:1;align-self:center}
-html:is([data-w=half],[data-w=full])[data-h=short] .qz-foot{grid-column:1/-1;grid-row:2}
+/* The options take the full height of the right column; the run and › sit under the word. */
+html:is([data-w=half],[data-w=full])[data-h=short] .qz-opts{grid-column:2;grid-row:1/-1;align-self:center}
+html:is([data-w=half],[data-w=full])[data-h=short] .qz-foot{grid-column:1;grid-row:2}
 html:is([data-w=half],[data-w=full])[data-h=short] .qz-pic{width:44px;height:44px;font-size:36px}
+/* A few px short (a window under 1100 px): the picture goes, the word and the run keep the room. */
+html[data-squeeze]:is([data-w=half],[data-w=full])[data-h=short] .qz-pic{display:none}
 html:is([data-w=half],[data-w=full])[data-h=short] .qz-w{font-size:30px}
 html:is([data-w=half],[data-w=full])[data-h=short]:is([data-script=Hani],[data-script=Jpan]) .qz-w{font-size:34px}
 /* 6x8 and 12x8: the word large and centred over its options. */
@@ -94,6 +97,28 @@ html:is([data-w=half],[data-w=full]):is([data-h=tall],[data-h=screen]) .qz-pic{w
 html:is([data-w=half],[data-w=full]):is([data-h=tall],[data-h=screen]) .qz-w{font-size:44px}
 html:is([data-w=half],[data-w=full]):is([data-h=tall],[data-h=screen]):is([data-script=Hani],[data-script=Jpan]) .qz-w{font-size:56px}
 html:is([data-w=half],[data-w=full]):is([data-h=tall],[data-h=screen]) .qz-opt{font-size:14px}
+/* Narrow and short (6×4): the word, then the three options on a line each; › goes up beside the
+   word and the run is left out, so the card holds what a pick needs (docs/responsive.md). */
+html:is([data-w=narrow],[data-w=mini])[data-h=short] .qz{gap:4px}
+html:is([data-w=narrow],[data-w=mini])[data-h=short] .qz-pic{display:none}
+html:is([data-w=narrow],[data-w=mini])[data-h=short] .qz-q{padding-right:40px}
+html:is([data-w=narrow],[data-w=mini])[data-h=short] .qz-w{font-size:20px}
+html:is([data-w=narrow],[data-w=mini])[data-h=short] .qz-wcol .rd{display:none}
+html:is([data-w=narrow],[data-w=mini])[data-h=short] .qz-opts{gap:3px}
+html:is([data-w=narrow],[data-w=mini])[data-h=short] .qz-opt{min-height:22px;padding:1px 8px;font-size:12px;gap:6px}
+html:is([data-w=narrow],[data-w=mini])[data-h=short] .qz-opt kbd{display:none}
+html:is([data-w=narrow],[data-w=mini])[data-h=short] .qz-ot,html:is([data-w=narrow],[data-w=mini])[data-h=short] .qz-answered .qz-opt.ok .qz-ot{-webkit-line-clamp:1}
+html:is([data-w=narrow],[data-w=mini])[data-h=short] .qz-foot{position:absolute;top:2px;right:14px;min-height:0;margin:0}
+html:is([data-w=narrow],[data-w=mini])[data-h=short] .qz-run{display:none}
+/* A few px short (html[data-squeeze], glyx-sdk.js fitPage): tighter gaps, then one line an option. */
+html[data-squeeze]:is([data-w=narrow],[data-w=mini])[data-h=short] .qz-opt{min-height:20px;padding-block:0}
+html[data-squeeze]:is([data-w=narrow],[data-w=mini])[data-h=short] .qz-w{font-size:18px}
+html[data-squeeze] .qz{gap:5px}
+html[data-squeeze] .qz-opts{gap:3px}
+html[data-squeeze] .qz-opt{min-height:24px;padding-block:2px}
+html:is([data-h=tall],[data-h=screen])[data-squeeze] .qz-pic{width:44px;height:44px;font-size:36px}
+html[data-squeeze="2"] .qz-ot{-webkit-line-clamp:1}
+html[data-squeeze="2"] .qz-ex{display:none}
 @keyframes qz-pop{from{transform:scale(.3);opacity:0}}
 @keyframes qz-shake{20%{transform:translateX(-3px)}40%{transform:translateX(3px)}60%{transform:translateX(-2px)}80%{transform:translateX(2px)}}
 

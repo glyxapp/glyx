@@ -39,7 +39,10 @@
       const b = el("button", "btn primary", T("add"));
       b.type = "button";
       b.addEventListener("click", open);
-      root.replaceChildren(el("div", "first", el("b", "", T("none")), el("span", "", T("noneHint")), b));
+      // The hint goes first when the card is too short for all three (glyx-sdk.js fitPage).
+      const hint = el("span", "", T("noneHint"));
+      hint.dataset.keep = "1";
+      root.replaceChildren(el("div", "first", el("b", "", T("none")), hint, b));
       return;
     }
     const shown = Otp.filter(list, query);

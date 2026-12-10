@@ -63,3 +63,22 @@ export function icon(name) {
   svg.append(use);
   return svg;
 }
+
+/**
+ * Marks a card (dashboard or Widget lab) whose page says it still spills out after fitting
+ * (glyx-sdk.js auditFit, docs/responsive.md): `data-overflow` is x, y or xy, and the tooltip of
+ * the mark says by how much and where. Nothing shows on the dashboard; the lab draws it, and
+ * tools/responsive reads it.
+ */
+export function markOverflow(card, m) {
+  const x = Math.max(0, Number(m?.x) || 0), y = Math.max(0, Number(m?.y) || 0);
+  const key = `${x ? "x" : ""}${y ? "y" : ""}`;
+  if (!key) {
+    delete card.dataset.overflow;
+    delete card.dataset.overflowAt;
+    return;
+  }
+  card.dataset.overflow = key;
+  const where = Array.isArray(m.where) ? m.where.map(String).slice(0, 3).join("; ") : "";
+  card.dataset.overflowAt = `${x ? `${x} px across` : ""}${x && y ? ", " : ""}${y ? `${y} px down` : ""}${where ? `: ${where}` : ""}`.slice(0, 300);
+}

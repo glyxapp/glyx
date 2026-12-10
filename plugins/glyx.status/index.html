@@ -26,7 +26,7 @@
 
   /* A page a row: dot, name, how many incidents, its state; under it what is affected, then
      its incidents and maintenance. */
-  .svcs{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));column-gap:26px;align-content:start}
+  .svcs{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(min(250px,100%),1fr));column-gap:26px;align-content:start}
   .svc{display:grid;grid-template-columns:auto minmax(0,1fr) auto auto;align-items:center;gap:2px 9px;padding:7px 0;border-top:1px solid var(--border);min-width:0}
   .svc .nm{font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
   .svc .cnt{font-size:11.5px;color:var(--faint);white-space:nowrap}

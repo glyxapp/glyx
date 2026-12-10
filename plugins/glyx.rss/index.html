@@ -63,7 +63,7 @@
   html[data-h=short] .list li.has-thumb .thumb{grid-row:1/-1;width:56px;height:36px}
   html[data-h=short] .list li.has-thumb > :is(a.title,.score){grid-row:1/-1}
 
-  .grid{list-style:none;margin:0;padding:2px 0 0;display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:10px}
+  .grid{list-style:none;margin:0;padding:2px 0 0;display:grid;grid-template-columns:repeat(auto-fill,minmax(min(200px,100%),1fr));gap:10px}
   .grid .card{border-radius:10px;overflow:hidden;background:var(--surface-2);border:1px solid var(--border);transition:border-color .15s}
   .grid .card:hover{border-color:var(--accent)}
   .grid .card a{display:flex;flex-direction:column;height:100%;position:relative}

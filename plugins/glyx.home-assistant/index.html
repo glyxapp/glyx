@@ -6,7 +6,7 @@
 <style>
   /* An entity a row: its mark, name, state; a light, switch, fan or toggle helper is a button
      with a switch at the end. One line tall or mini wide the SDK draws the glance instead. */
-  .rows{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));column-gap:22px;align-content:start}
+  .rows{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(230px,100%),1fr));column-gap:22px;align-content:start}
   .ent{display:grid;grid-template-columns:22px minmax(0,1fr) auto auto;align-items:center;gap:9px;padding:6px 0;border:0;border-top:1px solid var(--border);background:none;color:inherit;font:inherit;text-align:left;width:100%;min-width:0}
   /* In columns, the rule above each column's first row is clipped away, however many columns. */
   .rows{clip-path:inset(1px -12px 0 -12px)}

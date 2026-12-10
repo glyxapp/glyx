@@ -96,6 +96,8 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
 .ibtn:hover{background:var(--hover);color:var(--text)}
 .ibtn.on{color:var(--accent)}
 /* Refresh feedback (main.js manualRefresh): the ↻ turns while a refresh runs, then shows for a
+/* The pages' tabs keep room for about one tab, so a narrow window can still change page. */
+#tabs{min-width:min(96px,22vw)}
    moment how it went. Shown while it does, also where header buttons show only on hover. */
 .ibtn.busy .i{animation:spin .8s linear infinite}
 .ibtn.busy{cursor:progress}
@@ -200,6 +202,16 @@ body.mode-tray .tab-add,body.mode-tray #btnPin,body.mode-tray #btnFull{display:n
 .window{position:relative}
 .w-head .ibtn.w-settings{margin-left:-6px}
 .w-fix{display:block;margin-top:6px;padding:0;color:inherit;font-weight:600;text-decoration:underline}
+/* A narrow window (down to tauri.conf.json's 360 px): the title bar keeps the page's tabs and the
+   buttons with no other way in. Refresh all (F5), light or dark and Pin are in the palette
+   (Ctrl+K) and Settings, full screen is F11; the name next to the logo goes. */
+@media (max-width:600px){
+  .titlebar{gap:4px;padding-left:10px}
+  .brand{font-size:0;gap:0}
+  .tabs{margin-left:4px}
+  #btnRefresh,#btnPin,#btnTheme,#btnFull{display:none}
+  .winctl{margin-left:0;padding-left:4px}
+}
 .scrim{position:absolute;inset:0;background:rgb(0 0 0 / .18);z-index:10}
 .drawer{position:absolute;top:0;right:0;bottom:0;width:min(440px,100%);z-index:11;display:flex;flex-direction:column;
   background:var(--surface);border-left:1px solid var(--border);box-shadow:-12px 0 32px rgb(0 0 0 / .25);user-select:text;animation:slide .16s ease-out}
@@ -567,7 +579,7 @@ body.focus-bare .widget.focused>iframe{flex:1;height:auto!important;min-height:0
 .tpl-item b{font-size:13px;font-weight:500}
 .tpl-item span{font-size:12px;color:var(--dim);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .tpl-menu>.f-desc{margin:4px 9px 3px}
-.tpl-list{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px}
+.tpl-list{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(150px,100%),1fr));gap:8px}
 .tpl{display:flex;flex-direction:column;align-items:flex-start;gap:2px;padding:9px 11px;border:1px solid var(--border);border-radius:8px;background:var(--surface-2);text-align:left}
 .tpl b{font-size:13px;font-weight:600}
 .tpl span{font-size:12px;color:var(--dim);line-height:1.35}
@@ -628,7 +640,7 @@ body.focus-bare .widget.focused>iframe{flex:1;height:auto!important;min-height:0
 .aw-sec{display:flex;align-items:center;gap:6px;margin:14px 2px 8px;font-size:11px;color:var(--faint)}
 .aw-sec::after{content:"";flex:1;height:1px;background:var(--border)}
 .aw-sec .i{width:13px;height:13px}
-.aw-cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));grid-auto-rows:max-content;gap:12px}
+.aw-cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(250px,100%),1fr));grid-auto-rows:max-content;gap:12px}
 .aw-card .gal-body{gap:5px;padding:10px 12px 12px}
 .aw-card .gal-body h3 small{font-weight:500}
 .aw-card .gal-body p{font-size:12px;line-height:1.4;min-height:2.8em}

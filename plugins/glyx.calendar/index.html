@@ -117,6 +117,8 @@
   .hours{display:none;margin-top:10px;container-type:inline-size}
   .hs{display:grid;grid-template-columns:repeat(3,1fr);gap:4px;margin-top:5px}
   @container (min-width:480px){.hs{grid-template-columns:repeat(6,1fr)}}
+  /* Under 240 px a chip of three a row is narrower than its name and hours: two a row. */
+  @container (max-width:239px){.hs{grid-template-columns:repeat(2,minmax(0,1fr))}}
   .hs span{display:flex;justify-content:center;align-items:baseline;gap:6px;padding:3px 8px;border-radius:7px;background:var(--surface-2);font-size:12px;white-space:nowrap}
   .hs b{font-weight:600}
   .hs small{color:var(--faint);font-size:10.5px;font-variant-numeric:tabular-nums}
@@ -374,7 +376,8 @@
   .sc-day .sc-kv li>span{color:var(--faint)}
   .sc-day .sc-kv li b{font-weight:500;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
   /* The good hours as a list in two columns, the one we are in filled. */
-  .sc-hs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:1px 12px}
+  /* Two columns while each has 118 px for a mark, a name and its hours; one when narrower. */
+  .sc-hs{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,max(118px,calc((100% - 12px) / 2))),1fr));gap:1px 12px}
   .sc-hs span{display:flex;align-items:baseline;gap:6px;min-width:0;padding:2px 6px;margin-left:-6px;border-radius:7px;font-size:var(--fs-label);white-space:nowrap}
   .sc-hs b{font-weight:500}
   .sc-hs small{color:var(--faint);font-size:var(--fs-meta);font-variant-numeric:tabular-nums}
@@ -471,7 +474,7 @@
   /* Short (a window 320–440 px tall): smaller rows, the good hours on one line that scrolls. */
   @media (max-height:440px){
     .sc-grid{grid-auto-rows:minmax(40px,auto);height:auto!important}
-    .sc-hs{display:flex;overflow-x:auto}
+    .sc-hs{display:flex;overflow-x:auto;min-width:0;max-width:100%;scrollbar-width:none}
     .sc-hs span{flex:none}
   }
 </style>

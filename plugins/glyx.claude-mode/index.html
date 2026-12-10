@@ -26,6 +26,10 @@
   html[data-w="mini"] .card .mode-seg :is(.long){display:none}
   html[data-w="mini"] .card .mode-seg .short{display:inline}
   html[data-w="mini"] .card .note{display:none}
+  /* One line tall (html[data-squeeze], glyx-sdk.js fitPage): the switch keeps the room; the note goes first, then the meta line. */
+  html[data-squeeze] .card .note{display:none}
+  html[data-squeeze] .card{gap:5px}
+  html[data-squeeze="2"] .card .meta{display:none}
 
   /* The app's page: the header, then the switch in the middle, large; then usage, the key, the place. */
   .screen{display:flex;flex-direction:column;padding-bottom:28px}
@@ -50,7 +54,7 @@
   .way-text b{font-size:15px;font-weight:600}
   .way.on .way-text b{color:var(--accent)}
   .way-text small{font-size:var(--fs-meta);color:var(--dim);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-  .meters{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px}
+  .meters{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(220px,100%),1fr));gap:12px}
   .meter{display:flex;flex-direction:column;gap:7px;padding:12px 14px;border-radius:10px;background:var(--surface-2)}
   .meter-top{display:flex;justify-content:space-between;align-items:baseline;font-size:var(--fs-label);color:var(--dim)}
   .meter-top b{font-size:18px;font-weight:600;color:var(--text);font-variant-numeric:tabular-nums}

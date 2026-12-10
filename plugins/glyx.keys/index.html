@@ -166,7 +166,10 @@
     & :is(.g-icon,.g-meta,.g-goal){display:none}
     & .g-num{font-size:22px}
     & .g-chart{min-width:30px;height:26px}
+    /* Its unit is cut with "…" rather than widening the count past a narrow card. */
+    & .g-text{flex:0 1 auto}
   }
+  @container (max-width:96px){html[data-w="mini"][data-h="line"] .g-chart{display:none}}
   html[data-w="mini"]:not([data-h="line"]){
     & body{padding:10px 12px}
     & #glance{flex:1 1 auto;flex-direction:column;align-items:stretch;justify-content:center;gap:8px}
@@ -216,7 +219,7 @@
   .pn-scale{display:flex;align-items:center;justify-content:flex-end;gap:3px;font-size:10.5px;color:var(--faint)}
   .pn-scale i{width:11px;height:11px;border-radius:3px;background:var(--surface-2)}
   .pn-scale span{margin:0 4px}
-  .pn-two{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:18px 28px}
+  .pn-two{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(260px,100%),1fr));gap:18px 28px}
   .pn-wd{display:flex;flex-direction:column;gap:7px;padding-top:4px}
   .pn-wrow{display:grid;grid-template-columns:36px minmax(0,1fr) 64px;align-items:center;gap:10px;font-size:12.5px}
   .pn-wrow > span{color:var(--dim)}

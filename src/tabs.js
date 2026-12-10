@@ -30,6 +30,16 @@ export function renderTabs() {
     h("button", { class: "tab tab-add", title: t("Add a page"), onclick: addPage }, icon("plus")),
   );
   tabs.hidden = false;
+  // In a narrow window the tabs scroll (with no scrollbar): the page shown stays in sight, and
+  // the mouse wheel moves them sideways.
+  tabs.querySelector(".tab.on")?.scrollIntoView?.({ block: "nearest", inline: "nearest" });
+  if (!tabs.onwheel) {
+    tabs.onwheel = (e) => {
+      if (tabs.scrollWidth <= tabs.clientWidth || Math.abs(e.deltaX) > Math.abs(e.deltaY)) return;
+      e.preventDefault();
+      tabs.scrollLeft += e.deltaY;
+    };
+  }
 }
 
 /** Adds an empty page at the end of glyx.yml, opens it and lets the user name it. */

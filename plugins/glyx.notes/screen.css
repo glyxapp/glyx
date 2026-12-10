@@ -81,7 +81,7 @@ html[data-scheme=light] .menu,html[data-scheme=light] .sheet,html[data-scheme=li
 .sheet{position:absolute;z-index:30;inset:max(8px,6%) max(8px,8%);display:flex;flex-direction:column;background:var(--surface-2);border:1px solid var(--border);border-radius:10px;box-shadow:0 12px 32px color-mix(in srgb,#000 35%,transparent);overflow:hidden}
 .sh-head{display:flex;align-items:center;gap:8px;padding:8px 8px 8px 16px;border-bottom:1px solid var(--border)}
 .sh-head h2{flex:1;margin:0;font-size:14px;font-weight:650}
-.sh-body{flex:1;min-height:0;overflow:auto;padding:6px 16px 14px;display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:0 28px;align-content:start}
+.sh-body{flex:1;min-height:0;overflow:auto;padding:6px 16px 14px;display:grid;grid-template-columns:repeat(auto-fill,minmax(min(250px,100%),1fr));gap:0 28px;align-content:start}
 .sh-body section{margin-top:10px}
 .sh-body h3{margin:0 0 4px;font-size:var(--fs-tag);font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:var(--faint)}
 .sh-row{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:3px 0;font-size:var(--fs-desc);border-bottom:1px solid color-mix(in srgb,var(--border) 50%,transparent)}

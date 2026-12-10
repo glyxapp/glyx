@@ -325,7 +325,7 @@
   #panel{display:none}
   html[data-mode="panel"] body > .tv{display:none}
   /* TV style: the four looks as small sets, the one in use marked. */
-  .looks{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:12px}
+  .looks{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(190px,100%),1fr));gap:12px}
   .look{display:flex;flex-direction:column;gap:6px;padding:8px;border:2px solid transparent;border-radius:12px;background:var(--surface-2);color:var(--text);font:inherit;text-align:left;cursor:pointer}
   .look:hover{border-color:var(--border)}
   .look.on{border-color:var(--accent)}

@@ -125,7 +125,7 @@
 .lnv-head .btn{display:inline-flex;align-items:center;gap:6px;flex:none}
 .lnv-head .btn .i{width:14px;height:14px}
 /* Icons in a grid, as on a phone's home screen: only the icon and the name. */
-.lnv-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(104px,1fr));gap:8px 6px}
+.lnv-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(104px,100%),1fr));gap:8px 6px}
 .lnv-tile{position:relative;display:flex;flex-direction:column;align-items:center;gap:9px;padding:14px 6px 12px;border-radius:14px;cursor:pointer;transition:background .12s}
 .lnv-tile:hover{background:var(--hover)}
 .lnv-tile:focus-visible{outline:2px solid var(--accent);outline-offset:-2px}

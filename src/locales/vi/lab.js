@@ -13,6 +13,7 @@ export default {
   "Variant": "Biến thể",
   "Show": "Hiện",
   "Window width": "Độ rộng cửa sổ",
+  "Spills out of its frame: {what}": "Tràn khỏi khung: {what}",
   "Text size": "Cỡ chữ",
   "Theme": "Chủ đề",
   "Load the plugin's files again": "Tải lại các tệp của plugin",

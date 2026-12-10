@@ -1081,7 +1081,7 @@ const NetView = (() => {
    * tab keeps its id across redraws, so the focus comes back to it (host.ui.keepFocus).
    */
   function nav() {
-    const n = el("nav", "g-nav snav");
+    const n = el("nav", "g-nav g-scroll-x snav");
     n.setAttribute("aria-label", T("app"));
     for (const [k, label, icon] of PARTS()) {
       const b = btn("", "", () => setTab(k));

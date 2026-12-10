@@ -52,7 +52,8 @@
      under it. */
   .chart{display:none;flex-direction:column;gap:4px;margin-top:12px;min-height:96px}
   .c-head{display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:11px;color:var(--faint);white-space:nowrap}
-  .c-key{display:flex;gap:10px;min-width:0}
+  .c-key{display:flex;gap:10px;min-width:0;overflow:hidden}
+  .c-key>span{min-width:0;overflow:hidden;text-overflow:ellipsis}
   .c-key i{display:inline-block;width:8px;height:8px;border-radius:2px;margin-right:4px;vertical-align:-.5px}
   .c-key .kt{background:linear-gradient(in oklab to top,var(--wx-cool),var(--wx-warm))}
   .c-key .kr{background:color-mix(in srgb,var(--accent) 65%,transparent)}
@@ -130,6 +131,8 @@
   html[data-w="mini"] .line{justify-content:center}
   html[data-w="mini"] .l-txt{display:none}
   html[data-w="mini"][data-h="line"] .line:not([data-long]) .l-hl{display:flex}
+  /* A mini card in a window under 1100 px is under 100 px inside: the high and low go, the gap closes. */
+  @container (max-width:96px){html[data-w="mini"][data-h="line"] .line .l-hl{display:none}html[data-w="mini"] .line{gap:6px}html[data-w="mini"][data-h="line"] .l-ic{font-size:24px}}
   html[data-w="mini"]:not([data-h="line"]) .line{flex-direction:column;gap:4px}
   html[data-w="mini"]:not([data-h="line"]) .l-ic{font-size:34px;margin-bottom:2px}
   html[data-w="mini"]:not([data-h="line"]) .l-temp{font-size:var(--glance-size)}
@@ -141,7 +144,7 @@
   @container (min-width:360px){html[data-w="narrow"][data-h="line"] .l-hours{display:grid}}
   /* As many hours as fit, each at most so wide: a wider card shows more of the day, not wider gaps. */
   html:not([data-w="mini"])[data-h="line"] .l-hours{flex:1;min-width:0;margin-left:6px;padding-left:14px;border-left:1px solid var(--border);align-self:center;
-    grid-template-columns:repeat(auto-fill,minmax(46px,1fr));grid-template-rows:auto;grid-auto-rows:0;row-gap:0;column-gap:4px;overflow:hidden}
+    grid-template-columns:repeat(auto-fill,minmax(min(46px,100%),1fr));grid-template-rows:auto;grid-auto-rows:0;row-gap:0;column-gap:4px;overflow:hidden}
 
   /* Layout per size class (docs/widget-sizes.md §5.5). Full, narrow: short (6×4) now and four
      hours; tall (6×8) the numbers and seven hours too; the whole height (6×16) the next 24 hours

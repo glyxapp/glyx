@@ -379,8 +379,9 @@
   //  1. parts outside their size classes are switched off (data-min-w/-h, data-max-w/-h, and
   //     the defaults of their role: footer, detail and series need at least a short widget);
   //  2. lists marked data-fit drop items from their end (the last list first, each keeps one);
-  //  3. while a fixed widget still overflows, parts with the lowest data-keep (or the default
-  //     of their role) are dropped one by one, and the lists get their items back each time.
+  //  3. while a fixed widget still overflows, it is squeezed (html[data-squeeze] 1, then 2);
+  //  4. then parts with the lowest data-keep (or the default of their role) are dropped one by
+  //     one, and the lists get their items back each time.
   // glyx-sdk.css hides [data-off], [data-dropped] and [data-cut]. A widget never scrolls.
   const W_CLASSES = ["mini", "narrow", "half", "full"];
   const H_CLASSES = ["line", "short", "tall", "screen"];
@@ -450,7 +451,11 @@
     fitPage();
   }
 
-  const overflows = () => document.body.getBoundingClientRect().bottom > innerHeight + 0.5;
+  // The page is taller than its frame, or a block of it (a flex:1 block with min-height:0, as
+  // Vocabulary's quiz) holds more than its own box and spills past the frame's foot while the
+  // page does not grow. A block that clips on purpose (overflow other than visible), a backdrop
+  // (data-bleed) or one placed out of the flow is not counted.
+  const overflows = () => document.body.getBoundingClientRect().bottom > innerHeight + 0.5 || [...(document.body.children || [])].some((c) => c.scrollHeight > c.clientHeight + 1 && !c.hasAttribute("data-bleed") && (({ position, overflowY }) => !/absolute|fixed/.test(position) && (overflowY ?? "visible") === "visible")(getComputedStyle(c)) && c.getBoundingClientRect().top + c.scrollHeight > innerHeight + 1);
   function fitLists() {
     const lists = [...document.querySelectorAll("[data-fit]")];
     for (const list of lists) for (const c of list.children) delete c.dataset.cut;
@@ -492,7 +497,19 @@
     const glanceView = !!c && !!g && (c.h === "line" || c.w === "mini") && !own;
     document.documentElement.toggleAttribute("data-glance-view", glanceView);
     if (glanceView) drawGlance(g, c);
-    fitLists();
+    // 3. still too tall: squeezed before anything is given up, a step at a time
+    //    (html[data-squeeze="1|2"]: glyx-sdk.css tightens the page's margins, a plugin's own CSS
+    //    its gaps and sizes), so a card that is a few px short keeps all it shows.
+    const root = document.documentElement;
+    if (root.hasAttribute("data-squeeze")) {
+      root.removeAttribute("data-squeeze");
+      fitLists();
+    }
+    for (const step of ["1", "2"]) {
+      if (!context.fixed || !overflows()) break;
+      root.dataset.squeeze = step;
+      fitLists();
+    }
     if (context.fixed && overflows()) {
       const keep = (el) => Number(el.dataset.keep ?? ROLE_KEEP[el.dataset.part]);
       // Lowest keep first; of equal ones, the one further down the page.
@@ -508,6 +525,102 @@
       }
     }
     fitting = false;
+    auditSoon();
+  }
+
+  // What still spills out after fitting (docs/responsive.md §2): text or a block past the
+  // frame's right or left edge, or past its bottom in a card (a panel or screen scrolls down, not
+  // sideways), that no box inside the page clips. Said as html[data-overflow="x|y|xy"] and to the
+  // host (`overflow`, when it changes), so the Widget lab marks the size and tools/responsive
+  // finds it; a page in the lab also logs it. Decoration meant to reach past the edges (a blurred
+  // backdrop) is marked data-bleed, or aria-hidden.
+  let audit = 0;
+  let spilled = "";
+  const AUDIT_MAX = 4000;
+  function auditSoon() {
+    clearTimeout(audit);
+    audit = setTimeout(auditFit, 350);
+  }
+  function spillOf() {
+    const W = innerWidth, H = innerHeight;
+    const down = context.mode === "card";
+    const de = document.documentElement;
+    // Boxes that clip what is in them (their rect, or null): what shows of an element is its rect
+    // cut by each of them, so a row that wraps away into a box that hides it is not a spill.
+    const clips = new Map();
+    const clipOf = (p) => {
+      if (!clips.has(p)) {
+        const s = getComputedStyle(p);
+        clips.set(p, s.overflowX !== "visible" || s.overflowY !== "visible" || /paint|strict|content/.test(s.contain) ? p.getBoundingClientRect() : null);
+      }
+      return clips.get(p);
+    };
+    const shown = (el) => {
+      let { left, top, right, bottom } = el.getBoundingClientRect();
+      for (let p = el.parentElement; p && p !== document.body && p !== de; p = p.parentElement) {
+        const c = clipOf(p);
+        if (!c) continue;
+        left = Math.max(left, c.left); top = Math.max(top, c.top);
+        right = Math.min(right, c.right); bottom = Math.min(bottom, c.bottom);
+        if (right - left <= 2 || bottom - top <= 2) return null;
+      }
+      return { left, top, right, bottom };
+    };
+    // Only what shows counts: the body's own bottom is not, as its padding or an unseen spacer
+    // (TV's .sizer, which gives the card its height) may reach past the frame with nothing cut.
+    let x = 0, y = 0;
+    const where = [];
+    const all = document.body.getElementsByTagName("*");
+    for (let i = 0; i < all.length && i < AUDIT_MAX; i++) {
+      const el = all[i];
+      if (el.closest("[data-bleed],[aria-hidden=true],[hidden],template,script,style,#glyx-glance")) continue;
+      const leaf = !el.firstElementChild || [...el.childNodes].some((n) => n.nodeType === 3 && n.textContent.trim()) || /^(IMG|svg|CANVAS|VIDEO|INPUT|BUTTON|SELECT|TEXTAREA)$/.test(el.tagName);
+      if (!leaf) continue;
+      const box = el.getBoundingClientRect();
+      if (box.width <= 2 || box.height <= 2) continue;
+      if (box.right <= W + 1 && box.left >= -1 && (!down || box.bottom <= H + 1)) continue;
+      const s = getComputedStyle(el);
+      if (s.visibility === "hidden" || +s.opacity === 0 || s.position === "fixed") continue;
+      const r = shown(el);
+      if (!r) continue;
+      const dx = Math.max(r.right - W, -r.left, 0);
+      const dy = down ? Math.max(r.bottom - H, 0) : 0;
+      if (dx <= 1 && dy <= 1) continue;
+      if (dx > 1) x = Math.max(x, dx);
+      if (dy > 1) y = Math.max(y, dy);
+      if (where.length < 3) where.push(`${el.tagName.toLowerCase()}${el.id ? "#" + el.id : ""}${typeof el.className === "string" && el.className.trim() ? "." + el.className.trim().split(/\s+/)[0] : ""} "${(el.textContent || "").trim().slice(0, 30)}"`);
+    }
+    return { x: Math.round(x > 1 ? x : 0), y: Math.round(y > 1 ? y : 0), where };
+  }
+  // A row that scrolls across (.g-scroll-x): the one selected in it is brought into sight when
+  // it changes, as tabs in the shell's title bar are.
+  const inSight = new WeakMap();
+  function keepSelectedInSight() {
+    for (const row of document.querySelectorAll(".g-scroll-x")) {
+      const on = row.querySelector('[aria-selected="true"],[aria-current]:not([aria-current="false"]),[aria-pressed="true"],.on');
+      if (!on || inSight.get(row) === on) continue;
+      inSight.set(row, on);
+      if (row.scrollWidth <= row.clientWidth) continue;
+      const r = on.getBoundingClientRect(), box = row.getBoundingClientRect();
+      if (r.left < box.left) row.scrollLeft -= box.left - r.left + 8;
+      else if (r.right > box.right) row.scrollLeft += r.right - box.right + 8;
+    }
+  }
+  function auditFit() {
+    try { keepSelectedInSight(); } catch {}
+    if (!document.body?.getElementsByTagName || fitting || !["card", "panel"].includes(context.mode) || (!context.px && context.mode === "card")) return;
+    // A check only: whatever it meets (a page's odd DOM), it never breaks the page.
+    let found;
+    try { found = spillOf(); } catch { return; }
+    const { x, y, where } = found;
+    const key = `${x ? "x" : ""}${y ? "y" : ""}`;
+    const root = document.documentElement;
+    if (key) root.dataset.overflow = key;
+    else delete root.dataset.overflow;
+    if (key === spilled) return;
+    spilled = key;
+    post({ type: "overflow", x, y, where });
+    if (key && /[?&]lab=/.test(location.search)) console.warn(`Glyx: the page spills out of its ${root.dataset.size || context.mode} frame by ${x} px across, ${y} px down:`, where.join("; "));
   }
 
   // The height the page needs: its blocks and paddings, not the frame it is stretched to.
@@ -3395,10 +3508,18 @@
       y: Math.round(y),
     });
   }
+  // The mouse wheel over a row that scrolls across (.g-scroll-x) scrolls it across.
+  addEventListener("wheel", (e) => {
+    const row = e.target instanceof Element ? e.target.closest(".g-scroll-x") : null;
+    if (!row || e.ctrlKey || Math.abs(e.deltaX) >= Math.abs(e.deltaY) || row.scrollWidth <= row.clientWidth + 1) return;
+    e.preventDefault();
+    row.scrollLeft += e.deltaY;
+  }, { passive: false });
+
   // In a stack (several widgets taking turns in one place), the wheel turns the stack: the
   // host is told, unless something under the pointer scrolls (docs/widget-architecture.md §13.22).
   addEventListener("wheel", (e) => {
-    if (!context.stacked || context.mode === "panel" || !e.deltaY) return;
+    if (e.defaultPrevented || !context.stacked || context.mode === "panel" || !e.deltaY) return;
     for (let el = e.target instanceof Element ? e.target : null; el && el !== document.documentElement; el = el.parentElement) {
       const oy = getComputedStyle(el).overflowY;
       if ((oy === "auto" || oy === "scroll") && el.scrollHeight > el.clientHeight) return;
