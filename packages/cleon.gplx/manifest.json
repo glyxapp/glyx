@@ -2,7 +2,6 @@
   "id": "cleon.gplx",
   "name": "Driving theory",
   "version": "0.3.0",
-  "formerly": ["glyx.gplx"],
   "apiVersion": 3,
   "description": "Study for Vietnam's driving license theory test (GPLX) with the official 600-question set of the Traffic Police Department, in use since June 2025: by chapter, the 60 critical questions (điểm liệt), the ones you got wrong, the ones you marked. Mock tests are made as the real one is for your license (A1, A, B1, B, C1, C, D, E), timed, passed or failed as it would be, then gone through answer by answer. A card asks one question at a time. Keywords: Ôn thi lý thuyết lái xe. 600 câu. Thi thử. Câu điểm liệt.",
   "icon": "🚗",

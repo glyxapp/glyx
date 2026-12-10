@@ -7,7 +7,7 @@ written alongside the app.
 | Package | What it brings | Why not built in |
 |---|---|---|
 | `cleon.beagle` | A companion, class pet (docs/extension-kinds.md §4): a puppy on the dashboard | About 8 MB of sprite sheets, most of what the built-in plugins weigh together |
-| `cleon.gplx` | A mini app (docs/gplx.md): Ôn thi GPLX, the 600 questions of Vietnam's driving theory test, with mock tests | 3.4 MB, most of it the questions' pictures, for Vietnamese learner drivers only. Glyx 1.0 had it built in as `glyx.gplx`: Glyx reads that name as this package (`plugins::MOVED_OUT`), and the package takes over its data |
+| `cleon.gplx` | A mini app (docs/gplx.md): Ôn thi GPLX, the 600 questions of Vietnam's driving theory test, with mock tests | 3.4 MB, most of it the questions' pictures, for Vietnamese learner drivers only |
 | `cleon.dusk` | A skin (docs/themes.md §5): violet and orange, stars behind the dashboard | An example of a package skin, for the gallery |
 | `cleon.uptime` | A plugin with a service (§5): checks an address in the background, Up or Down in a pill, a notification when it changes | An example of a service, for the gallery |
 

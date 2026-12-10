@@ -44,8 +44,6 @@ pub fn open<R: Runtime>(app: &AppHandle<R>, plugin: &str, surface: Option<&str>)
     if !crate::plugins::valid_id(plugin) {
         return;
     }
-    // A shortcut made while the app was built in opens the package it became.
-    let plugin = crate::plugins::moved_to(plugin).unwrap_or(plugin);
     let surface = surface.filter(|s| ["page", "window"].contains(s)).map(str::to_string);
     *PENDING.lock().unwrap() = Some((plugin.to_string(), surface.clone()));
     // single-instance (main.rs) leaves the dashboard hidden for these links, so that a window of

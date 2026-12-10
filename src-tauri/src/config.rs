@@ -844,7 +844,7 @@ const CHATGPT_USAGE: &str = "glyx.chatgpt-usage";
 /// Whether a config, as written, names a plugin that `migrate` replaces.
 pub fn has_retired_plugins(v: &Value) -> bool {
     match v {
-        Value::String(s) => split_source(s).0 == OLD_AI_USAGE || crate::plugins::moved_to(split_source(s).0).is_some(),
+        Value::String(s) => split_source(s).0 == OLD_AI_USAGE,
         Value::Array(a) => a.iter().any(has_retired_plugins),
         Value::Object(o) => o.values().any(has_retired_plugins),
         _ => false,
@@ -891,32 +891,7 @@ pub fn runtime_ids(value: &Value) -> Option<Vec<Option<String>>> {
 /// `glyx.ai-usage` showed Claude and Codex together; it became `glyx.claude-usage` and
 /// `glyx.chatgpt-usage`. Each old widget turns into one of each (per its `providers`), and
 /// its pills `#claude`, `#codex` and the default channel point at the matching new widget.
-///
-/// A built-in plugin that left the installer for the gallery (`plugins::MOVED_OUT`) is named
-/// by the package it became: its widgets, and the tray or a pill that names it.
 fn migrate(cfg: &mut Config) {
-    for w in cfg.pages.iter_mut().flat_map(|p| p.widgets.iter_mut()) {
-        if let Some(to) = crate::plugins::moved_to(&w.plugin) {
-            w.plugin = to.into();
-        }
-    }
-    let moved = |src: &str| -> Option<String> {
-        let (base, channel) = split_source(src);
-        let to = crate::plugins::moved_to(base)?;
-        Some(if channel.is_empty() { to.to_string() } else { format!("{to}#{channel}") })
-    };
-    if let Some(new) = cfg.label.tray.as_deref().and_then(moved) {
-        cfg.label.tray = Some(new);
-    }
-    for pill in &mut cfg.label.pills {
-        match pill {
-            PillCfg::Source(s) | PillCfg::Full { source: s, .. } => {
-                if let Some(new) = moved(s) {
-                    *s = new;
-                }
-            }
-        }
-    }
     // Widget id of each old widget -> ids of its Claude and ChatGPT replacements.
     let mut renamed: Vec<(Option<String>, Option<String>, Option<String>)> = Vec::new();
     for page in &mut cfg.pages {
@@ -1437,28 +1412,6 @@ mod tests {
         let bad_id: Config =
             yaml_serde::from_str("pages: [{ name: x, widgets: [{ plugin: p, id: \"a#b\" }] }]").unwrap();
         assert!(validate(&bad_id).is_err());
-    }
-
-    #[test]
-    fn moved_out_of_the_installer() {
-        // Ôn thi GPLX was built in as glyx.gplx; it is the gallery's cleon.gplx now.
-        let cfg = parse("label:
-  tray: glyx.gplx
-  pills: [\"glyx.gplx#learned\", clock]
-pages:
-  - name: Học
-    widgets:
-      - plugin: glyx.gplx
-        id: gplx-1
-").unwrap();
-        assert_eq!(cfg.pages[0].widgets[0].plugin, "cleon.gplx");
-        assert_eq!(cfg.pages[0].widgets[0].id.as_deref(), Some("gplx-1"));
-        assert_eq!(cfg.label.tray.as_deref(), Some("cleon.gplx"));
-        assert_eq!(cfg.label.pills.iter().map(PillCfg::source).collect::<Vec<_>>(), ["cleon.gplx#learned", "clock"]);
-        // What Settings shows and writes back has the new name too.
-        let file = serde_json::json!({ "pages": [{ "name": "Học", "widgets": [{ "plugin": "glyx.gplx" }] }] });
-        assert!(has_retired_plugins(&file));
-        assert_eq!(migrated_value(&file).unwrap()["pages"][0]["widgets"][0]["plugin"], "cleon.gplx");
     }
 
     #[test]

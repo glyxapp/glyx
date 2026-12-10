@@ -270,7 +270,7 @@ The full design, including the security model and measured performance, is in [`
 
 ## Roadmap
 
-- **Now (v1.0):** built-in widgets that lay themselves out for every size on a 24-column grid, stacks, data widgets with no code, hot-reload config, in-app settings, multiple pages, drag-and-drop layout, window modes, tray and pill labels, moments, a command palette, mini apps (Notes, Vocabulary, Lịch âm, Portfolio, Authenticator, Ôn thi GPLX, Network, Claude mode) in a tab or a window of their own, an assistant that answers in a drawer with your own AI key, companions, background plugins, package skins, and a gallery of templates and packages (and other catalogs you add), installed from glyx.org, links or files.
+- **Now (v1.0):** built-in widgets that lay themselves out for every size on a 24-column grid, stacks, data widgets with no code, hot-reload config, in-app settings, multiple pages, drag-and-drop layout, window modes, tray and pill labels, moments, a command palette, mini apps (Notes, Vocabulary, Lịch âm, Portfolio, Authenticator, Network, Claude mode; Ôn thi GPLX from the gallery) in a tab or a window of their own, an assistant that answers in a drawer with your own AI key, companions, background plugins, package skins, and a gallery of templates and packages (and other catalogs you add), installed from glyx.org, links or files.
 - **Next:** a notification inbox, a shared news index, more widgets and packages, macOS and Linux builds. Designs in [docs/](docs/), written in Vietnamese with an English copy of each (`*.en.md`).
 
 ## Contributing

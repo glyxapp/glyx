@@ -1,6 +1,6 @@
 # Driving theory test practice, GPLX (cleon.gplx)
 
-> Status: **Done** (2026-11-29) · Code: `packages/cleon.gplx/`, `tools/gplx/build.py` · Tests: `test/sdk/cleon.gplx.test.mjs`. · Installed from the gallery since 2026-12-10 (§1.1).
+> Status: **Done** (2026-11-29) · Code: `packages/cleon.gplx/`, `tools/gplx/build.py` · Tests: `test/sdk/cleon.gplx.test.mjs`. · From the gallery, not the installer (§1.1).
 
 A mini app for practising the Vietnamese driving licence (GPLX, *giấy phép lái xe*) theory test with the 600-question bank of the Traffic Police Department (Ministry of Public Security), used for testing since 01/6/2025. A card asks one question at a time on the dashboard; the app's screen offers practice by chapter and by question set, and mock tests like the real test of each licence class.
 
@@ -15,16 +15,14 @@ The script refuses a PDF whose SHA-256 differs from the recorded one, and checks
 
 The images are in the package, not in a pack (docs/packs.en.md §3): everyone using the app needs them, and they must work offline.
 
+The wording is kept exactly as in the Department's version, including a few spelling mistakes it already has ("xuât", question 269). Only one place where the PDF splits a syllable in two ("đường b ộ", question 3) is joined again (`FIXES`).
+
 ### 1.1 From the gallery, not the installer
 
-The app is for Vietnamese learner drivers only, yet at 3.4 MB it was the heaviest of the built-in plugins. Since 2026-12-10 it is a package in the gallery (*Gallery › Mini apps*, glyx.org's `sources/cleon.gplx`), installed like any other, with the install dialog's permissions (storage, label). Glyx 1.0 had it built in as `glyx.gplx`; `glyx.*` stays reserved for what the installer ships, so the package is `cleon.gplx`, and `plugins::MOVED_OUT` keeps what 1.0 users had:
+The app is for Vietnamese learner drivers only, and at 3.4 MB it would be the heaviest of the built-in plugins, so it does not come with Glyx: it is a package in the gallery (*Gallery › Mini apps*, glyx.org's `sources/cleon.gplx`), installed like any other, with the install dialog's permissions (storage, label). Its id is `cleon.gplx`, since `glyx.*` is reserved for what the installer ships.
 
-- `glyx.yml`: a widget, the tray or a pill naming `glyx.gplx` means `cleon.gplx` (`config::migrate`; the file changes when Glyx next writes it). So does a `glyx://app?plugin=glyx.gplx` shortcut (`app_launch::open`).
-- Data: the package declares `formerly: ["glyx.gplx"]` and takes over `data/glyx.gplx.json` (answers, marks, mock tests) the first time it loads, without asking, as a built-in plugin would (`backup::adopt_formerly`). Another package cannot name `glyx.gplx`: only the one in `MOVED_OUT`.
-- Until it is installed, its card says it is not installed and is in the gallery, with its download size and an *Install* button (`missing` in the layout, `gallery.js` `offerMissing`).
+- A card of it on a page while it is not installed (a template, a backup from another computer) says it is not installed and is in the gallery, with its download size and an *Install* button (`missing` in the layout, `gallery.js` `offerMissing`).
 - A first run's welcome lists the mini apps the catalogs have that are not installed, each with its size and *Add* (`welcome.js` `appsSection`).
-
-The wording is kept exactly as in the Department's version, including a few spelling mistakes it already has ("xuât", question 269). Only one place where the PDF splits a syllable in two ("đường b ộ", question 3) is joined again (`FIXES`).
 
 ## 2. Classes and tests
 
