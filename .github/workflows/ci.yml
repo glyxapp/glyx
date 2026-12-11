@@ -37,7 +37,7 @@ jobs:
       # Pinned so a new stable release with new lints cannot turn CI red on its own;
       # bump it on purpose, here, in release.yml and in src-tauri/rust-toolchain.toml (which
       # gives a local build the same compiler), and fix what clippy then finds.
-      - uses: dtolnay/rust-toolchain@683b588c487a69d01f6c6ddf40f036ff682cc2c8 # master
+      - uses: dtolnay/rust-toolchain@d915a31d3cb64096b97269d1c7dd6373c82e7d31 # master
         with:
           toolchain: 1.99.0
           components: clippy
@@ -100,7 +100,7 @@ jobs:
         with:
           node-version: 22
 
-      - uses: dtolnay/rust-toolchain@683b588c487a69d01f6c6ddf40f036ff682cc2c8 # master
+      - uses: dtolnay/rust-toolchain@d915a31d3cb64096b97269d1c7dd6373c82e7d31 # master
         with:
           toolchain: 1.99.0
 
