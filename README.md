@@ -116,6 +116,19 @@ The installer is not code-signed yet, so the first time Windows SmartScreen says
 
 To uninstall, use *Settings › Apps › Installed apps › Glyx*. Your `glyx.yml` and widget data stay unless you tick *Delete the application data*. Either way, a Claude Code status line set by Glyx goes back to what you had before.
 
+### Code signing policy
+
+Free code signing provided by [SignPath.io](https://about.signpath.io), certificate by [SignPath Foundation](https://signpath.org).
+
+Signed releases are built from this repository by GitHub Actions; nothing built on a personal machine is signed.
+
+| Role | Members |
+|---|---|
+| Committers and reviewers | [Cleon](https://github.com/cleondev) |
+| Approvers | [Cleon](https://github.com/cleondev) |
+
+Privacy: Glyx has no telemetry and sends nothing to its makers. It contacts other services only for the features and widgets you use; [PRIVACY.md](PRIVACY.md) lists every one.
+
 ## Configuration
 
 On first run Glyx creates `%APPDATA%\Glyx\glyx.yml`. Edit it in any editor:
