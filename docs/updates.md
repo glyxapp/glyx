@@ -18,6 +18,7 @@ Glyx (Rust, updater.rs)
 - Tắt tự kiểm tra: Settings > About & updates > *Check automatically*. Lưu ở `state/prefs.json` (`autoUpdateCheck`), không vào `glyx.yml`, vì đây là lựa chọn của từng máy (settings.md §2).
 - Kiểm tra tay: Settings > About & updates > *Check now*, hoặc menu tray > *Check for updates*.
 - Khi có bản mới, một thanh dưới thanh tiêu đề hiện *Glyx x.y.z is available* kèm nút cài. Đóng bằng ✕ thì bản đó không hiện lại trong phiên này.
+- Widget và mini app người dùng cài được kiểm tra cùng nhịp và cùng công tắc, theo đồng hồ riêng (một lần *Check now* của Glyx không làm lùi lần của chúng): chỉ đọc lại các catalog của Gallery, không tải package. Xem [catalogs.md §8](catalogs.md).
 
 ### Lệnh IPC
 

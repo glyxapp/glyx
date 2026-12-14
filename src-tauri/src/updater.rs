@@ -13,8 +13,9 @@ use tauri_plugin_updater::{Update, UpdaterExt};
 use crate::error::{CallError, Code, CallResult};
 use crate::state::AppState;
 
-/// Automatic checks: the first one shortly after start, then at most this often. The loop wakes
-/// hourly and compares wall-clock time, so a PC that slept through the period still checks.
+/// Automatic checks, of Glyx and of the widgets and mini apps installed (plugin_updates.rs): the
+/// first one shortly after start, then at most this often. The loop wakes hourly and compares
+/// wall-clock time, so a PC that slept through the period still checks.
 const EVERY: Duration = Duration::from_secs(6 * 3600);
 const FIRST: Duration = Duration::from_secs(30);
 /// `state/prefs.json` key; machine state, so not in glyx.yml (docs/settings.md §2).
@@ -266,8 +267,14 @@ pub fn start<R: Runtime>(app: AppHandle<R>) {
         tokio::time::sleep(FIRST).await;
         loop {
             let last = STATUS.lock().unwrap().last_check;
-            if auto_check(&app) && last.is_none_or(|t| now().saturating_sub(t) >= EVERY.as_secs()) {
+            let due = |last: Option<u64>| last.is_none_or(|t| now().saturating_sub(t) >= EVERY.as_secs());
+            if auto_check(&app) && due(last) {
                 check(&app).await;
+            }
+            // The widgets and mini apps installed, on a clock of their own: a Check now of
+            // Glyx's must not put theirs off (plugin_updates.rs).
+            if auto_check(&app) && due(crate::plugin_updates::last_check()) {
+                crate::plugin_updates::check(&app).await;
             }
             tokio::time::sleep(Duration::from_secs(3600)).await;
         }

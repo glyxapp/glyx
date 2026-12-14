@@ -103,7 +103,20 @@ Link `glyx://install` trong mọi catalog đều kèm `&sha256=` khi mục có s
 
 **Add widget** (`settings.js`): đọc catalog gộp như trước. Một plugin có ở nhiều catalog thì lấy mục đầu tiên (glyx.org trước).
 
-## 8. Lệnh
+## 8. Kiểm tra cập nhật
+
+Widget và mini app người dùng cài (trong thư mục plugin của người dùng) được kiểm tra cùng nhịp với bản thân Glyx (`updater.rs` `start`): 30 giây sau khi khởi động, sau đó tối đa 6 giờ một lần, theo công tắc **Check automatically** ở Settings › About & updates. Plugin đi kèm Glyx thì cập nhật cùng app nên không được kiểm tra. Bản Glyx không cài được package (không có `edition-advanced`) thì không kiểm tra gì.
+
+- Mỗi lần kiểm tra chỉ đọc lại các catalog (mục 5, dùng chung cache 10 phút với Gallery): mỗi catalog một `catalog.json` và `.sig` của nó. Không tải package nào.
+- `plugin_updates.rs` giữ các mục `sources` có `id`, `version` và link `glyx://`. Với mỗi plugin đã cài, nó lấy phiên bản mới nhất mà một catalog liệt kê (bằng nhau thì lấy catalog đứng trước, glyx.org trước) và báo nếu mới hơn bản đang cài (`plugins.rs` `cmp_version`). Phép so được làm lại mỗi lần hỏi, nên bản vừa cài xong sẽ không còn được báo.
+- Đọc lỗi (mất mạng, catalog không trả lời) thì giữ kết quả cũ và ghi log, không báo lỗi lên giao diện.
+- Cập nhật được cài như nút Update của Gallery: `gallery_open` với link của mục (kèm `sha256`), qua hộp thoại cài và bước xác minh ở mục 6.
+
+**Giao diện:**
+- Settings › About & updates có thêm một dòng dưới dòng của Glyx: số bản cập nhật, mỗi plugin một hàng (`bản đang có → bản mới`, kèm "from <catalog>" nếu không phải glyx.org) và nút Update. Nút **Check now** kiểm tra cả Glyx lẫn plugin. Link About & updates trong danh sách hiện số lượng.
+- Dashboard: thanh update hiện "N widgets and mini apps have an update." với nút Show (mở About & updates) và ✕. Bấm ✕ thì ẩn cho tới khi có bản mới khác. Thanh này nhường chỗ cho bản cập nhật của Glyx.
+
+## 9. Lệnh
 
 | Lệnh | Việc |
 |---|---|
@@ -112,11 +125,13 @@ Link `glyx://install` trong mọi catalog đều kèm `&sha256=` khi mục có s
 | `catalog_remove { url }` | Bỏ khỏi prefs, xoá cache |
 | `gallery_catalog` | Catalog gộp (mục 5) |
 | `gallery_preview { url }` | Ảnh preview dạng `data:` URI |
+| `plugin_updates` | `{ updates: [{ id, name, have, version, link, catalog }], lastCheck, checking, canInstall }` |
+| `plugin_updates_check` | Đọc lại các catalog rồi trả về như `plugin_updates` |
 
-`catalog_add` và `catalog_remove` phát `glyx:catalogs` để Gallery đang mở đọc lại.
+`catalog_add` và `catalog_remove` phát `glyx:catalogs` để Gallery đang mở đọc lại. Mỗi lần kiểm tra cập nhật (lúc bắt đầu và lúc xong) phát `glyx:plugin-updates`.
 
-## 9. Để sau
+## 10. Để sau
 
 - Link `glyx://catalog?url=…` để một website mời thêm catalog, đi qua hộp thoại xác nhận riêng.
-- Kiểm tra cập nhật cho source cài từ catalog ngoài ngoài Gallery (huy hiệu "Update" ở Add widget).
+- Huy hiệu "Update" ở Add widget.
 - Bộ công cụ `build.py` dùng riêng cho người khác tự dựng catalog.

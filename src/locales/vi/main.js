@@ -56,4 +56,6 @@ export default {
   "This widget": "Widget này",
   "Exit full screen (F11)": "Thoát toàn màn hình (F11)",
   "Full screen (F11)": "Toàn màn hình (F11)",
+  "{name} has an update.": "{name} có bản cập nhật.",
+  "{n} widgets and mini apps have an update.": "{n} widget và mini app có bản cập nhật.",
 };

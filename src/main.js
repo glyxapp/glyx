@@ -1471,7 +1471,8 @@ function updateBar(u, asked) {
   } else if (asked) {
     text = u.state === "error" ? t("Could not check for updates: {error}", { error: updateErrorText(u.error) }) : t("Glyx {version} is up to date.", { version: u.current });
   } else {
-    if (u.state === "idle") bar.hidden = true;
+    // Only its own: the bar may be telling of widget updates (pluginUpdatesBar).
+    if (u.state === "idle" && bar.dataset.kind !== "plugins") bar.hidden = true;
     return;
   }
   if (!busy) {
@@ -1479,6 +1480,33 @@ function updateBar(u, asked) {
   }
   bar.classList.toggle("warn", u.state === "error");
   bar.replaceChildren(h("span", { class: "spacer" }, text), ...actions);
+  bar.dataset.kind = "app";
+  bar.hidden = false;
+}
+
+/** The updates hidden with ✕ (their ids and versions): the bar comes back only for another one. */
+let pluginUpdatesHidden = "";
+
+/**
+ * Tells on the update bar that widgets or mini apps have a newer version (plugin_updates.rs),
+ * unless the bar is telling of Glyx's own update; Show opens Settings › About & updates.
+ */
+function pluginUpdatesBar(p) {
+  const bar = $("#updateBar");
+  const list = p?.updates || [];
+  const key = list.map((u) => `${u.id}@${u.version}`).sort().join(",");
+  const mine = bar.dataset.kind === "plugins";
+  if (!bar.hidden && !mine) return;
+  if (!list.length || key === pluginUpdatesHidden) {
+    if (mine) bar.hidden = true;
+    return;
+  }
+  const text = list.length === 1 ? t("{name} has an update.", { name: list[0].name }) : t("{n} widgets and mini apps have an update.", { n: list.length });
+  bar.classList.remove("warn");
+  bar.replaceChildren(h("span", { class: "spacer" }, text),
+    h("button", { class: "btn small primary", onclick: () => { bar.hidden = true; openAppSettings(appSettingsEnv, { page: "about" }); } }, t("Show")),
+    h("button", { class: "ibtn", title: t("Hide"), onclick: () => { pluginUpdatesHidden = key; bar.hidden = true; } }, "✕"));
+  bar.dataset.kind = "plugins";
   bar.hidden = false;
 }
 
@@ -1771,6 +1799,9 @@ listen("glyx:settle", (e) => hostSettle(e.payload));
 listen("glyx:config", () => load().catch(reportError));
 listen("glyx:update", (e) => updateBar(e.payload, false));
 listen("glyx:update-checked", (e) => updateBar(e.payload, true));
+listen("glyx:plugin-updates", (e) => pluginUpdatesBar(e.payload));
+// An update installed: the bar no longer offers it.
+listen("glyx:config", () => invoke("plugin_updates").then(pluginUpdatesBar).catch(() => {}));
 listen("glyx:import", (e) => showImport(e.payload));
 setInterval(renderSync, 30000);
 // The part of the day: the skin changes at dawn, day, dusk and night (and the "time" preset with it).

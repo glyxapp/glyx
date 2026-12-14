@@ -88,6 +88,11 @@ function panel(s, env, at = null) {
   const updateBox = h("div", { class: "as-row as-update" }, h("div", { class: "as-text" }, h("div", { class: "as-desc" }, t("Loading…"))));
   const autoUpdateBox = h("input", { type: "checkbox", class: "f-switch", disabled: true });
   const unlisten = env.listen("glyx:update", (e) => renderUpdate(e.payload));
+  // The widgets and mini apps with a newer version in a catalog (plugin_updates.rs), kept like
+  // updateBox and told by `glyx:plugin-updates`; read again when the config reloads (one installed).
+  const pluginUpdateBox = h("div", { class: "as-row as-update as-plugin-updates", hidden: true });
+  const unlistenPlugins = env.listen("glyx:plugin-updates", (e) => renderPluginUpdates(e.payload));
+  const unlistenConfig = env.listen("glyx:config", () => env.invoke("plugin_updates").then(renderPluginUpdates).catch(() => {}));
   // The plugins (and "@trash") opened in Widget data, kept across build().
   const shownData = new Set();
   // The plugin whose row the list scrolls to once storage_info has answered (show).
@@ -168,6 +173,7 @@ function panel(s, env, at = null) {
     autostartBox.disabled = false;
   }).catch(() => {});
   env.invoke("update_status").then(renderUpdate).catch(() => {});
+  env.invoke("plugin_updates").then(renderPluginUpdates).catch(() => {});
 
   /** Goes to `at.page`; on Data & backups, opens the row of `at.plugin` once the list is read. */
   function show(at) {
@@ -1100,8 +1106,8 @@ function panel(s, env, at = null) {
       ? h("details", { class: "as-more" }, h("summary", {}, t("{n} widgets and plugins", { n: plugins.length })), h("div", { class: "as-desc" }, plugins.join(", ")))
       : t("Nothing installed.");
     return [
-      group(t("Updates"), null, updateBox,
-        item(t("Check automatically"), t("When Glyx starts and every few hours. Nothing is installed until you click Update."), autoUpdateBox)),
+      group(t("Updates"), null, updateBox, pluginUpdateBox,
+        item(t("Check automatically"), t("Glyx, and the widgets and mini apps you installed: when Glyx starts and every few hours. Nothing is installed until you click Update."), autoUpdateBox)),
       group(t("About"), null,
         item(t("Config file"), h("div", { class: "as-desc" }, h("code", { class: "as-path" }, s.path)), h("span", { class: "as-value" }, s.format.toUpperCase())),
         item(t("Installed"), installed),
@@ -1132,10 +1138,48 @@ function panel(s, env, at = null) {
       h("div", { class: "as-text" }, h("div", { class: "as-label" }, line), h("div", { class: "as-desc" }, sub)),
       h("div", { class: "as-ctl as-btns" },
         u.state === "available" ? btn(t("Update & restart"), "primary", () => install(u.version)) : "",
-        btn(t("Check now"), "", () => env.invoke("update_check").catch((e) => env.notify(e?.message || String(e))))),
+        // Glyx and the widgets and mini apps installed, both.
+        btn(t("Check now"), "", () => {
+          env.invoke("update_check").catch((e) => env.notify(e?.message || String(e)));
+          env.invoke("plugin_updates_check").catch(() => {});
+        })),
       u.state === "available" && u.notes ? h("pre", { class: "as-notes" }, u.notes) : "",
       u.state === "downloading" && u.total ? h("progress", { max: u.total, value: u.downloaded }) : "",
     );
+  }
+
+  /** The widgets and mini apps row of About & updates, and the count on its link in the list. */
+  function renderPluginUpdates(p) {
+    const list = p?.updates || [];
+    const link = nav.querySelector('.as-link[data-for="about"]');
+    link?.querySelector(".as-badge")?.remove();
+    if (list.length) link?.append(h("span", { class: "as-badge", title: t("Updates for widgets and mini apps") }, String(list.length)));
+    pluginUpdateBox.hidden = !p?.canInstall;
+    if (pluginUpdateBox.hidden) return;
+    const line = p.checking && !list.length ? t("Checking widgets and mini apps…")
+      : list.length === 1 ? t("1 widget or mini app has an update")
+      : list.length ? t("{n} widgets and mini apps have an update", { n: list.length })
+      : p.lastCheck ? t("Widgets and mini apps are up to date") : t("Widgets and mini apps");
+    const sub = p.lastCheck ? t("From the gallery's catalogs, last checked {date}.", { date: new Date(p.lastCheck * 1000).toLocaleString() }) : t("Not checked yet.");
+    // Each installs through the install dialog, as the gallery's Update button does: what it may do is shown first.
+    const rows = list.map((u) => {
+      const b = h("button", { class: "btn small" }, t("Update"));
+      b.onclick = async () => {
+        b.disabled = true;
+        try {
+          await env.invoke("gallery_open", { link: u.link });
+        } catch (e) {
+          env.notify(t("Cannot open: {error}", { error: e?.message || e }));
+        } finally {
+          setTimeout(() => (b.disabled = false), 1500);
+        }
+      };
+      const from = u.catalog && u.catalog !== "glyx.org" ? ` · ${t("from {name}", { name: u.catalog })}` : "";
+      return h("li", {}, h("span", { class: "as-pu-name" }, u.name), h("span", { class: "as-desc" }, `${u.have} → ${u.version}${from}`), b);
+    });
+    pluginUpdateBox.replaceChildren(
+      h("div", { class: "as-text" }, h("div", { class: "as-label" }, line), h("div", { class: "as-desc" }, sub)),
+      rows.length ? h("ul", { class: "as-pu-list" }, ...rows) : "");
   }
 
   async function install(version) {
@@ -1287,7 +1331,7 @@ function panel(s, env, at = null) {
     // After a save the reload already shows the new file; this only matters for Cancel.
     if (labelPreviewed) env.invoke("settings_preview_label", { label: null }).catch(() => {});
     el.remove();
-    unlisten.then((off) => off());
+    for (const u of [unlisten, unlistenPlugins, unlistenConfig]) u.then((off) => off());
   }
 
   return { cancel, show };

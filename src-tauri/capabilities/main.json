@@ -136,6 +136,8 @@
     "allow-update-check",
     "allow-update-install",
     "allow-update-auto-check",
+    "allow-plugin-updates",
+    "allow-plugin-updates-check",
     "allow-import-pending",
     "allow-import-file",
     "allow-import-apply",

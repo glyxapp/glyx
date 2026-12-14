@@ -103,7 +103,20 @@ glyx.org is checked first: a package glyx.org recognises reads "From the Glyx ga
 
 **Add widget** (`settings.js`): reads the merged catalog as before. A plugin found in several catalogs takes the first entry (glyx.org first).
 
-## 8. Commands
+## 8. Update checks
+
+Widgets and mini apps the user installed (in the user plugins folder) are checked on Glyx's own schedule (`updater.rs` `start`): 30 seconds after start, then at most every 6 hours, under the **Check automatically** switch in Settings › About & updates. Plugins that come with Glyx update with the app and are not checked. A build of Glyx that cannot install packages (no `edition-advanced`) checks nothing.
+
+- A check only reads the catalogs again (section 5, sharing the Gallery's 10-minute cache): one `catalog.json` and its `.sig` per catalog. No package is downloaded.
+- `plugin_updates.rs` keeps the `sources` entries that have an `id`, a `version` and a `glyx://` link. For each installed plugin it takes the newest version a catalog lists (on a tie, the earlier catalog, glyx.org first) and reports it when it is newer than the installed one (`plugins.rs` `cmp_version`). The comparison is made again on every ask, so an update just installed is no longer reported.
+- A failed read (offline, a catalog not answering) keeps the previous result and is logged, not shown as an error.
+- An update installs as the Gallery's Update button does: `gallery_open` with the entry's link (with its `sha256`), through the install dialog and the verification of section 6.
+
+**Interface:**
+- Settings › About & updates has a row under Glyx's: how many updates, one line per plugin (`installed → new`, with "from <catalog>" when not glyx.org) and an Update button. **Check now** checks Glyx and the plugins. The About & updates link in the list shows the count.
+- Dashboard: the update bar says "N widgets and mini apps have an update." with Show (opens About & updates) and ✕. ✕ hides it until another update comes. Glyx's own update takes the bar first.
+
+## 9. Commands
 
 | Command | Does |
 |---|---|
@@ -112,11 +125,13 @@ glyx.org is checked first: a package glyx.org recognises reads "From the Glyx ga
 | `catalog_remove { url }` | Remove from prefs, clear the cache |
 | `gallery_catalog` | The merged catalog (section 5) |
 | `gallery_preview { url }` | A preview image as a `data:` URI |
+| `plugin_updates` | `{ updates: [{ id, name, have, version, link, catalog }], lastCheck, checking, canInstall }` |
+| `plugin_updates_check` | Reads the catalogs again, then returns what `plugin_updates` does |
 
-`catalog_add` and `catalog_remove` emit `glyx:catalogs` so an open Gallery reads again.
+`catalog_add` and `catalog_remove` emit `glyx:catalogs` so an open Gallery reads again. Each update check emits `glyx:plugin-updates` as it starts and as it ends.
 
-## 9. Later
+## 10. Later
 
 - A `glyx://catalog?url=…` link so a website can invite users to add a catalog, through its own confirmation dialog.
-- Update checks for sources installed from an external catalog outside the Gallery (an "Update" badge in Add widget).
+- An "Update" badge in Add widget.
 - A packaged `build.py` toolkit for other people to build their own catalogs.

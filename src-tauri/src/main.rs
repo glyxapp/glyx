@@ -26,6 +26,7 @@ mod overlay;
 mod packs;
 mod perm;
 mod pet_host;
+mod plugin_updates;
 mod plugins;
 mod prefs;
 mod protocol;
@@ -279,6 +280,8 @@ fn main() {
             backup::data_adopt,
             updater::update_status,
             updater::update_check,
+            plugin_updates::plugin_updates,
+            plugin_updates::plugin_updates_check,
             updater::update_install,
             updater::update_auto_check,
             import::import_pending,

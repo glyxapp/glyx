@@ -18,6 +18,7 @@ Glyx (Rust, updater.rs)
 - Turning off the automatic check: Settings > About & updates > *Check automatically*. Stored in `state/prefs.json` (`autoUpdateCheck`), not in `glyx.yml`, because it is each computer's own choice (settings.en.md §2).
 - Manual check: Settings > About & updates > *Check now*, or tray menu > *Check for updates*.
 - When there is a new version, a bar under the title bar shows *Glyx x.y.z is available* with an install button. Closed with ✕, that version does not show again in this session.
+- The widgets and mini apps the user installed are checked on the same schedule and switch, on a clock of their own (a *Check now* of Glyx's does not put theirs off): only the Gallery's catalogs are read again, no package is downloaded. See [catalogs.en.md §8](catalogs.en.md).
 
 ### IPC commands
 
