@@ -311,7 +311,9 @@ export default {
   "Set up sync": "Thiết lập đồng bộ",
   "Account": "Tài khoản",
   "Join with": "Vào nhóm",
-  "Its address. It only ever holds sealed data (glyx-sync, see docs/sync.md).": "Địa chỉ của máy chủ. Nó chỉ giữ dữ liệu đã niêm (glyx-sync, xem docs/sync.md).",
+  "Its address. It only ever holds sealed data.": "Địa chỉ của máy chủ. Nó chỉ giữ dữ liệu đã niêm.",
+  "Use sync.glyx.org, Glyx's free server": "Dùng sync.glyx.org, máy chủ miễn phí của Glyx",
+  "How to run your own": "Cách tự dựng máy chủ",
   "Start a group on a server": "Lập nhóm trên máy chủ",
   "Makes your group on the server and starts sending this computer's data. A recovery key is shown next: write it down.":
     "Lập nhóm của bạn trên máy chủ và bắt đầu gửi dữ liệu của máy này. Sau đó khoá khôi phục sẽ hiện ra: hãy chép lại.",

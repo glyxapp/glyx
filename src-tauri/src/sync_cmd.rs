@@ -495,3 +495,19 @@ pub async fn sync_email_verify(app: AppHandle, code: String) -> CallResult<Strin
 pub async fn sync_email_remove(app: AppHandle) -> CallResult<()> {
     on(app, |s| s.email_remove()).await
 }
+
+/// The guide to running a sync server of one's own, in the browser, in Glyx's language
+/// (Settings › Sync, under the server's address). Only this page: the shell names no address.
+pub fn guide_url(vietnamese: bool) -> &'static str {
+    if vietnamese {
+        "https://github.com/glyxapp/glyx/blob/main/docs/guides/self-host-sync-server.vi.md"
+    } else {
+        "https://github.com/glyxapp/glyx/blob/main/docs/guides/self-host-sync-server.md"
+    }
+}
+
+#[tauri::command(async)]
+pub fn sync_guide_open(app: AppHandle) -> CallResult<()> {
+    use tauri_plugin_opener::OpenerExt as _;
+    app.opener().open_url(guide_url(crate::lang::vietnamese()), None::<&str>).or_internal()
+}
