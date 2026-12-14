@@ -50,13 +50,20 @@ use tauri::Manager;
 /// The host's log (docs/code-structure.md §1.3): its own warnings and errors, and Glyx's
 /// notes at info, to `<log dir>\glyx.log` (Windows: `%LOCALAPPDATA%\app.glyx.desktop\logs`),
 /// one file of at most 1 MB. What plugins log (target "plugin") goes to the console of a dev
-/// build only: it may hold what a widget shows.
+/// build only: it may hold what a widget shows. A dev build with its own config folder
+/// (GLYX_CONFIG_DIR, a smoke test's) logs in `<that folder>\logs\glyx.log`, so its lines do not
+/// mix with the installed Glyx's.
 fn log_plugin<R: tauri::Runtime>() -> tauri::plugin::TauriPlugin<R> {
     use log::LevelFilter;
     use tauri_plugin_log::{Builder, RotationStrategy, Target, TargetKind};
+    let file_name = Some("glyx".to_string());
+    let file = match state::isolated_config_dir() {
+        Some(dir) => TargetKind::Folder { path: dir.join("logs"), file_name },
+        None => TargetKind::LogDir { file_name },
+    };
     Builder::new()
         .clear_targets()
-        .target(Target::new(TargetKind::LogDir { file_name: Some("glyx".into()) }).filter(|m| m.target() != "plugin"))
+        .target(Target::new(file).filter(|m| m.target() != "plugin"))
         .target(Target::new(TargetKind::Stdout))
         .level(LevelFilter::Warn)
         .level_for("glyx", LevelFilter::Info)

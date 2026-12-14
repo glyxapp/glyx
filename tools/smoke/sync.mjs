@@ -175,8 +175,8 @@ async function computer(name) {
   const targets = async () => (await fetch(`http://127.0.0.1:${port}/json`).then((r) => r.json()).catch(() => [])).map((t) => `${t.type} ${t.url}`);
   const why = async (step) => {
     const page = pc.shell ? await pc.shell.run(`JSON.stringify({ ready: document.readyState, dash: !!document.getElementById("dash"), tauri: !!window.__TAURI__, banner: document.getElementById("banner")?.textContent?.slice(0, 300) || "", cards: [...document.querySelectorAll("#dash .widget")].map((w) => w.dataset.plugin + ":" + w.dataset.status) })`).catch((e) => String(e)) : "";
-    // Glyx's own log (both computers write the same one), its last lines.
-    const logFile = path.join(process.env.LOCALAPPDATA || "", "app.glyx.desktop", "logs", "glyx.log");
+    // This computer's Glyx log (in its own config folder, main.rs log_plugin), its last lines.
+    const logFile = path.join(configDir, "logs", "glyx.log");
     const log = fs.existsSync(logFile) ? fs.readFileSync(logFile, "utf8").split(/\r?\n/).slice(-40).join("\n          ") : `(no ${logFile})`;
     const tail = (f) => (fs.existsSync(path.join(dir, f)) ? fs.readFileSync(path.join(dir, f), "utf8").split(/\r?\n/).slice(-15).join("\n          ") : "");
     const printed = `\n        stdout:\n          ${tail("out.log")}\n        stderr:\n          ${tail("err.log")}`;

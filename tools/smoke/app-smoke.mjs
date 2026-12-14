@@ -615,9 +615,9 @@ check(frames.length >= HOME.length, "the cards' frames are there to ask", String
 console.log(`       (${thrown.length - ours.length} known errors left out, of ${frames.length} frames and the shell)`);
 
 console.log("An error of the shell's is said and logged");
-// The log is the app's own (%LOCALAPPDATA%\app.glyx.desktop\logs\glyx.log), shared with an
-// installed Glyx: the lines this adds name themselves.
-const logFile = path.join(process.env.LOCALAPPDATA || "", "app.glyx.desktop", "logs", "glyx.log");
+// A dev build with its own config folder logs there (main.rs log_plugin), not in an installed
+// Glyx's %LOCALAPPDATA%\app.glyx.desktop\logs\glyx.log.
+const logFile = path.join(configDir, "logs", "glyx.log");
 const logged = (text) => { try { return fs.readFileSync(logFile, "utf8").includes(text); } catch { return false; } };
 const mark = `smoke ${Date.now()}`;
 const said = () => shell.run(`[...document.querySelectorAll(".toasts > *")].some((t) => /Something went wrong/.test(t.textContent))`);
