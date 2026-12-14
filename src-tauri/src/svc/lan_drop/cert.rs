@@ -27,6 +27,10 @@ pub struct Identity {
     key: PrivateKeyDer<'static>,
 }
 
+/// *ring*, as in net.rs: rustls 0.23.48 marks it deprecated only because it has no post-quantum
+/// key exchange. LocalSend on a phone offers none either, and the build stays free of aws-lc's
+/// C and assembler toolchain.
+#[allow(deprecated)]
 fn provider() -> Arc<CryptoProvider> {
     Arc::new(rustls::crypto::ring::default_provider())
 }

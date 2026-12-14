@@ -12,6 +12,6 @@
     "icon": "tauri icon docs/brand/glyx-mark.png -o src-tauri/icons"
   },
   "devDependencies": {
-    "@tauri-apps/cli": "^2"
+    "@tauri-apps/cli": "^2.13.1"
   }
 }

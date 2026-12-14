@@ -216,7 +216,10 @@ pub fn client_builder() -> reqwest::ClientBuilder {
     static CRYPTO: std::sync::Once = std::sync::Once::new();
     CRYPTO.call_once(|| {
         if rustls::crypto::CryptoProvider::get_default().is_none() {
-            // Err: another thread set one meanwhile, which is as good.
+            // Err: another thread set one meanwhile, which is as good. *ring* is deprecated in
+            // rustls 0.23.48 only for having no post-quantum key exchange; aws-lc-rs, which has
+            // one, needs a C and assembler toolchain to build (lan_drop/cert.rs says the same).
+            #[allow(deprecated)]
             let _ = rustls::crypto::ring::default_provider().install_default();
         }
     });
