@@ -626,7 +626,7 @@ mod tests {
         let doc = json!({
             "name": "  Acme plugins  ",
             "sources": [
-                { "id": "acme.x", "version": "1", "link": "glyx://install?url=https://acme.example/x.zip", "preview": "previews/x.png", "permissions": "all", "tags": ["dev", 3], "kinds": ["companion", 1] },
+                { "id": "acme.x", "version": "1", "link": "glyx://install?url=https://acme.example/x.zip", "preview": "previews/x.png", "permissions": "all", "tags": ["dev", 3], "kinds": ["pet", 1] },
                 { "id": "acme.y", "link": "https://elsewhere/y.zip" },
                 { "link": "glyx://install?url=https://acme.example/z.zip" },
                 "nope"
@@ -640,7 +640,7 @@ mod tests {
         assert_eq!(s[0]["preview"], "https://acme.example/glyx/previews/x.png");
         assert_eq!(s[0]["permissions"], json!([]));
         assert_eq!(s[0]["tags"], json!(["dev"]));
-        assert_eq!(s[0]["kinds"], json!(["companion"]));
+        assert_eq!(s[0]["kinds"], json!(["pet"]));
         assert!(n["templates"][0].get("preview").is_none());
         assert_eq!(n["widgets"], json!([]));
         // A name that would pass for glyx.org's is dropped: the catalog goes by its host (catalog_add).

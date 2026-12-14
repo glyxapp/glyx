@@ -53,7 +53,7 @@ fs.writeFileSync(configFile, JSON.stringify({
   pages: [{ name: "Home", widgets: place(HOME) }, { name: "Second", widgets: place(SECOND) }],
 }, null, 2));
 const readConfig = () => JSON.parse(fs.readFileSync(configFile, "utf8"));
-// A pet to be the companion (packages/: not built in), installed as the user's.
+// A pet to be the pet (packages/: not built in), installed as the user's.
 fs.cpSync(path.join(ROOT, "packages/cleon.beagle"), path.join(configDir, "plugins/cleon.beagle"), { recursive: true });
 
 const app = spawn(exe, [], {
@@ -566,27 +566,27 @@ await escape();
 await shell.run(`[...document.querySelectorAll("#tabs .tab")].find((b) => b.textContent.trim() === "Home")?.click()`);
 check(await until(async () => ((await cards()) || []).length === HOME.length && ((await cards()) || []).every((c) => c.frame), 8000), "the dashboard is whole after it");
 
-console.log("A companion");
-// Beagle (copied in above): its page beside the dashboard, told it is a companion; taken out of
-// glyx.json, it goes. The assistant is not a companion (its drawer, above).
-const companionFrame = () => shell.run(`(() => { const f = document.querySelector(".cstage iframe"); return f ? f.src : ""; })()`);
-const withCompanion = readConfig();
-withCompanion.companion = { plugin: "cleon.beagle" };
-fs.writeFileSync(configFile, JSON.stringify(withCompanion, null, 2));
-check(await until(async () => /\/cleon\.beagle\//.test((await companionFrame()) || ""), 12000), "a companion named in glyx.json shows beside the dashboard", await companionFrame());
-const companionPage = await until(async () => {
+console.log("A pet");
+// Beagle (copied in above): its page beside the dashboard, told it is a pet; taken out of
+// glyx.json, it goes. The assistant is not a pet (its drawer, above).
+const petFrame = () => shell.run(`(() => { const f = document.querySelector(".cstage iframe"); return f ? f.src : ""; })()`);
+const withPet = readConfig();
+withPet.pet = { plugin: "cleon.beagle" };
+fs.writeFileSync(configFile, JSON.stringify(withPet, null, 2));
+check(await until(async () => /\/cleon\.beagle\//.test((await petFrame()) || ""), 12000), "a pet named in glyx.json shows beside the dashboard", await petFrame());
+const petPage = await until(async () => {
   const p = await connect((t) => t.type === "iframe" && t.url.includes("plugin.localhost/cleon.beagle/"), 1);
   const said = p && (await p.run(`typeof host === "object" ? host.mode + "/" + host.pluginApiVersion : ""`));
   p?.ws.close();
-  return /^companion\/\d+$/.test(said || "");
+  return /^pet\/\d+$/.test(said || "");
 }, 10000);
-check(companionPage, "its page is told it is a companion, and its plugin's apiVersion");
-await shot(shell, "companion");
+check(petPage, "its page is told it is a pet, and its plugin's apiVersion");
+await shot(shell, "pet");
 check(((await cards()) || []).length === HOME.length, "with the cards still on the page");
-const noCompanion = readConfig();
-delete noCompanion.companion;
-fs.writeFileSync(configFile, JSON.stringify(noCompanion, null, 2));
-check(await until(async () => (await companionFrame()) === "", 10000), "and goes when glyx.json no longer names it", await companionFrame());
+const noPet = readConfig();
+delete noPet.pet;
+fs.writeFileSync(configFile, JSON.stringify(noPet, null, 2));
+check(await until(async () => (await petFrame()) === "", 10000), "and goes when glyx.json no longer names it", await petFrame());
 
 console.log("The host stays in step");
 // The tray's label is set from a worker every few seconds (label.rs): the host must still answer.

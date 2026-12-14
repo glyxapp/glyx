@@ -232,14 +232,15 @@ The host lays out actions by **priority** (declaration order) in the room left i
 
 ## 6. Display modes and the panel
 
-The same plugin page can run in several **modes** **[done]**, read through `host.mode` (`"card" | "panel" | "headless" | "companion"`, `sdk/glyx-sdk.d.ts`) and `html[data-mode]`:
+The same plugin page can run in several **modes** **[done]**, read through `host.mode` (`"card" | "panel" | "headless" | "pet" | "assistant"`, `sdk/glyx-sdk.d.ts`) and `html[data-mode]`:
 
 | Mode | Frame | Scroll | Used for |
 |---|---|---|---|
 | `card` | a cell on the grid | no | default |
 | `panel` | an overlay of ~ 12 × 14 cells in the middle of the window (at least 560 × 520 px), with its own header and close button | **yes** | search, the detail of one item, see all, quick edits |
 | `headless` | a hidden iframe nobody sees; render does not run, only glance, `onData`, `onTick` (widget-data.md §5.1.4) | no | a widget on the tray or a pill while it is on another page |
-| `companion` | the page of a companion on the dashboard ([extension-kinds.md](extension-kinds.en.md) §4), @experimental | no | companion |
+| `pet` | the page of a pet on the dashboard ([extension-kinds.md](extension-kinds.en.md) §4), @experimental | no | pet |
+| `assistant` | the page of the assistant in its drawer on the right ([assistant.md](assistant.en.md) §4) | no | assistant |
 
 The glance (`host.glance()`) is not a mode: it has no DOM; the host draws it into the pill, the tray icon, the default `line` size, from the card or the headless frame.
 
@@ -484,13 +485,13 @@ The full list, with types and comments, is **`sdk/glyx-sdk.d.ts`** (apiVersion 3
 | Size | `host.size` (`cols`, `rows`, `px`, `fixed`, `w`, `h`, `tier`), `host.onSize`, `html[data-size/w/h/tier]`, `--cols`, `--rows`, `--glance-size`, `--hero-size`, `@container`; `host.visible`, `host.onVisibility`, `host.animateChanges` |
 | Adaptation | `data-fit`, `data-bottom`, `host.fit()`, `data-part`, `data-min-w/h`, `data-max-w/h`, `data-keep` |
 | Header, actions | `manifest.actions`, `host.actions.on/update/choose`, `host.setHeader({ refresh, inline, focus })`, `host.focused`, `manifest.itemActions` + `host.items.on`, `host.setPresence`, `host.celebrate` |
-| Panel, mini app | `host.openPanel(route, params)`, `host.route`, `host.closePanel(result)`, `host.onPanelResult`, `host.mode` (`card`, `panel`, `headless`, `companion`), `host.surface`, `host.openApp`, `host.addCard` |
+| Panel, mini app | `host.openPanel(route, params)`, `host.route`, `host.closePanel(result)`, `host.onPanelResult`, `host.mode` (`card`, `panel`, `headless`, `pet`, `assistant`), `host.surface`, `host.openApp`, `host.addCard` |
 | Status | `host.setStatus(status, message, { at, stale })` (`host.widget` sends it itself) |
 | Summary | `host.glance(glance, channel)`, `host.label.set/clear/emoji/svg` |
 | Configuration | `host.config()`, `host.config.patch()` (`quick` keys, list operations) |
 | Data and machine | `fetch`, `fetchJson`, `storage` (and `storage.widget`), `cache` (old), `system`, `media` + `media.command`, `keys`, `aiUsage`, `packs`, `alarm`, `notify`, `openUrl`, `clipboard.write`, `onDrop` |
 | Dialogs | `host.toast`, `host.confirm` |
-| Between packages | `host.video`, `host.commands.on/run`, `host.emit`, `host.share`, `host.companion` (some @experimental) |
+| Between packages | `host.video`, `host.commands.on/run`, `host.emit`, `host.share`, `host.pet`, `host.assistant` (some @experimental) |
 | General | `host.apiVersion`, `host.pluginApiVersion`, `host.supports` (feature names: widget-data.md §4.10), `host.locale`, `host.timeZone`, `host.t`, `host.strings(table)` (returns `T(key, vars)`: the page's text by key, `{name}` replaced by `vars.name`), `host.el(tag, className, ...children)` (a new element; children are elements or text, `null` and `""` skipped), `host.onTheme`, `host.onTick`, `host.refresh`, `host.onRefresh`, `host.resize`, `host.log` |
 
 Still **[proposed]**: the `"empty"` state with an action and a default skeleton; choosing the glance channel for a mini widget in Settings (13.1f); the host's ⤢ expand button (2.2).
@@ -564,7 +565,7 @@ Nowhere in the window gives the browser menu any more (Back, Reload, Save as, Pr
 - **In a widget, outside an item**: the SDK sends `{ type: "cardMenu", x, y, copy }` (only in `card` mode, and only when the page has not called `preventDefault` itself); the host opens the widget's menu right where the click was: *Copy* (the text selected in the page) if any, every `actions`, Refresh, *Focus on this widget* (or *Back to the dashboard*), Widget settings. That is the ⋯ / long-press menu (`actions.js openMenu(true, at)`). A right click on the card header gives this menu too; a card that cannot run (wrong configuration, missing option) only has Widget settings.
 - **Empty space of the dashboard, the title bar**: the page menu: Add widget…, Edit layout, Refresh all, Settings (not there during Edit layout).
 - **Buttons, dialogs, menus**: nothing. Tabs, launcher tiles, `data-item` items keep their own menus.
-- **Text input boxes, selected text**: the WebView2 menu, but `src-tauri/src/webview_menu.rs` only leaves Cut, Copy, Paste, Select all, Undo, Redo, spelling fixes; elsewhere it shows nothing. This applies to every webview of the app (main window, mini app window, overlay), so the mini app screens and companions too. The release build also turns off the browser keys (F5 / Ctrl+R reloading the app, Alt+← going back, Ctrl+P printing, Ctrl+Shift+I DevTools); the debug build keeps the keys and *Inspect*.
+- **Text input boxes, selected text**: the WebView2 menu, but `src-tauri/src/webview_menu.rs` only leaves Cut, Copy, Paste, Select all, Undo, Redo, spelling fixes; elsewhere it shows nothing. This applies to every webview of the app (main window, mini app window, overlay), so the mini app screens, the pet and the assistant too. The release build also turns off the browser keys (F5 / Ctrl+R reloading the app, Alt+← going back, Ctrl+P printing, Ctrl+Shift+I DevTools); the debug build keeps the keys and *Inspect*.
 
 **c. Keyboard and screen readers. P1.**
 There is no Tab order between widgets yet, no shortcuts, no labels for screen readers. Adjustment: the host gives Tab between cards, Enter into the iframe, Esc out; `actions` have a `key` (shortcut while the widget has focus); `glance` is the card's `aria-label`; respect `prefers-reduced-motion` (RSS slides moving on their own, the second hand).
@@ -986,7 +987,7 @@ A review of the 16 built-in widgets against SDK v2 (the list of gaps was checked
 From version 1.0, outsiders write packages against `sdk/glyx-sdk.d.ts`, so every change follows the rules below.
 
 - **The contract is `glyx-sdk.d.ts`.** What is in it (except items marked `@experimental`) is kept for the whole 1.x major version: not renamed, not changed in meaning, not removed. What is not in it (internal functions for built-in widgets, such as `aiUsageSetup`) can change at any time. `test/sdk/contract.test.mjs` compares the `.d.ts` with the SDK, with the shell's bridge and `bridge.rs`.
-- **`@experimental`** (companion, `commands.run`, `addCard`, `share({texts})`, `video`, `packs`): usable, but may change between two 1.x versions; the CHANGELOG records each change.
+- **`@experimental`** (pet, `commands.run`, `addCard`, `share({texts})`, `video`, `packs`): usable, but may change between two 1.x versions; the CHANGELOG records each change.
 - **Only add, never change.** New functions, options, return fields and error codes are all additions. `ErrorCode` is open (`| (string & {})`): widgets must cope with unknown codes.
 - **`apiVersion`** is the gate: the host runs packages whose `apiVersion` is in the set it supports (currently 1–3), and refuses higher ones with the reason "Glyx needs an update". `apiVersion` goes up when a host version adds something an old host would silently ignore, leaving the package half working: a new meaningful manifest key (like `contributes` in 3), a new permission, a new option type. Adding an SDK function does not need a bump: widgets use `host.supports(feature)` to find out.
 - **`minGlyx`** (optional, semver): the oldest Glyx version the package runs on, for things `apiVersion` is not fine-grained enough for (a function added in 1.2). An older host marks the package *incompatible* with the reason, on install and on load.

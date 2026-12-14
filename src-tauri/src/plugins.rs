@@ -14,11 +14,10 @@ use crate::svc::storage::{key_matches, Decl, Kind, Scope, Shape};
 /// (docs/extension-kinds.md §2.2). Packages of versions 1 and 2 keep working.
 pub const API_VERSION: u32 = 3;
 /// The first API with `contributes`: a package that uses it must say so, so that an older Glyx
-/// refuses it ("needs plugin API 3") instead of running a companion or a mini app as a widget.
+/// refuses it ("needs plugin API 3") instead of running a pet or a mini app as a widget.
 pub const CONTRIBUTES_API: u32 = 3;
 
 const SURFACES: [&str; 2] = ["page", "window"];
-const COMPANION_CLASSES: [&str; 2] = ["pet", "assistant"];
 
 /// What a package brings (docs/extension-kinds.md §2.2): `None` in the manifest is one widget,
 /// as before `contributes` existed. A key this Glyx does not know fails the manifest, so a
@@ -34,9 +33,14 @@ pub struct Contributes {
     /// `widget`, the manifest's widget is the app's card (docs/extension-kinds.md §3.1).
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub apps: Vec<Value>,
-    /// Companions: `{ id, class: "pet" | "assistant", entry }`, never beside a widget or an app (§4.1).
+    /// Pets: `{ id, entry, name?, preview? }`, a character over the dashboard, never beside a
+    /// widget or an app (§4.1). `preview`: a picture of it in the package, for Settings › Pet.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
-    pub companions: Vec<Value>,
+    pub pets: Vec<Value>,
+    /// Assistants: `{ id, entry, name? }`, shown in Glyx's drawer (docs/assistant.md §2), never
+    /// beside a widget, an app or a pet.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub assistants: Vec<Value>,
     /// What plugins bring (§5): `commands` `{ id, label }`, `accounts`, `services`, `events` `{ id }`.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub commands: Vec<Value>,
@@ -142,7 +146,7 @@ pub struct Manifest {
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub formerly: Vec<String>,
     /// What the widget lets an assistant read (docs/extension-kinds.md §4.5): `{ summary: text
-    /// or { en, vi } }`, the kind of thing, in words, for Settings › Companion. Without it,
+    /// or { en, vi } }`, the kind of thing, in words, for Settings › Pet. Without it,
     /// host.share is refused and no assistant sees anything of this widget. A mini app may add
     /// `text` (words too): it then shares full texts the user marks, and only from its own
     /// instance (`@app:<plugin>`), never from a card (card_shares).
@@ -152,7 +156,7 @@ pub struct Manifest {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub contributes: Option<Contributes>,
     /// The kinds of things it brings, worked out by `prepare` from `contributes`, in `KINDS`
-    /// order (widget, app, companion, plugin): for the shell (Add widget shows only packages with "widget"), never read from a file.
+    /// order (widget, app, pet, plugin): for the shell (Add widget shows only packages with "widget"), never read from a file.
     #[serde(default, skip_deserializing)]
     pub kinds: Vec<String>,
     /// `decls()`, once asked.
@@ -263,7 +267,7 @@ impl Manifest {
     }
 
     /// The kinds of things the package brings (docs/extension-kinds.md §2): "widget", "app",
-    /// "companion", "plugin", in that order.
+    /// "pet", "assistant", "plugin", "theme", in that order.
     pub fn compute_kinds(&self) -> Vec<&'static str> {
         let Some(c) = &self.contributes else { return vec!["widget"] };
         let mut out = Vec::new();
@@ -273,8 +277,11 @@ impl Manifest {
         if !c.apps.is_empty() {
             out.push("app");
         }
-        if !c.companions.is_empty() {
-            out.push("companion");
+        if !c.pets.is_empty() {
+            out.push("pet");
+        }
+        if !c.assistants.is_empty() {
+            out.push("assistant");
         }
         if c.plugin_lists().iter().any(|(_, l)| !l.is_empty()) {
             out.push("plugin");
@@ -332,15 +339,19 @@ impl Manifest {
         self.contributes.as_ref()?.services.first()
     }
 
-    /// The package's companion (docs/extension-kinds.md §4): `{ id, class, entry, name? }`.
-    pub fn companion(&self) -> Option<&Value> {
-        self.contributes.as_ref()?.companions.first()
+    /// The package's pet (docs/extension-kinds.md §4): `{ id, entry, name?, preview? }`.
+    pub fn pet(&self) -> Option<&Value> {
+        self.contributes.as_ref()?.pets.first()
     }
 
-    /// Whether its companion is of class "assistant": it goes in the assistant's place, not the
-    /// companion's (docs/assistant.md §2).
+    /// The package's assistant (docs/assistant.md §2): `{ id, entry, name? }`.
+    pub fn assistant(&self) -> Option<&Value> {
+        self.contributes.as_ref()?.assistants.first()
+    }
+
+    /// Whether the package brings an assistant: it goes in the assistant's place.
     pub fn is_assistant(&self) -> bool {
-        self.companion().and_then(|c| c.get("class")).and_then(Value::as_str) == Some("assistant")
+        self.assistant().is_some()
     }
 
     /// Whether the package shares full texts with an assistant (`share.text`, a mini app's).
@@ -361,7 +372,7 @@ impl Manifest {
     }
 
     /// The pages of the package that must be in it: its widget's (unless the host serves it, a
-    /// data widget), its apps' screens and its companions'.
+    /// data widget), its apps' screens, its pet's and its assistant's (and a pet's preview).
     pub fn entries(&self) -> Vec<String> {
         let mut out = Vec::new();
         if self.has_widget() && !self.is_data() {
@@ -370,7 +381,8 @@ impl Manifest {
         if let Some(c) = &self.contributes {
             let entry = |v: Option<&Value>| v.and_then(|v| v.get("entry")).and_then(Value::as_str).map(str::to_string);
             out.extend(c.apps.iter().filter_map(|a| entry(a.get("screen"))));
-            out.extend(c.companions.iter().filter_map(|x| entry(Some(x))));
+            out.extend(c.pets.iter().chain(&c.assistants).filter_map(|x| entry(Some(x))));
+            out.extend(c.pets.iter().filter_map(|x| x.get("preview").and_then(Value::as_str).map(str::to_string)));
             out.extend(c.services.iter().filter_map(|x| entry(Some(x))));
             out.extend(c.themes.iter().filter_map(|x| x.get("css").and_then(Value::as_str).map(str::to_string)));
         }
@@ -391,7 +403,7 @@ impl Manifest {
         }
         let text = |v: &Value, k: &str| v.get(k).and_then(Value::as_str).filter(|s| !s.trim().is_empty()).map(str::to_string);
         let valid = |id: &str| !id.is_empty() && id.len() <= 32 && id.chars().all(|ch| ch.is_ascii_lowercase() || ch.is_ascii_digit() || ch == '-');
-        let lists: Vec<(&str, &Vec<Value>)> = [("widgets", &c.widgets), ("apps", &c.apps), ("companions", &c.companions), ("themes", &c.themes)]
+        let lists: Vec<(&str, &Vec<Value>)> = [("widgets", &c.widgets), ("apps", &c.apps), ("pets", &c.pets), ("assistants", &c.assistants), ("themes", &c.themes)]
             .into_iter()
             .chain(c.plugin_lists())
             .collect();
@@ -430,17 +442,23 @@ impl Manifest {
                 _ => out.push(format!("{at}.screen.surfaces: one or more of {}", SURFACES.join(", "))),
             }
         }
-        for (i, x) in c.companions.iter().enumerate() {
-            let at = format!("contributes.companions[{i}]");
-            if !text(x, "class").is_some_and(|k| COMPANION_CLASSES.contains(&k.as_str())) {
-                out.push(format!("{at}.class: must be one of {}", COMPANION_CLASSES.join(", ")));
-            }
-            if text(x, "entry").is_none() {
-                out.push(format!("{at}.entry: a companion needs its page"));
+        for (name, what, list) in [("pets", "a pet", &c.pets), ("assistants", "an assistant", &c.assistants)] {
+            for (i, x) in list.iter().enumerate() {
+                if text(x, "entry").is_none() {
+                    out.push(format!("contributes.{name}[{i}].entry: {what} needs its page"));
+                }
             }
         }
-        if !c.companions.is_empty() && widgets + c.apps.len() > 0 {
-            out.push("contributes: a companion comes without a widget or an app (docs/extension-kinds.md §4.1)".into());
+        for (i, x) in c.pets.iter().enumerate() {
+            if let Some(p) = x.get("preview").filter(|p| !p.as_str().is_some_and(|s| [".webp", ".png", ".jpg", ".gif", ".svg"].iter().any(|e| s.to_ascii_lowercase().ends_with(e)))) {
+                out.push(format!("contributes.pets[{i}].preview: a picture in the package (webp, png, jpg, gif, svg), got {p}"));
+            }
+        }
+        if !c.pets.is_empty() && !c.assistants.is_empty() {
+            out.push("contributes: a package brings a pet or an assistant, not both".into());
+        }
+        if c.pets.len() + c.assistants.len() > 0 && widgets + c.apps.len() > 0 {
+            out.push("contributes: a pet or an assistant comes without a widget or an app (docs/extension-kinds.md §4.1)".into());
         }
         for (i, x) in c.themes.iter().enumerate() {
             let at = format!("contributes.themes[{i}]");
@@ -1123,12 +1141,12 @@ pub struct Permissions {
     /// run one, and the page never reaches the provider itself.
     #[serde(default)]
     pub video: Vec<String>,
-    /// A companion may hear where the pointer is while it shows (host.on("cursor")), to look at
+    /// A pet may hear where the pointer is while it shows (host.on("cursor")), to look at
     /// it or run after it (docs/extension-kinds.md §4.4).
     #[serde(default)]
     pub cursor: bool,
     /// An assistant may read the summaries that widgets share (host.shared()), of the widgets the
-    /// user turned on in Settings › Companion (docs/extension-kinds.md §4.5).
+    /// user turned on in Settings › Pet (docs/extension-kinds.md §4.5).
     #[serde(default)]
     pub share: bool,
     /// Commands of other packages it may run with text (host.commands.run), `"<plugin-id>/<command-id>"`,
@@ -1339,12 +1357,12 @@ mod tests {
 
     #[test]
     fn packages_for_the_gallery_are_clean() {
-        // packages/ (not built in): a companion, a service, a skin; each must load as it would once installed.
+        // packages/ (not built in): a pet, a service, a skin; each must load as it would once installed.
         let mut found = HashMap::new();
         let mut warnings = Vec::new();
         discover(&Path::new(env!("CARGO_MANIFEST_DIR")).join("../packages"), false, &mut found, &mut warnings);
         assert!(warnings.is_empty(), "{warnings:#?}");
-        assert_eq!(found["cleon.beagle"].manifest.kinds, ["companion"]);
+        assert_eq!(found["cleon.beagle"].manifest.kinds, ["pet"]);
         assert_eq!(found["cleon.uptime"].manifest.kinds, ["plugin"]);
         assert_eq!(found["cleon.dusk"].manifest.kinds, ["theme"]);
         assert_eq!(found["cleon.dusk"].manifest.skins()[0]["id"], "cleon.dusk/dusk");
@@ -1779,8 +1797,8 @@ mod tests {
         assert_eq!(screen.entries(), ["tool.html"]);
         // Its screen is not a card's: no widget carries it.
         assert!(screen.app_card("http://plugin.localhost").is_none());
-        let pet = with(serde_json::json!({ "companions": [{ "id": "beagle", "class": "pet", "entry": "pet.html" }] }), 3);
-        assert_eq!(pet.kinds, ["companion"]);
+        let pet = with(serde_json::json!({ "pets": [{ "id": "beagle", "entry": "pet.html" }] }), 3);
+        assert_eq!(pet.kinds, ["pet"]);
         assert!(pet.check_contributes().is_empty(), "{:?}", pet.check_contributes());
         assert_eq!(pet.entries(), ["pet.html"]);
     }
@@ -1791,10 +1809,16 @@ mod tests {
         // Older API: an older Glyx would run it as a widget.
         assert!(errs(with(serde_json::json!({ "widgets": [{ "id": "card" }] }), 2)).contains("apiVersion"));
         assert!(errs(with(serde_json::json!({}), 3)).contains("brings nothing"));
-        // A companion comes alone.
-        let both = with(serde_json::json!({ "widgets": [{ "id": "card" }], "companions": [{ "id": "pup", "class": "pet", "entry": "p.html" }] }), 3);
+        // A pet comes alone.
+        let both = with(serde_json::json!({ "widgets": [{ "id": "card" }], "pets": [{ "id": "pup", "entry": "p.html" }] }), 3);
         assert!(errs(both).contains("without a widget"));
-        assert!(errs(with(serde_json::json!({ "companions": [{ "id": "pup", "class": "robot", "entry": "p.html" }] }), 3)).contains("class"));
+        // A pet or an assistant, not both; a preview is a picture.
+        let pair = with(serde_json::json!({ "pets": [{ "id": "pup", "entry": "p.html" }], "assistants": [{ "id": "a", "entry": "a.html" }] }), 3);
+        assert!(errs(pair).contains("not both"));
+        assert!(errs(with(serde_json::json!({ "pets": [{ "id": "pup", "entry": "p.html", "preview": "pup.exe" }] }), 3)).contains("preview"));
+        let shown = with(serde_json::json!({ "pets": [{ "id": "pup", "entry": "p.html", "preview": "pup.webp" }] }), 3);
+        assert!(shown.check_contributes().is_empty());
+        assert_eq!(shown.entries(), ["p.html", "pup.webp"]);
         // One widget per package, and screens on known surfaces.
         let two = with(serde_json::json!({ "widgets": [{ "id": "a" }], "apps": [{ "id": "b", "widget": {}, "screen": { "entry": "b.html", "surfaces": ["page"] } }] }), 3);
         assert!(errs(two).contains("one widget"));

@@ -25,7 +25,6 @@ mod mirror;
 mod overlay;
 mod packs;
 mod perm;
-mod pet_host;
 mod plugin_updates;
 mod plugins;
 mod prefs;
@@ -139,7 +138,6 @@ fn main() {
             let handle = app.handle().clone();
             overlay::init(prefs, move || window::toggle(&handle));
             window::setup(app)?;
-            pet_host::sync(app.handle());
             config::watch(app.handle().clone());
             scheduler::start(app.handle().clone());
             backup::start(app.handle().clone());

@@ -9,11 +9,11 @@ import { t } from "./i18n.js";
 /**
  * Ids a new widget may not get: those in glyx.yml and those of removed widgets still in the
  * trash, whose data would otherwise show in it (docs/widget-data.md §8.3), and those the
- * assistant or the companion may read (`assistant.share`, `companion.share`): an id left there by a widget since removed would let
+ * assistant or the pet may read (`assistant.share`, `pet.share`): an id left there by a widget since removed would let
  * the next widget given it share with the assistant without the user turning that on.
  */
 export function takenIds(s) {
-  const shared = [s.config?.companion?.share, s.config?.assistant?.share].flatMap((x) => (Array.isArray(x) ? x : []));
+  const shared = [s.config?.pet?.share, s.config?.assistant?.share].flatMap((x) => (Array.isArray(x) ? x : []));
   return [...(s.widgetIds || []).flat(), ...(s.trashed || []), ...shared.filter((x) => typeof x === "string")];
 }
 

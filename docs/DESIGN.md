@@ -1,7 +1,7 @@
 # Glyx — Thiết kế kiến trúc
 
 > Trạng thái: **1.0** · 2026-11-12. Bản thiết kế gốc viết 2026-10-28; các mục đã cập nhật theo code tới bản 1.0. Những gì đã làm và khi nào: CHANGELOG.md; quy ước code: code-structure.md.
-> Glyx là dashboard desktop siêu nhẹ, xây trên Tauri v2. Có hai phiên bản build từ cùng một codebase: **Minimal** (cấu hình trên web, chỉ có widget built-in) và **Advanced** (cài thêm từ gallery và bên thứ ba). Mỗi widget là một **gói** (package) chạy trong sandbox. *Plugin* từ nay chỉ một loại riêng: khả năng mới cho Glyx, không có giao diện của nó; xem [extension-kinds.md](extension-kinds.md) cho các loại Widget, Mini App, Companion, Plugin, Template, Theme.
+> Glyx là dashboard desktop siêu nhẹ, xây trên Tauri v2. Có hai phiên bản build từ cùng một codebase: **Minimal** (cấu hình trên web, chỉ có widget built-in) và **Advanced** (cài thêm từ gallery và bên thứ ba). Mỗi widget là một **gói** (package) chạy trong sandbox. *Plugin* từ nay chỉ một loại riêng: khả năng mới cho Glyx, không có giao diện của nó; xem [extension-kinds.md](extension-kinds.md) cho các loại Widget, Mini App, Pet, Assistant, Plugin, Template, Theme.
 
 ---
 
@@ -156,7 +156,7 @@ Bảng dưới là các khối chính; danh sách đủ từng file ở [code-st
 
 ### 3.3 Plugin SDK (`sdk/`)
 
-- Gồm `glyx-sdk.js` (một script, khoảng 2900 dòng: bridge, `host.widget`, đo cỡ, menu, companion) và `glyx-sdk.css` (style cơ bản theo theme); `glyx-sdk.mjs` chỉ re-export cho trang dạng module.
+- Gồm `glyx-sdk.js` (một script, khoảng 2900 dòng: bridge, `host.widget`, đo cỡ, menu, pet) và `glyx-sdk.css` (style cơ bản theo theme); `glyx-sdk.mjs` chỉ re-export cho trang dạng module.
 - Host phục vụ hai file này tại `/_sdk/` trên origin của plugin (`protocol.rs`). Plugin chỉ cần `<script src="/_sdk/glyx-sdk.js"></script>` và `<link rel="stylesheet" href="/_sdk/glyx-sdk.css">`, không phải tự đóng gói SDK.
 - Có file định nghĩa kiểu `glyx-sdk.d.ts` cho người viết plugin. Đó là hợp đồng của API; luật tương thích ở [widget-architecture.md §14](widget-architecture.md).
 
@@ -164,7 +164,7 @@ Bảng dưới là các khối chính; danh sách đủ từng file ở [code-st
 
 ## 4. Mô hình gói (package)
 
-> Mục này viết khi mọi gói đều là widget. Trong code, gói vẫn gọi là `plugin` (`plugins.rs`, `manifest.json`, `plugins/`); với người dùng, gói là thứ nó mang tới: widget, và sau này mini app, companion, plugin ([extension-kinds.md](extension-kinds.md)).
+> Mục này viết khi mọi gói đều là widget. Trong code, gói vẫn gọi là `plugin` (`plugins.rs`, `manifest.json`, `plugins/`); với người dùng, gói là thứ nó mang tới: widget, và sau này mini app, pet, assistant, plugin ([extension-kinds.md](extension-kinds.md)).
 
 ### 4.1 Cấu trúc gói
 
@@ -180,7 +180,7 @@ hackernews-1.2.0.glyx        (thực chất là file zip)
 
 Widget khai báo (`"kind": "data"`) chỉ cần `manifest.json`: host phục vụ trang của nó (docs/widget-architecture.md §13.20).
 
-Giới hạn kích thước: gói tải về tối đa 12 MB, sau giải nén tối đa 16 MB (nâng từ 4/8 MB cho companion kèm sprite, [extension-kinds.md](extension-kinds.md) §4) (tính theo số byte giải nén thật, không theo kích thước khai trong zip) và tối đa 300 file.
+Giới hạn kích thước: gói tải về tối đa 12 MB, sau giải nén tối đa 16 MB (nâng từ 4/8 MB cho pet kèm sprite, [extension-kinds.md](extension-kinds.md) §4) (tính theo số byte giải nén thật, không theo kích thước khai trong zip) và tối đa 300 file.
 
 ### 4.2 Manifest
 
@@ -211,7 +211,7 @@ Giới hạn kích thước: gói tải về tối đa 12 MB, sau giải nén t�
 **Quy tắc**
 
 - `id` có dạng reverse-DNS, chỉ gồm `[a-z0-9.-]`. Prefix `glyx.` được dành riêng cho plugin chính thức.
-- `apiVersion` phải nằm trong tập host hỗ trợ; nếu không, plugin bị đánh dấu *incompatible* và không được nạp. Host hiện nói API 3: bản 3 thêm `contributes`, những gì gói mang tới ngoài widget (mini app, companion, plugin), xem [extension-kinds.md](extension-kinds.md) §2.2 và §8.
+- `apiVersion` phải nằm trong tập host hỗ trợ; nếu không, plugin bị đánh dấu *incompatible* và không được nạp. Host hiện nói API 3: bản 3 thêm `contributes`, những gì gói mang tới ngoài widget (mini app, pet, assistant, plugin), xem [extension-kinds.md](extension-kinds.md) §2.2 và §8.
 - Kiểu dữ liệu trong `config`: `string | number | boolean | enum | string[] | url | secret`. Schema này dùng cho hai việc: validate `glyx.yml` và tự sinh form trong Settings.
 - Giá trị kiểu `secret` không bao giờ được ghi vào YAML. Host lưu chúng trong **Windows Credential Manager**, YAML không giữ gì; hoặc YAML ghi `${env:NAME}` để lấy từ biến môi trường. Chi tiết ở [settings.md §6](settings.md).
 
@@ -231,8 +231,8 @@ Giới hạn kích thước: gói tải về tối đa 12 MB, sau giải nén t�
 | `notify: true` | Gửi notification của Windows. Tiêu đề luôn bắt đầu bằng tên widget để plugin không giả làm app khác; tối đa 5 cái mỗi phút cho mỗi widget, tiêu đề 80 ký tự, nội dung 240 ký tự | Không có |
 | `label: true` | Hiện widget ở icon tray, thanh progress trên nút taskbar và pill nổi (mục 13.1). Chỉ có hiệu lực với widget có tên trong `label.tray` / `label.pills` | Không có |
 | `ai.usage: ["claude", "codex"]` | Nhận số liệu đã tổng hợp từ `svc::ai_usage` (token, % quota, số phiên, tên project). Plugin không đọc file trực tiếp | Không có |
-| `cursor: true` | Companion nghe vị trí con trỏ trên dashboard lúc nó hiện, và được host hỏi điểm nào là của nó ([extension-kinds.md](extension-kinds.md) §4) | Không có |
-| `share: true` | Assistant đọc tóm tắt của các widget người dùng cho phép ở Settings › Companion, và cả nội dung những gì người dùng đánh dấu trong mini app khai `share.text` (Notes: ghi chú *Assistant can read*, tối đa 10, 24000 ký tự) ([extension-kinds.md](extension-kinds.md) §4.5) | Không có; từng widget, app và ghi chú mặc định tắt |
+| `cursor: true` | Pet nghe vị trí con trỏ trên dashboard lúc nó hiện, và được host hỏi điểm nào là của nó ([extension-kinds.md](extension-kinds.md) §4) | Không có |
+| `share: true` | Assistant đọc tóm tắt của các widget người dùng cho phép ở Settings › Assistant, và cả nội dung những gì người dùng đánh dấu trong mini app khai `share.text` (Notes: ghi chú *Assistant can read*, tối đa 10, 24000 ký tự) ([extension-kinds.md](extension-kinds.md) §4.5) | Không có; từng widget, app và ghi chú mặc định tắt |
 | `commands: ["<plugin>/<lệnh>"]` | Chạy các lệnh có `input` của gói khác bằng `host.commands.run`, tối đa 16 (`perm.rs` `check_command`, mỗi widget một lần mỗi 300 ms); không do thao tác của người dùng thì hỏi trước. Gói gọi chỉ biết lệnh có chạy được không ([extension-kinds.md](extension-kinds.md) §5) | Không có |
 | *(luôn có)* | `config`, `theme`, `openUrl` (chỉ http/https; mỗi gói tối đa 3 lần liền rồi 1 lần mỗi 2 s; không có thao tác của người dùng, hay từ frame không ai thấy, thì hỏi trước), `resize`, `log` | — |
 
@@ -389,7 +389,7 @@ Store/zip ──► tải về temp ──► sha256 khớp registry? ──► 
 ### 7.3 Refresh và tiết kiệm tài nguyên
 
 - **Scheduler ở Rust là nguồn nhịp duy nhất.** Plugin không nên tự `setInterval`; SDK cảnh báo một lần trong log khi trang dùng nó.
-- Cửa sổ chính cố ý luôn "visible" với WebView2 (frame ẩn phải chạy tiếp), nên shell tự báo: khi cửa sổ ẩn, mọi thẻ, panel, màn hình và companion nhận `visible: false`; `host.visible` / `host.onVisibility(cb)` cho trang biết, `onTick` dừng (trừ frame ẩn chạy cho tray, pill), nhịp 1 s của `host.widget` thành 1 phút.
+- Cửa sổ chính cố ý luôn "visible" với WebView2 (frame ẩn phải chạy tiếp), nên shell tự báo: khi cửa sổ ẩn, mọi thẻ, panel, màn hình và pet nhận `visible: false`; `host.visible` / `host.onVisibility(cb)` cho trang biết, `onTick` dừng (trừ frame ẩn chạy cho tray, pill), nhịp 1 s của `host.widget` thành 1 phút.
 - Khi cửa sổ bị minimize, ẩn xuống tray, hoặc màn hình khoá: dừng tick. Khi hiện lại: refresh các widget đã quá hạn.
 - Ngoại lệ: các widget có tên trong `label.tray` / `label.pills` (mục 13.1) vẫn tick khi cửa sổ ẩn, để icon tray và pill không bị đứng. Iframe của nó vẫn chạy trong WebView2 ở chế độ low-memory.
 - Thêm jitter ±10% để tránh nhiều widget gọi mạng cùng lúc.
@@ -467,7 +467,7 @@ Configurator chạy **chính code của plugin built-in** trong iframe, với m�
   - **Widget:** một widget đã cấu hình. Link `glyx://add?w=...` hoặc `glyx://add?url=...`.
   - **Source:** gói plugin `.zip` (chỉ bản Full). Link `glyx://install?url=...`, có thể kèm `&sha256=<hex>`: gói tải về phải có đúng SHA-256 đó, nếu không thì bị từ chối và không cài gì. Gallery tự thêm `sha256` khi catalog có trường này.
   - **Pack** [đề xuất]: gói chỉ có dữ liệu cho một plugin (gói ngôn ngữ của Vocab, hình minh hoạ), người dùng chọn tải trong app. Xem [packs.md](packs.md).
-  - **Bundle** (`"format": "glyx-bundle"`, xuất từ Settings › Data): chỉ mở từ Settings › Data & backups › Import hay file kéo thả; sau một link `glyx://` thì bị từ chối (`BUNDLE_BY_LINK`). Mặc định chỉ gộp dữ liệu; thay `glyx.yml` bằng config của bundle cần tick riêng *Replace my dashboard with its glyx.yml*. Tóm tắt liệt kê cả companion, services, mini app, tray, pill, cửa sổ; import không bao giờ bật `companion.share`, và secret của companion hay service bị bundle đổi config thì bị xoá.
+  - **Bundle** (`"format": "glyx-bundle"`, xuất từ Settings › Data): chỉ mở từ Settings › Data & backups › Import hay file kéo thả; sau một link `glyx://` thì bị từ chối (`BUNDLE_BY_LINK`). Mặc định chỉ gộp dữ liệu; thay `glyx.yml` bằng config của bundle cần tick riêng *Replace my dashboard with its glyx.yml*. Tóm tắt liệt kê cả pet, assistant, services, mini app, tray, pill, cửa sổ; import không bao giờ bật `pet.share` hay `assistant.share`, và secret của pet, assistant hay service bị bundle đổi config thì bị xoá.
 - **Đường vào:**
   - Link `glyx://`. Scheme được đăng ký mỗi lần app khởi động (HKCU). Nếu Glyx đang chạy, link được chuyển sang instance đó qua single-instance.
   - Kéo thả file vào cửa sổ (HTML5 drop, gửi qua `import_file`).
@@ -489,7 +489,7 @@ Configurator chạy **chính code của plugin built-in** trong iframe, với m�
 - **Không bao giờ tự áp dụng.** Shell hiện hộp thoại riêng cho từng loại:
   - **Template** (`prepare_pages`): danh sách trang sẽ thêm và số widget. Trang trùng tên với trang của bạn (không phân biệt hoa thường) được thêm thành "News 2". Widget của template mất `id` của nó và nhận id mới khi áp dụng (`fresh_id`, tránh cả id trong thùng rác), nên bắt đầu trống.
     - **Look** của template (`theme`, và `moments` khi bạn chưa có moment nào, trỏ theo tên trang mới) là một ô tick riêng *Also use its look*, mặc định tắt, kèm diff của chính nó. Bạn đã có moments thì moments của template bị bỏ, có cảnh báo.
-    - Không bao giờ dùng: chế độ cửa sổ, `label` (tray, pills), companion, services, apps, pet của template.
+    - Không bao giờ dùng: chế độ cửa sổ, `label` (tray, pills), pet, assistant, services, apps của template.
   - **Widget:** chọn trang. Widget được thêm vào cột ít widget nhất.
   - **Source:** liệt kê quyền bằng lời, kèm tuỳ chọn thêm luôn một widget. Khi cập nhật, quyền mà bản đang cài không có được đánh dấu **New**. Bản cũ hơn bản đang cài hiện là "Go back to …" kèm cảnh báo (so phiên bản theo semver, `cmp_version`).
 - **Cảnh báo:**
@@ -643,7 +643,7 @@ Log của Claude Code không có thông tin quota, nên Glyx ước tính như s
 | Zip độc (zip-slip, bomb) | Chuẩn hoá path, cấm `..` và symlink, giới hạn số file và tổng kích thước |
 | Gói bị sửa trên đường truyền | sha256 + chữ ký minisign; chỉ dùng HTTPS |
 | Plugin treo hoặc tốn CPU | Iframe dùng chung renderer nên không kill riêng được. `watchdog.js`: trang chưa `ready` sau 15 s là "did not start" (`ready` muộn thì tự hết báo). Mỗi 30 s shell `ping` mọi frame đã sẵn sàng (cả thẻ parked, thẻ khuất trong stack, frame ẩn), chia theo renderer (cửa sổ chính; mỗi cửa sổ mini app một nhóm). Trong một nhóm: không frame nào `pong` là renderer bị giữ (một trang lặp vô hạn giữ cả renderer chung, không biết trang nào): không gỡ ai, shell báo một lần "một widget đang bận"; còn frame im lặng trong khi frame khác cùng nhóm trả lời, hai vòng liền, thì bị gỡ (`about:blank`, thẻ parked thì bỏ khỏi parked) và báo "stopped responding" kèm Reload; frame ẩn bị gỡ tự nạp lại sau 1 phút, rồi gấp đôi tới 15 phút. Đã thử trên app: Clock treo 50 s, 13 thẻ đều giữ nguyên. SDK chuyển lỗi chưa bắt về log của host |
-| Plugin quấy người dùng | Quyết định hỏi ở `frame-calls.js`: frame không ai thấy (ẩn, parked, màn hình thu nhỏ, companion) coi như không có thao tác, nên `openUrl` và `commands.run` luôn hỏi; mỗi widget một câu hỏi đang chờ (`BUSY`), tối đa 5 `confirm` và 5 `toast` mỗi phút; `confirm` từ frame ẩn bị từ chối. Rust giới hạn `openUrl` (3 lần liền, rồi 1 lần mỗi 2 s) và `commands.run` theo gói |
+| Plugin quấy người dùng | Quyết định hỏi ở `frame-calls.js`: frame không ai thấy (ẩn, parked, màn hình thu nhỏ, pet) coi như không có thao tác, nên `openUrl` và `commands.run` luôn hỏi; mỗi widget một câu hỏi đang chờ (`BUSY`), tối đa 5 `confirm` và 5 `toast` mỗi phút; `confirm` từ frame ẩn bị từ chối. Rust giới hạn `openUrl` (3 lần liền, rồi 1 lần mỗi 2 s) và `commands.run` theo gói |
 | Skin của gói giả giao diện | CSS của skin gói chỉ áp vào skin của nó (`skin_css.rs`), và bị tắt trong lúc hộp thoại tin cậy (import, quyền, xác nhận) đang mở, để không ẩn được cảnh báo hay đổi nhãn nút |
 | Lộ secret | Secret lưu trong Credential Manager. Trang plugin không bao giờ cầm secret: `config()` trả một stand-in (`__glyx_secret_<field>__`), `host.fetch` thay nó bằng secret khi gửi tới domain trong allowlist (kiểm ở mọi hop) và thay secret trong phản hồi trở lại thành stand-in ([settings.md §6.1](settings.md)). Secret không ghi ra log |
 | Link import độc (deep link, share link, file) | Không bao giờ tự áp dụng. Luôn hiện diff, cảnh báo riêng URL nội bộ, và backup config trước khi ghi |
@@ -812,10 +812,8 @@ Glyx/
 │                            themes/ (skin, hiệu ứng, thời tiết, wallpaper)
 ├── src-tauri/
 │   ├── tauri.conf.json, capabilities/ (main.json, screen.json), windows/ (hook NSIS, ký)
-│   ├── Cargo.toml, rust-toolchain.toml   workspace: app và crates/beagle; compiler ghim cho mọi lệnh build
-│   ├── crates/beagle/       pet Beage native (thử nghiệm), crate riêng: src/ (brain, render, window, wasm),
-│   │                        examples/ (beagle.rs chạy pet riêng, beagle-wasm/); crates/testdata/ của nó
-│   ├── pet-brain-wasm/      brain của pet dựng ra WASM (dùng chung mã nguồn với crates/beagle/src/brain)
+│   ├── Cargo.toml, rust-toolchain.toml   workspace: app và crates/sync-server; compiler ghim cho mọi lệnh build
+│   ├── crates/sync-server/  máy chủ đồng bộ (glyx-sync), crate riêng (docs/sync.md)
 │   └── src/
 │       ├── main.rs          khởi động, plugin Tauri, danh sách command (build.rs đọc danh sách từ đây)
 │       ├── bridge.rs        command của shell và plugin_call (cầu shell ↔ plugin)
@@ -829,7 +827,6 @@ Glyx/
 │       ├── overlay/         pill nổi (mod.rs, paint.rs)
 │       ├── screen.rs, app_launch.rs   cửa sổ mini app, link glyx://app, shortcut và jump list
 │       ├── skin_css.rs      kiểm CSS skin của gói
-│       ├── pet_host.rs      chạy và dừng pet (crate glyx-beagle) theo glyx.yml
 │       ├── prefs.rs, files.rs, stamp.rs, error.rs
 │       └── svc/             dịch vụ cho plugin: net, storage/, source, provided, system, keys, media,
 │                            alarm, clipboard, secret, ai_usage/ (cả statusline của Claude Code)

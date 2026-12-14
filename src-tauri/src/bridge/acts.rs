@@ -153,7 +153,7 @@ pub fn config_patch(c: &Call<'_>, args: &Value) -> CallResult<Value> {
     patchable(c.plugin, patch)?;
     let rt = c.state.runtime.read().unwrap();
     let saved = saved_options(&rt.config, &rt.widget_ids, c.id)
-        .ok_or_else(|| CallError::bad_args("only a widget on the dashboard, a mini app, the companion or the assistant can save its options"))?;
+        .ok_or_else(|| CallError::bad_args("only a widget on the dashboard, a mini app, the pet or the assistant can save its options"))?;
     let mut merged = saved.as_object().cloned().unwrap_or_default();
     let mut reply = patch.clone();
     for (key, v) in patch {
@@ -179,7 +179,7 @@ pub fn config_patch(c: &Call<'_>, args: &Value) -> CallResult<Value> {
     let data = &c.state.paths.data_root;
     let own = crate::device_options::load(data);
     let marked = crate::device_options::marked(c.plugin);
-    // A widget on a page only: a mini app's and the companion's options are the file's.
+    // A widget on a page only: a mini app's and the pet's options are the file's.
     let on_page = rt.widget_ids.iter().flatten().any(|id| id == c.id);
     let here: Map<String, Value> = reply.keys().filter(|_| on_page).filter(|k| marked.contains(k) || own.get(c.id).is_some_and(|o| o.get(k.as_str()).is_some()))
         .map(|k| (k.clone(), merged.get(k).cloned().unwrap_or(Value::Null))).collect();

@@ -1,6 +1,6 @@
 // Every frame the shell runs a plugin page in, in one registry: a card on the dashboard (parked
 // or not), a hidden frame (headless.js), a widget's panel (panel.js), a mini app's screen
-// (screen.js, on the dashboard or in a window of its own) and the companion (companion.js). Each
+// (screen.js, on the dashboard or in a window of its own) and the pet (pet.js). Each
 // says what kind it is, which widget it calls as, how to post to it, whether it is ready, whether
 // anyone can see it, and what it can do (an item menu drawn over it). What reaches "every page of
 // a plugin" (state, storage, sources, alarms, packs) goes through here, so no kind is left out,
@@ -11,7 +11,7 @@
 
 /**
  * @typedef {{
- *   kind: "card" | "headless" | "panel" | "screen" | "companion",
+ *   kind: "card" | "headless" | "panel" | "screen" | "pet",
  *   w: { id: string, cfg: { plugin: string, title?: string, itemActions?: object } },
  *   win(): Window | null,
  *   post(msg: object): void,

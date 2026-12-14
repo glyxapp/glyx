@@ -1,6 +1,6 @@
 // node --test test/shell/frame-calls.test.mjs
 // The calls of plugin pages the shell answers (src/frame-calls.js): a link or another package's
-// command from a page nobody sees is asked about whatever its `gesture` says, the companion never
+// command from a page nobody sees is asked about whatever its `gesture` says, the pet never
 // runs a command without asking, a page has one question waiting at a time and at most five a
 // minute, a hidden frame asks nothing, and a shared storage key reaches the plugin's other pages.
 import test from "node:test";
@@ -53,12 +53,12 @@ test("a link from a page someone sees opens at once with a gesture; from one nob
   assert.deepEqual(log.invoked, ["openUrl"]);
 });
 
-test("a command from a page nobody sees, or from the companion, counts as hidden", async () => {
+test("a command from a page nobody sees, or from the pet, counts as hidden", async () => {
   const { calls, log } = setup();
   await ask(calls, frame("card"), "commands.run", { gesture: true });
   await ask(calls, frame("screen", { seen: false }), "commands.run", { gesture: true });
-  await ask(calls, frame("companion"), "commands.run", { gesture: true });
-  await ask(calls, frame("companion"), "storage.get", {});
+  await ask(calls, frame("pet"), "commands.run", { gesture: true });
+  await ask(calls, frame("pet"), "storage.get", {});
   assert.deepEqual(log.after, [["commands.run", false], ["commands.run", true], ["commands.run", true], ["storage.get", false]]);
 });
 

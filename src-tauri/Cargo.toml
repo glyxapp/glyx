@@ -10,11 +10,10 @@ edition = "2021"
 # The oldest compiler the host is known to build with; rust-toolchain.toml names the one used.
 rust-version = "1.93"
 
-# The app, and the native pet as a crate of its own (crates/beagle). `cargo build` and `tauri
-# build` here build the app; tests and clippy take `--workspace` to cover both (ci.yml).
-# pet-brain-wasm is a workspace of its own (wasm32 only).
+# The app, and the sync server as a crate of its own (crates/sync-server). `cargo build` and
+# `tauri build` here build the app; tests and clippy take `--workspace` to cover both (ci.yml).
 [workspace]
-members = ["crates/beagle", "crates/sync-server"]
+members = ["crates/sync-server"]
 
 [build-dependencies]
 tauri-build = { version = "2", features = [] }
@@ -107,9 +106,6 @@ windows = { version = "0.62", features = [
     "Media_Control", "Networking_Connectivity", "Security_Credentials", "Storage_Streams", "Win32_Devices_HumanInterfaceDevice", "Win32_Foundation", "Win32_Globalization", "Win32_Graphics_Dwm", "Win32_Graphics_Gdi", "Win32_Graphics_Imaging", "Win32_NetworkManagement_IpHelper", "Win32_NetworkManagement_Ndis", "Win32_NetworkManagement_WiFi", "Win32_Networking_NetworkListManager", "Win32_Networking_WinSock", "Win32_Security_Credentials", "Win32_Security_Cryptography", "Win32_System_Com", "Win32_System_DataExchange", "Win32_System_Diagnostics_Debug", "Win32_System_LibraryLoader", "Win32_System_Memory", "Win32_System_Ole", "Win32_System_Power", "Win32_System_Shutdown", "Win32_System_Registry", "Win32_System_Threading",
     "Win32_UI_Controls", "Win32_UI_HiDpi", "Win32_UI_Input", "Win32_UI_Input_KeyboardAndMouse", "Win32_UI_Shell", "Win32_UI_Shell_Common", "Win32_UI_Shell_PropertiesSystem", "Win32_Storage_EnhancedStorage", "Win32_Storage_FileSystem", "Win32_System_Com_StructuredStorage", "Win32_System_Variant", "Win32_UI_WindowsAndMessaging",
 ] }
-# The native Beage pup, an experiment (src/pet_host.rs, glyx.yml `pet`): its brain, renderer,
-# windows and the WASM sandbox for a pet folder's brain.wasm (wasmi, postcard) are its own.
-glyx-beagle = { path = "crates/beagle" }
 
 [features]
 # Advanced is the released edition; build Minimal with `--no-default-features --features edition-minimal`.
@@ -147,27 +143,6 @@ codegen-units = 1
 strip = true
 panic = "abort"
 
-# wasmi (a pet folder's brain.wasm, crates/beagle/src/wasm) unoptimized is slow: the beagle
-# example's parity test (crates/beagle/examples/beagle-wasm) runs ~23 000 ticks in it, which at opt-level 0 takes many
-# minutes. Not 2 or 3: wasmi then picks its tail-call dispatch, whose generic handlers are
-# instantiated in the opt-level-0 crate and recurse until the stack overflows; at 1 it keeps its
-# loop dispatch. Even so a WASM brain costs a debug build (`tauri dev`) about 2.5 ms per tick,
-# some 15 % of a core, against ~0.13 ms in release.
-[profile.dev.package.wasmi]
-opt-level = 1
-
-[profile.dev.package.wasmi_core]
-opt-level = 1
-
-[profile.dev.package.wasmi_ir]
-opt-level = 1
-
-[profile.dev.package.wasmi_collections]
-opt-level = 1
-
-[profile.dev.package.wasmparser]
-opt-level = 1
-
 # Reading QR codes (svc/otp.rs) goes over every pixel of every screen: unoptimized it took over a
 # second for one screen of 1536 x 864, so several for a 4K one.
 [profile.dev.package.rqrr]
@@ -179,14 +154,4 @@ opt-level = 3
 # A Glyx PIN goes through 600 000 rounds of SHA-256 (svc/lock/vault.rs pbkdf2): unoptimized that
 # is seconds a try, which a debug build would wait at every unlock.
 [profile.dev.package.sha2]
-opt-level = 3
-
-# The interpreter at full speed in release builds (the rest of the app is "s").
-[profile.release.package.wasmi]
-opt-level = 3
-
-[profile.release.package.wasmi_core]
-opt-level = 3
-
-[profile.release.package.wasmi_ir]
 opt-level = 3

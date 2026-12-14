@@ -1,7 +1,7 @@
 # Glyx — Architecture design
 
 > Status: **1.0** · 2026-11-12. The original design was written 2026-10-28; the sections have been updated to match the code up to version 1.0. What was done and when: CHANGELOG.md; code conventions: code-structure.md.
-> Glyx is a very light desktop dashboard, built on Tauri v2. Two editions build from the same codebase: **Minimal** (configured on the web, built-in widgets only) and **Advanced** (more can be installed from the gallery and third parties). Each widget is a **package** running in a sandbox. *Plugin* from now on means only one specific kind: a new capability for Glyx, with no UI of its own; see [extension-kinds.md](extension-kinds.en.md) for the kinds Widget, Mini App, Companion, Plugin, Template, Theme.
+> Glyx is a very light desktop dashboard, built on Tauri v2. Two editions build from the same codebase: **Minimal** (configured on the web, built-in widgets only) and **Advanced** (more can be installed from the gallery and third parties). Each widget is a **package** running in a sandbox. *Plugin* from now on means only one specific kind: a new capability for Glyx, with no UI of its own; see [extension-kinds.md](extension-kinds.en.md) for the kinds Widget, Mini App, Pet, Assistant, Plugin, Template, Theme.
 
 ---
 
@@ -156,7 +156,7 @@ The table below lists the main blocks; the full list of files is in [code-struct
 
 ### 3.3 Plugin SDK (`sdk/`)
 
-- Made of `glyx-sdk.js` (one script, about 2900 lines: bridge, `host.widget`, size measuring, menus, companion) and `glyx-sdk.css` (basic styles by theme); `glyx-sdk.mjs` only re-exports for module pages.
+- Made of `glyx-sdk.js` (one script, about 2900 lines: bridge, `host.widget`, size measuring, menus, pet) and `glyx-sdk.css` (basic styles by theme); `glyx-sdk.mjs` only re-exports for module pages.
 - The host serves these two files at `/_sdk/` on the plugin's origin (`protocol.rs`). A plugin only needs `<script src="/_sdk/glyx-sdk.js"></script>` and `<link rel="stylesheet" href="/_sdk/glyx-sdk.css">`; it does not have to bundle the SDK itself.
 - There is a type definition file `glyx-sdk.d.ts` for plugin authors. It is the API contract; the compatibility rules are in [widget-architecture.md §14](widget-architecture.en.md).
 
@@ -164,7 +164,7 @@ The table below lists the main blocks; the full list of files is in [code-struct
 
 ## 4. The package model
 
-> This section was written when every package was a widget. In the code, a package is still called a `plugin` (`plugins.rs`, `manifest.json`, `plugins/`); to the user, a package is what it brings: a widget, and later a mini app, a companion, a plugin ([extension-kinds.md](extension-kinds.en.md)).
+> This section was written when every package was a widget. In the code, a package is still called a `plugin` (`plugins.rs`, `manifest.json`, `plugins/`); to the user, a package is what it brings: a widget, and later a mini app, a pet, an assistant, a plugin ([extension-kinds.md](extension-kinds.en.md)).
 
 ### 4.1 Package structure
 
@@ -180,7 +180,7 @@ hackernews-1.2.0.glyx        (really a zip file)
 
 A declared widget (`"kind": "data"`) only needs `manifest.json`: the host serves its page (docs/widget-architecture.md §13.20).
 
-Size limits: a downloaded package is at most 12 MB, at most 16 MB after unpacking (raised from 4/8 MB for companions with sprites, [extension-kinds.md](extension-kinds.en.md) §4) (counted in real unpacked bytes, not the sizes declared in the zip), and at most 300 files.
+Size limits: a downloaded package is at most 12 MB, at most 16 MB after unpacking (raised from 4/8 MB for pets with sprites, [extension-kinds.md](extension-kinds.en.md) §4) (counted in real unpacked bytes, not the sizes declared in the zip), and at most 300 files.
 
 ### 4.2 Manifest
 
@@ -211,7 +211,7 @@ Size limits: a downloaded package is at most 12 MB, at most 16 MB after unpackin
 **Rules**
 
 - `id` is reverse-DNS, made only of `[a-z0-9.-]`. The prefix `glyx.` is reserved for official plugins.
-- `apiVersion` must be in the set the host supports; otherwise the plugin is marked *incompatible* and is not loaded. The host now speaks API 3: version 3 adds `contributes`, what a package brings besides widgets (mini apps, companions, plugins); see [extension-kinds.md](extension-kinds.en.md) §2.2 and §8.
+- `apiVersion` must be in the set the host supports; otherwise the plugin is marked *incompatible* and is not loaded. The host now speaks API 3: version 3 adds `contributes`, what a package brings besides widgets (mini apps, pets, assistants, plugins); see [extension-kinds.md](extension-kinds.en.md) §2.2 and §8.
 - Data types in `config`: `string | number | boolean | enum | string[] | url | secret`. This schema serves two purposes: validating `glyx.yml` and generating the form in Settings.
 - Values of type `secret` are never written to the YAML. The host keeps them in **Windows Credential Manager** and the YAML holds nothing; or the YAML says `${env:NAME}` to take it from an environment variable. Details in [settings.md §6](settings.en.md).
 
@@ -231,8 +231,8 @@ Size limits: a downloaded package is at most 12 MB, at most 16 MB after unpackin
 | `notify: true` | Sends Windows notifications. The title always starts with the widget name so a plugin cannot pose as another app; at most 5 per minute per widget, title 80 characters, body 240 characters | None |
 | `label: true` | Shows the widget on the tray icon, the progress bar on the taskbar button and a floating pill (section 13.1). Only takes effect for widgets named in `label.tray` / `label.pills` | None |
 | `ai.usage: ["claude", "codex"]` | Gets aggregated figures from `svc::ai_usage` (tokens, quota %, session count, project names). The plugin does not read files directly | None |
-| `cursor: true` | A companion listens to the pointer position on the dashboard while it is shown, and the host asks it which points are its own ([extension-kinds.md](extension-kinds.en.md) §4) | None |
-| `share: true` | The assistant reads the summaries of the widgets the user allows in Settings › Companion, and also the content of what the user marks in mini apps that declare `share.text` (Notes: notes marked *Assistant can read*, at most 10, 24000 characters) ([extension-kinds.md](extension-kinds.en.md) §4.5) | None; each widget, app and note is off by default |
+| `cursor: true` | A pet listens to the pointer position on the dashboard while it is shown, and the host asks it which points are its own ([extension-kinds.md](extension-kinds.en.md) §4) | None |
+| `share: true` | The assistant reads the summaries of the widgets the user allows in Settings › Assistant, and also the content of what the user marks in mini apps that declare `share.text` (Notes: notes marked *Assistant can read*, at most 10, 24000 characters) ([extension-kinds.md](extension-kinds.en.md) §4.5) | None; each widget, app and note is off by default |
 | `commands: ["<plugin>/<command>"]` | Runs commands with `input` of other packages through `host.commands.run`, at most 16 (`perm.rs` `check_command`, once per 300 ms per widget); when not from a user action it asks first. The calling package only learns whether the command could run ([extension-kinds.md](extension-kinds.en.md) §5) | None |
 | *(always)* | `config`, `theme`, `openUrl` (http/https only; at most 3 in a row per package, then 1 every 2 s; without a user action, or from a frame nobody sees, it asks first), `resize`, `log` | — |
 
@@ -389,7 +389,7 @@ Store/zip ──► download to temp ──► sha256 matches the registry? ─�
 ### 7.3 Refresh and saving resources
 
 - **The Rust scheduler is the single source of rhythm.** Plugins should not use their own `setInterval`; the SDK warns once in the log when a page uses it.
-- The main window is deliberately always "visible" to WebView2 (hidden frames must keep running), so the shell reports it itself: when the window is hidden, every card, panel, screen and companion gets `visible: false`; `host.visible` / `host.onVisibility(cb)` tell the page, `onTick` stops (except hidden frames running for the tray, pills), and the 1 s rhythm of `host.widget` becomes 1 minute.
+- The main window is deliberately always "visible" to WebView2 (hidden frames must keep running), so the shell reports it itself: when the window is hidden, every card, panel, screen and pet gets `visible: false`; `host.visible` / `host.onVisibility(cb)` tell the page, `onTick` stops (except hidden frames running for the tray, pills), and the 1 s rhythm of `host.widget` becomes 1 minute.
 - When the window is minimised, hidden to the tray, or the screen is locked: ticks stop. When shown again: the overdue widgets are refreshed.
 - Exception: widgets named in `label.tray` / `label.pills` (section 13.1) still tick while the window is hidden, so the tray icon and pills do not freeze. Their iframes keep running in WebView2 in low-memory mode.
 - ±10% jitter is added so that many widgets do not hit the network at the same moment.
@@ -467,7 +467,7 @@ The configurator runs **the built-in plugins' own code** in iframes, with a fake
   - **Widget:** one configured widget. Link `glyx://add?w=...` or `glyx://add?url=...`.
   - **Source:** a `.zip` plugin package (Full edition only). Link `glyx://install?url=...`, optionally with `&sha256=<hex>`: the downloaded package must have exactly that SHA-256, otherwise it is refused and nothing is installed. The gallery adds `sha256` itself when the catalog has that field.
   - **Pack** [proposed]: a package with only data for one plugin (Vocab's language packs, illustrations), which the user chooses to download in the app. See [packs.md](packs.en.md).
-  - **Bundle** (`"format": "glyx-bundle"`, exported from Settings › Data): only opened from Settings › Data & backups › Import or a dropped file; behind a `glyx://` link it is refused (`BUNDLE_BY_LINK`). By default it only merges data; replacing `glyx.yml` with the bundle's configuration needs a separate tick, *Replace my dashboard with its glyx.yml*. The summary also lists companions, services, mini apps, tray, pills, window; an import never turns on `companion.share`, and the secrets of a companion or service whose configuration the bundle changes are removed.
+  - **Bundle** (`"format": "glyx-bundle"`, exported from Settings › Data): only opened from Settings › Data & backups › Import or a dropped file; behind a `glyx://` link it is refused (`BUNDLE_BY_LINK`). By default it only merges data; replacing `glyx.yml` with the bundle's configuration needs a separate tick, *Replace my dashboard with its glyx.yml*. The summary also lists the pet, the assistant, services, mini apps, tray, pills, window; an import never turns on `pet.share` or `assistant.share`, and the secrets of a pet, assistant or service whose configuration the bundle changes are removed.
 - **Ways in:**
   - `glyx://` links. The scheme is registered each time the app starts (HKCU). If Glyx is running, the link is passed to that instance through single-instance.
   - Dropping a file on the window (HTML5 drop, sent through `import_file`).
@@ -489,7 +489,7 @@ The configurator runs **the built-in plugins' own code** in iframes, with a fake
 - **Never applied by itself.** The shell shows a dialog of its own for each kind:
   - **Template** (`prepare_pages`): the list of pages to add and the widget count. A page with the same name as one of yours (case-insensitive) is added as "News 2". The template's widgets lose their `id` and get new ids when applied (`fresh_id`, avoiding ids in the trash too), so they start empty.
     - The template's **look** (`theme`, and `moments` when you have no moment yet, pointing to the new page names) is a separate tick box *Also use its look*, off by default, with its own diff. If you already have moments, the template's moments are dropped, with a warning.
-    - Never used: the template's window mode, `label` (tray, pills), companion, services, apps, pet.
+    - Never used: the template's window mode, `label` (tray, pills), pet, assistant, services, apps.
   - **Widget:** pick a page. The widget is added to the column with the fewest widgets.
   - **Source:** lists the permissions in words, with an option to also add a widget at once. On an update, permissions the installed version does not have are marked **New**. A version older than the installed one shows as "Go back to …" with a warning (versions compared by semver, `cmp_version`).
 - **Warnings:**
@@ -643,7 +643,7 @@ Claude Code's logs hold no quota information, so Glyx estimates it as follows:
 | Malicious zip (zip-slip, bomb) | Paths normalised, `..` and symlinks forbidden, limits on the file count and total size |
 | A package altered in transit | sha256 + a minisign signature; HTTPS only |
 | A plugin hangs or burns CPU | Iframes share a renderer, so one cannot be killed alone. `watchdog.js`: a page not `ready` after 15 s is "did not start" (a late `ready` clears the report itself). Every 30 s the shell `ping`s every ready frame (parked cards, cards hidden in a stack and hidden frames included), grouped by renderer (the main window; each mini app window a group). Within a group: if no frame `pong`s, the renderer is held (an endless loop in one page holds the whole shared renderer, without telling which page): nobody is removed, and the shell reports once that "a widget is busy"; a frame that stays silent while other frames of the same group answer, two rounds in a row, is removed (`about:blank`; a parked card is dropped from parked) and reported as "stopped responding" with Reload; a removed hidden frame reloads itself after 1 minute, then doubling up to 15 minutes. Tested in the app: Clock hung for 50 s, all 13 cards stayed as they were. The SDK sends uncaught errors to the host's log |
-| A plugin pesters the user | The decision to ask is in `frame-calls.js`: a frame nobody sees (hidden, parked, minimised screen, companion) counts as having no user action, so `openUrl` and `commands.run` always ask; one pending question per widget (`BUSY`), at most 5 `confirm` and 5 `toast` per minute; `confirm` from a hidden frame is refused. Rust limits `openUrl` (3 in a row, then 1 every 2 s) and `commands.run` per package |
+| A plugin pesters the user | The decision to ask is in `frame-calls.js`: a frame nobody sees (hidden, parked, minimised screen, pet) counts as having no user action, so `openUrl` and `commands.run` always ask; one pending question per widget (`BUSY`), at most 5 `confirm` and 5 `toast` per minute; `confirm` from a hidden frame is refused. Rust limits `openUrl` (3 in a row, then 1 every 2 s) and `commands.run` per package |
 | A package's skin fakes the UI | A package skin's CSS only applies to its own skin (`skin_css.rs`), and is turned off while a trust dialog (import, permissions, confirm) is open, so it cannot hide warnings or relabel buttons |
 | Secrets leak | Secrets are kept in Credential Manager. A plugin page never holds a secret: `config()` returns a stand-in (`__glyx_secret_<field>__`), `host.fetch` replaces it with the secret when sending to a domain in the allowlist (checked at every hop) and turns the secret in the response back into the stand-in ([settings.md §6.1](settings.en.md)). Secrets are not written to the log |
 | Malicious import links (deep link, share link, file) | Never applied by themselves. A diff is always shown, internal URLs get their own warning, and the configuration is backed up before writing |
@@ -812,10 +812,8 @@ Glyx/
 │                            themes/ (skins, effects, weather, wallpaper)
 ├── src-tauri/
 │   ├── tauri.conf.json, capabilities/ (main.json, screen.json), windows/ (NSIS hooks, signing)
-│   ├── Cargo.toml, rust-toolchain.toml   workspace: the app and crates/beagle; compiler pinned for every build command
-│   ├── crates/beagle/       the native Beage pet (experimental), its own crate: src/ (brain, render, window, wasm),
-│   │                        examples/ (beagle.rs runs the pet alone, beagle-wasm/); its crates/testdata/
-│   ├── pet-brain-wasm/      the pet's brain built as WASM (shares its source with crates/beagle/src/brain)
+│   ├── Cargo.toml, rust-toolchain.toml   workspace: the app and crates/sync-server; compiler pinned for every build command
+│   ├── crates/sync-server/  the sync server (glyx-sync), its own crate (docs/sync.md)
 │   └── src/
 │       ├── main.rs          start-up, Tauri plugins, the command list (build.rs reads the list from here)
 │       ├── bridge.rs        shell commands and plugin_call (the shell ↔ plugin bridge)
@@ -829,7 +827,6 @@ Glyx/
 │       ├── overlay/         floating pills (mod.rs, paint.rs)
 │       ├── screen.rs, app_launch.rs   mini app windows, glyx://app links, shortcuts and the jump list
 │       ├── skin_css.rs      checks the skin CSS of packages
-│       ├── pet_host.rs      runs and stops the pet (crate glyx-beagle) by glyx.yml
 │       ├── prefs.rs, files.rs, stamp.rs, error.rs
 │       └── svc/             services for plugins: net, storage/, source, provided, system, keys, media,
 │                            alarm, clipboard, secret, ai_usage/ (Claude Code's statusline included)

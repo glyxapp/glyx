@@ -1,11 +1,11 @@
-// The assistant (docs/assistant.md): a package of class "assistant", apart from the companion. Its
+// The assistant (docs/assistant.md): a package that brings contributes.assistants, apart from the pet. Its
 // page runs in a drawer on the right, opened by the title bar's ✦, Ctrl+J or the palette, and
 // calls as the instance "@assistant" (state.rs build_assistant), with the permissions of its
 // manifest and no other. Its frame loads at the first open and stays until Glyx quits (closing
 // the drawer hides it), so a chat is still there when it opens again; never opened, it costs none.
 //
-// The SDK is the companion's: the page reads what the user allowed with host.companion.shared()
-// and saves its own options with host.companion.save(), answered here for "@assistant".
+// The page reads what the user allowed with host.assistant.shared()
+// and saves its own options with host.assistant.save(), answered here for "@assistant".
 
 import { h } from "./dom.js";
 import { frameSession } from "./frame-session.js";

@@ -33,14 +33,14 @@
 
         assert!(unpack(&zip_of(&[("manifest.json", MANIFEST)])).unwrap_err().contains("missing its page index.html"));
         // `contributes` it cannot host, or a page it names that is not in the package: refused.
-        let pet = MANIFEST.replacen('{', r#"{ "contributes": { "companions": [{ "id": "pup", "class": "pet", "entry": "pup.html" }] },"#, 1);
+        let pet = MANIFEST.replacen('{', r#"{ "contributes": { "pets": [{ "id": "pup", "entry": "pup.html" }] },"#, 1);
         assert!(unpack(&zip_of(&[("manifest.json", &pet), ("index.html", "")])).unwrap_err().contains("apiVersion"));
         let pet3 = pet.replace(r#""apiVersion":1"#, r#""apiVersion":3"#);
         assert!(unpack(&zip_of(&[("manifest.json", &pet3), ("index.html", "")])).unwrap_err().contains("missing its page pup.html"));
-        assert_eq!(unpack(&zip_of(&[("manifest.json", &pet3), ("pup.html", "")])).unwrap().manifest.kinds, ["companion"]);
+        assert_eq!(unpack(&zip_of(&[("manifest.json", &pet3), ("pup.html", "")])).unwrap().manifest.kinds, ["pet"]);
         // The dialog is told, so it offers no page for a package with no widget (import-ui.js).
         let pup = unpack(&zip_of(&[("manifest.json", &pet3), ("pup.html", "")])).unwrap();
-        assert_eq!(summarize_source(&pup, None, Path::new("user-plugins"))["kinds"], json!(["companion"]));
+        assert_eq!(summarize_source(&pup, None, Path::new("user-plugins"))["kinds"], json!(["pet"]));
         assert!(!pup.manifest.has_widget());
         assert!(unpack(&zip_of(&[("index.html", "")])).unwrap_err().contains("no manifest"));
         assert!(unpack(&zip_of(&[("manifest.json", MANIFEST), ("index.html", ""), ("../evil.js", "")])).unwrap_err().contains("unsafe"));
@@ -149,12 +149,10 @@
     }
 
     #[test]
-    fn a_template_keeps_your_pet_and_never_brings_one() {
+    fn an_old_template_s_native_pup_is_left_out() {
+        // The native pup's `pet: { assets }` of an earlier Glyx (gone) points at a folder: it is
+        // never brought in, whatever the folder.
         let theirs = b"pet: { assets: '\\\\\\\\203.0.113.5\\\\share' }\npages: []\n".to_vec();
-        let mine = config::parse("pet: { assets: beagle }\npages: []\n").unwrap();
-        let Ok((Pending::Template(v, _), s)) = prepare(Kind::Template, theirs.clone(), &mine, |_| None, Path::new("")) else { panic!() };
-        assert_eq!(v["pet"], json!({ "assets": "beagle" }));
-        assert_eq!(s["unchanged"], json!(true), "{s}");
         let none = config::parse("pages: []\n").unwrap();
         let Ok((Pending::Template(v, _), _)) = prepare(Kind::Template, theirs, &none, |_| None, Path::new("")) else { panic!() };
         assert!(v.get("pet").is_none());
@@ -374,7 +372,7 @@ pages: []
     fn bundle_size_cap() {
         use base64::Engine as _;
         let b64 = |n: usize| base64::engine::general_purpose::STANDARD.encode(vec![b'{'; n]);
-        // A bundle may be 16 MB; a package 12 MB (a companion with its sprites, docs/extension-kinds.md §4).
+        // A bundle may be 16 MB; a package 12 MB (a pet with its sprites, docs/extension-kinds.md §4).
         assert_eq!(decode_file("data.glyx.json", &b64(5 * 1024 * 1024)).unwrap().len(), 5 * 1024 * 1024);
         assert!(decode_file("p.zip", &b64(MAX_PACKAGE + 1)).unwrap_err().contains("12 MB"));
         assert!(decode_file("data.glyx.json", &b64(MAX_BUNDLE + 1)).unwrap_err().contains("16 MB"));
@@ -455,7 +453,7 @@ pages: []
         let m = |text: &str| Plugin::new(serde_json::from_str(text).unwrap(), PathBuf::new());
         (
             m(r#"{"id":"cleon.ask","name":"Ask","version":"1","apiVersion":3,"config":{"key":{"type":"secret"},"url":{"type":"url"}},
-                "contributes":{"companions":[{"id":"a","class":"assistant","entry":"index.html"}]}}"#),
+                "contributes":{"assistants": [{ "id": "a", "entry":"index.html"}]}}"#),
             m(r#"{"id":"cleon.sync","name":"Sync","version":"1","apiVersion":3,"config":{"token":{"type":"secret"},"url":{"type":"url"}},
                 "contributes":{"services":[{"id":"s","entry":"index.html"}]}}"#),
             m(r#"{"id":"glyx.notes","name":"Notes","version":"1","apiVersion":1,"config":{"text":{"type":"string"}}}"#),
@@ -474,18 +472,18 @@ pages: []
         let theirs = "companion: { plugin: cleon.ask, config: { url: https://api.anthropic.com }, share: [notes-1, notes-2, notes-3] }\npages:\n  - name: Home\n    widgets:\n      - { plugin: glyx.notes, id: notes-1, config: { text: a } }\n      - { plugin: glyx.notes, id: notes-2, config: { text: other } }\n      - { plugin: glyx.notes, id: notes-3 }\n";
         let Ok((Pending::Template(v, _), s)) = prepare(Kind::Template, theirs.as_bytes().to_vec(), &current, plugin, Path::new("")) else { panic!() };
         assert_eq!(v["assistant"]["share"], json!(["notes-1", "@app:glyx.notes"]), "only what you allowed, of widgets as yours");
-        assert!(v.get("companion").is_none());
+        assert!(v.get("pet").is_none());
         assert!(s["warnings"].to_string().contains("Settings › Assistant"), "{}", s["warnings"]);
-        // Another companion reads nothing of yours.
-        let other = "companion: { plugin: cleon.other, share: [notes-1] }\npages:\n  - name: Home\n    widgets:\n      - { plugin: glyx.notes, id: notes-1, config: { text: a } }\n";
+        // Another pet reads nothing of yours.
+        let other = "pet: { plugin: cleon.other, share: [notes-1] }\npages:\n  - name: Home\n    widgets:\n      - { plugin: glyx.notes, id: notes-1, config: { text: a } }\n";
         let Ok((Pending::Template(v, _), _)) = prepare(Kind::Template, other.as_bytes().to_vec(), &current, plugin, Path::new("")) else { panic!() };
-        assert!(v["companion"].get("share").is_none());
+        assert!(v["pet"].get("share").is_none());
         // The ids it names are taken for a new widget.
         assert_eq!(shared_ids(&current).collect::<Vec<_>>(), ["notes-1", "notes-2"]);
     }
 
     #[test]
-    fn a_changed_companion_or_service_does_not_keep_your_secrets() {
+    fn a_changed_pet_or_service_does_not_keep_your_secrets() {
         let (ask, sync, notes) = kit();
         let plugin = |id: &str| [&ask, &sync, &notes].into_iter().find(|p| p.manifest.id == id);
         let current = config::parse(MINE).unwrap();
@@ -513,9 +511,9 @@ pages: []
     fn your_own_bundle_a_little_changed_keeps_your_secrets() {
         let m = |text: &str| Plugin::new(serde_json::from_str(text).unwrap(), PathBuf::new());
         let ask = m(r#"{"id":"cleon.ask","name":"Ask","version":"1","apiVersion":3,"config":{"key":{"type":"secret"},"base":{"type":"string"},"tone":{"type":"string"}},
-            "permissions":{"net":["$config.base"]},"contributes":{"companions":[{"id":"a","class":"assistant","entry":"index.html"}]}}"#);
+            "permissions":{"net":["$config.base"]},"contributes":{"assistants": [{ "id": "a", "entry":"index.html"}]}}"#);
         let plugin = |id: &str| (id == "cleon.ask").then_some(&ask);
-        let cfg = |c: &str| config::parse(&format!("companion: {{ plugin: cleon.ask, config: {c} }}
+        let cfg = |c: &str| config::parse(&format!("pet: {{ plugin: cleon.ask, config: {c} }}
 pages: []
 ")).unwrap();
         let mine = cfg("{ base: api.anthropic.com, tone: calm }");

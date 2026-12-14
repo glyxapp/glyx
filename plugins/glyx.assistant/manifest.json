@@ -6,7 +6,7 @@
   "description": "Answers your questions in a drawer beside the dashboard (✦ or Ctrl+J), with your own Anthropic or OpenAI key, about your dashboard and the notes you mark too if you let it",
   "icon": "✦",
   "contributes": {
-    "companions": [{ "id": "assistant", "class": "assistant", "name": "Assistant", "entry": "index.html" }]
+    "assistants": [{ "id": "assistant", "name": "Assistant", "entry": "index.html" }]
   },
   "permissions": {
     "net": ["api.anthropic.com", "api.openai.com"],

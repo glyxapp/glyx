@@ -1,6 +1,6 @@
 // node --test test/sdk/glyx.assistant.test.mjs
 // The Assistant's chat (plugins/glyx.assistant/main.js) with what the user shares: the widgets'
-// lines and the notes marked "Assistant can read" (host.companion.shared) go on the outgoing copy
+// lines and the notes marked "Assistant can read" (host.assistant.shared) go on the outgoing copy
 // of the last question only, each note in a <note> whose text cannot close it; the chat keeps the
 // bare questions and says which notes went. The page runs in a bare VM over a tiny DOM, its host
 // fake: host.fetch records each request and answers as Anthropic does.
@@ -48,8 +48,9 @@ function load({ shared = [], config = { provider: "anthropic", anthropicKey: "$k
     t: (s) => s[locale] ?? s.en,
     widget: (d) => (def = d),
     onTick: (unit, cb) => ((rec.tick = cb), () => {}),
-    companion: {
-      hit() {}, onEvent: (cb) => (rec.event = cb), save: () => Promise.resolve(),
+    pet: { hit() {}, onEvent: (cb) => (rec.event = cb), save: () => Promise.resolve() },
+    assistant: {
+      save: () => Promise.resolve(),
       shared: () => (rec.sharedCalls++, Promise.resolve(ctl.shared)),
     },
     fetch: (url, o = {}) => {
@@ -183,6 +184,6 @@ test("Assistant: what widgets share is data in <widget> tags no line can close, 
 test("Assistant: a file's old reminders are not said; the page keeps no tick and hears no widget events (0.4, in its drawer)", () => {
   const page = load({ config: { provider: "none", breakEvery: 1, reminders: [{ at: "00:00", text: "Stand-up" }] } });
   assert.equal(page.rec.tick, undefined, "no minute tick: nothing counts or reminds");
-  assert.equal(page.rec.event, undefined, "no host.companion.onEvent");
+  assert.equal(page.rec.event, undefined, "no host.pet.onEvent");
   assert.match(page.log().at(-1)?.[1] || "", /Settings › Assistant/, "it says where the key goes");
 });

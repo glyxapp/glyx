@@ -88,7 +88,7 @@ export function showImport(s) {
           : s.verified?.catalog ? h("span", { class: "imp-ok" },
             t("✓ Listed by the {catalog} catalog: the package is the one its signed catalog lists. You added that catalog in Settings › Gallery.", s.verified)) : "",
         s.sha256 ? h("span", { class: "imp-hash", title: t("SHA-256 of the package, to compare with the one its publisher gives") }, `SHA-256 ${s.sha256}`) : ""));
-      // A companion, service or skin has no card (import.rs summarize_source `kinds`): no page to put it on.
+      // A pet, service or skin has no card (import.rs summarize_source `kinds`): no page to put it on.
       const widget = hasWidget(s.kinds);
       const [able, free] = widget ? [t("This widget will be able to:"), t("This widget needs no special access.")]
         : [t("This package will be able to:"), t("This package needs no special access.")];
@@ -224,7 +224,7 @@ function bundleBody(s, body) {
     }
     return box;
   };
-  // A file with a glyx.yml and no data brings only that. Replacing your glyx.yml (its companion,
+  // A file with a glyx.yml and no data brings only that. Replacing your glyx.yml (its pet,
   // services, tray and pills too) is never the default: it is asked for with a box of its own, and
   // Import waits for it (`ready`). One the same as yours is not offered at all: importing it would
   // only rewrite yours without its comments.

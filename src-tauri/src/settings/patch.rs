@@ -38,7 +38,7 @@ fn write_error(path: &Path, e: std::io::Error) -> CallError {
 }
 
 /// `apply_to_file`, with the tray and pills it took out because their widget went. A 1.0.0 file's
-/// assistant written as its companion is written as Settings shows it (settle_assistant_value;
+/// assistant written as its pet is written as Settings shows it (settle_assistant_value;
 /// `is_assistant` tells its packages), as are retired plugins below.
 pub(super) fn write_patched(path: &Path, backup: Backup, expected_rev: &str, ops: &[Patch], allow_drop_comments: bool, is_assistant: &dyn Fn(&str) -> bool) -> CallResult<(String, Vec<LostLabel>)> {
     crate::locations::config_writable(path)?;

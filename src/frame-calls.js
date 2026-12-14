@@ -71,11 +71,11 @@ export function callAnswerer(deps) {
    * Answers call `m` of frame `f` (frame-registry.js) with `reply`. `f.seen()` says whether anyone
    * sees its page: a link from a page nobody sees (a hidden frame, a parked card, a screen behind
    * the dashboard or minimized) is asked about whatever its `gesture` says, and so is another
-   * package's command, which the companion never runs without asking either.
+   * package's command, which the pet never runs without asking either.
    */
   async function answer(f, m, reply) {
     const w = f.w;
-    // video.js and extensions.js speak of a card, a panel (a screen is one), a hidden frame or the companion.
+    // video.js and extensions.js speak of a card, a panel (a screen is one), a hidden frame or the pet.
     const from = f.kind === "screen" ? "panel" : f.kind;
     try {
       const a = m.args ?? {};
@@ -129,8 +129,8 @@ export function callAnswerer(deps) {
       } else result = await inOrder(frame, m.method, send);
       // Shell work the host's check opens (extensions.js): another package's command, confirmed and
       // run; a card placed. A page nobody sees has no real click or key, whatever its `gesture`
-      // says, and the companion runs no command without asking.
-      result = await deps.afterCall(w, m, result, !seen || (f.kind === "companion" && m.method === "commands.run"));
+      // says, and the pet runs no command without asking.
+      result = await deps.afterCall(w, m, result, !seen || (f.kind === "pet" && m.method === "commands.run"));
       reply({ id: m.id, ok: true, result });
       // A shared key changed: every other page of the plugin hears of it (host.storage.onChange),
       // so two To-do widgets on one list stay in step, a card sees what its own panel marked, and

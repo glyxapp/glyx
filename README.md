@@ -198,7 +198,7 @@ npm run build    # build the NSIS installer into src-tauri/target/release/bundle
 npm test         # the tests of the shell, the SDK and the built-in widgets
 ```
 
-The host's tests run with `cargo test --workspace` in `src-tauri` (the app and the pet's crate). Where code goes and how it is named: [docs/code-structure.en.md](docs/code-structure.en.md).
+The host's tests run with `cargo test --workspace` in `src-tauri` (the app and the sync server's crate). Where code goes and how it is named: [docs/code-structure.en.md](docs/code-structure.en.md).
 
 Glyx checks GitHub Releases for new versions and installs them when you click *Update & restart*. To publish a release, see [docs/updates.en.md](docs/updates.en.md).
 
@@ -267,8 +267,8 @@ A widget that shows a number or a list from a JSON API needs no page at all: giv
 | `images: [hosts]` | Pictures from those hosts besides the ones in `net` (`"*"` for any https site), such as feed thumbnails. A picture is a request too, so without this a page cannot load one from elsewhere |
 | `media: true` | `host.media`: what is playing in any app (Windows media controls: app, title, artist, cover, position), and play, pause or skip it |
 | `video: ["youtube"]` | `host.video`: a YouTube player that Glyx draws over the widget; the page itself never reaches YouTube |
-| `cursor: true` | For a companion: where the pointer is over the dashboard while it shows (`host.companion.onCursor`) |
-| `share: true` | For a companion such as an assistant: the summaries widgets share (`host.companion.shared()`), only of the widgets you turn on in *Settings › Companion* |
+| `cursor: true` | For a pet: where the pointer is over the dashboard while it shows (`host.pet.onCursor`) |
+| `share: true` | For an assistant: the summaries widgets share (`host.assistant.shared()`), only of the widgets you turn on in *Settings › Assistant* |
 | `commands: ["plugin/command"]` | `host.commands.run`: run those commands of other packages with some text, at most 16; without a click or key in the widget, you are asked first |
 
 Calling `fetch` directly, or calling a host outside the allowlist, is blocked.
@@ -291,12 +291,12 @@ The full design, including the security model and measured performance, is in [`
 
 ## Roadmap
 
-- **Now (v1.0):** built-in widgets that lay themselves out for every size on a 24-column grid, stacks, data widgets with no code, hot-reload config, in-app settings, multiple pages, drag-and-drop layout, window modes, tray and pill labels, moments, a command palette, mini apps (Notes, Vocabulary, Lịch âm, Portfolio, Authenticator, Network, Claude mode; Ôn thi GPLX from the gallery) in a tab or a window of their own, an assistant that answers in a drawer with your own AI key, companions, background plugins, package skins, and a gallery of templates and packages (and other catalogs you add), installed from glyx.org, links or files.
+- **Now (v1.0):** built-in widgets that lay themselves out for every size on a 24-column grid, stacks, data widgets with no code, hot-reload config, in-app settings, multiple pages, drag-and-drop layout, window modes, tray and pill labels, moments, a command palette, mini apps (Notes, Vocabulary, Lịch âm, Portfolio, Authenticator, Network, Claude mode; Ôn thi GPLX from the gallery) in a tab or a window of their own, an assistant that answers in a drawer with your own AI key, pets, background plugins, package skins, and a gallery of templates and packages (and other catalogs you add), installed from glyx.org, links or files.
 - **Next:** a notification inbox, a shared news index, more widgets and packages, macOS and Linux builds. Designs in [docs/](docs/), written in Vietnamese with an English copy of each (`*.en.md`).
 
 ## Contributing
 
-Glyx is young. Bug reports, ideas for widgets, mini apps and companions, and pull requests are all welcome. [CONTRIBUTING.md](CONTRIBUTING.md) says how to set up, what to check before a pull request, and to open an issue before a large change. Security problems go privately through [SECURITY.md](SECURITY.md). Everyone taking part follows the [Code of Conduct](CODE_OF_CONDUCT.md).
+Glyx is young. Bug reports, ideas for widgets, mini apps and pets, and pull requests are all welcome. [CONTRIBUTING.md](CONTRIBUTING.md) says how to set up, what to check before a pull request, and to open an issue before a large change. Security problems go privately through [SECURITY.md](SECURITY.md). Everyone taking part follows the [Code of Conduct](CODE_OF_CONDUCT.md).
 
 ## License
 

@@ -152,28 +152,28 @@ test("where text is typed, or the page took the right-click, or off a card, no w
   const before = p.posts.length;
   assert.equal(rightClick(p, (sel) => (sel.startsWith("input") ? {} : null)), false);
   assert.equal(rightClick(p, () => null, { defaultPrevented: true }), false);
-  for (const mode of ["panel", "companion", "headless"]) {
+  for (const mode of ["panel", "pet", "headless"]) {
     p.context({ mode });
     assert.equal(rightClick(p, () => null), false, mode);
   }
   assert.ok(!p.posts.slice(before).some((m) => m.type === "cardMenu"));
 });
 
-test("a card's page says where the pointer is only while a companion is drawn over it", () => {
+test("a card's page says where the pointer is only while a pet is drawn over it", () => {
   const p = page();
   p.win.requestAnimationFrame = (f) => (f(), 1);
   const move = (x) => (p.winListeners.pointermove || []).forEach((cb) => cb({ clientX: x, clientY: 5, buttons: 0 }));
   const pointers = () => p.posts.filter((m) => m.type === "pointer").length;
   p.context({});
   move(1);
-  assert.equal(pointers(), 0, "no companion: nothing to tell");
-  p.context({ companion: true });
+  assert.equal(pointers(), 0, "no pet: nothing to tell");
+  p.context({ pet: true });
   move(2);
   assert.equal(pointers(), 1);
-  p.context({ companion: true, mode: "panel" });
+  p.context({ pet: true, mode: "panel" });
   move(3);
   assert.equal(pointers(), 1, "a panel never");
-  p.context({ companion: false });
+  p.context({ pet: false });
   move(4);
   assert.equal(pointers(), 1);
 });

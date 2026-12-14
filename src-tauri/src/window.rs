@@ -558,17 +558,6 @@ fn build_tray(app: &AppHandle) -> tauri::Result<()> {
             let _ = first.set_icon(ico);
         });
     }));
-    // The native pet's item sits after "Pills", only while glyx.yml has `pet`. Changes
-    // come from several threads (reload, the pet's own, a failed start): each one becomes a
-    // single main-thread job that reads the state as it is then, so two never interleave and the
-    // last one shows the latest state.
-    let pet = IconMenuItem::with_id(app, "pet", say("Hide pet", "Ẩn thú cưng"), true, ico("paw"), None::<&str>)?;
-    let pet_menu = menu.clone();
-    let pet_app = app.clone();
-    crate::pet_host::on_change(move |_| {
-        let (menu, item) = (pet_menu.clone(), pet.clone());
-        let _ = pet_app.run_on_main_thread(move || pet_item(&menu, &item, crate::pet_host::status()));
-    });
     let icon = app.default_window_icon().cloned().expect("bundled app icon");
     TrayIconBuilder::with_id("main")
         .icon(icon)
@@ -578,7 +567,6 @@ fn build_tray(app: &AppHandle) -> tauri::Result<()> {
         .on_menu_event(|app, event| match event.id().as_ref() {
             "toggle" => toggle(app),
             "overlay" => crate::overlay::reveal(),
-            "pet" => crate::pet_host::toggle(),
             "clickthrough" => crate::overlay::set_click_through(!crate::overlay::click_through()),
             // Off the UI thread, which this handler runs on: a reload reads glyx.yml, every
             // manifest and the saved secrets.
@@ -619,7 +607,6 @@ fn build_tray(app: &AppHandle) -> tauri::Result<()> {
     Ok(())
 }
 
-/// Adds, relabels or removes the tray's pet item (after "Show overlay", index 2).
 /// The tray's first item: what a click does now.
 fn glyx_text(seen: bool) -> &'static str {
     if seen { say("Hide Glyx", "Ẩn Glyx") } else { say("Show Glyx", "Hiện Glyx") }
@@ -630,27 +617,6 @@ fn pills_text(st: crate::overlay::PillsState) -> String {
     match st.away {
         0 => say("Show pills", "Hiện pill").to_string(),
         n => format!("{} ({n})", say("Show hidden pills", "Hiện pill đang ẩn")),
-    }
-}
-
-fn pet_item<R: Runtime>(menu: &Menu<R>, item: &IconMenuItem<R>, status: crate::pet_host::Status) {
-    use crate::pet_host::Status;
-    let present = menu.get(item.id()).is_some();
-    let text = match status {
-        Status::Off => {
-            if present {
-                let _ = menu.remove(item);
-            }
-            return;
-        }
-        Status::Shown => say("Hide pet", "Ẩn thú cưng"),
-        Status::Hidden => say("Show pet", "Hiện thú cưng"),
-        Status::Failed => say("Pet unavailable (see glyx.log)", "Không có thú cưng (xem glyx.log)"),
-    };
-    let _ = item.set_text(text);
-    let _ = item.set_enabled(status != Status::Failed);
-    if !present {
-        let _ = menu.insert(item, 2);
     }
 }
 

@@ -743,9 +743,9 @@ fn a_save_writes_a_1_0_file_s_assistant_as_the_assistant() {
     let path = dir.join("glyx.yml");
     let text = "companion:\n  plugin: glyx.assistant\n  share: [todo-1]\npages: []\n";
     std::fs::write(&path, text).unwrap();
-    let set = ops(json!([{ "op": "set", "path": "/assistant/hidden", "value": true }, { "op": "set", "path": "/companion", "value": { "plugin": "cleon.beagle" } }]));
+    let set = ops(json!([{ "op": "set", "path": "/assistant/hidden", "value": true }, { "op": "set", "path": "/pet", "value": { "plugin": "cleon.beagle" } }]));
     write_patched(&path, Backup::to(&dir.join("backup")), &rev(text), &set, true, &|p| p == "glyx.assistant").unwrap();
     let v = parse_value(&std::fs::read_to_string(&path).unwrap(), false).unwrap();
     assert_eq!(v["assistant"], json!({ "plugin": "glyx.assistant", "share": ["todo-1"], "hidden": true }));
-    assert_eq!(v["companion"], json!({ "plugin": "cleon.beagle" }));
+    assert_eq!(v["pet"], json!({ "plugin": "cleon.beagle" }));
 }

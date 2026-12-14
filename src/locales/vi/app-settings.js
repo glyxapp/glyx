@@ -8,7 +8,7 @@ export default {
   "Moments": "Khoảnh khắc",
   "Tray icon": "Biểu tượng khay hệ thống",
   "Pills": "Pill",
-  "Companion": "Companion",
+  "Pet": "Thú cưng",
   "Assistant": "Trợ lý",
   "Plugins": "Plugin",
   "Local network": "Mạng nội bộ",
@@ -95,7 +95,7 @@ export default {
   "New kinds of widgets to install.": "Các loại widget mới để cài.",
   "Mini apps": "Mini app",
   "Apps with a screen of their own, most with a card too.": "Ứng dụng có màn hình riêng, đa số kèm cả thẻ.",
-  "Companions": "Companion",
+  "Pets": "Thú cưng",
   "A pet or an assistant beside your dashboard.": "Thú cưng hoặc trợ lý bên cạnh dashboard của bạn.",
   "Services that run in the background and commands for the palette, with no card.": "Dịch vụ chạy nền và lệnh cho bảng lệnh, không có thẻ.",
   "Themes": "Chủ đề",
@@ -394,8 +394,8 @@ export default {
   "Every moment needs a name and a time.": "Mỗi khoảnh khắc cần có tên và thời gian.",
   "Two moments start at {at} on the same day. Change the time of one of them.": "Có hai khoảnh khắc cùng bắt đầu lúc {at} trong cùng một ngày. Hãy đổi giờ của một trong hai.",
   "The widgets in glyx.yml changed while Settings was open. Open Settings again to save.": "Các widget trong glyx.yml đã thay đổi trong lúc Cài đặt đang mở. Hãy mở lại Cài đặt để lưu.",
-  "Theme, window, label, moment, companion or assistant settings were also changed in glyx.yml while Settings was open. Save yours over them?":
-    "Cài đặt chủ đề, cửa sổ, nhãn, khoảnh khắc, companion hoặc trợ lý cũng đã thay đổi trong glyx.yml trong lúc Cài đặt đang mở. Lưu đè thay đổi của bạn lên chúng?",
+  "Theme, window, label, moment, pet or assistant settings were also changed in glyx.yml while Settings was open. Save yours over them?":
+    "Cài đặt chủ đề, cửa sổ, nhãn, khoảnh khắc, thú cưng hoặc trợ lý cũng đã thay đổi trong glyx.yml trong lúc Cài đặt đang mở. Lưu đè thay đổi của bạn lên chúng?",
   "Save mine": "Lưu bản của tôi",
   "Keep editing": "Tiếp tục sửa",
   "what 1 widget kept": "những gì 1 widget đã lưu",

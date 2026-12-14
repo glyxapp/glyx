@@ -393,14 +393,14 @@ impl AppState {
                 }
             }
         }
-        // The companion runs as one more instance, by its own id (docs/extension-kinds.md §4).
-        match build_companion(&rt.config, &rt.plugins, &crate::svc::secret::get) {
+        // The pet runs as one more instance, by its own id (docs/extension-kinds.md §4).
+        match build_pet(&rt.config, &rt.plugins, &crate::svc::secret::get) {
             Some(Ok(i)) => {
-                instances.insert(config::COMPANION_ID.into(), i);
+                instances.insert(config::PET_ID.into(), i);
             }
             Some(Err(b)) => {
-                widget_warnings.push(format!("companion ({}): {}", rt.config.companion.as_ref().map(|c| c.plugin.as_str()).unwrap_or(""), b.message));
-                blocked.insert(config::COMPANION_ID.into(), b);
+                widget_warnings.push(format!("pet ({}): {}", rt.config.pet.as_ref().map(|c| c.plugin.as_str()).unwrap_or(""), b.message));
+                blocked.insert(config::PET_ID.into(), b);
             }
             None => {}
         }
@@ -776,27 +776,22 @@ pub fn widget_options(plugin: &Plugin, w: &WidgetCfg, secrets: &dyn Fn(&str, &st
     crate::svc::secret::fill(&plugin.manifest.config, &w.config, |field| w.id.as_deref().and_then(|id| secrets(&w.plugin, id, field)))
 }
 
-/// The companion of `cfg.companion` (docs/extension-kinds.md §4) as an instance its page calls
+/// The pet of `cfg.pet` (docs/extension-kinds.md §4) as an instance its page calls
 /// as, or why it does not run; None when there is none or it is turned off. Its options are
-/// checked as a widget's, its secrets are under `COMPANION_ID`.
-pub fn build_companion(cfg: &Config, plugins: &HashMap<String, Plugin>, secrets: &dyn Fn(&str, &str, &str) -> Option<String>) -> Option<Result<Instance, Blocked>> {
-    let c = cfg.companion.as_ref().filter(|c| !c.hidden)?;
-    if let Some(p) = plugins.get(&c.plugin) {
-        if !["dashboard", "desktop"].contains(&c.place.as_str()) {
-            return Some(Err(Blocked { title: p.manifest.name.clone(), status: "invalid", message: format!("where: must be dashboard or desktop (got \"{}\")", c.place) }));
-        }
-    }
-    Some(package_instance(&c.plugin, &c.config, config::COMPANION_ID, plugins, secrets, |m| m.companion().is_some() && !m.is_assistant(), "a companion (an assistant is chosen in Settings › Assistant)"))
+/// checked as a widget's, its secrets are under `PET_ID`.
+pub fn build_pet(cfg: &Config, plugins: &HashMap<String, Plugin>, secrets: &dyn Fn(&str, &str, &str) -> Option<String>) -> Option<Result<Instance, Blocked>> {
+    let c = cfg.pet.as_ref().filter(|c| !c.hidden)?;
+    Some(package_instance(&c.plugin, &c.config, config::PET_ID, plugins, secrets, |m| m.pet().is_some(), "a pet (an assistant is chosen in Settings › Assistant)"))
 }
 
 /// The assistant's saved secret `field`: under `@assistant`, else where 1.0.0 kept it, under
 /// `@companion` (docs/assistant.md §6).
 pub fn assistant_secret(secrets: &dyn Fn(&str, &str, &str) -> Option<String>, plugin: &str, field: &str) -> Option<String> {
-    secrets(plugin, config::ASSISTANT_ID, field).or_else(|| secrets(plugin, config::COMPANION_ID, field))
+    secrets(plugin, config::ASSISTANT_ID, field).or_else(|| secrets(plugin, config::LEGACY_COMPANION_ID, field))
 }
 
 /// The assistant of `cfg.assistant` (docs/assistant.md §3) as an instance its page calls as, or
-/// why it does not run; None when there is none or it is turned off. As the companion's, with its
+/// why it does not run; None when there is none or it is turned off. As the pet's, with its
 /// secrets under `ASSISTANT_ID` (or where 1.0.0 kept them).
 pub fn build_assistant(cfg: &Config, plugins: &HashMap<String, Plugin>, secrets: &dyn Fn(&str, &str, &str) -> Option<String>) -> Option<Result<Instance, Blocked>> {
     let c = cfg.assistant.as_ref().filter(|c| !c.hidden)?;
@@ -835,7 +830,7 @@ pub fn build_apps(
     (ok, blocked)
 }
 
-/// A package's instance that is not a widget on a page (a companion, a service): its options
+/// A package's instance that is not a widget on a page (a pet, a service): its options
 /// checked and filled as a widget's, its secrets under `id`; or why it does not run. `is_it`
 /// says the package brings that kind (`what`, in words).
 fn package_instance(
@@ -919,7 +914,7 @@ fn build_instances(
             continue;
         };
         let m = &plugin.manifest;
-        // A companion or a plugin is not placed on a page (docs/extension-kinds.md §2).
+        // A pet or a plugin is not placed on a page (docs/extension-kinds.md §2).
         if !m.has_widget() {
             let title = w.title.clone().unwrap_or_else(|| m.name.clone());
             let message = format!("{} has no widget to put on a page; it is a {}", m.name, m.kinds.join(" and "));
@@ -1050,11 +1045,11 @@ pages: []
         // Written back as it was: no defaults added, no `where`.
         let back = serde_json::to_value(&c.assistant).unwrap();
         assert_eq!(back, serde_json::json!({ "plugin": "glyx.assistant", "config": { "provider": "openai" }, "share": ["todo-1"] }));
-        // As the companion it does not run: it is chosen in Settings › Assistant.
-        let as_companion = cfg("companion: { plugin: glyx.assistant }
+        // As the pet it does not run: it is chosen in Settings › Assistant.
+        let as_pet = cfg("pet: { plugin: glyx.assistant }
 pages: []
 ");
-        assert!(build_companion(&as_companion, &plugins, &none).unwrap().unwrap_err().message.contains("Settings › Assistant"));
+        assert!(build_pet(&as_pet, &plugins, &none).unwrap().unwrap_err().message.contains("Settings › Assistant"));
     }
 
     #[test]
@@ -1068,24 +1063,37 @@ pages: []
 pages: []
 ");
         assert!(config::settle_assistant(&mut c, &is));
-        assert!(c.companion.is_none());
+        assert!(c.pet.is_none());
         assert_eq!(c.assistant.as_ref().map(|a| (a.plugin.as_str(), a.share.clone())), Some(("glyx.assistant", vec!["todo-1".to_string()])));
         // Its key, saved by 1.0.0 under the companion's id, still reaches it.
-        let old = |p: &str, id: &str, f: &str| (p == "glyx.assistant" && id == config::COMPANION_ID && f == "anthropicKey").then(|| "sk-old".to_string());
+        let old = |p: &str, id: &str, f: &str| (p == "glyx.assistant" && id == config::LEGACY_COMPANION_ID && f == "anthropicKey").then(|| "sk-old".to_string());
         assert_eq!(assistant_secret(&old, "glyx.assistant", "anthropicKey").as_deref(), Some("sk-old"));
         let i = build_assistant(&c, &plugins, &old).unwrap().unwrap();
         assert!(i.config.to_string().contains("sk-old"), "the key is filled in: {}", i.config);
-        // A file that has both, or a pet as its companion, stays as it is.
-        let mut both = cfg("companion: { plugin: glyx.assistant }
+        // A file that has both, or a pet as its pet, stays as it is.
+        let mut both = cfg("pet: { plugin: glyx.assistant }
 assistant: { plugin: glyx.assistant }
 pages: []
 ");
         assert!(!config::settle_assistant(&mut both, &is));
-        let mut value = serde_json::json!({ "companion": { "plugin": "glyx.assistant", "where": "dashboard", "share": ["a"] }, "pages": [] });
+        let mut value = serde_json::json!({ "pet": { "plugin": "glyx.assistant", "where": "dashboard", "share": ["a"] }, "pages": [] });
         assert!(config::settle_assistant_value(&mut value, &is));
         assert_eq!(value, serde_json::json!({ "assistant": { "plugin": "glyx.assistant", "share": ["a"] }, "pages": [] }));
-        let mut pet = serde_json::json!({ "companion": { "plugin": "cleon.beagle" }, "pages": [] });
+        let mut pet = serde_json::json!({ "pet": { "plugin": "cleon.beagle" }, "pages": [] });
         assert!(!config::settle_assistant_value(&mut pet, &is));
+    }
+
+    #[test]
+    fn an_earlier_file_s_companion_is_its_pet_and_the_native_pup_is_left_out() {
+        let c = cfg("companion: { plugin: cleon.beagle, where: dashboard, config: { sound: true } }\npages: []\n");
+        assert_eq!(c.pet.as_ref().map(|p| (p.plugin.as_str(), p.config.clone())), Some(("cleon.beagle", serde_json::json!({ "sound": true }))));
+        // The native pup's `pet: { assets }` (gone) is not a pet, and never fails the file.
+        assert!(cfg("pet: { assets: beagle }\npages: []\n").pet.is_none());
+        let both = cfg("pet: { assets: beagle }\ncompanion: { plugin: cleon.beagle }\npages: []\n");
+        assert_eq!(both.pet.map(|p| p.plugin), Some("cleon.beagle".into()));
+        // A file already written as now: as it is.
+        let mut now = serde_json::json!({ "pet": { "plugin": "cleon.beagle" }, "pages": [] });
+        assert!(!config::legacy_pet(&mut now));
     }
 
     #[test]

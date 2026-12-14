@@ -35,8 +35,8 @@ test("a plugin's pushes reach every kind of frame of it; parked cards only when 
     // A widget's own: its pages only; and the page that wrote is left out when it says so.
     tell("glyx.todo", { event: "alarm" }, { instance: "todo-1", except: panel });
     assert.deepEqual(all.map((f) => f.got.length), [3, 1, 2, 2, 0, 0]);
-    // By kind (a resume to the panel, screens and companion), any plugin for null.
-    tell(null, { event: "refresh" }, { kinds: ["panel", "screen", "companion"] });
+    // By kind (a resume to the panel, screens and pet), any plugin for null.
+    tell(null, { event: "refresh" }, { kinds: ["panel", "screen", "pet"] });
     assert.deepEqual(all.map((f) => f.got.length), [3, 1, 3, 3, 0, 0]);
     assert.deepEqual([...framesOf("glyx.notes")], [other]);
   } finally {
@@ -60,7 +60,7 @@ test("a source key due goes to its page only, and never to a parked card", () =>
 });
 
 test("a frame is found by its window, and is gone once taken out", () => {
-  const f = frame("companion", "@companion", "glyx.assistant");
+  const f = frame("pet", "@pet", "glyx.assistant");
   assert.equal(frameOf(f.win()), f);
   assert.equal(frameOf({}), null);
   assert.equal(frameOf(null), null);

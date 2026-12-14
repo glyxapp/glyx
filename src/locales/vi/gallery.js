@@ -4,8 +4,8 @@ export default {
   "No widgets in the catalogs yet.": "Các danh mục chưa có widget nào.",
   "Mini apps": "Mini app",
   "No mini apps in the catalogs yet.": "Các danh mục chưa có mini app nào.",
-  "Companions": "Companion",
-  "No companions in the catalogs yet.": "Các danh mục chưa có companion nào.",
+  "Pets": "Thú cưng",
+  "No pets in the catalogs yet.": "Các danh mục chưa có thú cưng nào.",
   "Plugins": "Plugin",
   "No plugins in the catalogs yet: services and commands that run without a card.":
     "Các danh mục chưa có plugin nào: dịch vụ và lệnh chạy không cần thẻ.",

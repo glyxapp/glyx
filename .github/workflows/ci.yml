@@ -46,7 +46,7 @@ jobs:
         with:
           workspaces: src-tauri
 
-      # --workspace: the app and the pet's crate (src-tauri/crates/beagle).
+      # --workspace: the app and the sync server (src-tauri/crates/sync-server).
       - name: Test
         working-directory: src-tauri
         run: cargo test --locked --workspace

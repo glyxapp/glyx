@@ -179,9 +179,9 @@ test("another package's command with no gesture is asked about in the window, th
   const main = read("src/main.js");
   // A window's calls come from its screen's frame entry, seen while the window is not minimized,
   // so they are not taken for a hidden frame's (a screen may run on the app's own instance, whose
-  // frame is a hidden one); a page nobody sees, and the companion, are asked about (frame-calls.js).
+  // frame is a hidden one); a page nobody sees, and the pet, are asked about (frame-calls.js).
   assert.match(main, /afterCall: \(\.\.\.a\) => ext\.afterCall\(\.\.\.a\)/);
-  assert.match(read("src/frame-calls.js"), /result = await deps\.afterCall\(w, m, result, !seen \|\| \(f\.kind === "companion" && m\.method === "commands\.run"\)\);\s+reply\(\{ id: m\.id, ok: true, result \}\);/);
+  assert.match(read("src/frame-calls.js"), /result = await deps\.afterCall\(w, m, result, !seen \|\| \(f\.kind === "pet" && m\.method === "commands\.run"\)\);\s+reply\(\{ id: m\.id, ok: true, result \}\);/);
   assert.match(read("src/screen.js"), /const seen = \(\) => state\.visible && \(surface === "window" \|\| windowSeen\(\)\);/);
   assert.match(read("src/extensions.js"), /afterCall: \(w, m, result, hidden = false\) => \(m\.method === "commands\.run" \? runFor\(w, m\.args, result, hidden\) : m\.method === "card\.add" \? addCard\(w, m\.args, result, hidden\) : result\)/);
 });

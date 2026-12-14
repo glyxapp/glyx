@@ -10,8 +10,8 @@ import appSettings from "./app-settings.js";
 import apps from "./apps.js";
 import banner from "./banner.js";
 import cardDrag from "./card-drag.js";
-import companionSettings from "./companion-settings.js";
-import companion from "./companion.js";
+import petSettings from "./pet-settings.js";
+import pet from "./pet.js";
 import config from "./config.js";
 import contextMenu from "./context-menu.js";
 import dataBackups from "./data-backups.js";
@@ -73,8 +73,8 @@ export default Object.assign(
   apps,
   banner,
   cardDrag,
-  companionSettings,
-  companion,
+  petSettings,
+  pet,
   config,
   contextMenu,
   dataBackups,

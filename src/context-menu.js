@@ -5,7 +5,7 @@
 // tile's. Where text is typed or selected the webview's own stays, cut down to Cut, Copy and Paste
 // (webview_menu.rs); anywhere else a right-click shows nothing: never the browser's Back, Reload,
 // Save as, Print. One of these menus is open at a time, whichever module drew it (holdMenu), and
-// all of them but the companion's are put up by `popMenu`: one copy of where a menu goes, its
+// all of them but the pet's are put up by `popMenu`: one copy of where a menu goes, its
 // keys, its focus and where the focus goes back.
 
 import { h, icon, menuKeys } from "./dom.js";
@@ -157,7 +157,7 @@ export function closeMenu() {
 /**
  * Keeps `menu` open until a pointer goes down outside it, Esc, or the window loses focus, then
  * calls `done()`, which takes it away. One menu is open at a time in the window, whichever module
- * drew it (this one's, a widget's ⋯ in actions.js, an item's in item-menu.js, the companion's): the
+ * drew it (this one's, a widget's ⋯ in actions.js, an item's in item-menu.js, the pet's): the
  * one before is closed first, and its window listeners go with it, not at the next click.
  * `stopEsc`: the Esc that closes it goes no further. Returns its close, which closeMenu calls too
  * until another menu opens; called again, or once the menu is closed, it does nothing.

@@ -396,14 +396,14 @@ const CARD_CONFIG_BYTES: usize = 4096;
 
 /// Checks host.addCard from `instance`, a widget of `plugin` (docs/extension-kinds.md §3.7): a
 /// card of the caller's own package, so only a package with a widget, and only from
-/// a card or a mini app's screen, not from a companion, a service or the Widget lab. Its options
+/// a card or a mini app's screen, not from a pet, a service or the Widget lab. Its options
 /// (`config`) are ones the manifest declares, never a secret or one naming the hosts it reaches
 /// (`locked_option`, which only Settings sets), that pass the schema with the defaults for the
 /// rest; its title is trimmed, control characters out, at most 80 characters. Returns `{ plugin,
 /// config, title }` (title null when none) for the shell, which asks the user where and how big
 /// and saves it (src/add-card.js); nothing lands in glyx.yml without them.
 pub fn card_args(plugin: &Plugin, instance: &str, args: &Value) -> CallResult<Value> {
-    if instance == crate::config::COMPANION_ID || instance == crate::config::ASSISTANT_ID || instance.starts_with("@svc:") || instance.starts_with("lab~") {
+    if instance == crate::config::PET_ID || instance == crate::config::ASSISTANT_ID || instance.starts_with("@svc:") || instance.starts_with("lab~") {
         return Err(CallError::denied("only a widget or a mini app's screen can add a card"));
     }
     let m = &plugin.manifest;
@@ -764,8 +764,8 @@ mod tests {
         assert_eq!(code(ok("notes-1", json!({ "config": { "name": "x".repeat(5000) } }))), Some("BAD_ARGS"));
         // A value glyx.yml would fill in from Glyx's environment, which the page would then read.
         assert_eq!(code(ok("notes-1", json!({ "config": { "name": "${env:GITHUB_TOKEN}" } }))), Some("PERMISSION_DENIED"));
-        // Not from a companion, a service or the Widget lab.
-        for id in ["@companion", "@svc:glyx.notes", "lab~glyx.notes~1"] {
+        // Not from a pet, a service or the Widget lab.
+        for id in ["@pet", "@svc:glyx.notes", "lab~glyx.notes~1"] {
             assert_eq!(code(ok(id, json!({}))), Some("PERMISSION_DENIED"), "{id}");
         }
         // A package with no widget, and one whose required option would be left empty.

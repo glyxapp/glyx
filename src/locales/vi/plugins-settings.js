@@ -2,9 +2,9 @@ export default {
   "Apply": "Áp dụng",
   "Runs in the background, with no card.": "Chạy nền, không có thẻ.",
   ["Services run in the background while Glyx is open: they can show a pill or the tray icon (Settings › Tray icon, Pills), "
-    + "send notifications, and tell the companion what happened. They have no card."]:
+    + "send notifications, and tell the pet what happened. They have no card."]:
     "Dịch vụ chạy nền khi Glyx đang mở: chúng có thể hiện một pill hoặc biểu tượng khay (Cài đặt › Biểu tượng khay hệ thống, Pill), "
-    + "gửi thông báo và báo cho companion biết chuyện gì đã xảy ra. Chúng không có thẻ.",
+    + "gửi thông báo và báo cho thú cưng biết chuyện gì đã xảy ra. Chúng không có thẻ.",
   "Find more plugins": "Tìm thêm plugin",
   "In the Gallery: services and commands from glyx.org and the catalogs you added.": "Trong Thư viện: dịch vụ và lệnh từ glyx.org và các danh mục bạn đã thêm.",
   "Open Gallery": "Mở Thư viện",

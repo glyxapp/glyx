@@ -141,8 +141,8 @@ pub fn layout_get(state: State<'_, AppState>) -> Value {
         "routed": routed_ids(&rt.label_routes),
         // A data folder that takes no writes: the shell offers what to do when it is missing (§5.4).
         "dataFolder": crate::settings::data::data_folder_state(&state),
-        // The companion beside the dashboard (src/companion.js, docs/extension-kinds.md §4).
-        "companion": slot_card(&rt, base, rt.config.companion.as_ref(), crate::config::COMPANION_ID),
+        // The pet beside the dashboard (src/pet.js, docs/extension-kinds.md §4).
+        "pet": slot_card(&rt, base, rt.config.pet.as_ref(), crate::config::PET_ID),
         // The assistant, in its drawer (src/assistant.js, docs/assistant.md).
         "assistant": slot_card(&rt, base, rt.config.assistant.as_ref(), crate::config::ASSISTANT_ID),
         // The skins of installed packages, listed beside the built-in ones (docs/themes.md §5).
@@ -181,7 +181,7 @@ fn app_cards(rt: &crate::state::Runtime, base: &str) -> Vec<Value> {
                 "apiVersion": p.manifest.api_version,
                 "configRev": config_rev(&inst.config, inst.refresh),
                 // What it may share with an assistant: its summary, and with `share.text` the
-                // full texts the user marks (Notes), only from here (companion.js, main.js).
+                // full texts the user marks (Notes), only from here (pet.js, main.js).
                 "share": p.manifest.card_shares(true),
                 "shareText": p.manifest.shares_text(),
                 "own": true,
@@ -217,26 +217,25 @@ fn service_cards(rt: &crate::state::Runtime, base: &str) -> Vec<Value> {
         .collect()
 }
 
-/// What the shell needs to run the companion or the assistant (`c`, instance `id`): its page,
-/// class and permissions; or why it does not run.
-fn slot_card(rt: &crate::state::Runtime, base: &str, c: Option<&crate::config::CompanionCfg>, id: &str) -> Value {
+/// What the shell needs to run the pet or the assistant (`c`, instance `id`): its page and
+/// permissions; or why it does not run.
+fn slot_card(rt: &crate::state::Runtime, base: &str, c: Option<&crate::config::SlotCfg>, id: &str) -> Value {
     let Some(c) = c.filter(|c| !c.hidden) else { return Value::Null };
     if let Some(b) = rt.blocked.get(id) {
-        return json!({ "id": id, "plugin": c.plugin, "where": c.place, "title": b.title, "status": b.status, "error": b.message });
+        return json!({ "id": id, "plugin": c.plugin, "title": b.title, "status": b.status, "error": b.message });
     }
     let (Some(inst), Some(p)) = (rt.instances.get(id), rt.plugins.get(&c.plugin)) else { return Value::Null };
-    let Some(x) = p.manifest.companion() else { return Value::Null };
+    let found = if id == crate::config::ASSISTANT_ID { p.manifest.assistant() } else { p.manifest.pet() };
+    let Some(x) = found else { return Value::Null };
     let entry = x.get("entry").and_then(Value::as_str).unwrap_or("index.html");
     json!({
         "id": id,
         "plugin": c.plugin,
         "title": x.get("name").cloned().unwrap_or_else(|| json!(p.manifest.name)),
-        "class": x.get("class"),
-        "where": c.place,
         "src": format!("{base}/{}/{entry}", c.plugin),
         "pluginVersion": p.manifest.version,
         "apiVersion": p.manifest.api_version,
-        // Tells the page to read its options again when they changed (companion.js mountCompanion).
+        // Tells the page to read its options again when they changed (pet.js mountPet).
         "configRev": config_rev(&inst.config, inst.refresh),
         "actions": p.manifest.shell_actions(),
         "cursor": p.manifest.permissions.cursor,
@@ -297,15 +296,15 @@ pub async fn plugin_call(
 }
 
 /// The options glyx.yml holds for `id`, which `config.patch` merges onto: a widget on the
-/// dashboard's, the companion's or the assistant's (`companion.config`, `assistant.config`, saved
-/// by companion.js and assistant.js savePatch), or a mini
+/// dashboard's, the pet's or the assistant's (`pet.config`, `assistant.config`, saved
+/// by pet.js and assistant.js savePatch), or a mini
 /// app's own instance's (`apps.<plugin>.config`, none yet when it saved nothing; saved by
 /// settings.js saveWidget, apps.js appAt). A service has none it may change itself: the shell
 /// does not save them (headless.js).
 fn saved_options<'a>(cfg: &'a crate::config::Config, ids: &'a [Vec<String>], id: &str) -> Option<&'a Value> {
     static NONE_SAVED: Value = Value::Null;
-    if id == crate::config::COMPANION_ID {
-        return cfg.companion.as_ref().map(|c| &c.config);
+    if id == crate::config::PET_ID {
+        return cfg.pet.as_ref().map(|c| &c.config);
     }
     if id == crate::config::ASSISTANT_ID {
         return cfg.assistant.as_ref().map(|c| &c.config);
@@ -822,7 +821,6 @@ fn notify<R: Runtime>(app: &AppHandle<R>, state: &AppState, instance_id: &str, w
     } else {
         format!("{widget}: {title}")
     };
-    crate::pet_host::letter(&title, &body);
     let mut n = app.notification().builder().title(title);
     if !body.is_empty() {
         n = n.body(body);
@@ -1058,11 +1056,11 @@ mod tests {
     }
 
     #[test]
-    fn config_patch_merges_onto_the_companions_options_too() {
+    fn config_patch_merges_onto_the_pets_options_too() {
         let cfg = crate::config::parse(
             r#"
 pages: [{ name: A, widgets: [{ plugin: glyx.todo, config: { list: work } }] }]
-companion: { plugin: glyx.assistant, config: { model: small } }
+pet: { plugin: glyx.assistant, config: { model: small } }
 services: [{ plugin: cleon.uptime, config: { every: 5 } }]
 "#,
         )
@@ -1070,7 +1068,7 @@ services: [{ plugin: cleon.uptime, config: { every: 5 } }]
         let ids = crate::state::assign_ids(&cfg);
         let widget = ids[0][0].clone();
         assert_eq!(saved_options(&cfg, &ids, &widget), Some(&json!({ "list": "work" })));
-        assert_eq!(saved_options(&cfg, &ids, crate::config::COMPANION_ID), Some(&json!({ "model": "small" })));
+        assert_eq!(saved_options(&cfg, &ids, crate::config::PET_ID), Some(&json!({ "model": "small" })));
         // The shell saves no service's own edits, so the host does not check one.
         assert_eq!(saved_options(&cfg, &ids, &crate::config::service_id("cleon.uptime")), None);
         assert_eq!(saved_options(&cfg, &ids, "nope"), None);

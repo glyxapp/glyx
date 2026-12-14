@@ -78,9 +78,9 @@ test("one menu is open at a time, whichever module drew it, and a closed menu le
   await tick();
   assert.equal(listeners.length, 0);
   // The widget's ⋯ menu, an item's and a tab's (through popMenu, pop-menu.test.mjs) and the
-  // companion's all go through it.
+  // pet's all go through it.
   const { readFileSync } = await import("node:fs");
-  for (const p of ["actions.js", "item-menu.js", "tab-menu.js", "companion.js"]) {
+  for (const p of ["actions.js", "item-menu.js", "tab-menu.js", "pet.js"]) {
     const src = readFileSync(new URL(`../../src/${p}`, import.meta.url), "utf8");
     assert.match(src, /holdMenu\(box, |popMenu\(items, /, p);
     assert.doesNotMatch(src, /addEventListener\("pointerdown", (away|function away)/, p);

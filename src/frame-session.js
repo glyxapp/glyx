@@ -1,5 +1,5 @@
 // One page of a plugin in a frame, from its first load to its last: a card, a hidden frame, a
-// widget's panel, a mini app's screen, the companion, a Widget lab card. Each kind used to write
+// widget's panel, a mini app's screen, the pet, a Widget lab card. Each kind used to write
 // this lifecycle out for itself, and they had drifted apart (a lab card was told no apiVersion,
 // only a card's unload let go of what its page was loading). A session owns what they share:
 //
