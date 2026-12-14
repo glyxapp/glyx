@@ -15,7 +15,7 @@
 // list (or ↥) leaves it.
 
 import { pickWidget } from "./settings.js";
-import { CELLS, ROW, TIER_ROWS, fitRow, rowsFor, rowsPx, sizeLimits, snapCols, snapRows, tierOf, widgetCells, widgetRows } from "./grid.js";
+import { CELLS, NEAT_COLS, ROW, TIER_ROWS, fitRow, rowsFor, rowsPx, sizeLimits, snapCols, snapRows, tierOf, widgetCells, widgetRows } from "./grid.js";
 import { smartLayout, tierLayout, placeAll, report, settleAround, snapLeft, fillGaps, fitOf as contentFit } from "./smart-layout.js";
 import { read, commit } from "./config.js";
 import { ask } from "./dialog.js";
@@ -32,8 +32,6 @@ import { t } from "./i18n.js";
 
 /** The dashboard's gap (.dash row-gap), read again on every place() so cards sit as they will. */
 let GAP = 14;
-/** Widths a card's right edge snaps to (½ ⅓ ¼ … of the page), within a cell. */
-const NEAT_W = [6, 8, 12, 16, 18, 24];
 
 let session = null;
 
@@ -504,7 +502,7 @@ function editor(s, env) {
         const follow = () => (el.style.width = `${Math.max(geo.cell, Math.min(dash.clientWidth - 2 * GAP, x - (w.x ?? 0) * geo.step))}px`);
         const raw = Math.round((x - (w.x ?? 0) * geo.step + GAP) / geo.step);
         // The widths the widget has a layout for, else ¼ ⅓ ½ … of the page within a cell.
-        const near = snapCols(raw, lim, NEAT_W.find((n) => Math.abs(n - raw) <= 1) ?? raw);
+        const near = snapCols(raw, lim, NEAT_COLS.find((n) => Math.abs(n - raw) <= 1) ?? raw);
         const n = Math.max(lim.min[0], Math.min(lim.max[0], CELLS - (w.x ?? 0), e.altKey ? raw : near));
         const landing = () => showSnap(n * geo.cell + (n - 1) * GAP, parseFloat(el.style.height), n, cardRows(page, w));
         if (n === cellsOf(w) && w.fixed) return landing(), follow();

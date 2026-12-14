@@ -9,6 +9,8 @@ const BASE_ROW = 29;
 /** Height of a row now: set by fitRow for the dashboard's size. */
 export let ROW = BASE_ROW;
 export const GAP = 14;
+/** Widths a card's right edge snaps to (¼ ⅓ ½ ⅔ ¾ … of the page), within a cell. */
+export const NEAT_COLS = [6, 8, 12, 16, 18, 24];
 /** Narrowest widget, in cells of the 24-column grid (250 px in a 1282 px window), unless its plugin declares a narrower shape. */
 export const MIN_COLS = 5;
 /** Heights of the size tiers (docs/widget-sizes.md §3): each tier is two of the one below. */

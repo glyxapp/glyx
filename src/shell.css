@@ -505,6 +505,8 @@ body.desk-bare .widget[data-bg="plain"]{background:transparent}
 .widget:hover .w-grip::after,.widget.resizing .w-grip::after{opacity:.8}
 /* Dragged down to the content height: letting go goes back to "fit content". */
 .widget.at-fit .w-grip::after,.ghost.at-fit .g-h::after,.ghost.at-fill .g-w::after{background:var(--ok);opacity:1}
+/* Dragged sideways as well: the bottom edge sets the width too. */
+.widget.resizing-across .w-grip{cursor:nwse-resize}
 .widget.resizing{user-select:none;z-index:5;box-shadow:0 8px 24px rgb(0 0 0/.25)}
 .widget.resizing iframe{pointer-events:none}
 /* Moving by the title bar (main.js dragToMove): the card dims and a dashed outline shows where it

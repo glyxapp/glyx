@@ -281,6 +281,27 @@ else {
     check(undo, "and offers to take it back");
     await shell.run(`[...document.querySelectorAll(".toasts button")].find((b) => b.textContent.trim() === "Undo")?.click()`);
     check(await until(() => rowsOf() === rowsBefore, 8000), "Undo puts the height back in glyx.json", `${rowsBefore} -> ${rowsOf()}`);
+
+    // The same edge dragged sideways sets its width.
+    const colsOf = () => readConfig().pages[0].widgets.find((w) => w.plugin === "glyx.clock")?.cols;
+    const colsBefore = colsOf();
+    await sleep(800);
+    const side = await shell.run(`(() => { const c = document.querySelector('.widget[data-id="clock-1"]'); const g = c?.querySelector('.w-grip'); if (!g) return null; const r = g.getBoundingClientRect(); const d = document.querySelector("#dash"); const step = (d.clientWidth - 28 - 23 * 14) / 24 + 14; return { x: r.left + r.width / 2, y: r.top + r.height / 2, dx: (r.right + 4 * step < d.getBoundingClientRect().right ? 4 : -2) * step }; })()`);
+    if (!side) check(false, "the Clock card still has its edge");
+    else {
+      await mouse("mouseMoved", side.x, side.y, 0);
+      await mouse("mousePressed", side.x, side.y);
+      for (let i = 1; i <= 10; i++) {
+        await mouse("mouseMoved", side.x + (i * side.dx) / 10, side.y);
+        await sleep(30);
+      }
+      await sleep(300);
+      await mouse("mouseReleased", side.x + side.dx, side.y, 0);
+      check(await until(() => colsOf() !== colsBefore, 8000), "dragged sideways, it saves the card's new width", `${colsBefore} -> ${colsOf()}`);
+      await until(async () => (await shell.run(`[...document.querySelectorAll(".toasts button")].some((b) => b.textContent.trim() === "Undo")`)) === true, 5000);
+      await shell.run(`[...document.querySelectorAll(".toasts button")].find((b) => b.textContent.trim() === "Undo")?.click()`);
+      check(await until(() => colsOf() === colsBefore, 8000), "Undo puts the width back in glyx.json", `${colsBefore} -> ${colsOf()}`);
+    }
   }
 }
 

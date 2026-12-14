@@ -1,10 +1,10 @@
-// A card dragged on the dashboard: by its bottom edge to resize it (dragToResize), by its title
-// bar to move it (dragToMove, docs/settings.md §3.6). The page shows where everything goes while
-// the drag lasts (`dash.draftPlaces`), and what was shown is what is saved to glyx.yml, with Undo.
+// A card dragged on the dashboard: by its bottom edge to resize it, down and across
+// (dragToResize), by its title bar to move it (dragToMove, docs/settings.md §3.6). The page
+// shows where everything goes while the drag lasts (`dash.draftPlaces`), and what was shown is what is saved to glyx.yml, with Undo.
 // Out of main.js: the places and stacks are dash-state.js's, and laying the page out, a card's
 // look and Smart layout are asked of the dashboard (`board`).
 
-import { CELLS, GAP, ROW, effectiveRows, rowsPx, snapRows, tierOf } from "./grid.js";
+import { CELLS, GAP, NEAT_COLS, ROW, effectiveRows, rowsPx, snapCols, snapRows, tierOf } from "./grid.js";
 import { placeAll, rowsOf, settleAround, snapLeft } from "./smart-layout.js";
 import { h } from "./dom.js";
 import { edit } from "./config.js";
@@ -77,16 +77,19 @@ export function placeOps(s, pi, places, extra = {}, mode = undefined, stacked = 
 }
 
 /**
- * Drag the bottom edge to fix the height in grid rows; double-click to go back to fitting the
- * content. Letting go at the rows that just hold the content (the edge turns green) does the same.
- * Heights within a row of a size tier (2, 4, 8, 16) land on it; Alt drags freely.
+ * Drag the bottom edge to fix the height in grid rows, and sideways to fix the width in cells (as
+ * the right edge in Edit layout); double-click to go back to fitting the content. Letting go at
+ * the rows that just hold the content (the edge turns green) does the same. Heights within a row
+ * of a size tier (2, 4, 8, 16) land on it, widths within a cell of ¼ ⅓ ½ ⅔ ¾ of the page (or the
+ * widths the widget has a layout for); Alt drags freely.
  */
 export function dragToResize(w, grip) {
   grip.addEventListener("pointerdown", (e) => {
     e.preventDefault();
     grip.setPointerCapture(e.pointerId);
     const startY = e.clientY;
-    const startH = w.el.getBoundingClientRect().height;
+    const startX = e.clientX;
+    const { height: startH, width: startW } = w.el.getBoundingClientRect();
     // The rows it has on show: on a page that fits the screen Smart layout may give it other
     // rows than its own, and let go where it started, nothing is to change.
     const startRows = dash.lastPlaces.get(w.id)?.h || Number(w.el.dataset.rows) || w.fit;
@@ -101,7 +104,15 @@ export function dragToResize(w, grip) {
     // Auto (double-click does): released at its content's height, it stayed as it was.
     const onFit = dash.layout.pages[pi]?.mode === "fit";
     const before = [...dash.lastPlaces.values()].map((r) => ({ ...r }));
-    const cols = dash.lastPlaces.get(w.id)?.w ?? (Number(w.el.dataset.cells) || 6);
+    const startCols = dash.lastPlaces.get(w.id)?.w ?? (Number(w.el.dataset.cells) || 6);
+    const left = dash.lastPlaces.get(w.id)?.x ?? 0;
+    const dashEl = $("#dash");
+    // One track (the tray, a narrow window) has no widths to give.
+    const across = dashEl.classList.contains("can-move");
+    const step = (dashEl.clientWidth - 2 * GAP - (CELLS - 1) * GAP) / CELLS + GAP;
+    const colsPx = (c) => c * step - GAP;
+    const [minCols, maxCols] = [Math.max(3, lim.min[0]), Math.min(lim.max[0], CELLS - left)];
+    let cols = startCols;
     let rows = startRows;
     let fit = false;
     let shown = null;
@@ -114,6 +125,7 @@ export function dragToResize(w, grip) {
     const chrome = startH - w.iframe.getBoundingClientRect().height;
     const [minPx, maxPx] = [rowsPx(low), rowsPx(lim.max[1])];
     w.el.style.alignSelf = "start";
+    w.el.style.justifySelf = "start";
     const hold = () => {
       w.snapPx = rowsPx(rows);
       w.iframe.style.flex = "none";
@@ -125,8 +137,8 @@ export function dragToResize(w, grip) {
     const snap = h("div", { class: "w-slot snap", "aria-hidden": "true" }, h("span", { class: "w-slot-size" }));
     $("#dash").append(snap);
     const showSnap = () => {
-      const c = Number(/span (\d+)/.exec(w.el.style.gridColumn)?.[1]) || cols;
-      snap.style.gridColumn = w.el.style.gridColumn;
+      const c = cols;
+      snap.style.gridColumn = `${Number(/^\d+/.exec(w.el.style.gridColumn)?.[0]) || left + 1} / span ${cols}`;
       snap.style.gridRow = `${/^\d+/.exec(w.el.style.gridRow)?.[0] ?? 1} / span ${rows}`;
       snap.classList.toggle("fit", fit);
       const off = lim.shapes.length > 0 && !lim.shapes.some(([a, b]) => a === c && b === rows);
@@ -137,11 +149,11 @@ export function dragToResize(w, grip) {
       if (busy) return;
       busy = true;
       try {
-        while (shown?.rows !== rows && !drag.signal.aborted) {
-          const want = rows;
-          const places = await board.smartPage({ size: { id: w.id, cols, rows: want } });
+        while ((shown?.rows !== rows || shown?.cols !== cols) && !drag.signal.aborted) {
+          const want = { rows, cols };
+          const places = await board.smartPage({ size: { id: w.id, ...want } });
           if (drag.signal.aborted || pi !== dash.pageIndex || !places) break;
-          shown = { rows: want, places };
+          shown = { ...want, places };
           slideCards(() => {
             dash.draftPlaces = { page: pi, places: new Map(places.map((r) => [r.id, r])) };
             board.relayout();
@@ -155,13 +167,26 @@ export function dragToResize(w, grip) {
     const move = (ev) => {
       const px = Math.max(minPx, Math.min(maxPx, startH + ev.clientY - startY));
       w.el.style.height = `${px}px`;
+      let nextCols = cols;
+      if (across) {
+        // The right edge follows the pointer too; the width lands on whole cells.
+        const wpx = Math.max(colsPx(minCols), Math.min(colsPx(maxCols), startW + ev.clientX - startX));
+        w.el.style.width = `${wpx}px`;
+        const c = Math.round((wpx + GAP) / step);
+        // Where it started stays put: a card 7 cells wide is not snapped to 6 by a click.
+        const near = c === startCols ? c : snapCols(c, lim, NEAT_COLS.find((n) => Math.abs(n - c) <= 1) ?? c);
+        nextCols = Math.max(minCols, Math.min(maxCols, ev.altKey ? c : near));
+        w.el.classList.toggle("resizing-across", Math.abs(ev.clientX - startX) > 6);
+      }
       const raw = Math.round((px + GAP) / (ROW + GAP));
-      const next = Math.max(low, Math.min(lim.max[1], ev.altKey ? raw : snapRows(raw, lim, Number(w.el.dataset.cells) || null)));
-      if (next === rows && w.draft) return;
+      const next = Math.max(low, Math.min(lim.max[1], ev.altKey ? raw : snapRows(raw, lim, nextCols)));
+      if (next === rows && nextCols === cols && w.draft) return;
       rows = next;
+      cols = nextCols;
       hold();
-      fit = !onFit && rows === auto;
-      w.draft = { ...w.draft, fixed: true, rows };
+      // Auto is the content's height at the width it had: a new width is a size of the user's.
+      fit = !onFit && cols === startCols && rows === auto;
+      w.draft = { ...w.draft, fixed: true, rows, cols: cols !== startCols ? cols : w.cfg.cols };
       w.el.classList.toggle("at-fit", fit);
       board.applyLook(w);
       showSnap();
@@ -173,15 +198,16 @@ export function dragToResize(w, grip) {
     const on = (type, fn) => grip.addEventListener(type, fn, { signal: drag.signal });
     on("pointermove", move);
     // Let go, the edge slides to `px` (the rows it lands on), then the card is the grid's again.
-    const end = (px = rowsPx(rows)) => {
+    const end = (px = rowsPx(rows), wpx = colsPx(cols)) => {
       if (drag.signal.aborted) return false;
       drag.abort();
       snap.remove();
-      w.el.classList.remove("resizing", "at-fit");
-      w.el.style.transition = "height .15s ease-out";
+      w.el.classList.remove("resizing", "resizing-across", "at-fit");
+      w.el.style.transition = "height .15s ease-out, width .15s ease-out";
       w.el.style.height = `${px}px`;
+      if (w.el.style.width) w.el.style.width = `${wpx}px`;
       setTimeout(() => {
-        for (const k of ["height", "transition", "alignSelf"]) w.el.style[k] = "";
+        for (const k of ["height", "width", "transition", "alignSelf", "justifySelf"]) w.el.style[k] = "";
         w.iframe.style.flex = w.iframe.style.height = "";
         w.snapPx = null;
         if (w.ready) board.tellContext(w);
@@ -191,7 +217,7 @@ export function dragToResize(w, grip) {
     // A drag cut short (Alt+Tab, a touch or pen cancel) goes back to the saved height. Without
     // this the card kept .resizing, which stops it from ever following its content again.
     const cancel = () => {
-      if (!end(startH)) return;
+      if (!end(startH, startW)) return;
       w.draft = null;
       board.applyLook(w);
       if (shown) slideCards(() => ((dash.draftPlaces = null), board.relayout()));
@@ -200,7 +226,8 @@ export function dragToResize(w, grip) {
     on("lostpointercapture", cancel);
     on("pointerup", async () => {
       const was = lookOf({ ...w, draft: null });
-      if (!end(rows === startRows && was.pinned ? startH : rowsPx(rows))) return;
+      const same = rows === startRows && cols === startCols && was.pinned;
+      if (!end(same ? startH : rowsPx(rows), same ? startW : colsPx(cols))) return;
       if (fit) {
         w.draft = null;
         board.applyLook(w);
@@ -209,7 +236,7 @@ export function dragToResize(w, grip) {
         if (ok) board.preview(w.id, { fixed: false });
         return;
       }
-      if (rows === startRows && was.pinned) {
+      if (same) {
         if (shown) slideCards(() => ((dash.draftPlaces = null), board.relayout()));
         return;
       }
@@ -218,7 +245,7 @@ export function dragToResize(w, grip) {
       const scroll = over ? await askScroll() : false;
       // The size is the user's now (Fixed); the widgets around it move as little as they can.
       // What was shown is what is saved.
-      const places = scroll === null ? null : scroll ? over : shown?.rows === rows ? shown.places : await board.smartPage({ size: { id: w.id, cols, rows } });
+      const places = scroll === null ? null : scroll ? over : shown?.rows === rows && shown?.cols === cols ? shown.places : await board.smartPage({ size: { id: w.id, cols, rows } });
       if (scroll) delete dash.layout.pages[pi].mode;
       if (!places || pi !== dash.pageIndex) {
         w.draft = null;
