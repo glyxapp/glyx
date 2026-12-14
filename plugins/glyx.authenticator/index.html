@@ -107,7 +107,7 @@
   .row+.row{border-top:1px solid var(--border)}
   .row:is(:hover,:focus-within,:has(.menu)){background:var(--hover)}
   .row:has(.copied.ok){background:var(--sel-bg)}
-  .acct.line{display:grid;grid-template-columns:36px minmax(0,1fr) auto;grid-template-areas:"av who codes";column-gap:14px;align-items:center;padding:11px 6px;border:0;border-radius:0;background:none}
+  .acct.line{display:grid;grid-template-columns:36px minmax(0,1fr) auto 32px;grid-template-areas:"av who codes cp";column-gap:14px;align-items:center;padding:11px 6px;border:0;border-radius:0;background:none}
   .acct.line:hover{background:none}
   .line .av{grid-area:av;width:36px;height:36px;border-radius:10px;font-size:var(--fs-meta)}
   .line .who{grid-area:who}
@@ -119,9 +119,13 @@
   .acct.line:is(:hover,:focus-visible) .code,.row:has(.copied.ok) .code{color:var(--accent)}
   .acct.line.soon .code{color:var(--soon)}
   .acct.line.locked .code{font-size:20px;color:var(--faint)}
+  .line .cp{grid-area:cp;display:grid;place-items:center;width:32px;height:32px;border-radius:8px;color:var(--dim);transition:background .12s,color .12s}
+  .line .cp svg{width:17px;height:17px}
+  .acct.line:is(:hover,:focus-visible) .cp{background:var(--accent-soft);color:var(--accent)}
+  .acct.line.locked .cp{visibility:hidden}
   .line .sub{display:flex;gap:8px;font-size:var(--fs-meta);color:var(--faint);font-variant-numeric:tabular-nums;white-space:nowrap}
   .line .sub:has(.nxt[hidden]):has(.secs:empty){display:none}
-  .line .nxt{font-size:inherit;color:inherit}
+  .line .nxt{font-family:inherit;font-size:inherit;color:inherit}
   .line .nxt.tap{font-family:inherit;color:var(--accent)}
   .line .nxt.stale{opacity:.5}
   .line .secs{display:none}
@@ -129,7 +133,7 @@
   .line.soon .secs{color:var(--soon)}
   /* "Copied", "Unlocking…" or an error over the row's code side. */
   .line .copied,.line .copied:not(.ok){position:absolute;inset:0;justify-content:flex-end;padding:0 6px;background:none;font-size:var(--fs-label);white-space:nowrap}
-  .acct.line:has(.copied) .codes{visibility:hidden}
+  .acct.line:has(.copied) :is(.codes,.cp){visibility:hidden}
   .line .copied svg{width:16px;height:16px}
   .line .copied:not(.ok){color:var(--dim)}
   .line .copied.bad{color:var(--err);text-align:right}
@@ -229,7 +233,8 @@
     .screen{--page-px:16px}
     .find{flex:1 1 100%}
     .clock{margin-left:0}
-    .acct.line{grid-template-columns:32px minmax(0,1fr) auto;column-gap:10px;padding:10px 2px}
+    .acct.line{grid-template-columns:32px minmax(0,1fr) auto 28px;column-gap:10px;padding:10px 2px}
+    .line .cp{width:28px;height:28px}
     .line .av{width:32px;height:32px}
     .line .code{font-size:21px}
     .acct.line.locked .code{font-size:18px}

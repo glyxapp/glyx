@@ -23,6 +23,7 @@ const Otp = (() => {
     next: { en: "Next {code}", vi: "Kế tiếp {code}" },
   };
   const T = host.strings(STR);
+  const COPY_SVG = '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="8.5" y="8.5" width="11.5" height="11.5" rx="2"/><path d="M15.5 8.5V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v7.5a2 2 0 0 0 2 2h2.5"/></svg>';
   const LOCK_SVG = '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>';
 
   /** What the host said last, and how far its clock is from this page's. */
@@ -112,8 +113,13 @@ const Otp = (() => {
     const lockMark = el("span", "lk");
     lockMark.innerHTML = LOCK_SVG;
     const code = el("span", "code-line", lockMark, el("span", "code"));
-    if (line) b.append(badge(a), who, el("span", "codes", code, el("span", "sub", el("span", "secs"), el("span", "nxt"))));
-    else b.append(badge(a), who, el("span", "codes", code, el("span", "nxt")), ring());
+    // The copy mark says what a click on the row does; it is part of the row's button (a button
+    // in a button is not allowed), so a click anywhere on the row still copies, as before.
+    if (line) {
+      const cp = el("span", "cp");
+      cp.innerHTML = COPY_SVG;
+      b.append(badge(a), who, el("span", "codes", code, el("span", "sub", el("span", "secs"), el("span", "nxt"))), cp);
+    } else b.append(badge(a), who, el("span", "codes", code, el("span", "nxt")), ring());
     b.addEventListener("click", () => copy(b));
     return b;
   }
