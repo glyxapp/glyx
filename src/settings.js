@@ -472,12 +472,12 @@ function drawer(id, s, env) {
   let timer = 0;
   let closed = false;
 
+  // Not in the file (removed or renamed there, by hand or by sync, or a file that does not read):
+  // a notice, not a drawer. A drawer here had nothing to close it with: its ✕ and the scrim reach
+  // the drawer's state below, not set up yet, so they threw and the scrim kept the dashboard covered.
   if (!at) {
-    el.append(head(t("Widget settings"), ""), h("div", { class: "d-body" }, h("p", { class: "d-alert" },
-      s.parseError ? t("glyx.yml has an error, fix it in the file first:\n{error}", { error: s.parseError }) : t("This widget is no longer in glyx.yml."))));
-    root.append(scrim, el);
-    const gone = async () => { scrim.remove(); el.remove(); current = null; };
-    return { el, cancel: gone, done: gone };
+    env.notify?.(s.parseError ? t("glyx.yml has an error, fix it in the file first:\n{error}", { error: s.parseError }) : t("This widget is no longer in glyx.yml."));
+    return null;
   }
 
   const orig = structuredClone(at.widget);
