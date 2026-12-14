@@ -95,7 +95,8 @@ export default {
     "Đăng nhập trên từng máy; không phải mang gì giữa các máy. Mật khẩu không bao giờ rời máy này: chỉ một khoá tạo từ nó được gửi đi.",
   "At least 8 characters.": "Ít nhất 8 ký tự.",
   "This is a new account": "Đây là tài khoản mới",
-  "Turn on to make the account on that server now. Leave it off for one you made on the server's web page.": "Bật lên để tạo tài khoản trên máy chủ đó ngay bây giờ. Để tắt nếu bạn đã tạo tài khoản trên trang web của máy chủ.",
+  "Turn on to make the account on that server now. Leave it off for one you made on the server's web page.":
+    "Bật lên để tạo tài khoản trên máy chủ đó ngay bây giờ. Để tắt nếu bạn đã tạo tài khoản trên trang web của máy chủ.",
   "Brings its data here, and this computer's there: nothing of either is taken out.": "Đưa dữ liệu của máy đó về đây, và của máy này sang đó: không bên nào bị lấy đi gì.",
   "Invite code or recovery key": "Mã mời hoặc khoá khôi phục",
   "Join": "Vào nhóm",
