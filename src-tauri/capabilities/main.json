@@ -116,6 +116,7 @@
     "allow-sync-joined-seen",
     "allow-sync-copies",
     "allow-sync-forget",
+    "allow-sync-guide-open",
     "allow-sync-keys",
     "allow-sync-versions",
     "allow-sync-version",
