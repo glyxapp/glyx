@@ -7,6 +7,17 @@ import { ask } from "./dialog.js";
 import { t } from "./i18n.js";
 
 /**
+ * Where Settings › Diagnostics' "Open settings" goes for a blocked instance (settings/mod.rs
+ * `issues.blocked`): the pet and the assistant have a page of their own, a service
+ * (`@svc:<plugin>`) is set up in Plugins; only a widget on a page has the widget's drawer.
+ */
+export function blockedPage(id) {
+  if (id === "@pet") return "pet";
+  if (id === "@assistant") return "assistant";
+  return id.startsWith("@svc:") ? "plugins" : null;
+}
+
+/**
  * Ids a new widget may not get: those in glyx.yml and those of removed widgets still in the
  * trash, whose data would otherwise show in it (docs/widget-data.md §8.3), and those the
  * assistant or the pet may read (`assistant.share`, `pet.share`): an id left there by a widget since removed would let

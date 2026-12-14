@@ -72,3 +72,14 @@ test("after that, another widget's settings still open", async () => {
   }
   assert.ok(win.children.length > 0 || env.notes.length === 0, "the drawer of a widget in the file is opened");
 });
+
+// What got the user there (Glyx 1.1.0, 14 Dec): the pet was blocked (Beagle 0.2.2 declared a
+// companion, not a pet), and Settings › Diagnostics' "Open settings" opened the widget's drawer
+// for "@pet", which no page of glyx.yml has. The pet, the assistant and a service go to their page.
+test("Diagnostics opens a blocked pet, assistant or service on its own page, not as a widget", async () => {
+  const { blockedPage } = await import("../../src/config.js");
+  assert.equal(blockedPage("@pet"), "pet");
+  assert.equal(blockedPage("@assistant"), "assistant");
+  assert.equal(blockedPage("@svc:acme.mail"), "plugins");
+  assert.equal(blockedPage("weather-1"), null);
+});

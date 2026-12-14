@@ -17,7 +17,7 @@ import { momentsPage } from "./moments-settings.js";
 import { trayPage, pillsPage } from "./tray-settings.js";
 import { transparencyGroup } from "./transparency-settings.js";
 import { palette, accentOf, loadImage } from "./themes/wallpaper.js";
-import { read, readHead, commit, takenIds, restoreWidget } from "./config.js";
+import { read, readHead, commit, takenIds, restoreWidget, blockedPage } from "./config.js";
 import { ask, modal } from "./dialog.js";
 import { loadCatalog, resetCatalog } from "./gallery.js";
 import { h, trapFocus } from "./dom.js";
@@ -507,7 +507,7 @@ function panel(s, env, at = null) {
     if (i.error) rows.push(issue("bad", t("Config error"), i.error));
     for (const [id, b] of Object.entries(i.blocked || {})) {
       rows.push(issue(b.status === "setup" ? "warn" : "bad", b.title, b.message,
-        h("button", { class: "btn small", onclick: () => { cancel(); env.openWidget(id); } }, t("Open settings"))));
+        h("button", { class: "btn small", onclick: () => (blockedPage(id) ? go(blockedPage(id)) : (cancel(), env.openWidget(id))) }, t("Open settings"))));
     }
     for (const w of i.warnings || []) rows.push(issue("warn", null, w));
     // A widget source that had another id takes over its data only once you allow it (docs/widget-data.md §4.7).
