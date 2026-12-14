@@ -2,6 +2,7 @@
 // text. Every file of this folder is listed here (test/shell/i18n.test.mjs). Loaded only on a
 // computer whose Windows speaks Vietnamese. host.js is not one: it is the host's messages (hostText).
 
+import accessSettings from "./access-settings.js";
 import actions from "./actions.js";
 import addCard from "./add-card.js";
 import addSize from "./add-size.js";
@@ -64,6 +65,7 @@ import watchdog from "./watchdog.js";
 
 export default Object.assign(
   {},
+  accessSettings,
   actions,
   addCard,
   addSize,

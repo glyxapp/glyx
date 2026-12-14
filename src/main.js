@@ -1353,6 +1353,7 @@ netState();
 /** What the widget settings drawer may do to the dashboard while it previews changes. */
 const settingsEnv = {
   invoke, suggest: (id) => placeSuggest(invoke, id, LOCALE), // a place option's suggestions (place-suggest.js)
+  openPermissions: (plugin) => openAppSettings(appSettingsEnv, { page: "access", plugin }), // Settings › Permissions (access-settings.js)
   /** This computer's wallpaper (wallpaper.rs): with an argument, shows that one (null: none). */
   wallpaper(w) {
     if (w !== undefined) showWallpaper(w);

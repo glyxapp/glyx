@@ -158,6 +158,27 @@ impl Call<'_> {
     pub fn pid(&self) -> &str {
         self.plugin.manifest.id.as_str()
     }
+
+    /// What the user granted, and the access log (access.rs).
+    pub fn access(&self) -> std::sync::Arc<crate::access::Access> {
+        crate::access::shared(&self.state.paths.data_root)
+    }
+
+    /// Writes `action` with `perm` to the access log: done, or refused because the user turned
+    /// the permission off (a permission not declared is the author's mistake, not logged).
+    /// Returns `r` as it was.
+    pub fn logged<T>(&self, perm: &str, action: &str, detail: Option<&str>, r: CallResult<T>) -> CallResult<T> {
+        let refused = match &r {
+            Ok(_) => None,
+            Err(e) if e.code == crate::error::Code::Revoked => Some("turned off in Settings"),
+            Err(_) => return r,
+        };
+        // A lab card or a draft preview is not the widget doing it.
+        if self.lab.is_none() {
+            self.access().record(&crate::access::Did { plugin: self.pid(), perm, action, detail, refused, ..Default::default() });
+        }
+        r
+    }
 }
 
 /// Answers `method` for the page of `c`.

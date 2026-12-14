@@ -12,7 +12,9 @@
 //!   id, and the later line wins when read back. The file is written whole once when opened: the
 //!   last KEEP_MS, at most MAX_ENTRIES.
 //!
-//! Only `lan` is held to this for now; the other sensitive permissions follow (§11).
+//! `lan` is held to this scope by scope; `net.lan`, `clipboard`, `media` and `keys` as a whole,
+//! under the scope `*` (WHOLE); `commands` command by command, each `<plugin>/<command>` a
+//! scope (perm.rs REVOCABLE).
 
 use std::collections::{BTreeMap, HashMap, VecDeque};
 use std::io::Write as _;
@@ -24,6 +26,8 @@ use serde::{Deserialize, Serialize};
 use serde_json::json;
 
 const GRANTS: &str = "access.json";
+/// The scope of a permission the user grants or takes back as a whole.
+pub const WHOLE: &str = "*";
 const LOG: &str = "access-log.jsonl";
 /// The same thing done again within this long is counted on one entry.
 pub const MERGE_MS: u64 = 10 * 60_000;
@@ -164,6 +168,20 @@ impl Access {
         declared.iter().filter(|s| g.scopes.get(s.as_str()).copied().unwrap_or(true)).cloned().collect()
     }
 
+    /// Whether `plugin` still has a permission granted whole (`net.lan`, `clipboard`…): its
+    /// manifest declares it (the caller checked) and the user did not turn it off.
+    pub fn on(&self, plugin: &str, perm: &str) -> bool {
+        self.grant(plugin, perm).scopes.get(WHOLE).copied().unwrap_or(true)
+    }
+
+    /// Takes away what a plugin was granted, when it is removed: installed again, it asks anew.
+    pub fn forget_plugin(&self, plugin: &str) {
+        let mut all = self.grants.lock().unwrap();
+        if all.remove(plugin).is_some() {
+            self.write_grants(&all);
+        }
+    }
+
     pub fn grant(&self, plugin: &str, perm: &str) -> Grant {
         self.grants.lock().unwrap().get(plugin).and_then(|p| p.get(perm)).cloned().unwrap_or_default()
     }
@@ -183,7 +201,8 @@ impl Access {
         self.change(plugin, perm, |g| {
             g.scopes.insert(scope.to_string(), on);
         });
-        let detail = format!("{scope} {}", if on { "on" } else { "off" });
+        let state = if on { "on" } else { "off" };
+        let detail = if scope == WHOLE { state.to_string() } else { format!("{scope} {state}") };
         self.record(&Did { plugin, perm, action: "grant", detail: Some(&detail), ..Default::default() });
     }
 

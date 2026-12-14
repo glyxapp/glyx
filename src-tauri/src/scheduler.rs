@@ -57,6 +57,7 @@ pub fn start(app: AppHandle) {
             let mut sourced = state.sources.instances();
             sourced.extend(state.provided.instances());
             let routed: HashSet<String>;
+            let access = crate::access::shared(&state.paths.data_root);
             {
                 let rt = state.runtime.read().unwrap();
                 routed = rt.label_routes.iter().map(|r| r.instance.clone()).collect();
@@ -71,7 +72,7 @@ pub fn start(app: AppHandle) {
                     if !shown && !rt.label_routes.iter().any(|r| r.instance == *id) {
                         continue;
                     }
-                    if typing && rt.plugins.get(&inst.plugin_id).is_some_and(|p| p.manifest.permissions.keys) {
+                    if typing && rt.plugins.get(&inst.plugin_id).is_some_and(|p| crate::perm::counts_keys(p, &access)) {
                         if key_step.insert(id.clone(), step) != Some(step) {
                             due.push(id.clone());
                             next.insert(id.clone(), now + every);

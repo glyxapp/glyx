@@ -228,10 +228,13 @@ Mỗi việc một plugin làm qua `lan` được ghi lại, để người dùn
 
 ### 6.5 Màn hình quyền và nhật ký
 
-Hai chỗ, cùng dữ liệu:
+Settings có một nhóm **Quyền** riêng trong danh sách bên trái (`src/access-settings.js`), cùng dữ liệu (`access_cmd.rs`):
 
-- **Settings › Plugins › (một plugin) › Quyền truy cập**: từng phạm vi là một công tắc, *Máy được phép* (tất cả máy đã ghép đôi, hay chọn), và hoạt động gần đây của riêng plugin đó.
-- **Settings › Mạng nội bộ › Hoạt động**: nhật ký của mọi plugin, lọc theo plugin, theo máy, theo loại việc, có *Xoá nhật ký*.
+- **Mạng nội bộ** (§6.6), thêm phần *Thiết bị theo địa chỉ*: công tắc `net.lan` của từng plugin.
+- **Bàn phím** (`keys`), **Nội dung đang phát** (`media`), **Bộ nhớ tạm** (`clipboard`), **Lệnh** (`commands`, từng lệnh một công tắc): mỗi trang liệt kê plugin xin quyền đó, công tắc của từng plugin, và hoạt động của loại quyền đó.
+- **Theo plugin**: chọn một plugin, thấy mọi quyền của nó: những quyền tắt được (công tắc), những quyền đi kèm plugin (chỉ gỡ plugin mới bỏ được: `storage`, các host trong `net`, `notify`…), và hoạt động riêng của nó, có *Xoá nhật ký*. Trang cài đặt của widget có nút *Tắt bớt…* mở thẳng tới đây.
+
+Tắt một quyền thì lời gọi sau trả `REVOKED` và được ghi vào nhật ký; tắt `keys` của plugin cuối cùng còn đếm phím thì Glyx thôi nghe bàn phím. *Máy được phép* (chọn từng máy cho một plugin) chưa làm: `access.rs` có sẵn `devices` nhưng chưa có giao diện.
 
 ### 6.6 Settings › Mạng nội bộ
 
@@ -336,7 +339,7 @@ Thêm một mục: khi bật, máy này phát tên và loại máy trong LAN; g�
 | 2 | Ghép đôi bằng mã, phạm vi `messages`, tin nhắn Glyx ↔ Glyx, chữ ↔ LocalSend; khung chat; lưu cuộc trò chuyện theo từng máy (`chat:<máy>`). **Đã làm**; `devices` (máy plugin được chọn) làm sau | Hai máy Glyx chat và gửi file trong một khung |
 | 3 | Mức `always`, thông báo có nút, tray, pill, thẻ, thả file (§6.2), lệnh `send`; ghép tự động máy cùng nhóm sync (§3.4). **Đã làm**: `always` khi ở khay, thông báo (không nút), công tắc trên khay, glance, `send`; chưa làm: thả file, ghép qua sync | Nhận được khi app ẩn ở tray |
 | 4 | Chia sẻ bằng link và QR (§5.3). **Đã làm** | Điện thoại không cài gì tải được file |
-| Sau | Đưa `net.lan`, `clipboard`, `media`, `keys`, `commands` vào cùng cơ chế quyền đã cho và nhật ký (§6.3) | Mọi quyền nhạy cảm rút lại được từng cái và có nhật ký |
+| Xong (2026-12-14) | Đưa `net.lan`, `clipboard`, `media`, `keys`, `commands` vào cùng cơ chế quyền đã cho và nhật ký (§6.3, §6.5) | Mọi quyền nhạy cảm rút lại được từng cái và có nhật ký |
 
 ## 12. Câu hỏi để chốt
 

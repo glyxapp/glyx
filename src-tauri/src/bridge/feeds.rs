@@ -28,7 +28,7 @@ fn caller<'a>(c: &'a Call<'_>) -> SourceCaller<'a> {
 pub async fn provided(c: &Call<'_>, method: Method, args: &Value) -> CallResult<Value> {
     match args.get("from").and_then(Value::as_str).and_then(Provider::parse) {
         Some(Provider::System) => perm::check_system(c.plugin)?,
-        Some(Provider::Keys) => perm::check_keys(c.plugin)?,
+        Some(Provider::Keys) => perm::check_keys(c.plugin, &c.access())?,
         Some(Provider::AiUsage) => drop(perm::check_ai_usage(c.plugin)?),
         _ => {}
     }
@@ -62,15 +62,18 @@ pub async fn system(c: &Call<'_>) -> CallResult<Value> {
 /// `media`: what is playing and its controls (svc/media.rs); WinRT blocks, so on a blocking
 /// thread. `have`: the coverKey the page holds, so the cover is not sent again.
 pub async fn media(c: &Call<'_>, args: &Value) -> CallResult<Value> {
-    perm::check_media(c.plugin)?;
+    // Read every few seconds while it shows: only a refusal is logged.
+    if let Err(e) = perm::check_media(c.plugin, &c.access()) {
+        return c.logged("media", "read", None, Err(e));
+    }
     let have = args.get("have").and_then(Value::as_str).map(str::to_owned);
     tauri::async_runtime::spawn_blocking(move || crate::svc::media::snapshot(have.as_deref())).await.or_internal()?.or_internal()
 }
 
 /// `media.command`.
 pub async fn media_command(c: &Call<'_>, args: &Value) -> CallResult<Value> {
-    perm::check_media(c.plugin)?;
     let action = args.get("action").and_then(Value::as_str).ok_or_else(|| CallError::bad_args("action must be play, pause, toggle, next or previous"))?.to_string();
+    c.logged("media", "control", Some(&action), perm::check_media(c.plugin, &c.access()))?;
     if !matches!(action.as_str(), "play" | "pause" | "toggle" | "next" | "previous") {
         return Err(CallError::bad_args("action must be play, pause, toggle, next or previous"));
     }
@@ -79,7 +82,9 @@ pub async fn media_command(c: &Call<'_>, args: &Value) -> CallResult<Value> {
 
 /// `keys`. One reading a step, of whole steps (svc/keys.rs snapshot_for): no finer timing of keys.
 pub fn keys(c: &Call<'_>, args: &Value) -> CallResult<Value> {
-    perm::check_keys(c.plugin)?;
+    if let Err(e) = perm::check_keys(c.plugin, &c.access()) {
+        return c.logged("keys", "read", None, Err(e));
+    }
     Ok(c.state.keys.snapshot_for(c.pid(), args.get("since").and_then(Value::as_u64), key_days(args)))
 }
 

@@ -275,6 +275,14 @@ impl AppState {
         state
     }
 
+    /// Whether the keyboard is listened to: a widget on the pages (not a mini app's own instance,
+    /// which runs whether or not its screen was ever opened) whose plugin counts keys and was not
+    /// told to stop in Settings › Permissions.
+    pub fn counts_keys(&self, rt: &Runtime) -> bool {
+        let access = crate::access::shared(&self.paths.data_root);
+        rt.instances.iter().any(|(id, i)| config::app_of(id).is_none() && rt.plugins.get(&i.plugin_id).is_some_and(|p| crate::perm::counts_keys(p, &access)))
+    }
+
     /// Rescans plugins and reloads config. On a config error the previous config stays
     /// active and the error is shown in the shell. Returns the window mode to apply.
     pub fn reload(&self) -> String {
@@ -420,8 +428,7 @@ impl AppState {
         rt.instances = instances;
         rt.blocked = blocked;
         // An app's own instance runs whether or not its screen was ever opened: it counts no keys.
-        let counts_keys = rt.instances.iter().any(|(id, i)| config::app_of(id).is_none() && rt.plugins.get(&i.plugin_id).is_some_and(|p| p.manifest.permissions.keys));
-        self.keys.set_enabled(counts_keys);
+        self.keys.set_enabled(self.counts_keys(&rt));
         // The system probe takes a second to build: only for a dashboard that reads the system.
         if rt.instances.values().any(|i| rt.plugins.get(&i.plugin_id).is_some_and(|p| p.manifest.permissions.system)) {
             self.system.warm();

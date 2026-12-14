@@ -42,10 +42,15 @@ pub async fn fetch(c: &Call<'_>, args: Value) -> CallResult<Value> {
     }
     // An assistant's requests to its AI provider are capped (docs/extension-kinds.md §4.5).
     perm::check_ai_rate(&c.state.limits, c.pid(), &args.url)?;
+    let access = c.access();
     let mut resp = c
         .state
         .net
-        .fetch(args, |url, private| perm::check_net(c.plugin, c.inst, url, private))
+        .fetch(args, |url, private| {
+            let r = perm::check_net(c.plugin, c.inst, &access, url, private);
+            // Only a request to the local network is logged, refused or not (net.lan).
+            if private { c.logged("net.lan", "fetch", url.host_str(), r) } else { r }
+        })
         .await
         .map_err(|e| CallError { message: secret::redact(&e.message, &secrets), ..e })?;
     if !secrets.is_empty() {
@@ -116,7 +121,10 @@ pub fn open(c: &Call<'_>, args: &Value) -> CallResult<Value> {
 /// `commands.run`: another package's command, one its manifest names: checked here, then
 /// confirmed and run by the shell (src/extensions.js afterCall).
 pub fn commands_run(c: &Call<'_>, args: &Value) -> CallResult<Value> {
-    perm::check_command(c.plugin, &c.state.runtime.read().unwrap().plugins, args, &c.state.limits)
+    let entry = format!("{}/{}", args.get("plugin").and_then(Value::as_str).unwrap_or(""), args.get("id").and_then(Value::as_str).unwrap_or(""));
+    let r = perm::check_command(c.plugin, &c.state.runtime.read().unwrap().plugins, args, &c.state.limits, &c.access());
+    // Asked to run: the shell still confirms it with the user when there was no click.
+    c.logged("commands", "run", Some(&entry), r)
 }
 
 /// `card.add`: a card of its own package on a page (host.addCard): checked here, then placed by
@@ -127,9 +135,7 @@ pub fn card_add(c: &Call<'_>, args: &Value) -> CallResult<Value> {
 
 /// `clipboard.write`.
 pub fn clipboard_write(c: &Call<'_>, args: &Value) -> CallResult<Value> {
-    if !c.plugin.manifest.permissions.clipboard {
-        return Err(CallError::new(Code::PermissionDenied, "the \"clipboard\" permission is missing"));
-    }
+    c.logged("clipboard", "write", None, perm::check_clipboard(c.plugin, &c.access()))?;
     let text = args.get("text").and_then(Value::as_str).ok_or_else(|| CallError::bad_args("text must be a string"))?;
     if text.len() > 100_000 {
         return Err(CallError::bad_args("text is limited to 100 000 bytes"));

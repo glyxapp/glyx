@@ -1,6 +1,7 @@
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
 mod access;
+mod access_cmd;
 mod app_launch;
 mod backup;
 mod bridge;
@@ -207,9 +208,10 @@ fn main() {
             lan_cmd::lan_pick_folder,
             lan_cmd::lan_unpair,
             lan_cmd::lan_block,
-            lan_cmd::access_set_scope,
-            lan_cmd::access_log,
-            lan_cmd::access_clear,
+            access_cmd::access_plugins,
+            access_cmd::access_set_scope,
+            access_cmd::access_log,
+            access_cmd::access_clear,
             sync_cmd::sync_status,
             sync_cmd::sync_start,
             sync_cmd::sync_join,

@@ -1305,6 +1305,8 @@ pub fn plugin_uninstall(app: AppHandle, state: State<'_, AppState>, plugin: Stri
     if let Err(e) = std::fs::remove_dir_all(&aside) {
         log::warn!("plugin {plugin}: uninstalled, but {} is left: {e}", aside.display());
     }
+    // What the user took back from it goes with it: installed again, it asks anew (docs/lan-drop.md §6.3).
+    crate::access::shared(&state.paths.data_root).forget_plugin(&plugin);
     config::reload(&app);
     Ok(())
 }

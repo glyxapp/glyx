@@ -3,9 +3,9 @@
 //! each plugin's `lan` scopes, which the user turns on and off; the access log.
 
 use serde_json::{json, Map, Value};
-use tauri::{AppHandle, Manager, State};
+use tauri::{AppHandle, Manager};
 
-use crate::access::{self, Did, Filter};
+use crate::access::{self, Did};
 use crate::error::{CallError, CallResult};
 use crate::state::AppState;
 use crate::svc::lan_drop::{self, Receive};
@@ -133,31 +133,4 @@ pub async fn lan_pick_folder(app: AppHandle) -> CallResult<Option<String>> {
     let a = app.clone();
     let got = tauri::async_runtime::spawn_blocking(move || a.dialog().file().blocking_pick_folder()).await.ok().flatten();
     Ok(got.and_then(|f| f.into_path().ok()).map(|p| p.to_string_lossy().into_owned()))
-}
-
-/// `{ plugin, perm, scope, on }`: the user turns one scope of a plugin on or off (logged).
-#[tauri::command(async)]
-pub fn access_set_scope(state: State<'_, AppState>, plugin: String, perm: String, scope: String, on: bool) -> CallResult<Value> {
-    if perm != "lan" || !crate::perm::LAN_SCOPES.contains(&scope.as_str()) {
-        return Err(CallError::bad_args("only lan's scopes for now"));
-    }
-    let a = access::shared(&state.paths.data_root);
-    a.set_scope(&plugin, &perm, &scope, on);
-    Ok(json!(lan_plugins(&state)))
-}
-
-/// The log, newest first: `{ plugin?, perm?, limit? }`.
-#[tauri::command(async)]
-pub fn access_log(state: State<'_, AppState>, plugin: Option<String>, perm: Option<String>, limit: Option<usize>) -> Value {
-    let a = access::shared(&state.paths.data_root);
-    json!(a.log(&Filter { plugin, perm, target: None, limit }))
-}
-
-/// Empties the log, of one plugin or all; the clearing itself is the first line after.
-#[tauri::command(async)]
-pub fn access_clear(state: State<'_, AppState>, plugin: Option<String>) -> Value {
-    let a = access::shared(&state.paths.data_root);
-    a.clear(plugin.as_deref());
-    a.record(&Did { plugin: plugin.as_deref().unwrap_or("*"), perm: "access", action: "clear", ..Default::default() });
-    json!(true)
 }

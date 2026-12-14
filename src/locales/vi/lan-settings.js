@@ -75,4 +75,5 @@ export default {
     "Mọi việc plugin đã làm trong mạng nội bộ của bạn trong 30 ngày qua, lưu trên máy này. Không bao giờ có nội dung tin nhắn hay tệp.",
   "Show": "Hiện",
   "Nothing yet.": "Chưa có gì.",
+  "All its permissions…": "Mọi quyền của nó…",
 };

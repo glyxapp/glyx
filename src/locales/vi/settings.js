@@ -179,4 +179,5 @@ export default {
   "Removed \"{name}\".": "Đã gỡ \"{name}\".",
   "Keep": "Giữ lại",
   "{name} · service": "{name} · dịch vụ",
+  "Turn some off…": "Tắt bớt…",
 };

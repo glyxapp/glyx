@@ -14,8 +14,23 @@ use crate::state::Instance;
 /// Whether the widget `inst` of `plugin` may send a request to `url`; `private`: its host
 /// resolved to a private address. svc/net.rs asks first with `private` false, before the name is
 /// looked up, so a name outside the rules never reaches a name server.
-pub fn check_net(plugin: &Plugin, inst: &Instance, url: &url::Url, private: bool) -> CallResult<()> {
-    net_allowed(&plugin.manifest.permissions, &inst.config, url, private)
+/// `net.lan` declared but turned off in Settings › Permissions is refused as REVOKED.
+pub fn check_net(plugin: &Plugin, inst: &Instance, access: &crate::access::Access, url: &url::Url, private: bool) -> CallResult<()> {
+    net_allowed(&plugin.manifest.permissions, &inst.config, url, private)?;
+    if private {
+        revocable(access, &plugin.manifest.id, "net.lan")?;
+    }
+    Ok(())
+}
+
+/// The permissions the user may take back after installing, in Settings › Permissions
+/// (docs/lan-drop.md §6.3, §11): `lan` scope by scope, `commands` command by command, the others
+/// whole (access.rs WHOLE). The rest (storage, net hosts, notify…) go with the plugin.
+pub const REVOCABLE: [&str; 6] = ["lan", "net.lan", "clipboard", "media", "keys", "commands"];
+
+/// Refused as REVOKED when the user turned `perm` of `pid` off; the caller checked it is declared.
+pub fn revocable(access: &crate::access::Access, pid: &str, perm: &str) -> CallResult<()> {
+    if access.on(pid, perm) { Ok(()) } else { Err(CallError::new(Code::Revoked, format!("the \"{perm}\" permission was turned off in Settings"))) }
 }
 
 fn net_allowed(perms: &crate::plugins::Permissions, config: &Value, url: &url::Url, private: bool) -> CallResult<()> {
@@ -117,12 +132,31 @@ pub fn check_notify(plugin: &Plugin) -> CallResult<()> {
     if plugin.manifest.permissions.notify { Ok(()) } else { Err(CallError::denied("notify permission not declared")) }
 }
 
-pub fn check_media(plugin: &Plugin) -> CallResult<()> {
-    if plugin.manifest.permissions.media { Ok(()) } else { Err(CallError::denied("media permission not declared")) }
+pub fn check_media(plugin: &Plugin, access: &crate::access::Access) -> CallResult<()> {
+    if !plugin.manifest.permissions.media {
+        return Err(CallError::denied("media permission not declared"));
+    }
+    revocable(access, &plugin.manifest.id, "media")
 }
 
-pub fn check_keys(plugin: &Plugin) -> CallResult<()> {
-    if plugin.manifest.permissions.keys { Ok(()) } else { Err(CallError::denied("keys permission not declared")) }
+pub fn check_keys(plugin: &Plugin, access: &crate::access::Access) -> CallResult<()> {
+    if !plugin.manifest.permissions.keys {
+        return Err(CallError::denied("keys permission not declared"));
+    }
+    revocable(access, &plugin.manifest.id, "keys")
+}
+
+/// Whether `plugin` counts keys now: declared, and not turned off (the keyboard is listened to
+/// only for one that does, state.rs).
+pub fn counts_keys(plugin: &Plugin, access: &crate::access::Access) -> bool {
+    plugin.manifest.permissions.keys && access.on(&plugin.manifest.id, "keys")
+}
+
+pub fn check_clipboard(plugin: &Plugin, access: &crate::access::Access) -> CallResult<()> {
+    if !plugin.manifest.permissions.clipboard {
+        return Err(CallError::new(Code::PermissionDenied, "the \"clipboard\" permission is missing"));
+    }
+    revocable(access, &plugin.manifest.id, "clipboard")
 }
 
 /// Only widgets named in `label.tray` / `label.pills` may set a label, so a plugin cannot
@@ -291,7 +325,7 @@ const COMMAND_TEXT: usize = 300;
 const COMMAND_GAP: Duration = Duration::from_millis(300);
 
 /// `"<plugin-id>/<command-id>"` as its two parts, when both are of their form.
-fn command_entry(entry: &str) -> Option<(&str, &str)> {
+pub fn command_entry(entry: &str) -> Option<(&str, &str)> {
     let (plugin, id) = entry.split_once('/')?;
     let id_ok = (1..=32).contains(&id.len()) && id.chars().all(|c| c.is_ascii_lowercase() || c.is_ascii_digit() || c == '-');
     (crate::plugins::valid_id(plugin) && id_ok).then_some((plugin, id))
@@ -322,13 +356,16 @@ pub fn describe_commands(perms: &crate::plugins::Permissions) -> Vec<String> {
 /// label }`, `name` the target's app name, else its package name, for the shell, which confirms it with the
 /// user when there was no gesture and runs it (src/extensions.js afterCall). Nothing of the target
 /// goes back to the caller but whether it worked.
-pub fn check_command(plugin: &Plugin, plugins: &HashMap<String, Plugin>, args: &Value, limits: &Limiter) -> CallResult<Value> {
+pub fn check_command(plugin: &Plugin, plugins: &HashMap<String, Plugin>, args: &Value, limits: &Limiter, access: &crate::access::Access) -> CallResult<Value> {
     let target = args.get("plugin").and_then(Value::as_str).unwrap_or("");
     let id = args.get("id").and_then(Value::as_str).unwrap_or("");
     let entry = format!("{target}/{id}");
     let granted = command_entry(&entry).is_some() && plugin.manifest.permissions.commands.iter().take(MAX_COMMANDS).any(|e| *e == entry);
     if !granted {
         return Err(CallError::denied(format!("\"{entry}\" is not in this plugin's commands permission")));
+    }
+    if !access.allowed(&plugin.manifest.id, "commands", &entry, &plugin.manifest.permissions.commands) {
+        return Err(CallError::new(Code::Revoked, format!("running \"{entry}\" was turned off in Settings")));
     }
     let t = plugins.get(target).ok_or_else(|| CallError::new(Code::NotInstalled, format!("{target} is not installed")))?;
     let contributes = t.manifest.contributes.as_ref();
@@ -574,6 +611,13 @@ mod tests {
     }
 
     /// Notes, which may run To-do's "add" and Lịch âm's; To-do and Calendar as they declare them.
+    /// Grants of their own, in a folder of their own: nothing turned off.
+    fn grants(name: &str) -> crate::access::Access {
+        let d = std::env::temp_dir().join(format!("glyx-perm-{name}-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&d);
+        crate::access::Access::open(&d)
+    }
+
     fn packages() -> (Plugin, HashMap<String, Plugin>) {
         let notes = package(json!({ "id": "glyx.notes", "name": "Notes", "version": "1", "apiVersion": 3,
             "permissions": { "commands": ["glyx.todo/add", "glyx.calendar/add", "glyx.todo/clear", "glyx.gone/add"] } }));
@@ -590,7 +634,8 @@ mod tests {
     fn a_command_of_another_package() {
         let (notes, all) = packages();
         // A limiter of its own each time, so the rate limit stays out of the way.
-        let run = |args: Value| check_command(&notes, &all, &args, &Limiter::default());
+        let access = grants("commands");
+        let run = |args: Value| check_command(&notes, &all, &args, &Limiter::default(), &access);
         let code = |r: CallResult<Value>| r.err().map(|e| e.code.as_str());
         // Its text cleaned: line breaks and tabs as spaces, control characters out, trimmed.
         let ok = run(json!({ "plugin": "glyx.todo", "id": "add", "text": "  Call\nNam\tback\u{7}  ", "gesture": true })).unwrap();
@@ -610,21 +655,53 @@ mod tests {
         // Text that is only spaces, or not text.
         assert_eq!(code(run(json!({ "plugin": "glyx.todo", "id": "add", "text": " \n " }))), Some("BAD_ARGS"));
         assert_eq!(code(run(json!({ "plugin": "glyx.todo", "id": "add", "text": 5 }))), Some("BAD_ARGS"));
+        // One the user turned off in Settings › Permissions: refused as such; the others still run.
+        access.set_scope("glyx.notes", "commands", "glyx.todo/add", false);
+        assert_eq!(code(run(json!({ "plugin": "glyx.todo", "id": "add", "text": "x" }))), Some("REVOKED"));
+        assert!(run(json!({ "plugin": "glyx.calendar", "id": "add", "text": "x" })).is_ok());
+    }
+
+    #[test]
+    fn a_permission_turned_off_is_refused_until_turned_on() {
+        let access = grants("whole");
+        let p = package(json!({ "id": "acme.box", "name": "Box", "version": "1", "apiVersion": 3,
+            "permissions": { "media": true, "keys": true, "clipboard": true, "net.lan": true } }));
+        let none = package(json!({ "id": "acme.none", "name": "None", "version": "1", "apiVersion": 3 }));
+        let code = |r: CallResult<()>| r.err().map(|e| e.code.as_str());
+        assert!(check_media(&p, &access).is_ok() && check_keys(&p, &access).is_ok() && check_clipboard(&p, &access).is_ok());
+        assert!(counts_keys(&p, &access));
+        for perm in ["media", "keys", "clipboard"] {
+            access.set_scope("acme.box", perm, crate::access::WHOLE, false);
+        }
+        assert_eq!(code(check_media(&p, &access)), Some("REVOKED"));
+        assert_eq!(code(check_keys(&p, &access)), Some("REVOKED"));
+        assert_eq!(code(check_clipboard(&p, &access)), Some("REVOKED"));
+        assert!(!counts_keys(&p, &access), "no keys counted for it");
+        // Not declared stays a plain refusal, whatever was turned on.
+        access.set_scope("acme.none", "media", crate::access::WHOLE, true);
+        assert_eq!(code(check_media(&none, &access)), Some("PERMISSION_DENIED"));
+        // net.lan: check_net asks this for a private address only, once the name is looked up.
+        assert!(revocable(&access, "acme.box", "net.lan").is_ok());
+        access.set_scope("acme.box", "net.lan", crate::access::WHOLE, false);
+        assert_eq!(revocable(&access, "acme.box", "net.lan").err().map(|e| e.code.as_str()), Some("REVOKED"));
+        access.set_scope("acme.box", "media", crate::access::WHOLE, true);
+        assert!(check_media(&p, &access).is_ok());
     }
 
     #[test]
     fn commands_run_at_most_every_300_ms_per_package() {
         let (notes, all) = packages();
         let limits = Limiter::default();
+        let access = grants("rate");
         let args = json!({ "plugin": "glyx.todo", "id": "add", "text": "x" });
-        assert!(check_command(&notes, &all, &args, &limits).is_ok());
+        assert!(check_command(&notes, &all, &args, &limits, &access).is_ok());
         // Keyed by the package, not the instance: its other widgets, screens and services wait too.
-        assert_eq!(check_command(&notes, &all, &args, &limits).unwrap_err().code, "RATE_LIMITED");
+        assert_eq!(check_command(&notes, &all, &args, &limits, &access).unwrap_err().code, "RATE_LIMITED");
         assert!(!limits.take("cmd:glyx.notes", 1, COMMAND_GAP), "the package's own key");
         // A refused call does not count.
         std::thread::sleep(COMMAND_GAP + Duration::from_millis(30));
-        assert_eq!(check_command(&notes, &all, &json!({ "plugin": "glyx.todo", "id": "add", "text": "" }), &limits).unwrap_err().code, "BAD_ARGS");
-        assert!(check_command(&notes, &all, &args, &limits).is_ok());
+        assert_eq!(check_command(&notes, &all, &json!({ "plugin": "glyx.todo", "id": "add", "text": "" }), &limits, &access).unwrap_err().code, "BAD_ARGS");
+        assert!(check_command(&notes, &all, &args, &limits, &access).is_ok());
     }
 
     #[test]

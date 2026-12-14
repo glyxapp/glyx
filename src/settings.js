@@ -14,6 +14,7 @@ import { modal, ask } from "./dialog.js";
 import { read, commit, edit, takenIds } from "./config.js";
 import { appAt } from "./apps.js";
 import { t } from "./i18n.js";
+import { permissionsLink } from "./access-settings.js";
 
 const DURATION = /^(0|\d+(ms|s|m|h|d))$/;
 /** What the size pickers call a plugin's three main layouts (manifest size.layouts). */
@@ -779,7 +780,7 @@ function drawer(id, s, env) {
         manifest.credit?.text ? line(t("Data"), value(manifest.credit.text)) : ""),
       section(t("Permissions"), may.length
         ? h("ul", { class: "d-perms" }, ...may)
-        : h("p", { class: "d-note" }, t("Needs no network, files or system access."))),
+        : h("p", { class: "d-note" }, t("Needs no network, files or system access.")), permissionsLink(perms, env.openPermissions && (() => (cancel(), env.openPermissions(orig.plugin))))),
     ];
   }
 

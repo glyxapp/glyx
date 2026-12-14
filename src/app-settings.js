@@ -7,7 +7,7 @@ import { ACCENTS, labelSources } from "./settings.js";
 import { text } from "./text.js";
 import { companionPage, assistantPage, companionOps, companionKeys, companionKeysPending } from "./companion-settings.js";
 import { pluginsPage } from "./plugins-settings.js";
-import { lanPage } from "./lan-settings.js";
+import { permissionSections } from "./access-settings.js";
 import { dataBackups as dataBackupList, dataHealth } from "./data-backups.js";
 import { dataSeals } from "./data-seals.js";
 import { syncPage } from "./sync-settings.js";
@@ -100,6 +100,8 @@ function panel(s, env, at = null) {
   const labelCtx = { draft, orig, sources, build: () => build(), previewLabel: () => previewLabel(), keyOf, pickSource, sourceOptions,
     invoke: (cmd, args) => env.invoke(cmd, args), group, item, seg, select, slider, toggle };
   const pluginsCtx = { s, env, build: () => build(), group, item, browse: (tab, label) => browse(tab, label), draft: null, secrets: {} };
+  // Settings › Permissions › By plugin (access-settings.js): the plugin it shows.
+  const accessPick = { id: null };
   // Settings › Gallery › Catalogs: the ones added here (catalog_list), once read, and how each read.
   let catalogs = null;
   let catalogState = {};
@@ -115,7 +117,7 @@ function panel(s, env, at = null) {
     ["companion", t("Companion"), () => companionPage(companionCtx), t("Preferences")],
     ["assistant", t("Assistant"), () => assistantPage(assistantCtx), t("Preferences")],
     ["plugins", t("Plugins"), () => pluginsPage(pluginsCtx), t("Preferences")],
-    ["lan", t("Local network"), () => lanPage({ env, group, item }), t("Preferences")],
+    ...permissionSections({ s, env, group, item, pick: accessPick, go: (id) => go(id) }),
     ["gallery", t("Gallery"), gallery, t("Get more")],
     ["diagnostics", t("Diagnostics"), diagnostics, t("Maintenance")],
     ["data", t("Data & backups"), data, t("Maintenance")],
@@ -169,6 +171,7 @@ function panel(s, env, at = null) {
 
   /** Goes to `at.page`; on Data & backups, opens the row of `at.plugin` once the list is read. */
   function show(at) {
+    if (at.page === "access") return go(((accessPick.id = at.plugin ?? accessPick.id), "access"));
     if (at.plugin) {
       shownData.add(at.plugin);
       focusData = at.plugin;
@@ -1339,6 +1342,11 @@ const ICONS = {
   gallery: '<rect x="3.5" y="3.5" width="7" height="7" rx="1.5"/><rect x="13.5" y="3.5" width="7" height="7" rx="1.5"/><rect x="3.5" y="13.5" width="7" height="7" rx="1.5"/><path d="M17 13.5v7M13.5 17h7"/>',
   diagnostics: '<path d="M3 12h4l2.5-6 5 12 2.5-6h4"/>',
   data: '<ellipse cx="12" cy="6" rx="7" ry="2.8"/><path d="M5 6v12c0 1.5 3.1 2.8 7 2.8s7-1.3 7-2.8V6M5 12c0 1.5 3.1 2.8 7 2.8s7-1.3 7-2.8"/>',
+  keys: '<rect x="2" y="6" width="20" height="12" rx="2"/><path d="M6 10h.01M10 10h.01M14 10h.01M18 10h.01M8 14h8"/>',
+  media: '<circle cx="12" cy="12" r="9"/><path d="m10 8.5 5 3.5-5 3.5z"/>',
+  clipboard: '<rect x="6" y="4" width="12" height="17" rx="2"/><path d="M9 4h6v3H9z"/>',
+  commands: '<path d="m5 8 4 4-4 4M11 16h8"/>',
+  access: '<path d="M12 3 5 6v5c0 4.5 3 8.3 7 10 4-1.7 7-5.5 7-10V6z"/><path d="m9 12 2 2 4-4"/>',
   lan: '<rect x="3" y="4" width="8" height="6" rx="1.5"/><rect x="13" y="14" width="8" height="6" rx="1.5"/><path d="M7 10v3a2 2 0 0 0 2 2h4M17 14v-3a2 2 0 0 0-2-2h-4"/>',
   sync: '<path d="M4 12a8 8 0 0 1 13.7-5.6L20 9M20 4v5h-5M20 12a8 8 0 0 1-13.7 5.6L4 15M4 20v-5h5"/>',
   about: '<circle cx="12" cy="12" r="8.5"/><path d="M12 11v5.5M12 7.8v.2"/>',

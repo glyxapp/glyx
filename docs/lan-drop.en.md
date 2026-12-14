@@ -228,10 +228,13 @@ Each thing a plugin does through `lan` is recorded, so the user can see which pl
 
 ### 6.5 The grants and log screens
 
-Two places, the same data:
+Settings has a **Permissions** group of its own in the list on the left (`src/access-settings.js`), on the same data (`access_cmd.rs`):
 
-- **Settings › Plugins › (a plugin) › Access**: each scope a switch, *Allowed devices* (every paired device, or chosen ones), and that plugin's recent activity.
-- **Settings › Local network › Activity**: every plugin's log, filtered by plugin, device or kind of action, with *Clear log*.
+- **Local network** (§6.6), with a *Devices by address* part added: each plugin's `net.lan` switch.
+- **Keyboard** (`keys`), **What is playing** (`media`), **Clipboard** (`clipboard`), **Commands** (`commands`, a switch per command): each page lists the plugins that ask for it, a switch for each, and that kind's activity.
+- **By plugin**: pick a plugin and see all it may do: what can be turned off (switches), what goes with the plugin (only uninstalling takes it back: `storage`, the hosts in `net`, `notify`…), and its own activity, with *Clear log*. A widget's settings have a *Turn some off…* button that opens it there.
+
+Turning one off makes the next call return `REVOKED`, logged; turning off `keys` for the last plugin that counts keys stops Glyx listening to the keyboard. *Allowed devices* (picking the devices one plugin reaches) is not done: `access.rs` has `devices` but no screen yet.
 
 ### 6.6 Settings › Local network
 
@@ -336,7 +339,7 @@ Add a section: when on, this computer announces its name and kind on the LAN; wh
 | 2 | Pairing by code, scope `messages`, Glyx ↔ Glyx messages, text ↔ LocalSend; the chat; the conversation kept per device (`chat:<device>`). **Built**; `devices` (a plugin's chosen devices) later | Two Glyx computers chat and send files in one conversation |
 | 3 | Level `always`, notifications with buttons, tray, pill, card, file drop (§6.2), the `send` command; automatic pairing within a sync group (§3.4). **Built**: `always` in the tray, notifications (no buttons), the tray switch, the glance, `send`; not yet: file drop, sync pairing | Files arrive while the app is hidden in the tray |
 | 4 | Share by link and QR (§5.3). **Built** | A phone with nothing installed downloads a file |
-| Later | Bring `net.lan`, `clipboard`, `media`, `keys`, `commands` under the same grants and log (§6.3) | Every sensitive permission can be taken back one by one and is logged |
+| Done (2026-12-14) | Bring `net.lan`, `clipboard`, `media`, `keys`, `commands` under the same grants and log (§6.3, §6.5) | Every sensitive permission can be taken back one by one and is logged |
 
 ## 12. Questions to settle
 

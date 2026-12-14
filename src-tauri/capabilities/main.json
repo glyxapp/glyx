@@ -65,6 +65,7 @@
     "allow-lan-block",
     "allow-access-set-scope",
     "allow-access-log",
+    "allow-access-plugins",
     "allow-access-clear",
     "allow-sync-status",
     "allow-sync-start",

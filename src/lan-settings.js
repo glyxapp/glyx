@@ -14,7 +14,7 @@ const SCOPES = {
   files: () => [t("Send files you pick, see files received"), t("You pick every file in Windows' own window, and accept every file that comes in.")],
 };
 
-const ACTIONS = {
+export const ACTIONS = {
   peers: () => t("listed nearby devices"),
   rescan: () => t("searched the network again"),
   send: () => t("asked to send"),
@@ -37,9 +37,10 @@ const ACTIONS = {
   clear: () => t("log cleared"),
 };
 
-/** `ctx`: { env, group, item }. Its rows, as Settings' other pages give them (a list). */
+/** `ctx`: { env, group, item, open(plugin)? }, `open` going to Settings › Permissions for that
+ * plugin. Its rows, as Settings' other pages give them (a list). */
 export function lanPage(ctx) {
-  const { env, group, item } = ctx;
+  const { env, group, item, open } = ctx;
   const root = h("div", { class: "lan-page" }, h("div", { class: "as-row as-empty" }, t("Loading…")));
   let filter = "";
   const said = (e) => env.notify(e?.message || String(e));
@@ -139,7 +140,8 @@ export function lanPage(ctx) {
     out.push(group(t("Plugins with access"), why,
       ...(s.plugins.length
         ? s.plugins.flatMap((p) => [
-          h("div", { class: "as-row as-sub" }, h("div", { class: "as-text" }, h("div", { class: "as-label" }, text(p.name) || p.id), h("div", { class: "as-desc mono" }, p.id))),
+          h("div", { class: "as-row as-sub" }, h("div", { class: "as-text" }, h("div", { class: "as-label" }, text(p.name) || p.id), h("div", { class: "as-desc mono" }, p.id)),
+            open ? h("div", { class: "as-ctl" }, btn(t("All its permissions…"), () => open(p.id))) : ""),
           ...p.asks.map((scope) => {
             const [label, note] = (SCOPES[scope] || (() => [scope, ""]))();
             const box = h("input", { type: "checkbox", class: "f-switch" });
