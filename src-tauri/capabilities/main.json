@@ -37,6 +37,7 @@
     "allow-settings-backups",
     "allow-settings-restore",
     "allow-settings-restore-preview",
+    "allow-config-repair-plan",
     "allow-app-autostart",
     "allow-config-folder-open",
     "allow-feedback-open",

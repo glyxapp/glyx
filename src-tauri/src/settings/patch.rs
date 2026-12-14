@@ -78,7 +78,10 @@ pub(super) fn write_patched(path: &Path, backup: Backup, expected_rev: &str, ops
     let lost = drop_lost_labels(&mut value, &shown);
     // Only file-level problems refuse the write; a widget with a bad option is shown as blocked.
     let cfg = config::from_value(&value).map_err(|e| CallError::new(Code::Invalid, e))?;
-    for w in cfg.warnings {
+    // Taking parts out brings no value: a repair of a file that did not read (Diagnostics), whose
+    // unknown values were not counted above, keeps them.
+    let removes_only = ops.iter().all(|op| matches!(op, Patch::Remove { .. }));
+    for w in cfg.warnings.into_iter().filter(|_| !removes_only) {
         match known.get_mut(&without_index(&w)) {
             Some(n) if *n > 0 => *n -= 1,
             _ => return Err(CallError::new(Code::Invalid, w)),

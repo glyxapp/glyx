@@ -189,6 +189,7 @@ fn main() {
             settings::backups::settings_backups,
             settings::backups::settings_restore,
             settings::backups::settings_restore_preview,
+            settings::repair::config_repair_plan,
             settings::app_autostart,
             settings::config_folder_open,
             feedback::feedback_open,

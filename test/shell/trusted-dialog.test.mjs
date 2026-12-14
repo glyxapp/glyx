@@ -26,6 +26,11 @@ const node = (tag) => {
         n.children.push(x);
       }
     },
+    insertBefore(x, ref) {
+      x.parent = n;
+      n.children.splice(Math.max(0, n.children.indexOf(ref)), 0, x);
+    },
+    isConnected: true,
     replaceChildren(...c) {
       n.children = [];
       n.append(...c);
@@ -120,17 +125,25 @@ test("ask() says its question as the dialog's description", () => {
 
 test("a broken glyx.yml at the first start is said as such, with Open glyx.yml and Restore last backup", async () => {
   const invoked = [];
-  const env = { invoke: async (cmd, a) => (invoked.push([cmd, a]), cmd === "settings_backups" ? [{ name: "glyx.yml.bak" }] : null), notify() {} };
+  let plan = null;
+  const env = { invoke: async (cmd, a) => (invoked.push([cmd, a]), cmd === "settings_backups" ? [{ name: "glyx.yml.bak" }] : cmd === "config_repair_plan" ? plan : null), notify() {} };
   renderBanner({ error: "line 3: bad indent", warnings: [] }, env);
+  await new Promise((r) => setTimeout(r));
   const text = banner.textContent;
   assert.match(text, /glyx\.yml has an error, so Glyx started without it/);
   assert.doesNotMatch(text, /previous config/);
   const buttons = banner.children[0].children[1].children;
   assert.deepEqual(buttons.map((b) => b.textContent), ["Open glyx.yml", "Restore last backup"]);
   buttons[0].listeners.click[0]();
-  assert.deepEqual(invoked[0], ["config_open", undefined]);
-  // Once a good config ran, a later error keeps it running, and says so.
+  assert.deepEqual(invoked.at(-1), ["config_open", undefined]);
+  // Once a good config ran, a later error keeps it running, and says so; when the host can tell
+  // which part of the file stops it (settings/repair.rs), that part can be taken out.
   renderBanner({ error: null, warnings: [] }, env);
-  renderBanner({ error: "line 4", warnings: [] }, env);
+  plan = { rev: "r", path: "/window/opacity", field: "window.opacity", value: 5, widget: null };
+  renderBanner({ error: "window.opacity must be between 0.2 and 1.0", warnings: [] }, env);
+  await new Promise((r) => setTimeout(r));
   assert.match(banner.textContent, /the previous config is still active/);
+  const row = banner.children[0].children[1].children;
+  assert.deepEqual(row.map((b) => b.textContent), ["Open glyx.yml", "Remove the broken part", "Restore last backup"]);
+  assert.equal(row[1].attrs.title, "window.opacity: 5");
 });

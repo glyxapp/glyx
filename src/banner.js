@@ -5,8 +5,8 @@
 // sync trouble (sync-strip.js) follows the sync's status: both start with the first banner drawn.
 
 import { h, icon } from "./dom.js";
-import { ask, toast } from "./dialog.js";
-import { edit } from "./config.js";
+import { toast } from "./dialog.js";
+import { edit, repairPlan, repairConfig, restoreLastGood, repairWhat } from "./config.js";
 import { watchUnsaved } from "./unsaved.js";
 import { watchSync } from "./sync-strip.js";
 import { hostText, t } from "./i18n.js";
@@ -34,33 +34,32 @@ export function renderBanner(layout, env) {
     : layout.error ? `${t("Config error, the previous config is still active:")}\n${hostText(layout.error)}` : layout.warnings.filter((w) => !said.has(w)).map(hostText).join("\n");
   banner.hidden = !msg && !lost.length;
   // ✕ hides it until the next reload, which shows it again if the problem is still there.
-  banner.replaceChildren(h("div", { class: "banner-body" }, msg ? h("span", {}, msg) : "", first ? firstStartRow(env) : "", ...lost.map((m) => lostLabelRow(m, env))),
+  banner.replaceChildren(h("div", { class: "banner-body" }, msg ? h("span", {}, msg) : "", layout.error ? errorRow(env) : "", ...lost.map((m) => lostLabelRow(m, env))),
     h("button", { class: "ibtn", title: t("Hide"), onclick: () => (banner.hidden = true) }, icon("x")));
   banner.classList.toggle("warn", !layout.error);
 }
 
 /**
- * The first start found glyx.yml broken (nothing of it runs yet): open it to fix it, or put back the
- * newest backup (settings_backups, settings_restore of the config only; it backs up the broken one
- * first). The reload after a fix or a restore draws the banner again.
+ * glyx.yml does not load (at the first start nothing of it runs yet; later the previous config
+ * still does): open it to fix it, take out the part that stops it (when Glyx can tell which,
+ * config.js repairConfig), or put back the newest backup that loads (restoreLastGood). Each
+ * writes a backup of the broken file first; the reload after it draws the banner again.
  */
-function firstStartRow(env) {
-  const restore = async (e) => {
-    const list = await env.invoke("settings_backups").catch(() => []);
-    const last = list?.[0]?.name;
-    if (!last) return env.notify(t("There is no backup of glyx.yml yet. Open the file to fix it."));
-    if (!(await ask(t("Replace glyx.yml with {name}? The file as it is now is backed up first.", { name: last }), [[t("Restore"), "primary", true], [t("Cancel"), "", false]]))) return;
+function errorRow(env) {
+  const busy = (fn) => async (e) => {
     e.target.disabled = true;
-    try {
-      await env.invoke("settings_restore", { name: last, mode: "config" });
-    } catch (err) {
-      e.target.disabled = false;
-      env.notify(err?.message || String(err));
-    }
+    if (!(await fn())) e.target.disabled = false;
   };
-  return h("div", { class: "banner-row" },
+  const row = h("div", { class: "banner-row" },
     h("button", { class: "btn small primary", onclick: () => env.invoke("config_open").catch((err) => env.notify(err?.message || String(err))) }, t("Open glyx.yml")),
-    h("button", { class: "btn small", onclick: restore }, t("Restore last backup")));
+    h("button", { class: "btn small", onclick: busy(() => restoreLastGood(env)) }, t("Restore last backup")));
+  // Offered once the host has found the part, which reads the file.
+  repairPlan(env).then((plan) => {
+    if (!plan || !row.isConnected) return;
+    const fix = h("button", { class: "btn small", title: repairWhat(plan), onclick: busy(() => repairConfig(env, plan)) }, t("Remove the broken part"));
+    row.insertBefore(fix, row.children[1]);
+  });
+  return row;
 }
 
 /**

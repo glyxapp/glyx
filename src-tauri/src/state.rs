@@ -119,6 +119,18 @@ impl Runtime {
     pub fn issues_blocked(&self) -> HashMap<&String, &Blocked> {
         self.blocked.iter().filter(|(id, _)| config::app_of(id).is_none()).collect()
     }
+
+    /// Settings › Diagnostics' list: the file's error, the warnings, what does not run, and where
+    /// in the file each warning of a value this Glyx does not know is (`fixes`, its Use default).
+    /// No fixes while the file has an error: the config running then is an earlier one.
+    pub fn issues(&self) -> serde_json::Value {
+        let fixes: Vec<serde_json::Value> = if self.error.is_some() {
+            Vec::new()
+        } else {
+            self.config.warnings.iter().zip(&self.config.warning_paths).map(|(w, p)| serde_json::json!({ "warning": w, "path": p })).collect()
+        };
+        serde_json::json!({ "error": self.error, "warnings": self.warnings, "blocked": self.issues_blocked(), "fixes": fixes })
+    }
 }
 
 pub struct AppState {

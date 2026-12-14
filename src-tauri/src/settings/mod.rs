@@ -8,6 +8,7 @@
 pub mod backups;
 pub mod data;
 mod patch;
+pub mod repair;
 pub mod table;
 #[cfg(test)]
 mod tests;
@@ -125,7 +126,7 @@ pub fn settings_get(state: State<'_, AppState>) -> CallResult<Value> {
     // calls wait on.
     let (path, plugins, issues) = {
         let rt = state.runtime.read().unwrap();
-        (rt.config_path.clone(), rt.plugins.clone(), json!({ "error": rt.error, "warnings": rt.warnings, "blocked": rt.issues_blocked() }))
+        (rt.config_path.clone(), rt.plugins.clone(), rt.issues())
     };
     let Head { parsed, mut json } = head(&state, &path)?;
     // Which secrets are saved, by widget id; never their values.
@@ -293,7 +294,7 @@ pub fn settings_apply(
     trash_removed_later(&app, &widgets_before, &widget_keys(&rt), &lost);
     Ok(json!({
         "rev": new_rev,
-        "issues": { "error": rt.error, "warnings": rt.warnings, "blocked": rt.issues_blocked() },
+        "issues": rt.issues(),
     }))
 }
 

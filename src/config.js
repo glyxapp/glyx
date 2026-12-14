@@ -168,6 +168,83 @@ export async function restoreWidget(env, args, dropComments = null) {
   }
 }
 
+/** A value of glyx.yml in a line of a question: as JSON, cut short. */
+function brief(v) {
+  const s = JSON.stringify(v ?? null);
+  return s.length > 60 ? `${s.slice(0, 57)}…` : s;
+}
+
+/**
+ * The part of glyx.yml that stops it loading (settings/repair.rs config_repair_plan): { rev, path,
+ * field, value, widget }, or null when no one part will do (a YAML syntax error, two mistakes far
+ * apart): then only opening the file or a backup helps.
+ */
+export function repairPlan(env) {
+  return env.invoke("config_repair_plan").catch(() => null);
+}
+
+/** What a repair plan takes out, in words. */
+export function repairWhat(plan) {
+  return plan.widget ? t("the widget \"{name}\" ({field})", { name: plan.widget.title || plan.widget.plugin, field: plan.field }) : `${plan.field}: ${brief(plan.value)}`;
+}
+
+/**
+ * Takes the part of glyx.yml that stops it loading out of it, after asking: a save like Settings'
+ * (backup first, revision check, the question about comments). `plan` as `repairPlan` gave it, or
+ * read here. Resolves to true when written; the reload that follows loads the rest.
+ */
+export async function repairConfig(env, plan = null) {
+  plan ??= await repairPlan(env);
+  if (!plan) {
+    env.notify(t("Glyx cannot tell which part of glyx.yml to take out. Open the file to fix it, or put back a backup."));
+    return false;
+  }
+  const q = t("Take {what} out of glyx.yml? The rest then loads. The file as it is now is backed up first.", { what: repairWhat(plan) });
+  if (!(await ask(q, [[t("Remove"), "danger", true], [t("Cancel"), "", false]]))) return false;
+  return commit(env, plan.rev, [{ op: "remove", path: plan.path }], null);
+}
+
+/**
+ * Puts back the newest backup of glyx.yml that loads (settings_backups `valid`), after asking; the
+ * file as it is now is backed up first (settings_restore). Resolves to true when restored.
+ */
+export async function restoreLastGood(env) {
+  const list = await env.invoke("settings_backups").catch(() => []);
+  const last = list?.find((b) => b.valid !== false)?.name;
+  if (!last) {
+    env.notify(list?.length ? t("No backup of glyx.yml loads either. Open the file to fix it.") : t("There is no backup of glyx.yml yet. Open the file to fix it."));
+    return false;
+  }
+  const when = new Date(list.find((b) => b.name === last).modified * 1000).toLocaleString();
+  const q = t("Replace glyx.yml with {name} ({when})? The file as it is now is backed up first.", { name: last, when });
+  if (!(await ask(q, [[t("Restore"), "primary", true], [t("Cancel"), "", false]]))) return false;
+  try {
+    await env.invoke("settings_restore", { name: last, mode: "config" });
+    return true;
+  } catch (e) {
+    env.notify(e?.message || String(e));
+    return false;
+  }
+}
+
+/**
+ * Where a blocked instance (Diagnostics, settings/mod.rs `issues.blocked`) is in glyx.yml as `s`
+ * has it: a widget on a page, the pet, the assistant or a service. Null when it is not there now.
+ */
+export function blockedPath(s, id) {
+  if (id === "@pet") return s.config?.pet ? "/pet" : null;
+  if (id === "@assistant") return s.config?.assistant ? "/assistant" : null;
+  if (id.startsWith("@svc:")) {
+    const i = (s.config?.services || []).findIndex((x) => x.plugin === id.slice(5));
+    return i < 0 ? null : `/services/${i}`;
+  }
+  for (const [pi, ids] of (s.widgetIds || []).entries()) {
+    const wi = ids.indexOf(id);
+    if (wi >= 0) return `/pages/${pi}/widgets/${wi}`;
+  }
+  return null;
+}
+
 /**
  * A widget's options with `patch` (host.config.patch) on them: a value replaces the option; a list
  * op (docs/widget-data.md §6.2, as bridge.rs `list_op` checked it) changes the list as glyx.yml has

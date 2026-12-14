@@ -375,6 +375,33 @@ fn apply_writes_with_backup_and_checks_rev() {
     let _ = std::fs::remove_dir_all(&dir);
 }
 
+/// Diagnostics' repairs: a file that does not read loses only the part `repair::broken_part`
+/// names, keeping a value of a later Glyx it also has; a warning's `warning_paths` entry taken out
+/// puts the default in its place.
+#[test]
+fn repairs_take_out_only_the_broken_part() {
+    let dir = temp_dir("repair");
+    let path = dir.join("glyx.yml");
+    let broken = "theme:\n  skin: later-skin\npages:\n  - name: A\n    widgets:\n      - { plugin: glyx.clock, id: c }\n      - { plugin: glyx.notes, id: c }\n";
+    std::fs::write(&path, broken).unwrap();
+    let mut value = parse_value(broken, false).unwrap();
+    config::columns_to_grid(&mut value);
+    let segs = repair::broken_part(&value).unwrap();
+    assert_eq!(segs, ["pages", "0", "widgets", "1", "id"]);
+    let remove = ops(json!([{ "op": "remove", "path": "/pages/0/widgets/1/id" }]));
+    apply_to_file(&path, Backup::to(&dir.join("backup")), &rev(broken), &remove, true).unwrap();
+    let written = std::fs::read_to_string(&path).unwrap();
+    let cfg = config::parse(&written).unwrap();
+    assert_eq!(cfg.pages[0].widgets[1].id, None);
+    assert!(written.contains("later-skin"), "the later Glyx's skin stays in the file");
+    // Use default: the warning's path, taken out.
+    assert_eq!(cfg.warning_paths, ["/theme/skin"]);
+    let default = ops(json!([{ "op": "remove", "path": "/theme/skin" }]));
+    apply_to_file(&path, Backup::to(&dir.join("backup")), &rev(&written), &default, true).unwrap();
+    assert!(config::parse(&std::fs::read_to_string(&path).unwrap()).unwrap().warnings.is_empty());
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
 /// Ids in the file after `ops`, `None` for a widget that still has none.
 fn ids_after(original: Value, ops_json: Value) -> Vec<Option<String>> {
     let dir = temp_dir(&format!("ids-{:x}", {

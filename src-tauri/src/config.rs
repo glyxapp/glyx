@@ -48,6 +48,11 @@ pub struct Config {
     /// from Settings keeps them (its patches change only what they name).
     #[serde(skip)]
     pub warnings: Vec<String>,
+    /// Where in the file each of `warnings` is, as a JSON Pointer (`/pages/2/theme/skin`): taking
+    /// it out puts the default in its place, or leaves the moment out for good (Settings ›
+    /// Diagnostics' Use default). Pairs by index with `warnings`.
+    #[serde(skip)]
+    pub warning_paths: Vec<String>,
 }
 
 /// One of `apps:` in glyx.yml: the options a mini app's own instance runs with.
@@ -719,7 +724,7 @@ pub fn from_value(value: &Value) -> Result<Config, String> {
     legacy_pet(&mut value);
     let mut cfg: Config = serde_json::from_value(value).map_err(|e| e.to_string())?;
     migrate(&mut cfg);
-    cfg.warnings = defaults_for_unknown(&mut cfg);
+    (cfg.warnings, cfg.warning_paths) = defaults_for_unknown(&mut cfg).into_iter().unzip();
     validate(&cfg)?;
     Ok(cfg)
 }
@@ -1064,9 +1069,9 @@ pub fn validate(cfg: &Config) -> Result<(), String> {
 /// the same file when the user goes back to this version, or syncs it to a computer that has
 /// it). Returns a warning for each. Values that cannot be right in any version (an opacity out
 /// of range, a widget id used twice) are still errors (`validate`).
-fn defaults_for_unknown(cfg: &mut Config) -> Vec<String> {
+fn defaults_for_unknown(cfg: &mut Config) -> Vec<(String, String)> {
     let mut out = Vec::new();
-    let mut warn = |field: &str, got: &str, used: &str| out.push(format!("glyx.yml: {field} \"{got}\" is not one this version of Glyx knows; it uses {used}"));
+    let mut warn = |field: &str, got: &str, used: &str| out.push((format!("glyx.yml: {field} \"{got}\" is not one this version of Glyx knows; it uses {used}"), field_pointer(field)));
     let presets = ["dark", "light", "system", "time"];
     let fix = |field: &str, value: &mut String, known: &dyn Fn(&str) -> bool, default: &str, warn: &mut dyn FnMut(&str, &str, &str)| {
         if !known(value) {
@@ -1109,26 +1114,41 @@ fn defaults_for_unknown(cfg: &mut Config) -> Vec<String> {
     for (i, mut m) in std::mem::take(&mut cfg.moments).into_iter().enumerate() {
         let field = format!("moments[{i}]");
         if m.name.trim().is_empty() {
-            out.push(format!("glyx.yml: {field} has no name; it is left out"));
+            out.push((format!("glyx.yml: {field} has no name; it is left out"), field_pointer(&field)));
             continue;
         }
         if m.minute().is_none() {
-            out.push(format!("glyx.yml: {field}.at must be a time as HH:MM, from 00:00 to 23:59 (got \"{}\"); the moment is left out", m.at));
+            out.push((format!("glyx.yml: {field}.at must be a time as HH:MM, from 00:00 to 23:59 (got \"{}\"); the moment is left out", m.at), field_pointer(&field)));
             continue;
         }
         if let Err(e) = m.day_set() {
-            out.push(format!("glyx.yml: {field}.days {e}; the moment is left out"));
+            out.push((format!("glyx.yml: {field}.days {e}; the moment is left out"), field_pointer(&field)));
             continue;
         }
         if let Some(s) = m.theme.skin.take_if(|s| !SKINS.iter().any(|(id, _)| id == s)) {
-            out.push(format!("glyx.yml: {field}.theme.skin \"{s}\" is not one this version of Glyx knows; the moment keeps the skin"));
+            out.push((format!("glyx.yml: {field}.theme.skin \"{s}\" is not one this version of Glyx knows; the moment keeps the skin"), field_pointer(&format!("{field}.theme.skin"))));
         }
         if let Some(p) = m.theme.preset.take_if(|p| !presets.contains(&p.as_str())) {
-            out.push(format!("glyx.yml: {field}.theme.preset \"{p}\" is not one this version of Glyx knows; the moment keeps the scheme"));
+            out.push((format!("glyx.yml: {field}.theme.preset \"{p}\" is not one this version of Glyx knows; the moment keeps the scheme"), field_pointer(&format!("{field}.theme.preset"))));
         }
         kept.push(m);
     }
     cfg.moments = kept;
+    out
+}
+
+/// A field as a warning names it (`pages[2].theme.skin`) as a JSON Pointer (`/pages/2/theme/skin`).
+pub fn field_pointer(field: &str) -> String {
+    let mut out = String::new();
+    for part in field.split('.') {
+        let (name, rest) = part.split_once('[').unwrap_or((part, ""));
+        out.push('/');
+        out.push_str(&name.replace('~', "~0").replace('/', "~1"));
+        for i in rest.split('[').map(|i| i.trim_end_matches(']')).filter(|i| !i.is_empty()) {
+            out.push('/');
+            out.push_str(i);
+        }
+    }
     out
 }
 

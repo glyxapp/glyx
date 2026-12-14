@@ -19,7 +19,9 @@ pub fn settings_backups(state: State<'_, AppState>) -> Vec<Value> {
         .filter_map(|(name, p)| {
             let meta = std::fs::metadata(&p).ok()?;
             let secs = meta.modified().ok()?.duration_since(UNIX_EPOCH).ok()?.as_secs();
-            Some((secs, json!({ "name": name, "modified": secs, "size": meta.len() })))
+            // Whether it reads as a config, so a repair puts back the newest that does (Diagnostics).
+            let valid = std::fs::read_to_string(&p).is_ok_and(|t| config::parse(&t).is_ok());
+            Some((secs, json!({ "name": name, "modified": secs, "size": meta.len(), "valid": valid })))
         })
         .collect();
     out.sort_by_key(|a| std::cmp::Reverse(a.0));

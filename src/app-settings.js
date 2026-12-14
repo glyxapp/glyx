@@ -17,7 +17,8 @@ import { momentsPage } from "./moments-settings.js";
 import { trayPage, pillsPage } from "./tray-settings.js";
 import { transparencyGroup } from "./transparency-settings.js";
 import { palette, accentOf, loadImage } from "./themes/wallpaper.js";
-import { read, readHead, commit, takenIds, restoreWidget, blockedPage } from "./config.js";
+import { read, readHead, commit, takenIds, restoreWidget } from "./config.js";
+import { diagnosticsPage, issueCount } from "./diagnostics-settings.js";
 import { ask, modal } from "./dialog.js";
 import { loadCatalog, resetCatalog } from "./gallery.js";
 import { h, trapFocus } from "./dom.js";
@@ -107,6 +108,9 @@ function panel(s, env, at = null) {
   const pluginsCtx = { s, env, build: () => build(), group, item, browse: (tab, label) => browse(tab, label), draft: null, secrets: {} };
   // Settings › Permissions › By plugin (access-settings.js): the plugin it shows.
   const accessPick = { id: null };
+  // Settings › Diagnostics (diagnostics-settings.js); `reopen` reads glyx.yml again after a repair.
+  const diagCtx = { s, env, group, item, go: (id) => go(id), cancel: () => cancel(), build: () => build(), nav: () => nav, dirty: () => !btnSave.disabled,
+    reopen: () => (cancel(), openAppSettings(env, { page: "diagnostics" })) };
   // Settings › Gallery › Catalogs: the ones added here (catalog_list), once read, and how each read.
   let catalogs = null;
   let catalogState = {};
@@ -124,7 +128,7 @@ function panel(s, env, at = null) {
     ["plugins", t("Plugins"), () => pluginsPage(pluginsCtx), t("Preferences")],
     ...permissionSections({ s, env, group, item, pick: accessPick, go: (id) => go(id) }),
     ["gallery", t("Gallery"), gallery, t("Get more")],
-    ["diagnostics", t("Diagnostics"), diagnostics, t("Maintenance")],
+    ["diagnostics", t("Diagnostics"), () => diagnosticsPage(diagCtx), t("Maintenance")],
     ["data", t("Data & backups"), data, t("Maintenance")],
     ["sync", t("Sync"), () => syncPage({ env, group, item }), t("Maintenance")],
     ["about", t("About & updates"), about, t("Maintenance")],
@@ -143,7 +147,7 @@ function panel(s, env, at = null) {
   for (const [id, label, , group] of sections) {
     if (!navItems.some((n) => n.dataset?.cap === group)) navItems.push(h("div", { class: "as-cap", "data-cap": group }, group));
     navItems.push(h("button", { class: "as-link", "data-for": id, onclick: () => go(id) }, pageIcon(id), h("span", {}, label),
-      id === "diagnostics" && issueCount() ? h("span", { class: `as-badge${s.issues?.error ? " bad" : ""}` }, String(issueCount())) : "",
+      id === "diagnostics" && issueCount(s) ? h("span", { class: `as-badge${s.issues?.error ? " bad" : ""}` }, String(issueCount(s))) : "",
       id === "sync" ? h("span", { class: "as-badge as-preview" }, t("Preview")) : ""));
   }
   const nav = h("nav", { class: "as-nav", "aria-label": t("Settings sections") }, ...navItems);
@@ -491,58 +495,6 @@ function panel(s, env, at = null) {
         h("div", { class: "d-actions" }, h("button", { class: "btn", onclick: close }, t("Cancel")), go));
     });
     url.focus();
-  }
-
-  function issueCount() {
-    const i = s.issues || {};
-    return (i.error ? 1 : 0) + (i.warnings || []).length + Object.keys(i.blocked || {}).length + (s.adopt || []).length;
-  }
-
-  function diagnostics() {
-    const i = s.issues || {};
-    const issue = (kind, title, text, action) => h("div", { class: `as-row as-issue ${kind}` },
-      h("div", { class: "as-text" }, title ? h("div", { class: "as-label" }, title) : "", h("div", { class: "as-desc" }, text)),
-      action ? h("div", { class: "as-ctl" }, action) : "");
-    const rows = [];
-    if (i.error) rows.push(issue("bad", t("Config error"), i.error));
-    for (const [id, b] of Object.entries(i.blocked || {})) {
-      rows.push(issue(b.status === "setup" ? "warn" : "bad", b.title, b.message,
-        h("button", { class: "btn small", onclick: () => (blockedPage(id) ? go(blockedPage(id)) : (cancel(), env.openWidget(id))) }, t("Open settings"))));
-    }
-    for (const w of i.warnings || []) rows.push(issue("warn", null, w));
-    // A widget source that had another id takes over its data only once you allow it (docs/widget-data.md §4.7).
-    for (const a of s.adopt || []) {
-      rows.push(issue("warn", t("{name} wants the data of {from}", a), t("{name} says it used to be {from}, which is not installed. Allow it to copy what {from} kept on this computer?", a),
-        h("button", { class: "btn small", onclick: () => adopt(a) }, t("Allow"))));
-    }
-    const lab = h("button", { class: "btn small", onclick: () => {
-      cancel();
-      dispatchEvent(new CustomEvent("glyx:lab"));
-    } }, t("Open"));
-    return [
-      group(null, null, ...(rows.length ? rows : [issue("ok", t("No problems found"), t("glyx.yml loads cleanly and every widget can run."))])),
-      group(t("For widget makers"), null,
-        item(t("Widget lab"), t("A widget at every size it declares, side by side, in a 1282 or 1920 px window, any text size and theme, with live, slow or failing data. Reloads when you come back from your editor."), lab)),
-    ];
-  }
-
-  /** Lets a widget source copy the data of the id it had before; it starts over with it. */
-  async function adopt(a) {
-    try {
-      const r = await env.invoke("data_adopt", { plugin: a.plugin, from: a.from });
-      r.reload.forEach((id) => env.reloadWidget?.(id));
-      // What differs from what it already keeps stays in the old file, never lost (§4.7).
-      const left = r.left || [], v = { name: a.name, from: a.from, n: r.copied };
-      const took = !r.copied ? t("{name} had nothing new to take from {from}.", v) : r.copied === 1 ? t("{name} took 1 part of {from}'s data.", v) : t("{name} took {n} parts of {from}'s data.", v);
-      env.notify(left.length ? t("{took} It keeps its own {left}; {from}'s file stays with what differs (data/{from}.json).", { ...v, took, left: left.join(", ") }) : took);
-      s.adopt = (s.adopt || []).filter((x) => x !== a);
-      const badge = nav.querySelector('[data-for="diagnostics"] .as-badge');
-      if (badge && issueCount()) badge.textContent = String(issueCount());
-      else badge?.remove();
-      build();
-    } catch (e) {
-      env.notify(e?.message || String(e));
-    }
   }
 
   function data() {

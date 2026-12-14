@@ -3,10 +3,6 @@ export default {
     "glyx.yml có lỗi nên Glyx đã khởi động mà không dùng nó. Hãy sửa lỗi, hoặc khôi phục bản sao lưu gần nhất:",
   "Config error, the previous config is still active:": "Cấu hình có lỗi, cấu hình trước đó vẫn đang được dùng:",
   "Hide": "Ẩn",
-  "There is no backup of glyx.yml yet. Open the file to fix it.": "Chưa có bản sao lưu nào của glyx.yml. Hãy mở tệp để sửa.",
-  "Replace glyx.yml with {name}? The file as it is now is backed up first.": "Thay glyx.yml bằng {name}? Tệp hiện tại sẽ được sao lưu trước.",
-  "Restore": "Khôi phục",
-  "Cancel": "Huỷ",
   "Open glyx.yml": "Mở glyx.yml",
   "Restore last backup": "Khôi phục bản sao lưu gần nhất",
   "The tray icon shows a widget that is no longer on the dashboard.": "Biểu tượng ở khay hệ thống đang hiện một widget không còn trên dashboard.",
@@ -19,4 +15,5 @@ export default {
   "Pill removed.": "Đã gỡ pill.",
   "Now showing {name}.": "Giờ đang hiện {name}.",
   "Undo": "Hoàn tác",
+  "Remove the broken part": "Bỏ phần bị lỗi",
 };

@@ -17,6 +17,7 @@ import contextMenu from "./context-menu.js";
 import dataBackups from "./data-backups.js";
 import dataSeals from "./data-seals.js";
 import deviceOptions from "./device-options.js";
+import diagnosticsSettings from "./diagnostics-settings.js";
 import dialog from "./dialog.js";
 import errorReport from "./error-report.js";
 import extensions from "./extensions.js";
@@ -80,6 +81,7 @@ export default Object.assign(
   dataBackups,
   dataSeals,
   deviceOptions,
+  diagnosticsSettings,
   dialog,
   errorReport,
   extensions,
