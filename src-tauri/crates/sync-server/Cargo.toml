@@ -32,7 +32,7 @@ base64 = "0.23"
 log = "0.4"
 # Mail, when the server is given `--mail` (a code at sign-in, a note when a computer joins):
 # SMTP over rustls with the roots built in, so the container needs no certificate store.
-lettre = { version = "0.11.24", default-features = false, features = ["smtp-transport", "tokio1-rustls-tls", "builder"] }
+lettre = { version = "0.11.26", default-features = false, features = ["smtp-transport", "tokio1-rustls-tls", "builder"] }
 
 [lints]
 workspace = true
