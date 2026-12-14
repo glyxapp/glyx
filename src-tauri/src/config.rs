@@ -87,6 +87,10 @@ pub struct SlotCfg {
     /// Turned off for now, kept with its options.
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub hidden: bool,
+    /// The pet only: inside Glyx's window, over the dashboard, rather than on the desktop
+    /// (pet_window.rs), which is where a pet lives unless this is set.
+    #[serde(default, rename = "frameOnly", skip_serializing_if = "std::ops::Not::not")]
+    pub frame_only: bool,
 }
 
 /// The instance id the pet's page calls as (bridge.rs `plugin_call`): no widget id has an `@`.

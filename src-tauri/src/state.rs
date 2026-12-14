@@ -1097,6 +1097,17 @@ pages: []
     }
 
     #[test]
+    fn a_pet_lives_on_the_desktop_unless_kept_in_the_frame() {
+        assert!(!cfg("pet: { plugin: cleon.beagle }\npages: []\n").pet.unwrap().frame_only);
+        let kept = cfg("pet: { plugin: cleon.beagle, frameOnly: true }\npages: []\n").pet.unwrap();
+        assert!(kept.frame_only);
+        // Written back only when set.
+        assert_eq!(serde_json::to_value(&kept).unwrap()["frameOnly"], true);
+        let desk = cfg("pet: { plugin: cleon.beagle }\npages: []\n").pet.unwrap();
+        assert!(serde_json::to_value(&desk).unwrap().get("frameOnly").is_none());
+    }
+
+    #[test]
     fn services_run_as_instances_a_pill_can_name() {
         let (mut plugins, _) = builtin();
         let mut m: plugins::Manifest = serde_json::from_value(serde_json::json!({

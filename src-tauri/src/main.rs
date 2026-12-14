@@ -25,6 +25,7 @@ mod mirror;
 mod overlay;
 mod packs;
 mod perm;
+mod pet_window;
 mod plugin_updates;
 mod plugins;
 mod prefs;
@@ -309,6 +310,8 @@ fn main() {
             app_launch::app_shortcut,
             app_launch::app_jump_list,
             screen::screen_reopen,
+            pet_window::pet_window,
+            pet_window::pet_through,
             skin_css::theme_css,
             import::gallery_installed,
             import::plugin_uninstall,

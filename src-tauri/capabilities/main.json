@@ -158,6 +158,8 @@
     "allow-app-shortcut",
     "allow-app-jump-list",
     "allow-screen-reopen",
+    "allow-pet-window",
+    "allow-pet-through",
     "allow-theme-css",
     "allow-gallery-installed",
     "allow-plugin-uninstall",

@@ -3,6 +3,10 @@
 // frame over the whole dashboard, as a widget's runs in a card, and calls as the instance
 // "@pet" (state.rs build_pet), so it has the permissions of its manifest and no other.
 //
+// It lives on the desktop, in a clear window of its own over the other windows (pet-desktop.js,
+// pet-window.js, pet_window.rs), unless glyx.yml keeps it inside Glyx's window (`pet.frameOnly`):
+// then on a stage over the dashboard (stageSurface). Either way this side answers its page.
+//
 // The frame lets the pointer through to the dashboard everywhere but on what the pet draws.
 // A pet with the "cursor" permission is asked (event "probe") whether the point under the
 // pointer is its own, so it may hit-test what it draws (glyx-sdk.js overPet) and hears where
@@ -18,6 +22,8 @@ import { inTurn } from "./frames.js";
 import { holdMenu } from "./context-menu.js";
 import { t } from "./i18n.js";
 import { mountAssistant, themeAssistant, reloadAssistant } from "./assistant.js";
+import { desktopSurface } from "./pet-desktop.js";
+import { listen } from "./host.js";
 
 /** The names a widget may send out with host.emit, and the host's own ("alert"). */
 export const EVENTS = new Set(["timer.done", "todo.done", "habit.done", "celebrate", "alert"]);
@@ -33,7 +39,7 @@ let cur = null;
 export function mountPet(card, env) {
   const runs = card && !card.error && card.src;
   if (!runs) return unmount();
-  if (cur && cur.card.src === card.src && cur.card.pluginVersion === card.pluginVersion) {
+  if (cur && cur.card.src === card.src && cur.card.pluginVersion === card.pluginVersion && !cur.card.frameOnly === !card.frameOnly) {
     // Its options changed (Settings › Pet, host.pet.save): the page reads them
     // again, as a widget's does (main.js reuse).
     const changed = cur.card.configRev !== card.configRev;
@@ -53,7 +59,7 @@ function unmount() {
 }
 
 /** Whether a pet is drawn over the dashboard: only then do the cards' pages say where the pointer is (context.pet). */
-export const petOn = () => !!cur;
+export const petOn = () => !!cur && !cur.desktop;
 
 /** Sends event `name` (EVENTS) from widget plugin `from` to the pet. */
 export function petEvent(name, from = null) {
@@ -75,25 +81,15 @@ export function reloadPet(plugin = null) {
 const cfgOf = (card) => ({ id: card.id, plugin: card.plugin, title: card.title, style: {}, pluginVersion: card.pluginVersion, actions: card.actions || {} });
 
 function start(card, env) {
-  const win = document.getElementById("win");
-  const frame = h("iframe", { sandbox: "allow-scripts allow-forms", src: card.src, title: card.title || t("Pet"), referrerpolicy: "no-referrer", allowtransparency: "true" });
-  const stage = h("div", { class: "cstage", "aria-label": card.title || t("Pet") }, frame);
   const s = {
     card, env,
     // What it calls as: the widget of the registry's entry, with its frame id as it is now.
     cw: { id: card.id, cfg: cfgOf(card), get frame() { return session.frame; } },
     get ready() { return session.ready; },
   };
-  let seq = 0;
-  let through = true;
-  /** The page's hit areas, in stage px (host.pet.hit), for a pet without "cursor". */
-  let rects = [];
-  const letThrough = (on) => {
-    through = on;
-    frame.style.pointerEvents = on ? "none" : "auto";
-  };
-  letThrough(true);
-  const box = () => stage.getBoundingClientRect();
+  // Where its page runs: in a window of its own on the desktop (pet-desktop.js), unless kept
+  // inside Glyx's window (`frameOnly`) or there is no such window here (a test's shell).
+  const at = !card.frameOnly && env.desktop ? desktopSurface(card, env.desktop, onFrame) : stageSurface(card, s, onFrame);
   // Its frame (frame-session.js). In the registry, the package's pushes, its calls and the
   // watchdog reach it as a widget's do. A pet that stops answering is taken off the
   // dashboard (it lies over every card: emptied, presses go through), until it is loaded again.
@@ -102,20 +98,22 @@ function start(card, env) {
     instance: () => card.id,
     apiVersion: () => card.apiVersion,
     boot: env.invoke ? { instance: card.id, invoke: env.invoke } : null,
-    send: (wire) => frame.contentWindow?.postMessage(wire, "*"),
-    load: (src) => (frame.src = src),
+    send: (wire) => at.post(wire),
+    load: (src) => at.load(src),
     src: (n) => `${card.src}${card.src.includes("?") ? "&" : "?"}v=${n}`,
     theme: () => env.vars(),
     context: () => {
-      const r = box();
-      return { mode: "pet", fixed: true, px: [Math.round(r.width), Math.round(r.height)], visible: windowSeen(), itemMenu: false };
+      const r = at.box();
+      return { mode: "pet", fixed: true, px: [Math.round(r.width), Math.round(r.height)], visible: at.seen(), itemMenu: false };
     },
-    onReload: () => letThrough(true),
-    onUnload: () => letThrough(true),
+    onReload: () => at.reset(),
+    onUnload: () => at.reset(),
     entry: {
+      // On the desktop a webview of its own: the watchdog compares it with nobody else's pages.
+      renderer: at.desktop ? "pet" : "main",
       w: s.cw,
-      win: () => frame.contentWindow,
-      seen: () => windowSeen(),
+      win: () => at.win(),
+      seen: () => at.seen(),
       el: () => null,
       answer: (m, reply) => env.answer(session.entry, m, reply),
     },
@@ -123,26 +121,20 @@ function start(card, env) {
   const { post } = session;
   s.post = post;
   s.session = session;
+  s.desktop = !!at.desktop;
+  at.ready = () => session.ready;
+  at.post0 = post;
 
-  function onMessage(e) {
-    const m = e.data;
-    if (!m || m.glyx !== 1) return;
-    if (m.type === "pointer" && e.source !== frame.contentWindow) return cardPointer(e.source, Number(m.x), Number(m.y));
+  /** A message of its page (the surface checked it came from the page it holds). */
+  function onFrame(m) {
     // Of a page on its way out (taken away, or loading again), only its calls are answered.
-    if (e.source !== frame.contentWindow || !session.takes(m)) return;
+    if (!m || m.glyx !== 1 || !session.takes(m)) return;
     switch (m.type) {
       case "ready":
         session.hello(m);
         return;
-      case "rects":
-        rects = Array.isArray(m.rects) ? m.rects.slice(0, 32).map((r) => ({ x: +r.x, y: +r.y, w: +r.w, h: +r.h })) : [];
-        return;
-      case "hit":
-        // Only the latest probe's answer counts; "leave" (no seq) always does.
-        if (m.seq == null || m.seq === seq) letThrough(!m.hit);
-        return;
       case "menu":
-        env.menu?.(s.card, Number(m.x) + box().left, Number(m.y) + box().top, (id, value) => post({ event: "action", data: { id, value } }));
+        env.menu?.(s.card, Number(m.x), Number(m.y), at, (id, value) => post({ event: "action", data: { id, value } }));
         return;
       case "stale":
         s.reload();
@@ -162,6 +154,51 @@ function start(card, env) {
       return inTurn(`options:${card.id}`, () => env.savePatch(m.args?.patch || {})).then(() => reply({ id: m.id, ok: true, result: null }), failed);
     }
     session.common(m);
+  }
+
+  s.reload = () => session.reload();
+  // Off the dashboard (or the desktop) at once; its frame a moment later, once its page heard
+  // nobody sees it and its last calls were answered (frame-session.js close).
+  s.stop = () => {
+    at.hide();
+    session.close(() => at.stop());
+  };
+  return s;
+}
+
+/**
+ * The surface its page runs on over the dashboard: a frame on a stage over the cards, under the
+ * title bar, panels and dialogs, that lets the pointer through to the dashboard everywhere but
+ * on what the pet draws (the file's head says how).
+ */
+function stageSurface(card, s, onFrame) {
+  const win = document.getElementById("win");
+  const frame = h("iframe", { sandbox: "allow-scripts allow-forms", src: card.src, title: card.title || t("Pet"), referrerpolicy: "no-referrer", allowtransparency: "true" });
+  const stage = h("div", { class: "cstage", "aria-label": card.title || t("Pet") }, frame);
+  let seq = 0;
+  let through = true;
+  /** The page's hit areas, in stage px (host.pet.hit), for a pet without "cursor". */
+  let rects = [];
+  const letThrough = (on) => {
+    through = on;
+    frame.style.pointerEvents = on ? "none" : "auto";
+  };
+  letThrough(true);
+  const box = () => stage.getBoundingClientRect();
+  const ready = () => at.ready?.();
+
+  function onMessage(e) {
+    const m = e.data;
+    if (!m || m.glyx !== 1) return;
+    if (m.type === "pointer" && e.source !== frame.contentWindow) return cardPointer(e.source, Number(m.x), Number(m.y));
+    if (e.source !== frame.contentWindow) return;
+    if (m.type === "rects") {
+      rects = Array.isArray(m.rects) ? m.rects.slice(0, 32).map((r) => ({ x: +r.x, y: +r.y, w: +r.w, h: +r.h })) : [];
+      return;
+    }
+    // Only the latest probe's answer counts; "leave" (no seq) always does.
+    if (m.type === "hit") return void ((m.seq == null || m.seq === seq) && letThrough(!m.hit));
+    onFrame(m);
   }
 
   // Over a card the host hears no move: its page says where the pointer is in it (glyx-sdk.js),
@@ -184,7 +221,7 @@ function start(card, env) {
     const r = box();
     const x = cx - r.left;
     const y = cy - r.top;
-    if (x < 0 || y < 0 || x > r.width || y > r.height || !s.ready) return;
+    if (x < 0 || y < 0 || x > r.width || y > r.height || !ready()) return;
     if (!through) return;
     if (!card.cursor) {
       if (rects.some((q) => x >= q.x && x <= q.x + q.w && y >= q.y && y <= q.y + q.h)) letThrough(false);
@@ -198,30 +235,37 @@ function start(card, env) {
     requestAnimationFrame(() => {
       const [px, py] = pending;
       pending = null;
-      post({ event: "probe", data: { x: px, y: py, seq: ++seq } });
+      at.post0({ event: "probe", data: { x: px, y: py, seq: ++seq } });
     });
   }
-  const onResize = () => session.tellContext();
+  const onResize = () => s.session?.tellContext();
 
-  s.reload = () => session.reload();
-  // Off the dashboard at once; its frame a moment later, once its page heard nobody sees it and
-  // its last calls were answered (frame-session.js close).
-  s.stop = () => {
-    document.removeEventListener("pointermove", onMove, true);
-    removeEventListener("resize", onResize);
-    stage.hidden = true;
-    session.close(() => {
-      removeEventListener("message", onMessage);
-      stage.remove();
-    });
-  };
   addEventListener("message", onMessage);
   document.addEventListener("pointermove", onMove, true);
   addEventListener("resize", onResize);
   // Over the dashboard and its cards, under the title bar, panels and dialogs.
   win.append(stage);
   stage.style.top = `${document.querySelector(".titlebar").getBoundingClientRect().bottom - win.getBoundingClientRect().top}px`;
-  return s;
+  const at = {
+    win: () => frame.contentWindow,
+    post: (wire) => frame.contentWindow?.postMessage(wire, "*"),
+    load: (src) => (frame.src = src),
+    box,
+    seen: () => windowSeen(),
+    reset: () => letThrough(true),
+    // Drawn in the main window, where the stage is.
+    menu: null,
+    hide: () => {
+      document.removeEventListener("pointermove", onMove, true);
+      removeEventListener("resize", onResize);
+      stage.hidden = true;
+    },
+    stop: () => {
+      removeEventListener("message", onMessage);
+      stage.remove();
+    },
+  };
+  return at;
 }
 
 /**
@@ -242,7 +286,10 @@ export function petHost(deps) {
     // Only the widgets and apps the user allowed in Settings › Pet, as they are now.
     shared: () => store.list(deps.layout(), "pet"),
     savePatch: savePatchOf("pet", "@pet"),
-    menu: (card, x, y, send) => menu(card, x, y, send),
+    menu: (card, x, y, at, send) => menu(card, x, y, at, send),
+    // Its window on the desktop (pet-desktop.js): in Glyx only, not in a test's shell.
+    desktop: deps.desktop !== undefined ? deps.desktop : globalThis.window?.__TAURI__?.event?.emitTo
+      ? { invoke: deps.invoke, listen, emitTo: (...a) => window.__TAURI__.event.emitTo(...a), log: (m) => console.warn(`pet: ${m}`) } : null,
   };
   // The assistant's (assistant.js): what it may read is allowed in Settings › Assistant.
   const assistantEnv = {
@@ -273,19 +320,27 @@ export function petHost(deps) {
     };
   }
 
-  /** Its right-click menu: its actions, then Hide and Settings. */
-  function menu(card, x, y, send) {
-    const item = (label, fn) => h("button", { type: "button", role: "menuitem", onclick: () => { close(); fn(); } }, label);
+  /**
+   * Its right-click menu at (x, y) on surface `at`: its actions, then Hide and Settings. Drawn
+   * in the main window over the stage, or by the pet's window on the desktop (`at.menu`).
+   */
+  function menu(card, x, y, at, send) {
     const acts = Object.entries(card.actions || {}).filter(([, a]) => a && (a.kind === "button" || a.kind === "toggle"));
-    const box = h("div", { class: "cmenu", role: "menu" },
-      ...acts.map(([id, a]) => item(`${a.icon ? `${a.icon} ` : ""}${deps.text(a.label) || id}`, () => send(id))),
-      acts.length ? h("hr") : "",
-      item(t("Hide the pet"), () => deps.edit(deps.settingsEnv(), (s) => (s.config?.pet ? [{ op: "set", path: "/pet/hidden", value: true }] : []))),
-      item(t("Pet settings…"), () => deps.openSettings("pet")));
+    const items = [
+      ...acts.map(([id, a]) => [`${a.icon ? `${a.icon} ` : ""}${deps.text(a.label) || id}`, () => send(id)]),
+      ...(acts.length ? [null] : []),
+      [t("Hide the pet"), () => deps.edit(deps.settingsEnv(), (s) => (s.config?.pet ? [{ op: "set", path: "/pet/hidden", value: true }] : []))],
+      // From the desktop, Glyx's window comes forward first (it may be in the tray).
+      [t("Pet settings…"), () => (at.desktop && deps.invoke("window_action", { action: "show" }).catch(() => {}), deps.openSettings("pet"))],
+    ];
+    if (at.menu) return at.menu(items, x, y);
+    const r0 = at.box();
+    const item = ([label, fn]) => h("button", { type: "button", role: "menuitem", onclick: () => { close(); fn(); } }, label);
+    const box = h("div", { class: "cmenu", role: "menu" }, ...items.map((it) => (it ? item(it) : h("hr"))));
     document.getElementById("win").append(box);
     const r = box.getBoundingClientRect();
-    box.style.left = `${Math.max(4, Math.min(x, innerWidth - r.width - 4))}px`;
-    box.style.top = `${Math.max(4, Math.min(y, innerHeight - r.height - 4))}px`;
+    box.style.left = `${Math.max(4, Math.min(x + r0.left, innerWidth - r.width - 4))}px`;
+    box.style.top = `${Math.max(4, Math.min(y + r0.top, innerHeight - r.height - 4))}px`;
     // As the window's other menus: the one open before closes, and this one's listeners go with it.
     const close = holdMenu(box, () => box.remove());
   }

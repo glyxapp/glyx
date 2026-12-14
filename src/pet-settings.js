@@ -1,5 +1,5 @@
 // Settings › Pet and Settings › Assistant (docs/extension-kinds.md §4, docs/assistant.md §5):
-// the pet that lives on the dashboard, and apart from it the assistant in its drawer; each with its
+// the pet that lives on the desktop (or on the dashboard), and apart from it the assistant in its drawer; each with its
 // options and keys, and for the assistant the widgets it may read. Pages of app-settings.js (their
 // `ctx`: { s, env, build, group, item, slot, draft, secrets }), saved with the panel's Save
 // (petOps, petKeys).
@@ -15,7 +15,7 @@ const SLOTS = {
   assistant: { id: "@assistant", kind: "assistant" },
 };
 
-/** Settings › Pet: a pet, a character on the dashboard (an assistant is in its own page). */
+/** Settings › Pet: a pet, a character on the desktop or the dashboard (an assistant is in its own page). */
 export const petPage = (ctx) => slotPage(ctx, "pet");
 
 /** Settings › Assistant: the assistant in its drawer, its AI and keys, and what it may read. */
@@ -55,8 +55,15 @@ function slotPage(ctx, slot) {
     out = [group(null, t("An assistant that answers your questions in a drawer on the right: ✦ in the title bar, or Ctrl+J. It uses the AI service and the key you set here."),
       item(t("Assistant"), all.length ? (all.length === 1 ? t("Show ✦ and answer in the drawer.") : t("Which assistant answers.")) : t("None is installed. Look in the Gallery."), control))];
   } else {
-    out = [group(null, t("A character that lives on the dashboard, over the cards. It takes the pointer only where it is drawn; everywhere else you use the dashboard as before."),
+    out = [group(null,
+      t("A character that lives on your desktop, over the other windows. It takes the pointer only where it is drawn; everywhere else you use your computer as before."),
       album(all, shown, choose, nameOf, entryOf, s.pluginBase, ctx.openGallery))];
+    if (shown) {
+      // Where it lives: the desktop unless kept inside Glyx's window (pet.js).
+      const inside = h("input", { type: "checkbox", class: "f-switch", checked: !!cur.frameOnly });
+      inside.onchange = () => (cur.frameOnly = inside.checked || undefined);
+      out.push(group(null, null, item(t("Only inside Glyx's window"), t("Over the dashboard, under its panels, rather than on the desktop."), inside)));
+    }
   }
   if (!m) return out;
   if (Object.keys(m.config || {}).length) {
@@ -152,7 +159,7 @@ function album(all, shown, choose, nameOf, entryOf, base, openGallery) {
   }
   return h("div", { class: "as-row as-album" },
     h("div", { class: "as-text" }, h("div", { class: "as-label" }, t("Pet")),
-      h("div", { class: "as-desc" }, all.length ? t("Who lives on your dashboard.") : t("None is installed yet. Find one in the Gallery."))),
+      h("div", { class: "as-desc" }, all.length ? t("Who lives on your desktop.") : t("None is installed yet. Find one in the Gallery."))),
     row);
 }
 
@@ -168,7 +175,8 @@ export function petOps(ctx) {
   const slot = ctx.slot;
   if (!c || !slot) return [];
   const value = c.plugin ? Object.fromEntries(Object.entries({ plugin: c.plugin,
-    config: c.config && Object.keys(c.config).length ? c.config : undefined, share: c.share?.length ? c.share : undefined, hidden: c.hidden || undefined })
+    config: c.config && Object.keys(c.config).length ? c.config : undefined, share: c.share?.length ? c.share : undefined, hidden: c.hidden || undefined,
+    frameOnly: (slot === "pet" && c.frameOnly) || undefined })
     .filter(([, v]) => v !== undefined)) : undefined;
   const was = ctx.s.config?.[slot];
   if (JSON.stringify(value ?? null) === JSON.stringify(was ?? null)) return [];

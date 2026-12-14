@@ -567,13 +567,15 @@ await shell.run(`[...document.querySelectorAll("#tabs .tab")].find((b) => b.text
 check(await until(async () => ((await cards()) || []).length === HOME.length && ((await cards()) || []).every((c) => c.frame), 8000), "the dashboard is whole after it");
 
 console.log("A pet");
-// Beagle (copied in above): its page beside the dashboard, told it is a pet; taken out of
+// Beagle (copied in above): on the desktop, in a window of its own (pet.html), its page told it is
+// a pet; kept inside Glyx's window (frameOnly), on the stage over the dashboard; taken out of
 // glyx.json, it goes. The assistant is not a pet (its drawer, above).
 const petFrame = () => shell.run(`(() => { const f = document.querySelector(".cstage iframe"); return f ? f.src : ""; })()`);
+const petWindow = async () => (await targets()).some((t) => t.type === "page" && /\/pet\.html/.test(t.url));
 const withPet = readConfig();
 withPet.pet = { plugin: "cleon.beagle" };
 fs.writeFileSync(configFile, JSON.stringify(withPet, null, 2));
-check(await until(async () => /\/cleon\.beagle\//.test((await petFrame()) || ""), 12000), "a pet named in glyx.json shows beside the dashboard", await petFrame());
+check(await until(petWindow, 12000), "a pet named in glyx.json lives on the desktop, in a window of its own");
 const petPage = await until(async () => {
   const p = await connect((t) => t.type === "iframe" && t.url.includes("plugin.localhost/cleon.beagle/"), 1);
   const said = p && (await p.run(`typeof host === "object" ? host.mode + "/" + host.pluginApiVersion : ""`));
@@ -581,8 +583,13 @@ const petPage = await until(async () => {
   return /^pet\/\d+$/.test(said || "");
 }, 10000);
 check(petPage, "its page is told it is a pet, and its plugin's apiVersion");
+check(((await cards()) || []).length === HOME.length && (await petFrame()) === "", "with the cards still on the page, and no pet over them");
+const inside = readConfig();
+inside.pet.frameOnly = true;
+fs.writeFileSync(configFile, JSON.stringify(inside, null, 2));
+check(await until(async () => /\/cleon\.beagle\//.test((await petFrame()) || ""), 12000), "kept inside Glyx's window, it is over the dashboard", await petFrame());
+check(await until(async () => !(await petWindow()), 8000), "and its desktop window goes");
 await shot(shell, "pet");
-check(((await cards()) || []).length === HOME.length, "with the cards still on the page");
 const noPet = readConfig();
 delete noPet.pet;
 fs.writeFileSync(configFile, JSON.stringify(noPet, null, 2));

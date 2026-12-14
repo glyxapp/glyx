@@ -38,7 +38,8 @@ test("a card's context says whether a pet is drawn over it, told after the pet i
   // pet.mount puts the pet (and the assistant, assistant.js) in place.
   assert.ok(load.indexOf("pet.mount(") >= 0 && load.indexOf("pet.mount(") < load.indexOf("renderPage()"), "mounted before the cards are told");
   assert.match(read("src/pet.js"), /const mount = \(layout\) => \(mountPet\(layout\?\.pet, env\)/);
-  assert.match(read("src/pet.js"), /export const petOn = \(\) => !!cur;/);
+  // Only over the dashboard: on the desktop the cards need not say where the pointer is.
+  assert.match(read("src/pet.js"), /export const petOn = \(\) => !!cur && !cur.desktop;/);
 });
 
 test("the launcher's Running follows the apps opened and closed while it shows", () => {

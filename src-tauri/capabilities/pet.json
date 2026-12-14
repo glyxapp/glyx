@@ -1,0 +1,14 @@
+{
+  "$schema": "../gen/schemas/desktop-schema.json",
+  "identifier": "pet",
+  "description": "The pet's window on the desktop (src/pet.html, pet_window.rs): events (listen, unlisten and emit-to only: what it says goes to the main window, never to every webview), and pet_through, which lets the pointer through it or not and acts on this window only. Every call of the pet's page goes to the main window, which answers it as the pet's (pet.js). The pet's frame has an opaque origin and never receives IPC access.",
+  "windows": [
+    "pet"
+  ],
+  "permissions": [
+    "core:event:allow-listen",
+    "core:event:allow-unlisten",
+    "core:event:allow-emit-to",
+    "allow-pet-through"
+  ]
+}

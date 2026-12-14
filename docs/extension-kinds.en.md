@@ -166,22 +166,26 @@ A pet or an assistant **comes with no widget** (settled 2026-11-10). A package b
 
 ### 4.2 Where
 
-A pet is drawn only on the dashboard: an iframe covering the `.dash` area, above the cards, below panels and dialogs, taking the mouse only where it is drawn. It adds no WebView. One pet shows at a time. It steps out of sight while Settings, the Gallery, Widget lab or a dialog is open.
+A pet lives **on the desktop** by default: a clear window of its own over the primary screen's work area (not the taskbar), with no frame, always on top, out of the taskbar, never taking the focus (`pet_window.rs`). The window loads the shell's `pet.html`, where the pet's page runs in a sandboxed iframe as on the dashboard (`src/pet-window.js`). Every call of the page goes up to the main window over events (`glyx:pet` up, `glyx:pet-host` down) and is answered there as the pet's (`src/pet.js`, `src/pet-desktop.js`); the pet's window may only listen, emit to a window and call `pet_through` (`capabilities/pet.json`).
+
+The window lets the mouse through to the desktop (`set_ignore_cursor_events`) everywhere but where the pet draws. A window that lets it through hears no move, so a thread of the host reads where the pointer is about 30 times a second (`glyx:pet-cursor`, in the window's logical px). The page tests it against `host.pet.hit`'s areas, or asks a page with the `cursor` permission ("probe"), and takes the mouse while it is on the pet. The right-click menu is drawn in the pet's window; *Pet settings…* brings Glyx's window forward.
+
+`pet.frameOnly: true` keeps the pet **inside Glyx's window**: an iframe covering the `.dash` area, above the cards, below panels and dialogs, taking the mouse only where it is drawn. There it steps out of sight while Settings, the Gallery, Widget lab or a dialog is open. One pet shows at a time, wherever it is.
 
 ### 4.3 In the app
 
-- **Settings › Pet** (in the *Preferences* group; "Thú cưng" in the Vietnamese UI): the pet is picked from an album, a row of cards that scrolls sideways: *None* first, then each installed pet with its preview picture (or its icon), and *More in the Gallery*, which opens Gallery › Pets. The row is a radio group: the arrow keys move, the one chosen is pressed. *None* hides the pet there and keeps its options (`hidden`). Below, the pet's options. Saved with Settings' Save (`src/pet-settings.js` `petPage`).
+- **Settings › Pet** (in the *Preferences* group; "Thú cưng" in the Vietnamese UI): the pet is picked from an album, a row of cards that scrolls sideways: *None* first, then each installed pet with its preview picture (or its icon), and *More in the Gallery*, which opens Gallery › Pets. The row is a radio group: the arrow keys move, the one chosen is pressed. *None* hides the pet there and keeps its options (`hidden`). With a pet chosen: the *Only inside Glyx's window* switch (`frameOnly`), then the pet's options. Saved with Settings' Save (`src/pet-settings.js` `petPage`).
 - **Gallery › Pets**: a tab of its own, separate from widgets and plugins. The catalog has no separate list: the tab takes from `sources`, filtered by each entry's `kinds` (`pet`, §8 step 7).
 - Right click on the pet: its `actions` (Throw the ball, Go to sleep…), *Hide the pet*, *Pet settings…* (`src/pet.js`).
-- `glyx.yml` has `pet: { plugin, config?, share?, hidden? }` (`config.rs` `SlotCfg`, the same type as `assistant:`; `plugin` is the package that brings the pet). Glyx reads an older file's `companion:` as `pet:` and leaves out its `where:` (`config.rs` `legacy_pet`); the file is written so at the next Save. Templates do not carry the pet (import uses only their pages and look, `import/mod.rs` `prepare_pages`); a `.glyx.json` bundle carrying the whole glyx.yml does.
+- `glyx.yml` has `pet: { plugin, config?, share?, hidden?, frameOnly? }` (`config.rs` `SlotCfg`, the same type as `assistant:`; `plugin` is the package that brings the pet). Glyx reads an older file's `companion:` as `pet:` and leaves out its `where:` (`config.rs` `legacy_pet`); the file is written so at the next Save. Templates do not carry the pet (import uses only their pages and look, `import/mod.rs` `prepare_pages`); a `.glyx.json` bundle carrying the whole glyx.yml does.
 
 ### 4.4 SDK
 
 A pet uses the same `host.*` as a widget (`host.mode` is `"pet"`), plus `host.pet` (`sdk/glyx-sdk.d.ts`, `supports("pet")`):
 
-- `host.pet.stage` → `{ width, height, floor }`: the stage size (covering the dashboard) in px, `floor` is the bottom edge.
+- `host.pet.stage` → `{ width, height, floor }`: the stage size in px (the screen's work area on the desktop, the dashboard's area with `frameOnly`), `floor` is the bottom edge.
 - `host.pet.hit(rects)`: the areas `[{ x, y, w, h }]` that take the mouse; outside them, the mouse passes through. `null`: wherever it is drawn takes the mouse (needs the `cursor` permission; the host asks the page point by point).
-- `host.pet.onCursor(cb)`: the cursor position `{ x, y }` on the dashboard. Only with the `cursor` permission, and only while the pet is shown. The install dialog states this permission clearly.
+- `host.pet.onCursor(cb)`: the cursor position `{ x, y }` on the stage. Only with the `cursor` permission, and only while the pet is shown. The install dialog states this permission clearly.
 - `host.pet.onEvent(cb)`: shared events `{ name, from }` sent by widgets (`host.emit`, section 5, `events`) or by the host (`alert` when a card turns to an error). For example on `timer.done` Beagle barks. Events carry no data, so the pet does not learn what a widget contains.
 - `host.pet.save(patch)`: saves the pet's own options, like a widget's `config.patch`.
 

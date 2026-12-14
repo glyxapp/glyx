@@ -1,0 +1,21 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Glyx pet</title>
+<style>
+  /* Clear: the desktop shows through everywhere the pet does not draw (pet_window.rs). */
+  html, body { height: 100%; margin: 0; background: transparent; overflow: hidden; }
+  iframe { position: fixed; inset: 0; width: 100%; height: 100%; border: 0; background: transparent; color-scheme: normal; }
+  /* Its right-click menu, drawn here where the pet is (pet-window.js), in the app's theme. */
+  .cmenu { position: fixed; z-index: 2; min-width: 180px; padding: 4px; border-radius: 8px; font: 13px system-ui, sans-serif;
+    background: var(--surface, #1b1f2a); color: var(--text, #e6e8ee); border: 1px solid var(--line, #2c3240); box-shadow: 0 8px 24px rgb(0 0 0 / .35); }
+  .cmenu button { display: block; width: 100%; padding: 6px 10px; border: 0; border-radius: 5px; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; }
+  .cmenu button:hover { background: var(--accent-soft, rgb(120 140 255 / .18)); }
+  .cmenu hr { border: 0; border-top: 1px solid var(--line, #2c3240); margin: 4px 2px; }
+</style>
+</head>
+<body>
+<script type="module" src="pet-window.js"></script>
+</body>
+</html>

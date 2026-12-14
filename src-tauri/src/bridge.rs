@@ -242,6 +242,8 @@ fn slot_card(rt: &crate::state::Runtime, base: &str, c: Option<&crate::config::S
         "share": p.manifest.permissions.share,
         // The widgets the user lets it read (Settings › Assistant), when it may read any.
         "shareWith": if p.manifest.permissions.share { c.share.clone() } else { Vec::new() },
+        // On the desktop unless kept inside Glyx's window (pet.js, pet_window.rs).
+        "frameOnly": c.frame_only,
     })
 }
 

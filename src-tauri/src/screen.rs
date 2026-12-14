@@ -196,6 +196,11 @@ pub fn shell_only(method: &str, args: &Value) -> bool {
 /// app (`http://tauri.localhost` on Windows, `tauri://localhost` elsewhere). Nothing else of that
 /// name, such as a plugin's file at `http://plugin.localhost/<id>/screen.html`.
 fn own_page(url: &tauri::Url, app: Option<&url::Origin>) -> bool {
+    shell_page(url, app, "/screen.html")
+}
+
+/// Whether `url` is the shell's page `path` (pet_window.rs has its own window's).
+pub(crate) fn shell_page(url: &tauri::Url, app: Option<&url::Origin>, path: &str) -> bool {
     let ours = match app {
         Some(origin) => url.origin() == *origin,
         None => match url.scheme() {
@@ -204,7 +209,7 @@ fn own_page(url: &tauri::Url, app: Option<&url::Origin>) -> bool {
             _ => false,
         },
     };
-    ours && url.path() == "/screen.html"
+    ours && url.path() == path
 }
 
 /// Whether `label` is one a screen window may have: the prefix, then a plugin id's characters.

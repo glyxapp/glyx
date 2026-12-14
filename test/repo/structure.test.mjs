@@ -241,6 +241,7 @@ test("a command runs off the main thread unless it is named here", () => {
     app_pending: "takes what waits in memory", view_pending: "takes what waits in memory",
     import_pending: "takes what waits in memory", import_cancel: "drops what waits in memory",
     lab_plugins: "names from the running config", gallery_installed: "names from the running config",
+    pet_through: "lets the pointer through the pet's window or not, in the order the calls came",
   };
   const gone = Object.keys(SYNC).filter((n) => !commands.some((c) => c.name === n));
   assert.deepEqual(gone, [], "a command named in SYNC is gone: take it off the list");
@@ -268,6 +269,7 @@ test("a static is for what the process has one of, and each is named here", () =
     "packs.rs": { S: "downloads running and folder sizes, by pack and by path", L: "the list built into the exe" },
     "plugin_updates.rs": { FOUND: "what the catalogs listed at the last check, one list for the app" },
     "prefs.rs": { UNREADABLE: "prefs files that could not be read, by path", WRITING: "one write of a prefs file at a time" },
+    "pet_window.rs": { GEN: "a counter of the one pet window's openings" },
     "screen.rs": { PLACES: "windows by label", BOUND: "windows by label", GEN: "a counter", OPENING: "windows by label", CLOSING: "windows by label", CANCELLED: "windows by label", COUNT: "a counter for names" },
     "settings/mod.rs": { WRITE: "one write of glyx.yml at a time", DOOMED: "secrets of the user's Credential Manager waiting to go" },
     "shutdown.rs": { APP: "the app, for the one window that hears Windows end the session" },
