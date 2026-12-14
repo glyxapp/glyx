@@ -38,3 +38,12 @@ test("with a screen open, the confirm and page dialogs dim it and draw over it",
 test("without a screen open, the size step keeps its own order", () => {
   assert.ok(z(".wpanel") > z(".wp-scrim"));
 });
+
+test("with the Mini apps grid open, Settings and the dialogs draw over it", () => {
+  const grid = z(".lnv");
+  assert.ok(z(".window.apps-open .appset") > grid, "Settings opened from the title bar is not hidden behind the grid");
+  assert.ok(z(".window.apps-open .scrim.top") > grid);
+  assert.ok(z(".window.apps-open .modal") > z(".window.apps-open .scrim.top"));
+  assert.ok(z(".window.apps-open .wp-scrim") > grid);
+  assert.ok(z(".window.screen-open .appset") > z(".wscreen"));
+});
