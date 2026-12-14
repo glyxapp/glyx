@@ -81,61 +81,60 @@
   .lock-setup svg{width:14px;height:14px}
   .top .add-btn{padding:0 14px 0 11px}
 
-  .tools{display:flex;align-items:center;flex-wrap:wrap;gap:10px 22px;padding-bottom:14px;border-bottom:1px solid var(--border)}
-  .find{position:relative;display:flex;align-items:center;width:340px;max-width:100%}
+  .tools{display:flex;align-items:center;flex-wrap:wrap;gap:10px 18px}
+  .find{position:relative;display:flex;align-items:center;flex:0 1 320px;min-width:180px}
   .find-ico{position:absolute;left:11px;display:grid;color:var(--dim);pointer-events:none}
   .find input{width:100%;height:32px;padding:3px 64px 3px 34px;border:1px solid var(--field-border);border-radius:7px;background:var(--surface);color:var(--text);font:inherit;font-size:var(--fs-label);box-sizing:border-box}
   .find input:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
   .find kbd{position:absolute;right:8px;pointer-events:none}
   .find input:focus~kbd,.find input:not(:placeholder-shown)~kbd{display:none}
-  .copy-hint{font-size:var(--fs-desc);color:var(--dim)}
-  .clock{display:flex;flex-direction:column;gap:7px;width:240px;font-size:var(--fs-label);color:var(--dim);font-variant-numeric:tabular-nums}
-  .clock-bar{height:3px;border-radius:99px;background:var(--surface-2);overflow:hidden}
+  .copy-hint{font-size:var(--fs-meta);color:var(--faint)}
+  /* The countdown the codes share: its words and a short bar after them, on one line. */
+  .clock{display:flex;align-items:center;gap:10px;margin-left:auto;font-size:var(--fs-meta);color:var(--dim);white-space:nowrap;font-variant-numeric:tabular-nums}
+  .clock-bar{width:72px;height:4px;border-radius:99px;background:var(--surface-2);overflow:hidden}
   .clock-bar i{display:block;height:100%;border-radius:inherit;background:var(--accent);transition:width 1s linear,background .3s}
   .clock-bar.jump i{transition:none}
   .clock.soon{color:var(--soon)}
   .clock.soon .clock-bar i{background:var(--soon)}
 
-  /* The accounts: a row each, the code in a column of its own so the codes line up. The seconds
-     column is always there: a code in its last seconds says them in words, not by color only. */
-  .book{--c-code:190px;--c-ok:100px;--c-nxt:170px;--c-secs:44px;--c-gap:16px}
-  .list{display:flex;flex-direction:column}
-  .list.empty{display:block}
-  .row,.cols{position:relative;display:grid;grid-template-columns:20px minmax(0,1fr) 32px;align-items:center;column-gap:6px;padding:0 6px}
-  .row{border-radius:10px;transition:background .12s}
-  .row+.row::before{content:"";position:absolute;left:10px;right:10px;top:0;height:1px;background:var(--border)}
-  .row:is(:hover,:focus-within,:has(.menu))::before,.row:is(:hover,:focus-within,:has(.menu))+.row::before{opacity:0}
-  .row:is(:hover,:focus-within,:has(.menu)){background:color-mix(in srgb,var(--hover) 75%,transparent)}
+  /* The accounts: a row each in one box, the badge and name at the left, the code at the right
+     over a small line: the next code, and the seconds left when they are not the countdown's or
+     run short (said in words, not by color only). The grip shows on the row pointed at. */
+  .list{display:flex;flex-direction:column;border:1px solid var(--border);border-radius:12px;background:var(--surface);overflow:hidden}
+  .list.empty{display:block;border:0;background:none;overflow:visible}
+  .list:has(.menu){overflow:visible}
+  .row{position:relative;display:grid;grid-template-columns:18px minmax(0,1fr) 30px;align-items:center;column-gap:4px;padding:0 8px 0 4px;transition:background .12s}
+  .row+.row{border-top:1px solid var(--border)}
+  .row:is(:hover,:focus-within,:has(.menu)){background:var(--hover)}
   .row:has(.copied.ok){background:var(--sel-bg)}
-  .cols-in,.acct.line{display:grid;grid-template-columns:38px minmax(0,1fr) var(--c-code) var(--c-ok) var(--c-nxt) var(--c-secs);grid-template-areas:"av who code ok nxt secs";column-gap:var(--c-gap)}
-  .cols-in{padding:0 4px 8px}
-  .cols .c-acct{grid-column:1/3}
-  .cols .c-code{grid-area:code;text-align:right}
-  .cols .c-next{grid-area:nxt}
-  .acct.line{align-items:center;padding:12px 4px;border:0;border-radius:8px;background:none}
+  .acct.line{display:grid;grid-template-columns:36px minmax(0,1fr) auto;grid-template-areas:"av who codes";column-gap:14px;align-items:center;padding:11px 6px;border:0;border-radius:0;background:none}
   .acct.line:hover{background:none}
-  .line .av{grid-area:av;width:38px;height:38px;border-radius:10px;font-size:var(--fs-label)}
+  .line .av{grid-area:av;width:36px;height:36px;border-radius:10px;font-size:var(--fs-meta)}
   .line .who{grid-area:who}
   .line .who b{font-size:var(--fs-text)}
   .line .who small{font-size:var(--fs-meta);margin-top:2px}
-  .line .code-line{grid-area:code;justify-content:flex-end;gap:8px}
-  .line .code{font-size:28px;font-weight:600;letter-spacing:.05em;line-height:1.1;color:var(--text)}
+  .line .codes{grid-area:codes;align-items:flex-end;gap:3px}
+  .line .code-line{gap:8px}
+  .line .code{font-size:24px;font-weight:600;letter-spacing:.06em;line-height:1.1;color:var(--text)}
   .acct.line:is(:hover,:focus-visible) .code,.row:has(.copied.ok) .code{color:var(--accent)}
   .acct.line.soon .code{color:var(--soon)}
-  .acct.line.locked .code{font-size:24px;color:var(--faint)}
-  .line .nxt{grid-area:nxt;font-family:inherit;font-size:var(--fs-label);color:var(--dim);overflow:hidden;text-overflow:ellipsis}
-  .line .nxt.tap{color:var(--accent)}
+  .acct.line.locked .code{font-size:20px;color:var(--faint)}
+  .line .sub{display:flex;gap:8px;font-size:var(--fs-meta);color:var(--faint);font-variant-numeric:tabular-nums;white-space:nowrap}
+  .line .sub:has(.nxt[hidden]):has(.secs:empty){display:none}
+  .line .nxt{font-size:inherit;color:inherit}
+  .line .nxt.tap{font-family:inherit;color:var(--accent)}
   .line .nxt.stale{opacity:.5}
-  .line .secs{grid-area:secs;display:none;justify-self:end;font-size:var(--fs-meta);color:var(--dim);font-variant-numeric:tabular-nums}
-  .line:is(.own,.soon) .secs{display:block}
+  .line .secs{display:none}
+  .line:is(.own,.soon) .secs{display:inline}
   .line.soon .secs{color:var(--soon)}
-  /* "Copied" beside the code; "Unlocking…" or an error over the next code. */
-  .line .copied{position:static;inset:auto;grid-area:ok;justify-content:flex-start;background:none;font-size:var(--fs-label);white-space:nowrap}
+  /* "Copied", "Unlocking…" or an error over the row's code side. */
+  .line .copied,.line .copied:not(.ok){position:absolute;inset:0;justify-content:flex-end;padding:0 6px;background:none;font-size:var(--fs-label);white-space:nowrap}
+  .acct.line:has(.copied) .codes{visibility:hidden}
   .line .copied svg{width:16px;height:16px}
-  .line .copied:not(.ok){grid-column:ok-start/secs-end;overflow:hidden;text-overflow:ellipsis;color:var(--dim)}
-  .line .copied.bad{color:var(--err);padding:0;text-align:left}
-  .acct.line:has(.copied:not(.ok)) :is(.nxt,.secs){visibility:hidden}
-  .grip{display:grid;place-items:center;height:34px;color:var(--faint);cursor:grab;opacity:.6;border-radius:6px}
+  .line .copied:not(.ok){color:var(--dim)}
+  .line .copied.bad{color:var(--err);text-align:right}
+  .grip{display:grid;place-items:center;height:34px;color:var(--faint);cursor:grab;opacity:0;border-radius:6px;transition:opacity .12s}
+  .row:focus-within .grip{opacity:.6}
   .grip svg circle{fill:currentColor;stroke:none}
   .row:hover .grip{opacity:1}
   .grip.off{visibility:hidden}
@@ -143,24 +142,24 @@
   .row.drop-before{box-shadow:inset 0 2px 0 var(--accent)}
   .row.drop-after{box-shadow:inset 0 -2px 0 var(--accent)}
   .row.guarded .av{box-shadow:0 0 0 2px var(--surface),0 0 0 3.5px color-mix(in srgb,var(--accent) 60%,transparent)}
-  .row.editing{display:block;background:color-mix(in srgb,var(--hover) 75%,transparent)}
+  .row.editing{display:block;background:var(--hover)}
   @media (prefers-reduced-motion:reduce){.row,.clock-bar i{transition:none}}
   /* The ⋯ menu: the kit's (.g-menu), placed under its row's button. */
   .row .menu{right:8px;top:calc(100% - 6px);display:flex;flex-direction:column}
   .row .menu.up{top:auto;bottom:calc(100% - 6px)}
   .edit{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr) auto auto;gap:8px;align-items:end;width:100%;padding:14px 16px;box-sizing:border-box}
 
-  /* No account yet: the kit's empty state, its ways in as a grid of five (2 + 2 + 1). No box: the
-     page is its ground. */
+  /* No account yet: the kit's empty state, its three ways in as cards side by side. No box: the
+     page is its ground. While the add sheet is open it stands in for them: they are not shown twice. */
   .none .g-empty-icon{background:var(--accent-soft);color:var(--accent)}
-  .g-empty .starts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;width:100%;max-width:560px;margin-top:22px}
-  .starts .start:last-child:nth-child(odd){grid-column:1/-1;justify-self:center;width:calc(50% - 5px)}
-  .start{display:flex;align-items:center;gap:12px;height:48px;padding:0 14px;border:0;border-radius:10px;background:var(--surface-2);color:var(--text);font:inherit;font-size:var(--fs-label);text-align:left;cursor:pointer;transition:background .15s}
-  .start:hover{background:var(--hover)}
+  .screen:has(.sheet.add:not([hidden])) .none{display:none}
+  .g-empty .starts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;width:100%;max-width:620px;margin-top:22px}
+  .start{display:flex;flex-direction:column;align-items:flex-start;gap:4px;padding:14px 16px 15px;border:1px solid var(--border);border-radius:12px;background:var(--surface);color:var(--text);font:inherit;text-align:left;cursor:pointer;transition:background .15s,border-color .15s}
+  .start:hover{background:var(--hover);border-color:color-mix(in srgb,var(--accent) 45%,var(--border))}
   .start:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
-  .start span{flex:1}
-  .start svg:first-child{color:var(--accent)}
-  .start svg:last-child{color:var(--dim)}
+  .start svg{color:var(--accent);margin-bottom:6px}
+  .start b{font-size:var(--fs-label);font-weight:600}
+  .start small{font-size:var(--fs-meta);color:var(--dim);line-height:1.4}
   .store{display:flex;align-items:flex-start;gap:12px;padding:10px 12px;border-radius:10px;background:var(--surface-2)}
   .store svg{color:var(--accent);margin-top:2px}
   .store p{font-size:var(--fs-meta)}
@@ -168,25 +167,24 @@
   p.hint{margin:0}
 
   /* A sheet: its title and close, then what it is for. Part of the page (no shadow: only a dialog
-     has one). Adding an account: the ways down the left (the kit's side nav look), the chosen one's
-     pane beside them, each pane the same height, so changing the way moves nothing below it. */
+     has one). Adding an account: the three ways as tabs, the chosen one's pane under them, each pane
+     the same height, so changing the way moves nothing below it. */
   .sheet{border:1px solid var(--border);border-radius:12px;background:var(--surface);padding:16px 18px 18px;display:flex;flex-direction:column;gap:12px}
   .sheet-head{display:flex;align-items:center;gap:10px;margin:-2px -6px -4px 0}
   .sheet-head h2{margin:0;font-size:15px;font-weight:600;flex:1}
-  .sheet-body{display:grid;grid-template-columns:224px minmax(0,1fr);gap:20px}
-  .sheet-main{display:flex;flex-direction:column;gap:12px;min-width:0}
-  .ways{padding-right:16px;border-right:1px solid var(--border)}
-  .ways .way{height:36px;overflow:hidden}
-  .ways .way span{overflow:hidden;text-overflow:ellipsis}
-  .panes{display:grid;min-height:216px}
+  .ways.g-tabs{margin:0 0 2px}
+  .ways .way{display:inline-flex;align-items:center;gap:7px}
+  .ways .way svg{color:var(--dim)}
+  .ways .way[aria-selected=true] svg{color:var(--accent)}
+  .panes{display:grid;min-height:204px}
   .pane{display:flex;flex-direction:column;gap:10px}
   .pane p{margin:0;color:var(--dim);font-size:var(--fs-label);line-height:1.5}
-  .pane.center{align-items:center;justify-content:center;text-align:center;gap:8px;padding:10px 12px}
-  .pane.center p{max-width:520px}
-  .pane.center b{font-size:var(--fs-text)}
-  .big-ico{display:grid;place-items:center;width:52px;height:52px;border-radius:50%;background:var(--accent-soft);color:var(--accent);margin-bottom:4px;flex:none}
-  .drop{border:1.5px dashed var(--field-border);border-radius:var(--r)}
+  .drop{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;gap:6px;padding:18px 16px;border:1.5px dashed var(--field-border);border-radius:var(--r);transition:border-color .15s,background .15s}
+  .drop p{max-width:440px}
+  .drop b{font-size:var(--fs-text)}
   .drop.over{border-color:var(--accent);background:var(--accent-soft)}
+  .pane p.note{font-size:var(--fs-meta);text-align:center}
+  .big-ico{display:grid;place-items:center;width:48px;height:48px;border-radius:50%;background:var(--accent-soft);color:var(--accent);margin-bottom:4px;flex:none}
   .grid2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px}
   .grid3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
   .g-field textarea{font-family:var(--mono);font-size:var(--fs-meta);resize:vertical}
@@ -226,25 +224,19 @@
   .way-row .set-text p{font-size:var(--fs-meta)}
   .way-ico{display:grid;place-items:center;width:32px;height:32px;border-radius:50%;background:var(--accent-soft);color:var(--accent);flex:none}
   .banner .big-ico{width:42px;height:42px;margin:0}
-  @media (max-width:900px){.book{--c-code:160px;--c-ok:84px;--c-nxt:140px;--c-gap:12px}.line .code{font-size:24px}.copy-hint{display:none!important}}
+  @media (max-width:900px){.copy-hint{display:none!important}}
   @media (max-width:640px){
     .screen{--page-px:16px}
-    .find,.clock{width:100%}
-    .tools .grow{display:none}
-    .cols{display:none!important}
-    .acct.line{grid-template-columns:32px minmax(0,1fr) auto auto;grid-template-areas:"av who code secs" "av who nxt nxt";column-gap:10px;row-gap:2px;padding:10px 2px}
-    .line .av{width:32px;height:32px;font-size:var(--fs-meta)}
-    .line .code{font-size:22px}
-    .acct.line.locked .code{font-size:20px}
-    .line .nxt{justify-self:end;font-size:var(--fs-meta)}
-    .line .copied,.line .copied:not(.ok){position:absolute;inset:0;grid-area:auto;justify-content:center;background:color-mix(in srgb,var(--surface) 92%,transparent);border-radius:inherit}
-    .acct.line:has(.copied:not(.ok)) :is(.nxt,.secs){visibility:visible}
-    .sheet-body{grid-template-columns:1fr;gap:12px}
-    .ways{flex-direction:row;padding:0 0 10px;border-right:0;border-bottom:1px solid var(--border)}
-    .ways .way{flex:1;justify-content:center;padding:0}
-    .ways .way span{display:none}
+    .find{flex:1 1 100%}
+    .clock{margin-left:0}
+    .acct.line{grid-template-columns:32px minmax(0,1fr) auto;column-gap:10px;padding:10px 2px}
+    .line .av{width:32px;height:32px}
+    .line .code{font-size:21px}
+    .acct.line.locked .code{font-size:18px}
+    .ways .way{flex:1;justify-content:center;padding:0 6px}
     .g-empty .starts,.grid2,.grid3,.edit{grid-template-columns:1fr}
-    .starts .start:last-child:nth-child(odd){width:100%}
+    .start{display:grid;grid-template-columns:auto minmax(0,1fr);column-gap:12px;align-items:center}
+    .start svg{grid-row:1/3;margin:0}
   }
 </style>
 </head>

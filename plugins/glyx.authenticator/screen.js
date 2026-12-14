@@ -3,13 +3,12 @@
 // in the header for the period they share), each with a ⋯ menu (rename, its own lock, up, down,
 // delete) and a grip to drag it; Ctrl+F finds. The header, page, switches, menu, icon buttons and
 // empty state are the SDK's screen kit (docs/sdk-kit.md §2), so it reads as the other apps do.
-// A sheet adds one
-//   - from the screen: the host reads every QR code on the screens as they are (otp.scan "screen"),
-//   - from a picture: Ctrl+V or Paste has the host read the clipboard's picture ("clipboard"); a
-//     dropped or chosen one this page makes grey pixels for the host to read ("image"),
-//   - from a link: otpauth://totp/… or Google Authenticator's export, otpauth-migration://…,
-//   - Google Authenticator's export QR code, by picture or on the screen as above,
-//   - from the key, typed in, with the algorithm, digits and period when a site says them;
+// A sheet adds one, three ways (tabs), the empty state's three cards leading to them:
+//   - a QR code (a site's, or Google Authenticator's export with several accounts): read on the
+//     screens as they are (otp.scan "screen"), or Ctrl+V / Paste has the host read the clipboard's
+//     picture ("clipboard"), a dropped or chosen one this page makes grey pixels for ("image"),
+//   - the key, typed in, with the algorithm, digits and period when a site says them,
+//   - a link: otpauth://totp/… or Google Authenticator's export, otpauth-migration://…;
 // and the lock: the whole app with Windows Hello (host.lock), its keys sealed while it is on.
 // What a QR code held never comes back here, only the names of the accounts it added.
 //
@@ -26,26 +25,20 @@ const AuthScreen = (() => {
     addBtn: { en: "Add account", vi: "Thêm tài khoản" },
     clickHint: { en: "Click a code to copy", vi: "Bấm vào mã để sao chép" },
     newIn: { en: "New codes in {s} s", vi: "Mã mới sau {s} giây" },
-    colAccount: { en: "Account", vi: "Tài khoản" },
-    colCode: { en: "Sign-in code", vi: "Mã đăng nhập" },
-    colNext: { en: "Next code", vi: "Mã kế tiếp" },
     grip: { en: "Drag to move (or Alt+Up, Alt+Down)", vi: "Kéo để đổi chỗ (hoặc Alt+Lên, Alt+Xuống)" },
     lockSetup: { en: "Not locked. Set up a lock", vi: "Chưa khoá. Đặt khoá" },
     close: { en: "Close", vi: "Đóng" },
-    viaScreen: { en: "Scan QR on screen", vi: "Quét mã QR trên màn hình" },
-    viaPicture: { en: "From a picture", vi: "Từ ảnh" },
-    viaLink: { en: "otpauth:// link", vi: "Liên kết otpauth://" },
-    viaGoogle: { en: "From Google Authenticator", vi: "Từ Google Authenticator" },
-    viaKey: { en: "Enter secret key", vi: "Nhập khoá bí mật" },
-    googleT: { en: "Move accounts from Google Authenticator", vi: "Chuyển tài khoản từ Google Authenticator" },
-    googleHow: {
-      en: "On the phone: Google Authenticator › ⋮ › Transfer accounts › Export accounts. Its QR code holds several accounts at once: take a picture of it and paste or drop it here, or show it on this PC's screen and click Scan screen. A link that starts with otpauth-migration:// goes in the link.",
-      vi: "Trên điện thoại: Google Authenticator › ⋮ › Chuyển tài khoản › Xuất tài khoản. Mã QR đó chứa nhiều tài khoản cùng lúc: chụp ảnh rồi dán hoặc thả vào đây, hoặc cho hiện trên màn hình máy này rồi bấm Quét màn hình. Liên kết bắt đầu bằng otpauth-migration:// thì dán vào mục liên kết.",
+    viaQr: { en: "QR code", vi: "Mã QR" },
+    viaLink: { en: "Link", vi: "Liên kết" },
+    viaKey: { en: "Secret key", vi: "Khoá bí mật" },
+    qrT: { en: "Scan or paste the QR code", vi: "Quét hoặc dán mã QR" },
+    qrHow: {
+      en: "Show the site's QR code on screen and click Scan screen, or paste (Ctrl+V), drop or choose a picture of it.",
+      vi: "Để mã QR của trang hiện trên màn hình rồi bấm Quét màn hình, hoặc dán (Ctrl+V), thả hay chọn ảnh chụp mã.",
     },
-    screenT: { en: "Scan the QR code on your screen", vi: "Quét mã QR trên màn hình" },
-    screenHow: {
-      en: "Open the site's two-step sign-in setup so its QR code shows, then click Scan screen. Glyx leaves its own windows out of the scan, so it can stay where it is. Google Authenticator's export works too.",
-      vi: "Mở trang thiết lập đăng nhập hai bước để mã QR hiện ra, rồi bấm Quét màn hình. Glyx tự bỏ qua cửa sổ của chính nó khi quét, nên không cần dời hay thu nhỏ. Mã xuất của Google Authenticator cũng được.",
+    googleNote: {
+      en: "From Google Authenticator: on the phone, ⋮ › Transfer accounts › Export accounts, then scan or paste that QR code.",
+      vi: "Từ Google Authenticator: trên điện thoại chọn ⋮ › Chuyển tài khoản › Xuất tài khoản, rồi quét hoặc dán mã QR đó.",
     },
     readScreen: { en: "Scan screen", vi: "Quét màn hình" },
     reading: { en: "Scanning…", vi: "Đang quét…" },
@@ -53,8 +46,6 @@ const AuthScreen = (() => {
     noQrPic: { en: "No QR code in this picture.", vi: "Không thấy mã QR nào trong ảnh này." },
     noPicture: { en: "The clipboard has no picture. Copy the QR code (Win+Shift+S or Copy image), then paste.", vi: "Bảng tạm chưa có ảnh. Hãy sao chép mã QR (Win+Shift+S hoặc Sao chép hình ảnh) rồi dán." },
     notOtp: { en: "This QR code isn't a sign-in code.", vi: "Mã QR này không phải mã đăng nhập hai bước." },
-    pictureT: { en: "Paste a picture of the QR code", vi: "Dán ảnh mã QR" },
-    pictureHow: { en: "Ctrl+V anywhere here, drop a picture on this box, or choose one.", vi: "Nhấn Ctrl+V ở bất cứ đâu trong màn hình này, thả ảnh vào ô này, hoặc chọn ảnh." },
     paste: { en: "Paste", vi: "Dán ảnh" },
     choose: { en: "Choose a picture", vi: "Chọn ảnh" },
     linkLabel: { en: "otpauth:// link", vi: "Liên kết otpauth://" },
@@ -89,12 +80,13 @@ const AuthScreen = (() => {
     },
     removeOk: { en: "Delete account", vi: "Xoá tài khoản" },
     noneT: { en: "Your codes for two-step sign-in", vi: "Mã đăng nhập hai bước của bạn" },
-    noneB: { en: "Turn on two-step sign-in on a site (GitHub, Google, your bank), then add it here one of these ways.", vi: "Bật đăng nhập hai bước trên một trang (GitHub, Google, ngân hàng…), rồi thêm vào đây bằng một trong các cách sau." },
-    startScreen: { en: "Scan QR on screen", vi: "Quét mã QR trên màn hình" },
-    startPicture: { en: "Paste a picture of it", vi: "Dán ảnh mã QR" },
-    startKey: { en: "Enter secret key", vi: "Nhập khoá bí mật" },
-    startLink: { en: "Paste an otpauth:// link", vi: "Dán liên kết otpauth://" },
-    startGoogle: { en: "From Google Authenticator", vi: "Từ Google Authenticator" },
+    noneB: { en: "Turn on two-step sign-in on a site (GitHub, Google, your bank), then add it here.", vi: "Bật đăng nhập hai bước trên một trang (GitHub, Google, ngân hàng…), rồi thêm vào đây." },
+    startQr: { en: "QR code", vi: "Mã QR" },
+    startQrB: { en: "On screen or in a picture, Google Authenticator's export too", vi: "Trên màn hình hoặc trong ảnh, cả mã xuất của Google Authenticator" },
+    startKey: { en: "Secret key", vi: "Khoá bí mật" },
+    startKeyB: { en: "When the site offers to enter it by hand", vi: "Khi trang cho nhập tay thay vì quét" },
+    startLink: { en: "Link", vi: "Liên kết" },
+    startLinkB: { en: "One that starts with otpauth://", vi: "Liên kết bắt đầu bằng otpauth://" },
     sub: { en: "Codes for two-step sign-in", vi: "Mã đăng nhập hai bước" },
     stOff: { en: "Not locked", vi: "Chưa khoá" },
     stOpen: { en: "Unlocked · locks in {t}", vi: "Đang mở · khoá sau {t}" },
@@ -196,7 +188,6 @@ const AuthScreen = (() => {
     x: '<path d="M6 6l12 12M18 6L6 18"/>',
     search: '<circle cx="11" cy="11" r="6.5"/><path d="M20 20l-4.2-4.2"/>',
     shield: '<path d="M12 3l7.5 3v5.5c0 4.6-3.2 8.3-7.5 9.5-4.3-1.2-7.5-4.9-7.5-9.5V6z"/><path d="M8.8 12.2l2.2 2.2 4.4-4.6"/>',
-    chev: '<path d="M9 6l6 6-6 6"/>',
     grip: '<circle cx="9" cy="6" r="1.3"/><circle cx="15" cy="6" r="1.3"/><circle cx="9" cy="12" r="1.3"/><circle cx="15" cy="12" r="1.3"/><circle cx="9" cy="18" r="1.3"/><circle cx="15" cy="18" r="1.3"/>',
     qrs: '<rect x="4" y="4" width="6" height="6" rx="1"/><rect x="14" y="4" width="6" height="6" rx="1"/><rect x="4" y="14" width="6" height="6" rx="1"/><path d="M14 14h2v2h-2zM18 18h2v2h-2zM14 20h2M20 14v2"/>',
     gear: '<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/>',
@@ -207,7 +198,7 @@ const AuthScreen = (() => {
   let built = false;
   let query = "";
   let editing = null;
-  let via = "screen";
+  let via = "qr";
   let drawnList = "";
   let menu = null;
   /** The period most accounts share: the header's countdown is theirs, the others count in their row. */
@@ -352,11 +343,9 @@ const AuthScreen = (() => {
     parts.sheet = buildSheet();
     parts.secure = buildSecure();
     parts.banner = buildBanner();
-    parts.cols = el("div", "cols", el("span"), el("div", "cols-in g-eyebrow", el("span", "c-acct", T("colAccount")), el("span", "c-code", T("colCode")), el("span", "c-next", T("colNext"))), el("span"));
-    parts.cols.setAttribute("aria-hidden", "true");
     parts.list = el("div", "list");
     parts.list.setAttribute("role", "list");
-    parts.book = el("div", "book", parts.cols, parts.list);
+    parts.book = el("div", "book", parts.list);
     root.replaceChildren(parts.top, parts.tools, parts.sheet, parts.secure, parts.banner, parts.book);
     dragOrder();
 
@@ -372,7 +361,7 @@ const AuthScreen = (() => {
         parts.link.value = text.trim();
         return addLink();
       }
-      openSheet("picture");
+      openSheet("qr");
       readClipboard();
     };
     document.addEventListener("paste", (e) => {
@@ -401,45 +390,27 @@ const AuthScreen = (() => {
     const head = el("div", "sheet-head", el("h2", "", T("add")), closeButton());
     head.firstChild.id = "add-title";
 
-    // The ways, tabs down the left (a row of icons when narrow), each with its pane. The kit's
-    // side nav look; the keyboard is the ARIA tabs pattern (host.ui.tabs): one tab in the Tab
-    // order, the arrows, Home and End choose.
-    const seg = el("div", "ways g-nav");
+    // The ways, a row of tabs over their pane; the keyboard is the ARIA tabs pattern
+    // (host.ui.tabs): one tab in the Tab order, the arrows, Home and End choose.
+    const seg = el("div", "ways g-tabs");
     parts.seg = seg;
-    for (const [k, label, icon] of [["screen", T("viaScreen"), "scan"], ["picture", T("viaPicture"), "image"], ["link", T("viaLink"), "link"], ["google", T("viaGoogle"), "qrs"], ["key", T("viaKey"), "key"]]) {
-      const b = el("button", "way");
+    for (const [k, label, icon] of [["qr", T("viaQr"), "qrs"], ["key", T("viaKey"), "key"], ["link", T("viaLink"), "link"]]) {
+      const b = el("button", "g-tab way");
       b.type = "button";
       b.id = `way-${k}`;
       b.dataset.via = k;
-      b.title = label;
       b.setAttribute("role", "tab");
       b.setAttribute("aria-controls", `pane-${k}`);
       b.setAttribute("aria-selected", "false");
-      b.innerHTML = svg(icon, 16);
+      b.innerHTML = svg(icon, 15);
       b.append(el("span", "", label));
       b.addEventListener("click", () => openSheet(k, { focus: false }));
       seg.append(b);
     }
-    parts.tabs = host.ui.tabs(seg, { vertical: true, onSelect: (t) => openSheet(t.dataset.via, { focus: false }) });
-    // Narrow, the ways are a row: ← and → move too.
-    seg.addEventListener("keydown", (e) => {
-      const step = { ArrowRight: 1, ArrowLeft: -1 }[e.key];
-      if (!step) return;
-      e.preventDefault();
-      const ways = [...seg.children];
-      const to = ways[(ways.findIndex((b) => b.dataset.via === via) + step + ways.length) % ways.length];
-      openSheet(to.dataset.via, { focus: false });
-      to.focus();
-    });
+    parts.tabs = host.ui.tabs(seg, { onSelect: (t) => openSheet(t.dataset.via, { focus: false }) });
 
-    // The screen.
-    parts.readBtn = button(T("readScreen"), "btn primary", "scan");
-    parts.readBtn.addEventListener("click", () => readScreen(parts.readBtn));
-    const screen = el("div", "pane center", el("div", "big-ico", ""), el("b", "", T("screenT")), el("p", "", T("screenHow")), parts.readBtn);
-    screen.firstChild.innerHTML = svg("scan", 30);
-    pane(screen, "screen");
-
-    // A picture: pasted, chosen or dropped on its pane (or on Google's).
+    // A QR code: read on the screen, or a picture pasted, chosen or dropped on its box. Google
+    // Authenticator's export is a QR code too (several accounts in one), read the same ways.
     const file = el("input");
     file.type = "file";
     file.accept = "image/*";
@@ -448,47 +419,33 @@ const AuthScreen = (() => {
       if (file.files?.[0]) readPicture(file.files[0]);
       file.value = "";
     });
-    const dropZone = (drop) => {
-      drop.addEventListener("dragover", (e) => {
-        e.preventDefault();
-        drop.classList.add("over");
-      });
-      drop.addEventListener("dragleave", () => drop.classList.remove("over"));
-      drop.addEventListener("drop", (e) => {
-        e.preventDefault();
-        drop.classList.remove("over");
-        const f = [...(e.dataTransfer?.files || [])].find((x) => x.type.startsWith("image/"));
-        if (f) return readPicture(f);
-        const text = e.dataTransfer?.getData("text") || "";
-        if (text) {
-          openSheet("link");
-          parts.link.value = text.trim();
-          addLink();
-        }
-      });
-    };
-    const pasteBtn = (cls) => {
-      const b = button(T("paste"), cls, "image");
-      b.addEventListener("click", readClipboard);
-      return b;
-    };
-    const chooseBtn = () => {
-      const b = button(T("choose"));
-      b.addEventListener("click", () => file.click());
-      return b;
-    };
-    const drop = el("div", "pane center drop", el("div", "big-ico", ""), el("b", "", T("pictureT")), el("p", "", T("pictureHow")), el("div", "acts", pasteBtn("btn primary"), chooseBtn()), file);
-    drop.firstChild.innerHTML = svg("image", 30);
-    pane(drop, "picture");
-    dropZone(drop);
-
-    // Google Authenticator's export: one QR code with several accounts, by picture or on screen.
-    const gRead = button(T("readScreen"), "btn", "scan");
-    gRead.addEventListener("click", () => readScreen(gRead));
-    const google = el("div", "pane center drop", el("div", "big-ico", ""), el("b", "", T("googleT")), el("p", "", T("googleHow")), el("div", "acts", pasteBtn("btn primary"), chooseBtn(), gRead));
-    google.firstChild.innerHTML = svg("qrs", 30);
-    pane(google, "google");
-    dropZone(google);
+    parts.readBtn = button(T("readScreen"), "btn primary", "scan");
+    parts.readBtn.addEventListener("click", () => readScreen(parts.readBtn));
+    const paste = button(T("paste"), "btn", "image");
+    paste.addEventListener("click", readClipboard);
+    const choose = button(T("choose"));
+    choose.addEventListener("click", () => file.click());
+    const drop = el("div", "drop center", el("div", "big-ico", ""), el("b", "", T("qrT")), el("p", "", T("qrHow")), el("div", "acts", parts.readBtn, paste, choose), file);
+    drop.firstChild.innerHTML = svg("qrs", 26);
+    drop.addEventListener("dragover", (e) => {
+      e.preventDefault();
+      drop.classList.add("over");
+    });
+    drop.addEventListener("dragleave", () => drop.classList.remove("over"));
+    drop.addEventListener("drop", (e) => {
+      e.preventDefault();
+      drop.classList.remove("over");
+      const f = [...(e.dataTransfer?.files || [])].find((x) => x.type.startsWith("image/"));
+      if (f) return readPicture(f);
+      const text = e.dataTransfer?.getData("text") || "";
+      if (text) {
+        openSheet("link");
+        parts.link.value = text.trim();
+        addLink();
+      }
+    });
+    const qr = el("div", "pane", drop, el("p", "note", T("googleNote")));
+    pane(qr, "qr");
 
     // A link.
     parts.link = el("textarea");
@@ -526,7 +483,7 @@ const AuthScreen = (() => {
     parts.result = el("div", "result");
     parts.result.id = "add-result";
     parts.result.setAttribute("role", "status");
-    sheet.append(head, el("div", "sheet-body", seg, el("div", "sheet-main", el("div", "panes", screen, drop, link, google, key), parts.result)));
+    sheet.append(head, seg, el("div", "panes", qr, key, link), parts.result);
     return sheet;
   }
 
@@ -658,7 +615,7 @@ const AuthScreen = (() => {
    * elsewhere it goes to the way's first field, or to its tab when it has none.
    */
   function openSheet(k, { focus = true } = {}) {
-    via = k;
+    via = k = ["key", "link"].includes(k) ? k : "qr";
     parts.secure.hidden = true;
     parts.sheet.hidden = false;
     for (const b of parts.seg.children) b.setAttribute("aria-selected", String(b.dataset.via === k));
@@ -673,7 +630,7 @@ const AuthScreen = (() => {
 
   function closeSheets() {
     // The focus in a sheet goes back to the header button that opens it, not to the page.
-    const back = parts.sheet.contains(document.activeElement) ? parts.addTop : parts.secure.contains(document.activeElement) ? parts.gear : null;
+    const back = parts.sheet.contains(document.activeElement) ? (Otp.accounts.length ? parts.addTop : null) : parts.secure.contains(document.activeElement) ? parts.gear : null;
     parts.sheet.hidden = true;
     parts.secure.hidden = true;
     back?.focus();
@@ -857,7 +814,9 @@ const AuthScreen = (() => {
     const shut = l.on && !l.unlocked;
     // No lock: the chip to set one up, and no lock button (it would open the same Settings as the
     // gear beside it). A lock: how it is, as text, and a button that says what it does.
-    parts.lockSetup.hidden = !!l.on;
+    // With no account yet there is nothing to lock: the chip waits for the first one.
+    parts.lockSetup.hidden = !!l.on || !Otp.accounts.length;
+    parts.addTop.hidden = !Otp.error && !Otp.accounts.length;
     parts.status.hidden = !l.on;
     const state = !l.on ? "" : shut ? T("stShut") : l.until ? T("stOpen", { t: mmss(l.until - Date.now()) }) : T("stOpenHand");
     if (parts.status.textContent !== state) parts.status.textContent = state;
@@ -925,19 +884,16 @@ const AuthScreen = (() => {
     parts.list.classList.toggle("empty", !rows);
     parts.book.classList.toggle("mixed", list.some((a) => a.period !== common));
     if (Otp.error) {
-      parts.cols.hidden = true;
       const e = el("div", "g-empty small", el("h2", "", Otp.errorText(Otp.error, T("loadFail"))));
       e.title = Otp.errorDetail(Otp.error);
       parts.list.replaceChildren(e);
       return drawClock();
     }
     if (!list.length) {
-      parts.cols.hidden = true;
       parts.list.replaceChildren(emptyState());
       return drawClock();
     }
     const shown = Otp.filter(list, query);
-    parts.cols.hidden = !shown.length;
     if (!shown.length) {
       parts.list.replaceChildren(el("div", "g-empty small", el("p", "", T("nothing"))));
       return drawClock();
@@ -970,21 +926,20 @@ const AuthScreen = (() => {
     if (parts.clockText.textContent !== text) parts.clockText.textContent = text;
   }
 
-  /** No account yet: the kit's empty state, its way in the five ways the add sheet has. */
+  /** No account yet: the kit's empty state, its way in the three ways the add sheet has. */
   function emptyState() {
     const ico = el("span", "g-empty-icon sk-deco");
     ico.innerHTML = svg("shield", 30);
-    const way = (k, icon, text) => {
+    const way = (k, icon, title, text) => {
       const b = el("button", "start sk-deco");
       b.type = "button";
-      b.innerHTML = svg(icon, 18);
-      b.append(el("span", "", text));
-      b.insertAdjacentHTML("beforeend", svg("chev", 15));
+      b.innerHTML = svg(icon, 20);
+      b.append(el("b", "", title), el("small", "", text));
       b.addEventListener("click", () => openSheet(k));
       return b;
     };
     return el("div", "g-empty none", ico, el("h2", "", T("noneT")), el("p", "", T("noneB")),
-      el("div", "g-empty-actions starts", way("screen", "scan", T("startScreen")), way("picture", "image", T("startPicture")), way("key", "key", T("startKey")), way("link", "link", T("startLink")), way("google", "qrs", T("startGoogle"))));
+      el("div", "g-empty-actions starts", way("qr", "qrs", T("startQr"), T("startQrB")), way("key", "key", T("startKey"), T("startKeyB")), way("link", "link", T("startLink"), T("startLinkB"))));
   }
 
   /**

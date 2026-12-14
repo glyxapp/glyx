@@ -37,7 +37,7 @@ Quy tắc chung của Glyx ([DESIGN.md](DESIGN.md) §12: trang plugin không c�
 ## 4. Giao diện
 
 - **Widget**: huy hiệu (chữ cái đầu của issuer, màu riêng theo tên), issuer và tài khoản, mã chia hai nửa (`123 456`), vòng giây còn lại. Mấy giây cuối mã chuyển màu hổ phách và hiện mã kế tiếp (tuỳ chọn `next`). Bấm để chép. Tuỳ chọn `hide` làm mờ mã cho tới khi rê chuột. Từ nửa bề ngang chia 2 cột; cỡ mini chỉ còn huy hiệu nhỏ và mã. Trên 5 tài khoản, khi đủ cao, có ô lọc.
-- **Mini app**: danh sách lớn, đổi tên, lên xuống, xoá (hỏi trước, vì mất secret là phải dùng mã khôi phục); khay *Thêm tài khoản* với bốn cách: QR trên màn hình, ảnh, liên kết, khoá. Ctrl+V ở bất cứ đâu: ảnh thì đọc QR, `otpauth…` thì thêm.
+- **Mini app**: danh sách lớn, đổi tên, lên xuống, xoá (hỏi trước, vì mất secret là phải dùng mã khôi phục); khay *Thêm tài khoản* với ba cách dạng tab: mã QR (trên màn hình, hoặc ảnh dán, thả, chọn; cả mã xuất của Google Authenticator), khoá bí mật, liên kết. Khi chưa có tài khoản nào, trang hiện ba cách đó thành ba thẻ. Ctrl+V ở bất cứ đâu: ảnh thì đọc QR, `otpauth…` thì thêm.
 - Trang hỏi `otp.codes` lại khi một mã hết hạn, và mỗi 5 giây (3 giây trong app) để thấy tài khoản thêm ở trang kia.
 
 ## 5. Khoá

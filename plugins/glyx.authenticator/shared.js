@@ -20,7 +20,7 @@ const Otp = (() => {
     asking: { en: "Unlocking…", vi: "Đang mở khoá…" },
     secs: { en: "{s} s", vi: "{s} giây" },
     tapOpen: { en: "Click to unlock", vi: "Bấm để mở khoá" },
-    next: { en: "Next: {code}", vi: "Mã kế tiếp: {code}" },
+    next: { en: "Next {code}", vi: "Kế tiếp {code}" },
   };
   const T = host.strings(STR);
   const LOCK_SVG = '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>';
@@ -99,8 +99,8 @@ const Otp = (() => {
   /**
    * A button for account `a`: a click copies its code, after unlocking when it is locked. A row
    * (the card: badge, name, code, ring) or, with `line`, a row of the app screen's list: badge,
-   * name, the code in a column of its own, the next code beside it and the seconds left (shown
-   * only for an account whose period is not the list's).
+   * name, and at the right the code over a small line with the next code and the seconds left
+   * (those shown only for an account whose period is not the list's, or in its last seconds).
    */
   function row(a, { line = false } = {}) {
     const b = el("button", line ? "acct line" : "acct");
@@ -112,7 +112,7 @@ const Otp = (() => {
     const lockMark = el("span", "lk");
     lockMark.innerHTML = LOCK_SVG;
     const code = el("span", "code-line", lockMark, el("span", "code"));
-    if (line) b.append(badge(a), who, code, el("span", "nxt"), el("span", "secs"));
+    if (line) b.append(badge(a), who, el("span", "codes", code, el("span", "sub", el("span", "secs"), el("span", "nxt"))));
     else b.append(badge(a), who, el("span", "codes", code, el("span", "nxt")), ring());
     b.addEventListener("click", () => copy(b));
     return b;

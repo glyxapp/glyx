@@ -37,7 +37,7 @@ Glyx's general rule ([DESIGN.en.md](DESIGN.en.md) §12: plugin pages do not hold
 ## 4. Interface
 
 - **Widget**: a badge (the issuer's first letter, a color of its own from the name), issuer and account, the code split in two halves (`123 456`), a ring of the seconds left. In the last few seconds the code turns amber and the next code shows (the `next` option). Click to copy. The `hide` option blurs the code until hover. From half width it splits into 2 columns; the mini size keeps only a small badge and the code. With more than 5 accounts, when tall enough, there is a filter box.
-- **Mini app**: a large list, rename, move up and down, delete (asking first, because losing the secret means using recovery codes); a *Thêm tài khoản* (Add account) tray with four ways: QR on screen, image, link, key. Ctrl+V anywhere: an image is read for a QR, `otpauth…` is added.
+- **Mini app**: a large list, rename, move up and down, delete (asking first, because losing the secret means using recovery codes); an *Add account* sheet with three ways as tabs: QR code (on screen, or a picture pasted, dropped or chosen; Google Authenticator's export too), secret key, link. With no account yet, the page shows those three as cards. Ctrl+V anywhere: an image is read for a QR, `otpauth…` is added.
 - The page asks `otp.codes` again when a code expires, and every 5 seconds (3 seconds in the app) to see accounts added on the other page.
 
 ## 5. Locks
