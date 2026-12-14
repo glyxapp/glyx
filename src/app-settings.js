@@ -233,7 +233,7 @@ function panel(s, env, at = null) {
   }
 
   function preview() {
-    env.previewTheme({ theme: draft.theme, window: { opacity: draft.window.opacity, backdrop: draft.window.backdrop, desktop: draft.window.desktop } });
+    env.previewTheme({ theme: draft.theme, window: { opacity: draft.window.opacity, backdrop: draft.window.backdrop, frames: draft.window.frames || "fade", desktop: draft.window.desktop } });
   }
 
   function general() {

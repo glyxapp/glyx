@@ -62,11 +62,22 @@
   --surface-2:color-mix(in srgb,var(--glass-raise) calc(var(--win-alpha) * 90%),transparent);
   --hover:color-mix(in srgb,var(--glass-hover) calc((.2 + var(--win-alpha) * .6) * 100%),transparent);
   --border:color-mix(in srgb,var(--glass-line) calc((.14 + var(--win-alpha) * .15) * 100%),transparent);--dim:var(--glass-dim);--faint:var(--glass-faint);
+  --frame:color-mix(in srgb,var(--glass-line) calc(var(--win-alpha) * 29%),transparent);
   --text-shadow:0 1px 2px rgb(0 0 0 / .75),0 0 6px rgb(0 0 0 / calc(.55 - var(--win-alpha) * .45))}
 :root[data-glass][data-theme="light"][data-skin]{
   --hover:color-mix(in srgb,var(--glass-hover) calc((.3 + var(--win-alpha) * .5) * 100%),transparent);
   --border:color-mix(in srgb,var(--glass-line) calc((.1 + var(--win-alpha) * .1) * 100%),transparent);
+  --frame:color-mix(in srgb,var(--glass-line) calc(var(--win-alpha) * 20%),transparent);
   --text-shadow:0 1px 1px rgb(255 255 255 / .8),0 0 6px rgb(255 255 255 / calc(.6 - var(--win-alpha) * .5))}
+/* window.frames "fade" (the default; main.js applyTheme sets data-frames):
+   a card's frame fades all the way with the window. --border keeps a floor so fields, switches
+   and dividers stay findable, but at 20% a card is its text on the wallpaper. Above a skin's own
+   card colour ([data-skin] .widget); a card in error keeps its red. The window's edge fades the
+   same (not in full screen nor as desktop widgets, where it has none), and card shadows go: on a
+   see-through card they only darken the wallpaper. Liquid's frame is its rim and stays. */
+:root[data-glass]:not([data-frames="keep"],[data-skin="liquid"]){--card-shadow:none}
+:root[data-glass]:not([data-frames="keep"],[data-skin="liquid"]) :is(.widget:not([data-status="error"],[data-status="invalid"]),.ep-card),
+:root[data-glass]:not([data-frames="keep"]) body:not(.fullscreen,.desk-bare) .window{border-color:var(--frame)}
 :root,[data-theme="dark"]{color-scheme:dark}
 [data-theme="light"]{color-scheme:light}
 *{box-sizing:border-box}
@@ -85,6 +96,8 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
 .brand{display:flex;align-items:center;gap:8px;font-weight:650;letter-spacing:.02em}
 .brand svg{width:20px;height:20px;overflow:visible}
 .tabs{display:flex;gap:2px;margin-left:10px;overflow-x:auto;scrollbar-width:none}
+/* The pages' tabs keep room for about one tab, so a narrow window can still change page. */
+#tabs{min-width:min(96px,22vw)}
 .tab{padding:5px 12px;border-radius:var(--ui-r,7px);color:var(--dim);font-size:13px;white-space:nowrap}
 .tab:hover{background:var(--hover);color:var(--text)}
 .tab.on{background:var(--accent-soft);color:var(--accent)}
@@ -96,8 +109,6 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
 .ibtn:hover{background:var(--hover);color:var(--text)}
 .ibtn.on{color:var(--accent)}
 /* Refresh feedback (main.js manualRefresh): the ↻ turns while a refresh runs, then shows for a
-/* The pages' tabs keep room for about one tab, so a narrow window can still change page. */
-#tabs{min-width:min(96px,22vw)}
    moment how it went. Shown while it does, also where header buttons show only on hover. */
 .ibtn.busy .i{animation:spin .8s linear infinite}
 .ibtn.busy{cursor:progress}
@@ -192,6 +203,16 @@ body.mode-tray .tab-add,body.mode-tray #btnPin,body.mode-tray #btnFull{display:n
   .dash{grid-template-columns:minmax(0,1fr)!important;padding:10px;gap:10px}
   .sync{display:none}
 }
+/* A narrow window (down to tauri.conf.json's 360 px): the title bar keeps the page's tabs and the
+   buttons with no other way in. Refresh all (F5), light or dark and Pin are in the palette
+   (Ctrl+K) and Settings, full screen is F11; the name next to the logo goes. */
+@media (max-width:600px){
+  .titlebar{gap:4px;padding-left:10px}
+  .brand{font-size:0;gap:0}
+  .tabs{margin-left:4px}
+  #btnRefresh,#btnPin,#btnTheme,#btnFull{display:none}
+  .winctl{margin-left:0;padding-left:4px}
+}
 @media (prefers-reduced-motion:reduce){
   *{animation:none!important;transition:none!important}
 }
@@ -203,16 +224,6 @@ body.mode-tray .tab-add,body.mode-tray #btnPin,body.mode-tray #btnFull{display:n
 .window{position:relative}
 .w-head .ibtn.w-settings{margin-left:-6px}
 .w-fix{display:block;margin-top:6px;padding:0;color:inherit;font-weight:600;text-decoration:underline}
-/* A narrow window (down to tauri.conf.json's 360 px): the title bar keeps the page's tabs and the
-   buttons with no other way in. Refresh all (F5), light or dark and Pin are in the palette
-   (Ctrl+K) and Settings, full screen is F11; the name next to the logo goes. */
-@media (max-width:600px){
-  .titlebar{gap:4px;padding-left:10px}
-  .brand{font-size:0;gap:0}
-  .tabs{margin-left:4px}
-  #btnRefresh,#btnPin,#btnTheme,#btnFull{display:none}
-  .winctl{margin-left:0;padding-left:4px}
-}
 .scrim{position:absolute;inset:0;background:rgb(0 0 0 / .18);z-index:10}
 .drawer{position:absolute;top:0;right:0;bottom:0;width:min(440px,100%);z-index:11;display:flex;flex-direction:column;
   background:var(--surface);border-left:1px solid var(--border);box-shadow:-12px 0 32px rgb(0 0 0 / .25);user-select:text;animation:slide .16s ease-out}
@@ -264,6 +275,10 @@ body.mode-tray .tab-add,body.mode-tray #btnPin,body.mode-tray #btnFull{display:n
 .d-alert.ask{background:color-mix(in srgb,var(--warn) 13%,transparent);color:var(--text)}
 .d-actions{display:flex;gap:6px;margin-top:10px}
 .d-foot{position:relative;display:flex;align-items:center;gap:8px;padding:12px 18px;border-top:1px solid var(--border)}
+/* Remove asks in the footer, where More was clicked. */
+.d-foot.ask{background:var(--err-soft)}
+.d-ask{display:flex;flex-direction:column;gap:2px;flex:1;min-width:0;font-size:13px;color:var(--text)}
+.d-ask small{font-size:12px;color:var(--dim)}
 /* The drawer's More menu: copy, move to a page, turn off, remove. It opens above its button. */
 .d-more{display:inline-flex;align-items:center;gap:6px;padding:0 10px 0 12px}
 .d-more .i{width:14px;height:14px;color:var(--dim);transition:transform .15s}
@@ -286,7 +301,7 @@ body.mode-tray .tab-add,body.mode-tray #btnPin,body.mode-tray #btnFull{display:n
 .btn.primary:not(:disabled):hover{background:color-mix(in srgb,var(--accent) 88%,#fff)}
 .btn.danger{color:var(--err);border-color:transparent;background:transparent}
 .btn.danger:hover{background:var(--err-soft)}
-.d-actions .btn.danger{background:var(--err);color:#fff}
+.d-actions .btn.danger,.d-foot.ask .btn.danger{background:var(--err);color:#fff}
 
 .form{display:flex;flex-direction:column}
 .f-row{display:flex;flex-direction:column;gap:5px;margin-bottom:14px}
@@ -720,8 +735,10 @@ button.link{padding:0;color:var(--accent);font-size:inherit;text-decoration:unde
 .editbar .btn.on{background:var(--accent-soft);border-color:color-mix(in srgb,var(--accent) 55%,transparent);color:var(--accent)}
 .editbar .btn.on::before{content:"✓";margin-right:5px}
 body.editing :is(#btnSearch,#btnAssistant,#btnApps,#appTabs,#btnAdd,#btnRefresh,#btnPin,#btnLayout,#btnSettings,#sync){display:none}
-/* Add, Edit layout and the page's "Updated" are the page's: not over a mini app or the launcher. */
-.window:is(.screen-open,.apps-open) :is(#btnAdd,#btnLayout,#sync){display:none}
+/* Refresh all, Add, Edit layout and the page's "Updated" are the page's: not over a mini app or the launcher.
+   They come first in the title bar's right-hand group (index.html), so the buttons after them
+   stay put going between a mini app and the widgets. */
+.window:is(.screen-open,.apps-open) :is(#btnRefresh,#btnAdd,#btnLayout,#sync){display:none}
 .dash.edit-dash{position:relative;grid-template-columns:var(--tracks)!important;overflow:auto}
 /* A column is a tinted band a little wider than its cards, so its edge shows beside them. */
 .col-add.show{opacity:1;width:100%}

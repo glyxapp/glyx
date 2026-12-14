@@ -161,7 +161,7 @@ function applyTheme() {
   skinFonts(skin);
   root.dataset.motion = theme.motion || "full";
   skinDeco(skin, root.dataset.motion);
-  root.style.setProperty("--win-alpha", String(win.opacity));
+  root.style.setProperty("--win-alpha", String(win.opacity)); root.dataset.frames = win.frames || "fade";
   // See-through: "blur" when Windows blurs the desktop behind the window (Mica, Acrylic),
   // "raw" when the wallpaper shows as it is. CSS raises contrast for both. Pinned to the desktop with the cards alone (window.desktop "cards"), no window background.
   const bareDesk = win.mode === "widget" && win.desktop !== "window"; document.body.classList.toggle("desk-bare", bareDesk);
@@ -1765,11 +1765,11 @@ document.addEventListener("keydown", (e) => {
     refreshAllNow();
   }
 });
-addEventListener("resize", () => {
+new ResizeObserver(() => {
   relayoutSoon();
-  // A page that fits the screen fits the new one (none before the first load).
+  // The dashboard's size, not the window's: a notice above it shrinks it with no resize event. A page that fits the screen fits the new one (none before the first load).
   if (dash.layout?.pages[dash.pageIndex]?.mode === "fit" && dash.fitPlaces?.rows !== screenRows()) fitPageSoon();
-});
+}).observe($("#dash"));
 matchMedia("(prefers-color-scheme: dark)").addEventListener("change", () => {
   if (dash.layout?.theme.preset === "system") applyTheme();
 });

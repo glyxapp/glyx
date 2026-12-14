@@ -365,6 +365,10 @@ pub struct WindowCfg {
     /// not focused; blur stays.
     /// Desktop-widget mode uses none while `desktop` is `cards`.
     pub backdrop: String,
+    /// Card frames of a see-through window: `fade` (borders, the window's edge and card shadows
+    /// fade with `opacity`) or `keep` (they stay as the skin draws them). `fade` is not written.
+    #[serde(skip_serializing_if = "is_fade_frames")]
+    pub frames: String,
     /// What a window pinned to the desktop (`mode: widget`) shows: `cards` (they float on the
     /// wallpaper, the window has no background, backdrop or picture) or `window` (its background,
     /// backdrop and picture as in the other modes). `cards` is not written.
@@ -374,7 +378,7 @@ pub struct WindowCfg {
 
 impl Default for WindowCfg {
     fn default() -> Self {
-        Self { mode: "normal".into(), opacity: 0.95, backdrop: "auto".into(), desktop: "cards".into() }
+        Self { mode: "normal".into(), opacity: 0.95, backdrop: "auto".into(), frames: "fade".into(), desktop: "cards".into() }
     }
 }
 
@@ -390,6 +394,12 @@ fn is_cards_desktop(desktop: &String) -> bool {
 }
 
 pub const DESKTOPS: [&str; 2] = ["cards", "window"];
+
+fn is_fade_frames(frames: &String) -> bool {
+    frames == "fade"
+}
+
+pub const FRAMES: [&str; 2] = ["fade", "keep"];
 
 pub const BACKDROPS: [&str; 5] = ["auto", "mica", "acrylic", "blur", "none"];
 
@@ -987,6 +997,9 @@ pub fn validate(cfg: &Config) -> Result<(), String> {
     if !BACKDROPS.contains(&cfg.window.backdrop.as_str()) {
         return Err(format!("window.backdrop must be one of {} (got \"{}\")", BACKDROPS.join(", "), cfg.window.backdrop));
     }
+    if !FRAMES.contains(&cfg.window.frames.as_str()) {
+        return Err(format!("window.frames must be fade or keep (got \"{}\")", cfg.window.frames));
+    }
     if !DESKTOPS.contains(&cfg.window.desktop.as_str()) {
         return Err(format!("window.desktop must be cards or window (got \"{}\")", cfg.window.desktop));
     }
@@ -1058,6 +1071,7 @@ fn defaults_for_unknown(cfg: &mut Config) -> Vec<String> {
     fix("theme.motion", &mut cfg.theme.motion, &|v| MOTIONS.contains(&v), "full", &mut warn);
     fix("window.mode", &mut cfg.window.mode, &|v| ["normal", "top", "widget", "tray"].contains(&v), &defaults.window.mode, &mut warn);
     fix("window.backdrop", &mut cfg.window.backdrop, &|v| BACKDROPS.contains(&v), &defaults.window.backdrop, &mut warn);
+    fix("window.frames", &mut cfg.window.frames, &|v| FRAMES.contains(&v), &defaults.window.frames, &mut warn);
     fix("window.desktop", &mut cfg.window.desktop, &|v| DESKTOPS.contains(&v), &defaults.window.desktop, &mut warn);
     fix("label.overlay.corner", &mut cfg.label.overlay.corner, &|v| ["top-left", "top-right", "bottom-left", "bottom-right"].contains(&v), &defaults.label.overlay.corner, &mut warn);
     let level = |field: &str, detail: &mut Option<String>, notes: &mut Option<String>, warn: &mut dyn FnMut(&str, &str, &str)| {
@@ -1289,6 +1303,8 @@ mod tests {
         assert!(warned("theme: { skin: blue }", "theme.skin"));
         assert!(parse("theme: { motion: off }").is_ok());
         assert!(warned("theme: { motion: slow }", "theme.motion"));
+        assert!(parse("window: { frames: keep }").is_ok());
+        assert!(warned("window: { frames: bold }", "window.frames"));
         assert!(parse("window: { desktop: window }").is_ok());
         assert!(warned("window: { desktop: glass }", "window.desktop"));
         assert_eq!(theme("tet", "dark").scheme(&[], TimeScheme::Unknown), "light");

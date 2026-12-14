@@ -43,6 +43,10 @@ export function transparencyGroup({ win, wall, preview, group, item, seg, slider
       ], win.desktop || "cards", (v) => { if (v === "cards") delete win.desktop; else win.desktop = v; preview(); sync(); }))] : []),
       item(t("Background effect"), h("div", {}, effectNote, effectWarn), effects),
       item(t("Window opacity"), opacityNote,
-        slider(20, 100, Math.round(win.opacity * 100), "%", (v) => { win.opacity = v / 100; preview(); sync(); }))),
+        slider(20, 100, Math.round(win.opacity * 100), "%", (v) => { win.opacity = v / 100; preview(); sync(); })),
+      item(t("Card frames"), ...seg([
+        ["fade", t("Fade"), t("Card borders, the window's edge and card shadows fade with the window, so at low opacity only the content shows.")],
+        ["keep", t("Keep"), t("Card borders and shadows stay as the skin draws them, so each card keeps its outline over the desktop.")],
+      ], win.frames || "fade", (v) => { win.frames = v; preview(); }))),
   };
 }

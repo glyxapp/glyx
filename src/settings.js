@@ -1362,15 +1362,32 @@ function drawer(id, s, env) {
     const shown = named.includes(id) || (ofPlugin.length === 1 && named.includes(orig.plugin));
     const note = (savedSecrets.length ? ` ${t("Its saved secrets are deleted too.")}` : "") + (shown ? ` ${t("It leaves the tray and pills too.")}` : "");
     const name = draft.title || defaultTitle;
-    show(t("Remove \"{name}\" from the dashboard?", { name }) + note, [
-      [t("Remove"), "danger", async () => {
-        if (!(await commit(env, rev, [{ op: "remove", path: at.base }], retarget(id, at)))) return;
+    // It asks in the footer, where More was clicked, not at the top of the tab above the fold.
+    const kept = [...footer.childNodes];
+    const esc = (e) => {
+      if (e.key !== "Escape") return;
+      e.stopPropagation();
+      keep();
+    };
+    const keep = () => {
+      footer.removeEventListener("keydown", esc);
+      footer.classList.remove("ask");
+      footer.replaceChildren(...kept);
+      btnMore.focus();
+    };
+    const btnKeep = h("button", { class: "btn", onclick: keep }, t("Keep"));
+    footer.classList.add("ask");
+    footer.replaceChildren(
+      h("div", { class: "d-ask" }, t("Remove \"{name}\" from the dashboard?", { name }), note ? h("small", {}, note.trim()) : ""),
+      btnKeep,
+      h("button", { class: "btn danger", onclick: async () => {
+        if (!(await commit(env, rev, [{ op: "remove", path: at.base }], retarget(id, at)))) return keep();
         close();
         // What it stored waits in the trash for 7 days; Undo puts it back where it was, with it.
         env.undoRemove?.(t("Removed \"{name}\".", { name }), { plugin: orig.plugin, id, config: at.widget, at: { page: at.pi, index: at.wi } });
-      }],
-      [t("Keep"), "", hide],
-    ]);
+      } }, t("Remove")));
+    footer.addEventListener("keydown", esc);
+    btnKeep.focus();
   }
 
   function show(message, actions = []) {
@@ -1379,10 +1396,6 @@ function drawer(id, s, env) {
     alertBox.replaceChildren(h("div", {}, message),
       actions.length ? h("div", { class: "d-actions" }, ...actions.map(([label, kind, fn]) => h("button", { class: `btn ${kind}`, onclick: fn }, label))) : "");
     alertBox.scrollIntoView({ block: "nearest" });
-  }
-
-  function hide() {
-    alertBox.hidden = true;
   }
 
   return { el, cancel, done };

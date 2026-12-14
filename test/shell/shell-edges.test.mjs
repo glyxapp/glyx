@@ -17,8 +17,14 @@ test("reloading every frame lets the parked cards go: their pages would write to
   assert.match(body(MAIN, "reloadEveryFrame"), /for \(const \[id\] of parked\.entries\(\)\) parked\.drop\(id\);/);
 });
 
-test("a window resize before the first load reads no layout", () => {
-  assert.match(MAIN, /addEventListener\("resize", \(\) => \{[\s\S]{0,200}dash\.layout\?\.pages\[dash\.pageIndex\]\?\.mode === "fit"/);
+test("a resize of the dashboard before the first load reads no layout", () => {
+  assert.match(MAIN, /new ResizeObserver\(\(\) => \{[\s\S]{0,200}dash\.layout\?\.pages\[dash\.pageIndex\]\?\.mode === "fit"[\s\S]{0,120}\}\)\.observe\(\$\("#dash"\)\)/);
+});
+
+// A notice above the dashboard (update bar, data bar, banner) shrinks it with no window resize:
+// the page that fit the screen must be laid out again, else it scrolls its top row out of sight.
+test("a page that fits the screen is laid out again when the dashboard, not the window, changes size", () => {
+  assert.doesNotMatch(MAIN, /addEventListener\("resize"/);
 });
 
 test("a card opens its panel only while someone sees it, from a click or key in it", () => {
