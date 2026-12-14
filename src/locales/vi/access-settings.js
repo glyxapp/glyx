@@ -20,12 +20,7 @@ export default {
   "Know where the pointer is while it shows": "Biết con trỏ chuột ở đâu khi nó đang hiện",
   "Read what the widgets you chose share": "Đọc những gì các widget bạn chọn chia sẻ",
   "No plugin asks for any permission.": "Không plugin nào xin quyền gì.",
-  "What each plugin may do on this computer. Turn a part off and the plugin is refused at once, until you turn it on again; what it did stays in its log. Kept on this computer only.":
-    "Những gì mỗi plugin được làm trên máy này. Tắt một phần thì plugin bị từ chối ngay, cho tới khi bạn bật lại; những gì nó đã làm vẫn ở trong phần hoạt động. Chỉ lưu trên máy này.",
   "Runs that command with text it gives; Glyx asks you first when you did not click.": "Chạy lệnh đó với chữ nó đưa; Glyx hỏi bạn trước khi không phải bạn bấm.",
-  "You can turn off": "Bạn tắt được",
-  "Each applies at once. Updating the plugin does not turn on again what you turned off.": "Có hiệu lực ngay. Cập nhật plugin không bật lại những gì bạn đã tắt.",
-  "Nothing: this plugin asks for nothing you can take back one by one.": "Không có: plugin này không xin quyền nào rút lại riêng được.",
   "Comes with the plugin": "Đi kèm plugin",
   "Agreed to when it was installed. To take these back, uninstall the plugin.": "Đã đồng ý lúc cài. Muốn rút lại những quyền này thì gỡ plugin.",
   "What it did with the permissions above in the last 30 days, and what it was refused. Never what it read or sent.":
@@ -47,5 +42,13 @@ export default {
   "Activity of {what}": "Hoạt động: {what}",
   "The last 30 days, kept on this computer: what was done and what was refused. Never what was read or sent.":
     "30 ngày qua, lưu trên máy này: những gì đã làm và những gì bị từ chối. Không bao giờ có nội dung đã đọc hay đã gửi.",
-  "By plugin": "Theo plugin",
+  "Overview": "Tổng quan",
+  "Does not ask": "Không xin",
+  "{on} of {n} on; pick the plugin to turn each one": "Bật {on}/{n}; chọn plugin để bật, tắt từng phần",
+  "Comes with it": "Đi kèm",
+  "Only plugins with switches": "Chỉ plugin có công tắc",
+  "Show {n} more, with only what comes with them": "Hiện thêm {n} plugin chỉ có quyền đi kèm",
+  "Nothing else.": "Không có gì khác.",
+  "What each plugin may do on this computer. A switch applies at once, and an update does not turn it on again. Pick a plugin for what comes with it and what it did.":
+    "Những gì mỗi plugin được làm trên máy này. Công tắc có hiệu lực ngay, cập nhật plugin không bật lại. Chọn một plugin để xem quyền đi kèm và những gì nó đã làm.",
 };

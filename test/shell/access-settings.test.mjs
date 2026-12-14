@@ -39,39 +39,45 @@ async function page(pick = { id: "acme.box" }) {
   const rows = accessPage({ s, env, group, item, pick });
   assert.ok(Array.isArray(rows), "a list, as Settings spreads it");
   document.body.replaceChildren(...rows);
-  await tick();
-  await tick();
+  for (let i = 0; i < 4; i++) await tick();
   return { root: document.body, calls, pick };
 }
 const switchOf = (root, near) => root.querySelectorAll(".as-row").find((r) => r.textContent.includes(near)).querySelector("input");
+const rowOf = (root, name) => root.querySelectorAll("tbody tr").find((r) => r.textContent.includes(name));
+const cells = (tr) => tr.querySelectorAll("td").map((td) => td.querySelector("input") ? (td.querySelector("input").checked ? "on" : "off") : td.textContent);
 
-test("its switches, what goes with it, and its activity", async () => {
+test("the overview: a plugin a row, a kind a column, a switch where it is one permission", async () => {
   const { root } = await page();
+  const head = root.querySelectorAll("th").map((th) => th.textContent);
+  assert.deepEqual(head, ["Plugin", "Local network", "Send on LAN", "Keyboard", "What is playing", "Clipboard", "Commands", "Comes with it"]);
+  // Box: no net.lan, lan or keys; media on, clipboard off, one command of one on, two that come with it.
+  assert.deepEqual(cells(rowOf(root, "Box")).slice(1), ["—", "—", "—", "on", "off", "on", "2"]);
+  assert.deepEqual(cells(rowOf(root, "Send on LAN")).slice(1), ["—", "on", "—", "—", "—", "—", "—"]);
+  assert.ok(!rowOf(root, "To-do"), "a plugin with nothing to show is not a row");
+  // Under it, the plugin picked: its command one by one, what comes with it, its log.
   const t = root.textContent;
-  for (const want of ["Put text on the clipboard", "See what is playing in any app", "To-do › Add a task", "Comes with the plugin", "Keep its own data on this PC", "Connect to: api.box.com", "put text on the clipboard", "Refused"]) assert.ok(t.includes(want), want);
-  assert.equal(switchOf(root, "Put text on the clipboard").checked, false, "turned off");
-  assert.equal(switchOf(root, "See what is playing").checked, true);
-  assert.ok(!t.includes("Count the keys"), "only what it asks for");
+  for (const want of ["To-do › Add a task", "Comes with the plugin", "Keep its own data on this PC", "Connect to: api.box.com", "put text on the clipboard", "Refused"]) assert.ok(t.includes(want), want);
 });
 
-test("a switch asks the host for that plugin, permission and scope", async () => {
-  const { root, calls } = await page();
-  const box = switchOf(root, "Put text on the clipboard");
+test("a switch in the table asks the host; one of several parts turns them all; a name picks the plugin", async () => {
+  const { root, calls, pick } = await page();
+  const box = rowOf(root, "Box").querySelectorAll("input")[1];
   box.checked = true;
   box.onchange();
-  const cmd = switchOf(root, "To-do › Add a task");
-  cmd.checked = false;
-  cmd.onchange();
   await tick();
-  assert.deepEqual(calls.filter(([c]) => c === "access_set_scope").map(([, a]) => a), [
-    { plugin: "acme.box", perm: "clipboard", scope: "*", on: true },
-    { plugin: "acme.box", perm: "commands", scope: "glyx.todo/add", on: false },
-  ]);
+  assert.deepEqual(calls.find(([c]) => c === "access_set_scope")[1], { plugin: "acme.box", perm: "clipboard", scope: "*", on: true });
+  const lan = rowOf(root, "Send on LAN").querySelector("input");
+  lan.checked = false;
+  await lan.onchange();
+  assert.deepEqual(calls.filter(([c, a]) => c === "access_set_scope" && a.plugin === "glyx.drop").map(([, a]) => [a.scope, a.on]), [["peers", false], ["files", false]]);
+  rowOf(root, "Send on LAN").querySelector(".pt-name").onclick();
+  for (let i = 0; i < 4; i++) await tick();
+  assert.equal(pick.id, "glyx.drop");
+  assert.deepEqual(calls.filter(([c]) => c === "access_log").at(-1)[1], { plugin: "glyx.drop", perm: null, limit: 100 });
+  assert.ok(rowOf(root, "Send on LAN").getAttribute("class").includes("sel"));
 });
 
-test("another plugin: its own log, a plugin unknown to the picker falls back to the first", async () => {
-  const { calls } = await page({ id: "glyx.drop" });
-  assert.deepEqual(calls.find(([c]) => c === "access_log")[1], { plugin: "glyx.drop", perm: null, limit: 100 });
+test("a plugin unknown to the table falls back to the first", async () => {
   const gone = await page({ id: "acme.gone" });
   assert.equal(gone.pick.id, "acme.box", "Box comes first by name");
 });
@@ -110,10 +116,10 @@ test("a page per kind: every plugin asking for it, one switch each, and that kin
   assert.deepEqual(opened, ["acme.box"]);
 });
 
-test("Settings' Permissions group: Local network, a page per kind, then By plugin", () => {
+test("Settings' Permissions group: the overview, Local network, then a page per kind", () => {
   const pick = { id: null };
   const went = [];
   const list = permissionSections({ s, env: {}, group, item, pick, go: (id) => went.push(id) });
-  assert.deepEqual(list.map(([id]) => id), ["lan", "keys", "media", "clipboard", "commands", "access"]);
+  assert.deepEqual(list.map(([id]) => id), ["access", "lan", "keys", "media", "clipboard", "commands"]);
   assert.ok(list.every(([, , , cap]) => cap === "Permissions"));
 });

@@ -1121,3 +1121,16 @@ select.f-input.as-add-pick option{color:var(--text);background:var(--surface)}
 /* Sync is a preview in 1.0 (sync-settings.js): a word beside its name, a line above its page. */
 .as-badge.as-preview{min-width:0;padding:0 7px;font-weight:500;background:color-mix(in srgb,var(--accent) 18%,transparent);color:var(--accent)}
 .sync-preview{display:flex;gap:10px;align-items:baseline;margin:0 0 14px;font-size:13px;color:var(--dim)}.sync-preview .as-badge{margin:0;flex:none;display:inline-grid}
+/* Settings › Permissions › Overview (access-settings.js): a plugin a row, a kind of permission a column. */
+.pt-wrap{overflow-x:auto;border-top:1px solid var(--border)}
+.perm-table{width:100%;border-collapse:collapse;font-size:13px}
+.perm-table th{padding:10px 6px 8px;font-size:12px;font-weight:500;line-height:1.3;color:var(--dim);text-align:center;vertical-align:bottom;border-bottom:1px solid var(--border)}
+.perm-table td{padding:8px 6px;text-align:center;vertical-align:middle;border-bottom:1px solid var(--border)}
+.perm-table :is(th,td):first-child{padding-left:8px;text-align:left}
+.perm-table tbody tr:hover td{background:var(--hover)}
+.perm-table tr.sel td{background:var(--surface-2)}
+.perm-table td.pt-none{color:var(--faint)}
+.pt-name{all:unset;cursor:pointer;font-weight:500;color:var(--text)}
+.f-switch:indeterminate{background:color-mix(in srgb,var(--accent) 45%,var(--border))}
+.f-switch:indeterminate::after{transform:translateX(7px)}
+.pt-name:focus-visible{outline:2px solid var(--accent);outline-offset:2px;border-radius:4px}

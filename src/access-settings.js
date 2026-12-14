@@ -1,7 +1,7 @@
 // Settings › Permissions (docs/lan-drop.md §6.3 to §6.5), a group of pages in Settings' list:
 // Local network (lan-settings.js, with net.lan's part from here), one page per kind of
 // permission the user may take back (permPage: Keyboard, What is playing, Clipboard, Commands),
-// and By plugin (accessPage): one plugin at a time, everything it may do. What the user can take back after installing it (perm.rs REVOCABLE: lan scope by scope,
+// and Overview (accessPage), first: every plugin and kind in one table. What the user can take back after installing it (perm.rs REVOCABLE: lan scope by scope,
 // net.lan, clipboard, media, keys, and each command of another package), each a switch that
 // applies at once (access_cmd.rs); what goes with the plugin itself, in words, as the install
 // dialog said it; and what it did, from the access log. The shell's, which no plugin draws.
@@ -42,6 +42,7 @@ const PERM_NAMES = {
   access: () => t("Permissions"),
 };
 
+const WHOLE = "*";
 const when = (ms) => new Date(ms).toLocaleString(undefined, { dateStyle: "short", timeStyle: "short" });
 
 /** A switch for `scope` of `perm` of plugin `id`: asks the host at once, then `redraw()`. */
@@ -133,9 +134,10 @@ export function permissionSections(ctx) {
   const c = { ...ctx, open };
   const cap = t("Permissions");
   return [
+    ["access", t("Overview"), () => accessPage(c), cap],
     ["lan", t("Local network"), () => [...lanPage(c), ...permPage(c, "net.lan", false)], cap],
     ...["keys", "media", "clipboard", "commands"].map((k) => [k, KINDS[k]()[0], () => permPage(c, k), cap]),
-    ["access", t("By plugin"), () => accessPage(c), cap],
+    
   ];
 }
 
@@ -168,68 +170,115 @@ export function permissionsLink(perms, open) {
   return some && open ? h("p", { class: "d-note" }, h("button", { class: "btn small", onclick: open }, t("Turn some off…"))) : "";
 }
 
-/** The plugins the picker offers: every one that asks for anything, by name. */
-function choices(s) {
-  return Object.entries(s.plugins || {})
-    .filter(([, m]) => Object.keys(m.permissions || {}).some((k) => k !== "unknown"))
-    .map(([id, m]) => ({ id, name: text(m.name) || id }))
-    .sort((a, b) => a.name.localeCompare(b.name));
-}
+// The overview's columns, in REVOCABLE's order: [perm, header].
+const COLUMNS = [
+  ["net.lan", () => t("Local network")],
+  ["lan", () => t("Send on LAN")],
+  ["keys", () => t("Keyboard")],
+  ["media", () => t("What is playing")],
+  ["clipboard", () => t("Clipboard")],
+  ["commands", () => t("Commands")],
+];
 
+/**
+ * Settings › Permissions › Overview: a table, a plugin a row and a kind of permission a column.
+ * A permission is a switch in its cell; one of several parts (lan's scopes, each command) a
+ * switch for them all, half on when some are off. Under the table, the plugin picked
+ * (`pick.id`, its row filled): what goes with it and what it did, from the access log.
+ * `ctx`: { s, env, group, item, pick: { id } }.
+ */
 export function accessPage(ctx) {
   const { s, env, group, item, pick } = ctx;
-  const list = choices(s);
-  if (!list.length) return [group(null, null, h("div", { class: "as-row as-empty" }, t("No plugin asks for any permission.")))];
-  if (!list.some((p) => p.id === pick.id)) pick.id = list[0].id;
+  const root = h("div", { class: "access-page" }, h("div", { class: "as-row as-empty" }, t("Loading…")));
   const said = (e) => env.notify(e?.message || String(e));
+  let everyone = false;
 
-  const select = h("select", { class: "f-input" }, ...list.map((p) => h("option", { value: p.id }, p.name)));
-  select.value = pick.id;
-  select.onchange = () => {
-    pick.id = select.value;
-    draw();
-  };
-  const why = t(
-    "What each plugin may do on this computer. Turn a part off and the plugin is refused at once, until you turn it on again; what it did stays in its log. Kept on this computer only.");
-  const head = group(null, why,
-    item(t("Plugin"), h("span", { class: "as-desc mono" }, pick.id), select));
-  const body = h("div", { class: "access-page" }, h("div", { class: "as-row as-empty" }, t("Loading…")));
-
+  const nameOf = (id) => text(s.plugins?.[id]?.name) || id;
   async function draw() {
-    const id = pick.id;
-    const m = s.plugins?.[id] || {};
-    let all, log;
+    let list, log;
     try {
-      [all, log] = await Promise.all([env.invoke("access_plugins"), env.invoke("access_log", { plugin: id, perm: null, limit: 100 })]);
+      list = await env.invoke("access_plugins");
     } catch (e) {
-      body.replaceChildren(h("div", { class: "as-row as-empty" }, e?.message || String(e)));
+      root.replaceChildren(h("div", { class: "as-row as-empty" }, e?.message || String(e)));
       return;
     }
-    if (id !== pick.id) return;
-    const mine = all.find((p) => p.id === id)?.perms || {};
-    const out = [];
-
-    // The switches, in the order REVOCABLE has them.
-    const rows = Object.entries(mine).flatMap(([perm, g]) => g.asks.map((scope) => switchRow(ctx, draw, id, perm, scope, g.granted)));
-    out.push(group(t("You can turn off"), t("Each applies at once. Updating the plugin does not turn on again what you turned off."),
-      ...(rows.length ? rows : [h("div", { class: "as-row as-empty" }, t("Nothing: this plugin asks for nothing you can take back one by one."))])));
-
-    const fixed = fixedPermissions(m.permissions);
-    if (fixed.length) {
-      out.push(group(t("Comes with the plugin"), t("Agreed to when it was installed. To take these back, uninstall the plugin."),
-        ...fixed.map((line) => h("div", { class: "as-row" }, h("div", { class: "as-text" }, h("div", { class: "as-label" }, line))))));
+    const fixedOf = (id) => fixedPermissions(s.plugins?.[id]?.permissions);
+    const known = list.filter((p) => Object.keys(p.perms).length || fixedOf(p.id).length).sort((a, b) => nameOf(a.id).localeCompare(nameOf(b.id)));
+    if (!known.length) return root.replaceChildren(group(null, null, h("div", { class: "as-row as-empty" }, t("No plugin asks for any permission."))));
+    const some = known.filter((p) => Object.keys(p.perms).length);
+    const rest = known.length - some.length;
+    const rows = everyone || !some.length ? known : some;
+    if (!known.some((p) => p.id === pick.id)) pick.id = rows[0].id;
+    if (!rows.some((p) => p.id === pick.id)) everyone = true;
+    try {
+      log = await env.invoke("access_log", { plugin: pick.id, perm: null, limit: 100 });
+    } catch {
+      log = [];
     }
+    const id = pick.id;
+    const mine = known.find((p) => p.id === id);
+    const set = async (plugin, perm, scope, on) => {
+      try {
+        await env.invoke("access_set_scope", { plugin, perm, scope, on });
+      } catch (e) {
+        said(e);
+      }
+      draw();
+    };
+    const cell = (p, perm) => {
+      const g = p.perms[perm];
+      if (!g) return h("td", { class: "pt-none", "aria-label": t("Does not ask") }, "—");
+      if (g.asks.length === 1 && g.asks[0] === WHOLE) {
+        const box = h("input", { type: "checkbox", class: "f-switch", "aria-label": `${nameOf(p.id)}: ${COLUMNS.find(([k]) => k === perm)[1]()}` });
+        box.checked = g.granted.includes(WHOLE);
+        box.onchange = () => set(p.id, perm, WHOLE, box.checked);
+        return h("td", {}, box);
+      }
+      // Several parts (lan's scopes, each command): one switch for them all, half when some are
+      // off; each part is under the table once the plugin is picked.
+      const all = h("input", { type: "checkbox", class: "f-switch", "aria-label": `${nameOf(p.id)}: ${COLUMNS.find(([k]) => k === perm)[1]()}`,
+        title: t("{on} of {n} on; pick the plugin to turn each one", { on: g.granted.length, n: g.asks.length }) });
+      all.checked = g.granted.length === g.asks.length;
+      all.indeterminate = g.granted.length > 0 && !all.checked;
+      all.onchange = async () => {
+        for (const scope of g.asks) {
+          if (g.granted.includes(scope) !== all.checked) await env.invoke("access_set_scope", { plugin: p.id, perm, scope, on: all.checked }).catch(said);
+        }
+        draw();
+      };
+      return h("td", {}, all);
+    };
+    const tr = (p) => {
+      const name = h("button", { class: "pt-name", title: p.id }, nameOf(p.id));
+      name.onclick = () => ((pick.id = p.id), draw());
+      const n = fixedOf(p.id).length;
+      return h("tr", { class: p.id === id ? "sel" : "" }, h("td", {}, name), ...COLUMNS.map(([perm]) => cell(p, perm)), h("td", { class: n ? "" : "pt-none" }, n ? String(n) : "—"));
+    };
+    const table = h("div", { class: "pt-wrap" }, h("table", { class: "perm-table" },
+      h("thead", {}, h("tr", {}, h("th", {}, t("Plugin")), ...COLUMNS.map(([, label]) => h("th", {}, label())),
+        h("th", { title: t("Agreed to when it was installed. To take these back, uninstall the plugin.") }, t("Comes with it")))),
+      h("tbody", {}, ...rows.map(tr))));
+    const more = rest ? h("button", { class: "btn small" }, everyone ? t("Only plugins with switches") : t("Show {n} more, with only what comes with them", { n: rest })) : "";
+    if (more) more.onclick = () => ((everyone = !everyone), draw());
+    const why = t("What each plugin may do on this computer. A switch applies at once, and an update does not turn it on again. Pick a plugin for what comes with it and what it did.");
+    const out = [group(null, why, table, more ? h("div", { class: "as-row as-empty" }, more) : "")];
 
+    // The plugin picked: its parts one by one, what goes with it, its log.
+    const parts = Object.entries(mine.perms).filter(([, g]) => !(g.asks.length === 1 && g.asks[0] === WHOLE));
+    const fixed = fixedOf(id);
     const clear = h("button", { class: "btn small" }, t("Clear log"));
     clear.onclick = async () => {
       await env.invoke("access_clear", { plugin: id }).catch(said);
       draw();
     };
-    const entries = log.map((e) => logRow(e, false));
+    out.push(group(nameOf(id), id,
+      ...parts.flatMap(([perm, g]) => g.asks.map((scope) => switchRow(ctx, draw, id, perm, scope, g.granted))),
+      h("div", { class: "as-row as-sub" }, h("div", { class: "as-text" }, h("div", { class: "as-label" }, t("Comes with the plugin")),
+        h("div", { class: "as-desc" }, fixed.length ? fixed.join(" · ") : t("Nothing else."))))));
     out.push(group(t("Activity"), t("What it did with the permissions above in the last 30 days, and what it was refused. Never what it read or sent."),
-      ...(entries.length ? [item(t("Its log"), "", clear), ...entries] : [h("div", { class: "as-row as-empty" }, t("Nothing yet."))])));
-    body.replaceChildren(...out);
+      ...(log.length ? [item(t("Its log"), "", clear), ...log.map((e) => logRow(e, false))] : [h("div", { class: "as-row as-empty" }, t("Nothing yet."))])));
+    root.replaceChildren(...out);
   }
   draw();
-  return [head, body];
+  return [root];
 }
