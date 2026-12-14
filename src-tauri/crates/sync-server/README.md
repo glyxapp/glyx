@@ -12,6 +12,9 @@ OneDrive, Dropbox): see [the guide](../../../docs/guides/sync-through-a-folder.m
 
 ## Run it
 
+At home, on the Internet without opening a port: `compose.yml` here runs it behind a Cloudflare
+Tunnel; [the guide](../../../docs/guides/self-host-sync-server.md) says how, step by step.
+
 ```
 cd src-tauri
 cargo build -p glyx-sync-server --release
