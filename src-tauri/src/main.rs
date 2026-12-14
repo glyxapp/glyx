@@ -212,6 +212,7 @@ fn main() {
             access_cmd::access_plugins,
             access_cmd::access_set_scope,
             access_cmd::access_log,
+            access_cmd::access_set_devices,
             access_cmd::access_clear,
             sync_cmd::sync_status,
             sync_cmd::sync_start,

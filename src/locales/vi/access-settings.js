@@ -51,4 +51,13 @@ export default {
   "Nothing else.": "Không có gì khác.",
   "What each plugin may do on this computer. A switch applies at once, and an update does not turn it on again. Pick a plugin for what comes with it and what it did.":
     "Những gì mỗi plugin được làm trên máy này. Công tắc có hiệu lực ngay, cập nhật plugin không bật lại. Chọn một plugin để xem quyền đi kèm và những gì nó đã làm.",
+  "Allowed devices": "Máy được phép",
+  "Every device": "Mọi máy",
+  "Only the devices ticked": "Chỉ các máy được chọn",
+  "The devices it may see, message and send files to. One it may not is not in its list, and what comes from it is not given to it.":
+    "Những máy nó được thấy, nhắn tin và gửi tệp tới. Máy không được phép thì không có trong danh sách của nó, và những gì máy đó gửi tới không được trao cho nó.",
+  "Paired": "Đã ghép đôi",
+  "Not around now": "Không có mặt lúc này",
+  "No device yet. Pair one in Local network, or open a page that finds devices.": "Chưa có máy nào. Ghép đôi một máy ở Mạng nội bộ, hoặc mở một trang tìm máy.",
+  "allowed devices changed": "đã đổi máy được phép",
 };

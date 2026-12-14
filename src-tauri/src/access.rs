@@ -186,8 +186,6 @@ impl Access {
         self.grants.lock().unwrap().get(plugin).and_then(|p| p.get(perm)).cloned().unwrap_or_default()
     }
 
-    // Phase 2, with pairing (docs/lan-drop.md §6.3, §11): which devices a plugin reaches.
-    #[allow(dead_code)]
     /// Whether `plugin` may reach `device` (the host's id) with `perm`.
     pub fn device_allowed(&self, plugin: &str, perm: &str, device: &str) -> bool {
         match self.grant(plugin, perm).devices {
@@ -206,8 +204,6 @@ impl Access {
         self.record(&Did { plugin, perm, action: "grant", detail: Some(&detail), ..Default::default() });
     }
 
-    // Phase 2, with pairing (docs/lan-drop.md §6.3, §11): which devices a plugin reaches.
-    #[allow(dead_code)]
     /// The user picks the devices; logged.
     pub fn set_devices(&self, plugin: &str, perm: &str, devices: Devices) {
         let detail = match &devices {
@@ -218,8 +214,6 @@ impl Access {
         self.record(&Did { plugin, perm, action: "devices", detail: Some(&detail), ..Default::default() });
     }
 
-    // Phase 2, with pairing (docs/lan-drop.md §6.3, §11): which devices a plugin reaches.
-    #[allow(dead_code)]
     /// A device unpaired or forgotten leaves every list it was in.
     pub fn forget_device(&self, device: &str) {
         let mut all = self.grants.lock().unwrap();

@@ -234,7 +234,7 @@ Settings has a **Permissions** group of its own in the list on the left (`src/ac
 - **Keyboard** (`keys`), **What is playing** (`media`), **Clipboard** (`clipboard`), **Commands** (`commands`, a switch per command): each page lists the plugins that ask for it, a switch for each, and that kind's activity.
 - **By plugin**: pick a plugin and see all it may do: what can be turned off (switches), what goes with the plugin (only uninstalling takes it back: `storage`, the hosts in `net`, `notify`…), and its own activity, with *Clear log*. A widget's settings have a *Turn some off…* button that opens it there.
 
-Turning one off makes the next call return `REVOKED`, logged; turning off `keys` for the last plugin that counts keys stops Glyx listening to the keyboard. *Allowed devices* (picking the devices one plugin reaches) is not done: `access.rs` has `devices` but no screen yet.
+Turning one off makes the next call return `REVOKED`, logged; turning off `keys` for the last plugin that counts keys stops Glyx listening to the keyboard. *Allowed devices* is in a plugin's detail under the Overview table, for one that asks for `lan`: *Every device*, or *Only the devices ticked* (starting with the paired ones). A device it may not reach is not in its `peers()`, cannot be sent or messaged, its transfers and received files do not show, and its messages are dropped, logged. Unpairing or blocking a device takes it out of every list.
 
 ### 6.6 Settings › Local network
 

@@ -100,6 +100,7 @@ pub async fn lan_unpair(app: AppHandle, id: String) -> CallResult<Value> {
         None => lan_drop::lan().chat(&root).unpair(&id),
     };
     access::shared(&root).record(&Did { plugin: "*", perm: "lan", action: "unpair", detail: Some("from Settings"), ..Default::default() });
+    access::shared(&root).forget_device(&id);
     let _ = was;
     lan_settings(app).await
 }
@@ -112,6 +113,7 @@ pub async fn lan_block(app: AppHandle, id: String, on: bool) -> CallResult<Value
     list.retain(|f| *f != id);
     if on {
         list.push(id.clone());
+        access::shared(&root).forget_device(&id);
         // Blocked is not paired.
         match lan_drop::lan().node().await {
             Some(n) => n.unpair(&id),

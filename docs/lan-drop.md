@@ -234,7 +234,7 @@ Settings có một nhóm **Quyền** riêng trong danh sách bên trái (`src/ac
 - **Bàn phím** (`keys`), **Nội dung đang phát** (`media`), **Bộ nhớ tạm** (`clipboard`), **Lệnh** (`commands`, từng lệnh một công tắc): mỗi trang liệt kê plugin xin quyền đó, công tắc của từng plugin, và hoạt động của loại quyền đó.
 - **Theo plugin**: chọn một plugin, thấy mọi quyền của nó: những quyền tắt được (công tắc), những quyền đi kèm plugin (chỉ gỡ plugin mới bỏ được: `storage`, các host trong `net`, `notify`…), và hoạt động riêng của nó, có *Xoá nhật ký*. Trang cài đặt của widget có nút *Tắt bớt…* mở thẳng tới đây.
 
-Tắt một quyền thì lời gọi sau trả `REVOKED` và được ghi vào nhật ký; tắt `keys` của plugin cuối cùng còn đếm phím thì Glyx thôi nghe bàn phím. *Máy được phép* (chọn từng máy cho một plugin) chưa làm: `access.rs` có sẵn `devices` nhưng chưa có giao diện.
+Tắt một quyền thì lời gọi sau trả `REVOKED` và được ghi vào nhật ký; tắt `keys` của plugin cuối cùng còn đếm phím thì Glyx thôi nghe bàn phím. *Máy được phép* nằm trong chi tiết plugin của bảng Tổng quan, với plugin xin `lan`: *Mọi máy*, hay *Chỉ các máy được chọn* (bắt đầu với các máy đã ghép đôi). Máy không được phép thì không có trong `peers()`, không gửi hay nhắn tới được, lượt truyền và tệp nhận từ nó không hiện, và tin từ nó bị bỏ, có ghi nhật ký. Huỷ ghép đôi hay chặn một máy thì nó rời mọi danh sách.
 
 ### 6.6 Settings › Mạng nội bộ
 

@@ -30,6 +30,7 @@ const MORE_ACTIONS = {
   read: () => t("read"),
   control: () => t("controlled what is playing"),
   run: () => t("asked to run a command"),
+  devices: () => t("allowed devices changed"),
 };
 
 const PERM_NAMES = {
@@ -62,6 +63,46 @@ function switchRow(ctx, redraw, id, perm, scope, granted, label = null) {
     redraw();
   };
   return item(label || own, label ? own : note, box, { now: true });
+}
+
+/**
+ * lan's Allowed devices for plugin `id` (docs/lan-drop.md §6.3): every device, or only those
+ * ticked; one it may not reach is not in its list of devices, and what comes from it is not
+ * given to it. `devices`: "paired" or the host's ids; `known`: lan_settings' devices, or null.
+ */
+function allowedDevices(ctx, redraw, id, devices, known) {
+  const { env, item } = ctx;
+  const only = Array.isArray(devices);
+  const chosen = only ? devices : [];
+  const save = async (value) => {
+    try {
+      await env.invoke("access_set_devices", { plugin: id, devices: value });
+    } catch (e) {
+      env.notify(e?.message || String(e));
+    }
+    redraw();
+  };
+  const paired = known?.paired || [];
+  const pick = h("select", { class: "f-input", "aria-label": t("Allowed devices") },
+    h("option", { value: "paired" }, t("Every device")), h("option", { value: "only" }, t("Only the devices ticked")));
+  pick.value = only ? "only" : "paired";
+  // Turning to a list starts with the paired devices ticked, so nothing stops at once.
+  pick.onchange = () => save(pick.value === "only" ? paired.map((d) => d.id) : "paired");
+  const rows = [item(t("Allowed devices"), t("The devices it may see, message and send files to. One it may not is not in its list, and what comes from it is not given to it."), pick, { now: true })];
+  if (!only) return rows;
+  // Paired first, then found now, then any ticked that are not around: by name, once each.
+  const seen = new Map();
+  for (const d of paired) seen.set(d.id, [d.name, t("Paired")]);
+  for (const d of known?.found || []) if (!seen.has(d.id)) seen.set(d.id, [d.name, t("On the network now")]);
+  for (const fp of chosen) if (!seen.has(fp)) seen.set(fp, [fp.slice(0, 8), t("Not around now")]);
+  if (!seen.size) rows.push(h("div", { class: "as-row as-empty" }, t("No device yet. Pair one in Local network, or open a page that finds devices.")));
+  for (const [fp, [name, where]] of seen) {
+    const box = h("input", { type: "checkbox", class: "f-switch", "aria-label": name });
+    box.checked = chosen.includes(fp);
+    box.onchange = () => save(box.checked ? [...chosen, fp] : chosen.filter((x) => x !== fp));
+    rows.push(h("div", { class: "as-row as-sub" }, h("div", { class: "as-text" }, h("div", { class: "as-label" }, name), h("div", { class: "as-desc" }, where)), h("div", { class: "as-ctl" }, box)));
+  }
+  return rows;
 }
 
 /** One line of the access log; `who`: the plugin's id first, on a page of every plugin. */
@@ -217,6 +258,9 @@ export function accessPage(ctx) {
     }
     const id = pick.id;
     const mine = known.find((p) => p.id === id);
+    // lan's Allowed devices name the devices Settings knows: paired, found now, seen before.
+    const devs = mine.perms.lan ? await env.invoke("lan_settings").then((r) => r.devices).catch(() => null) : null;
+    if (id !== pick.id) return;
     const set = async (plugin, perm, scope, on) => {
       try {
         await env.invoke("access_set_scope", { plugin, perm, scope, on });
@@ -273,6 +317,7 @@ export function accessPage(ctx) {
     };
     out.push(group(nameOf(id), id,
       ...parts.flatMap(([perm, g]) => g.asks.map((scope) => switchRow(ctx, draw, id, perm, scope, g.granted))),
+      ...(mine.perms.lan ? allowedDevices(ctx, draw, id, mine.perms.lan.devices, devs) : []),
       h("div", { class: "as-row as-sub" }, h("div", { class: "as-text" }, h("div", { class: "as-label" }, t("Comes with the plugin")),
         h("div", { class: "as-desc" }, fixed.length ? fixed.join(" · ") : t("Nothing else."))))));
     out.push(group(t("Activity"), t("What it did with the permissions above in the last 30 days, and what it was refused. Never what it read or sent."),

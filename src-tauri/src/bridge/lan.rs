@@ -73,8 +73,17 @@ async fn node(c: &Call<'_>) -> CallResult<Arc<Node>> {
 const ONLINE_MS: u64 = 5 * 60 * 1000;
 
 /// The device a page names by its id.
+/// Whether the plugin of `c` may reach the device `fp` (Allowed devices, Settings ›
+/// Permissions): one it may not is not there for it at all.
+fn may_reach(c: &Call<'_>, fp: &str) -> bool {
+    access(c).device_allowed(c.pid(), "lan", fp)
+}
+
 fn find_peer(c: &Call<'_>, node: &Node, id: &str) -> CallResult<lan_drop::node::Peer> {
-    node.peers().into_iter().find(|p| peer_id(c.pid(), &p.info.fingerprint) == id).ok_or_else(|| CallError::new(Code::NotFound, "that device is not around any more"))
+    node.peers()
+        .into_iter()
+        .find(|p| peer_id(c.pid(), &p.info.fingerprint) == id && may_reach(c, &p.info.fingerprint))
+        .ok_or_else(|| CallError::new(Code::NotFound, "that device is not around any more"))
 }
 
 /// The fingerprint of a device a page names, found now or paired (a paired one away still takes
@@ -83,17 +92,18 @@ fn find_fp(c: &Call<'_>, node: &Node, id: &str) -> CallResult<(String, String)> 
     if let Ok(p) = find_peer(c, node, id) {
         return Ok((p.info.fingerprint, p.info.alias));
     }
-    node.chat().paired().into_iter().find(|(fp, _)| peer_id(c.pid(), fp) == id).map(|(fp, p)| (fp, p.name)).ok_or_else(|| CallError::new(Code::NotFound, "that device is not around any more"))
+    node.chat().paired().into_iter().find(|(fp, _)| peer_id(c.pid(), fp) == id && may_reach(c, fp)).map(|(fp, p)| (fp, p.name)).ok_or_else(|| CallError::new(Code::NotFound, "that device is not around any more"))
 }
 
 /// Every device a page may know: the ones found, and the paired ones away. `chat`: whether it
 /// takes messages (a paired Glyx computer) or text (a LocalSend device); `pair`: whether it can pair.
-fn peer_list(pid: &str, node: &Node) -> Vec<Value> {
+fn peer_list(pid: &str, node: &Node, may: &dyn Fn(&str) -> bool) -> Vec<Value> {
     let paired = node.chat().paired();
     let now = crate::svc::storage::now_ms();
     let mut list: Vec<Value> = node
         .peers()
         .iter()
+        .filter(|p| may(&p.info.fingerprint))
         .map(|p| {
             let fp = &p.info.fingerprint;
             let glyx = Node::is_glyx(p);
@@ -113,7 +123,7 @@ fn peer_list(pid: &str, node: &Node) -> Vec<Value> {
             })
         })
         .collect();
-    for (fp, p) in paired.iter().filter(|(fp, _)| node.peer(fp).is_none()) {
+    for (fp, p) in paired.iter().filter(|(fp, _)| node.peer(fp).is_none() && may(fp)) {
         list.push(json!({
             "id": peer_id(pid, fp), "name": p.name, "model": p.model, "kind": "desktop", "glyx": true,
             "paired": true, "online": false, "chat": "messages", "pairedAt": p.at, "seen": p.at,
@@ -139,7 +149,7 @@ pub async fn peers(c: &Call<'_>) -> CallResult<Value> {
     let a = check(c, Some("peers"), "peers")?;
     no_preview(c)?;
     let node = node(c).await?;
-    let list = peer_list(c.pid(), &node);
+    let list = peer_list(c.pid(), &node, &|fp| may_reach(c, fp));
     a.record(&Did { plugin: c.pid(), perm: "lan", action: "peers", ..Default::default() });
     Ok(json!(list))
 }
@@ -226,6 +236,7 @@ pub async fn unpair(c: &Call<'_>, args: &Value) -> CallResult<Value> {
     let node = node(c).await?;
     let (fp, name) = find_fp(c, &node, id)?;
     a.record(&Did { plugin: c.pid(), perm: "lan", action: "unpair", target: Some(&name), ..Default::default() });
+    a.forget_device(&fp);
     Ok(json!(node.unpair(&fp)))
 }
 
@@ -254,7 +265,12 @@ pub async fn inbox(c: &Call<'_>) -> CallResult<Value> {
     let a = check(c, Some("messages"), "inbox")?;
     no_preview(c)?;
     let chat = lan_drop::lan().chat(&c.state.paths.data_root);
-    let list = chat.take_in(c.pid());
+    // From a device it may not reach: taken and dropped, said in the log.
+    let (list, refused): (Vec<_>, Vec<_>) = chat.take_in(c.pid()).into_iter().partition(|m| a.device_allowed(c.pid(), "lan", &m.from));
+    if !refused.is_empty() {
+        let n = refused.len().to_string();
+        a.record(&Did { plugin: c.pid(), perm: "lan", action: "inbox", detail: Some(&n), refused: Some("not an allowed device"), ..Default::default() });
+    }
     if !list.is_empty() {
         let n = list.len().to_string();
         a.record(&Did { plugin: c.pid(), perm: "lan", action: "inbox", detail: Some(&n), ..Default::default() });
@@ -392,7 +408,7 @@ pub async fn transfers(c: &Call<'_>) -> CallResult<Value> {
     let Some(node) = lan_drop::lan().node().await else { return Ok(json!([])) };
     let pid = c.pid().to_string();
     let id = |fp: &str| peer_id(&pid, fp);
-    let mut list: Vec<Value> = node.transfers().iter().filter(|t| mine(&pid, t)).map(|t| t.json(&id)).collect();
+    let mut list: Vec<Value> = node.transfers().iter().filter(|t| mine(&pid, t) && may_reach(c, &t.peer)).map(|t| t.json(&id)).collect();
     list.reverse();
     Ok(json!(list))
 }
@@ -402,7 +418,7 @@ pub async fn cancel(c: &Call<'_>, args: &Value) -> CallResult<Value> {
     let a = check(c, Some("files"), "cancel")?;
     let id = args.get("id").and_then(Value::as_str).ok_or_else(|| CallError::bad_args("id: a transfer's id"))?;
     let node = lan_drop::lan().node().await.ok_or_else(|| CallError::new(Code::NotFound, "no such transfer"))?;
-    let t = node.transfer(id).filter(|t| mine(c.pid(), t)).ok_or_else(|| CallError::new(Code::NotFound, "no such transfer"))?;
+    let t = node.transfer(id).filter(|t| mine(c.pid(), t) && may_reach(c, &t.peer)).ok_or_else(|| CallError::new(Code::NotFound, "no such transfer"))?;
     a.record(&Did { plugin: c.pid(), perm: "lan", action: "cancel", target: Some(&t.peer_name), ..Default::default() });
     Ok(json!(node.cancel(id)))
 }
@@ -458,11 +474,16 @@ pub async fn wait(c: &Call<'_>, args: &Value) -> CallResult<Value> {
             match e.kind {
                 "peers" if peers => out.push(json!({ "kind": "peers" })),
                 "transfer" if files => {
-                    if node.transfer(&e.id).is_some_and(|t| mine(pid, &t)) {
+                    if node.transfer(&e.id).is_some_and(|t| mine(pid, &t) && a.device_allowed(pid, "lan", &t.peer)) {
                         out.push(json!({ "kind": "transfer", "id": e.id }));
                     }
                 }
-                "received" if files => out.push(json!({ "kind": "received", "fileId": e.id })),
+                "received" if files => {
+                    let from = node.transfers().into_iter().find(|t| t.files.iter().any(|f| f.received_id.as_deref() == Some(e.id.as_str()) || f.id == e.id)).map(|t| t.peer);
+                    if from.is_none_or(|fp| a.device_allowed(pid, "lan", &fp)) {
+                        out.push(json!({ "kind": "received", "fileId": e.id }));
+                    }
+                }
                 "message" if messages && e.plugin.as_deref() == Some(pid) => out.push(json!({ "kind": "message" })),
                 "sent" if messages && e.plugin.as_deref() == Some(pid) => {
                     let (state, error) = match e.detail.as_deref() {

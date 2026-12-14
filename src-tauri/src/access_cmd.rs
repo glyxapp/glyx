@@ -7,7 +7,7 @@
 use serde_json::{json, Value};
 use tauri::State;
 
-use crate::access::{self, Access, Did, Filter, WHOLE};
+use crate::access::{self, Access, Devices, Did, Filter, WHOLE};
 use crate::error::{CallError, CallResult};
 use crate::perm::{LAN_SCOPES, REVOCABLE};
 use crate::plugins::Plugin;
@@ -36,7 +36,14 @@ fn describe(p: &Plugin, a: &Access) -> Value {
         .iter()
         .filter_map(|perm| {
             let asks = declared(p, perm);
-            (!asks.is_empty()).then(|| (perm.to_string(), json!({ "asks": asks, "granted": a.granted(&p.manifest.id, perm, &asks) })))
+            (!asks.is_empty()).then(|| {
+                let mut v = json!({ "asks": asks, "granted": a.granted(&p.manifest.id, perm, &asks) });
+                // lan's Allowed devices: "paired" (every one) or the host's ids of those chosen.
+                if *perm == "lan" {
+                    v["devices"] = json!(a.grant(&p.manifest.id, perm).devices);
+                }
+                (perm.to_string(), v)
+            })
         })
         .collect();
     json!({ "id": p.manifest.id, "name": p.manifest.name, "perms": perms })
@@ -71,6 +78,26 @@ pub fn access_set_scope(state: State<'_, AppState>, plugin: String, perm: String
     if perm == "keys" {
         state.keys.set_enabled(state.counts_keys(&rt));
     }
+    Ok(describe(p, &a))
+}
+
+/// `{ plugin, devices }`: the devices a plugin may reach with `lan`, `"paired"` for every one or
+/// the host's ids (fingerprints, which only Settings sees) of those chosen; logged. A plugin
+/// that does not ask for `lan` is refused. Returns it as `access_plugins` lists it.
+#[tauri::command(async)]
+pub fn access_set_devices(state: State<'_, AppState>, plugin: String, devices: Value) -> CallResult<Value> {
+    let devices = match devices {
+        Value::String(s) if s == "paired" => Devices::All(s),
+        Value::Array(list) => Devices::Only(list.iter().filter_map(Value::as_str).filter(|s| !s.is_empty() && s.len() <= 128).map(str::to_string).collect()),
+        _ => return Err(CallError::bad_args("devices: \"paired\" or a list of device ids")),
+    };
+    let a = access::shared(&state.paths.data_root);
+    let rt = state.runtime.read().unwrap();
+    let p = rt.plugins.get(&plugin).ok_or_else(|| CallError::bad_args(format!("{plugin} is not installed")))?;
+    if declared(p, "lan").is_empty() {
+        return Err(CallError::bad_args(format!("{plugin} does not ask for lan")));
+    }
+    a.set_devices(&plugin, "lan", devices);
     Ok(describe(p, &a))
 }
 

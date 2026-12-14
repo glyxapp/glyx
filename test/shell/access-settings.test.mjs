@@ -123,3 +123,37 @@ test("Settings' Permissions group: the overview, Local network, then a page per 
   assert.deepEqual(list.map(([id]) => id), ["access", "lan", "keys", "media", "clipboard", "commands"]);
   assert.ok(list.every(([, , , cap]) => cap === "Permissions"));
 });
+
+test("Allowed devices: every device, or only those ticked, by the host's ids", async () => {
+  const calls = [];
+  let devices = "paired";
+  const access = () => ACCESS.map((p) => (p.id === "glyx.drop" ? { ...p, perms: { lan: { ...p.perms.lan, devices } } } : p));
+  const env = {
+    invoke: async (cmd, args) => {
+      calls.push([cmd, args]);
+      if (cmd === "access_set_devices") devices = args.devices;
+      return cmd === "access_log" ? [] : cmd === "access_plugins" ? access()
+        : cmd === "lan_settings" ? { devices: { paired: [{ id: "fpA", name: "LAPTOP-HOA" }], found: [{ id: "fpP", name: "Pixel 8" }], blocked: [], history: [] } } : true;
+    },
+    notify: () => {},
+  };
+  const draw = async () => {
+    document.body.replaceChildren(...accessPage({ s, env, group, item, pick: { id: "glyx.drop" } }));
+    for (let i = 0; i < 6; i++) await tick();
+  };
+  await draw();
+  const pick = document.body.querySelectorAll("select").find((x) => x.getAttribute("aria-label") === "Allowed devices");
+  assert.equal(pick.value, "paired");
+  assert.ok(!document.body.textContent.includes("Pixel 8"), "no list while every device may");
+  pick.value = "only";
+  await pick.onchange();
+  assert.deepEqual(calls.find(([c]) => c === "access_set_devices")[1], { plugin: "glyx.drop", devices: ["fpA"] }, "the paired ones ticked to start");
+  await draw();
+  const t = document.body.textContent;
+  for (const want of ["LAPTOP-HOA", "Paired", "Pixel 8", "On the network now"]) assert.ok(t.includes(want), want);
+  const phone = switchOf(document.body, "Pixel 8");
+  assert.equal(phone.checked, false);
+  phone.checked = true;
+  await phone.onchange();
+  assert.deepEqual(calls.filter(([c]) => c === "access_set_devices").at(-1)[1], { plugin: "glyx.drop", devices: ["fpA", "fpP"] });
+});

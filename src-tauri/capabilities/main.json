@@ -64,6 +64,7 @@
     "allow-lan-unpair",
     "allow-lan-block",
     "allow-access-set-scope",
+    "allow-access-set-devices",
     "allow-access-log",
     "allow-access-plugins",
     "allow-access-clear",
