@@ -25,10 +25,16 @@ jobs:
       contents: write
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          fetch-depth: 0
 
       - name: Check the tag, version and updater key
         shell: bash
         run: |
+          # A release is of main only: what was on dev, checked, and taken to main (docs/updates.md §3).
+          if ! git merge-base --is-ancestor HEAD origin/main; then
+            echo "::error::Tag $GITHUB_REF_NAME is on a commit main does not have: take dev to main first, then tag there"; exit 1
+          fi
           version=$(node -p "require('./src-tauri/tauri.conf.json').version")
           if [ "v$version" != "$GITHUB_REF_NAME" ]; then
             echo "::error::Tag $GITHUB_REF_NAME does not match tauri.conf.json version $version"; exit 1

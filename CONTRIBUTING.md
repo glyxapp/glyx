@@ -46,6 +46,7 @@ For a change to how the app behaves, also try it in the real app. `node tools/sm
 
 ## Pull requests
 
+- Open them against `dev`, the default branch. `main` is what is released and only takes `dev` once it is checked.
 - One change per pull request, with tests for what it fixes or adds.
 - Keep to what is there: the code's style, its names, the shared controls of `sdk/glyx-sdk.css` and the skins' tokens rather than new colours.
 - What a user sees goes into [CHANGELOG.md](CHANGELOG.md), under the next version, written for people installing Glyx.

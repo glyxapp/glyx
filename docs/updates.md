@@ -53,13 +53,18 @@ Key này không phải chứng chỉ code-signing Authenticode. Không có Authe
 
 ## 3. Phát hành một bản
 
-1. Tăng version ở cả ba nơi: `src-tauri/tauri.conf.json`, `src-tauri/Cargo.toml`, `package.json`. Viết phần `## [x.y.z] - <ngày>` trong `CHANGELOG.md`: workflow lấy đúng phần đó làm release notes, và dừng nếu không có.
-2. Commit, tạo tag rồi push:
+Việc làm đi vào nhánh `dev` (nhánh mặc định; pull request và Dependabot cũng vào đó). `main` là bản phát hành: nó chỉ nhận `dev`, kiểu fast-forward, khi CI đã đạt trên commit đó, và một ruleset từ chối mọi thứ khác (commit CI chưa đạt, force-push, xoá nhánh).
+
+1. Trên `dev`, tăng version ở cả ba nơi: `src-tauri/tauri.conf.json`, `src-tauri/Cargo.toml`, `package.json`. Viết phần `## [x.y.z] - <ngày>` trong `CHANGELOG.md`: workflow lấy đúng phần đó làm release notes, và dừng nếu không có.
+2. Commit và push `dev`, đợi CI đạt trên đó. Rồi đưa nó lên `main` và tag ở đó:
 
    ```bash
-   git tag v0.2.0
+   git push origin dev:main
+   git tag v0.2.0 origin/main
    git push origin v0.2.0
    ```
+
+   Workflow release dừng nếu tag nằm trên commit mà `main` không có.
 
 3. Workflow `.github/workflows/release.yml` build bộ cài với `--config src-tauri/tauri.release.conf.json` (bật `createUpdaterArtifacts`), ký file, rồi tạo một **Release nháp** chứa `Glyx_x.y.z_x64-setup.exe`, file `.sig` và `latest.json`, cùng bản cho Microsoft Store `Glyx_x.y.z_x64-store-setup.exe` (docs/install.md §3). Có đặt biến `GLYX_SIGN` thì các file được ký Authenticode trước (docs/install.md §4).
 4. Đọc lại release nháp (release notes đã lấy từ CHANGELOG) rồi bấm *Publish*. Đường dẫn `releases/latest/download/latest.json` chỉ trỏ tới release đã publish và không phải pre-release, nên các bản đang cài chỉ nhận cập nhật từ lúc này.

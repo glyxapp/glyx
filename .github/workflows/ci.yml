@@ -1,11 +1,11 @@
-# Checks every push to main and every pull request: Rust tests, clippy with warnings as
+# Checks every push to dev and main and every pull request: Rust tests, clippy with warnings as
 # errors, a syntax check and the tests of the shell, SDK and plugin scripts. Windows only, like the app.
 # release.yml runs this same job before it builds (workflow_call), so the checks are written once.
 name: CI
 
 on:
   push:
-    branches: [main]
+    branches: [dev, main]
   pull_request:
   workflow_call:
 

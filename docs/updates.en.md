@@ -53,13 +53,18 @@ This key is not an Authenticode code-signing certificate. Without Authenticode, 
 
 ## 3. Releasing a version
 
-1. Raise the version in all three places: `src-tauri/tauri.conf.json`, `src-tauri/Cargo.toml`, `package.json`. Write the `## [x.y.z] - <date>` section in `CHANGELOG.md`: the workflow takes exactly that section as the release notes, and stops if it is missing.
-2. Commit, create a tag and push:
+Work goes to the `dev` branch (the default branch; pull requests and Dependabot's land there too). `main` is what is released: it only takes `dev`, as a fast-forward, once CI passed on that commit, and a ruleset refuses anything else on it (a commit CI has not passed, a force-push, deleting it).
+
+1. On `dev`, raise the version in all three places: `src-tauri/tauri.conf.json`, `src-tauri/Cargo.toml`, `package.json`. Write the `## [x.y.z] - <date>` section in `CHANGELOG.md`: the workflow takes exactly that section as the release notes, and stops if it is missing.
+2. Commit and push `dev`, and wait for CI to pass on it. Then take it to `main` and tag there:
 
    ```bash
-   git tag v0.2.0
+   git push origin dev:main
+   git tag v0.2.0 origin/main
    git push origin v0.2.0
    ```
+
+   The release workflow stops on a tag whose commit `main` does not have.
 
 3. The `.github/workflows/release.yml` workflow builds the installer with `--config src-tauri/tauri.release.conf.json` (turning on `createUpdaterArtifacts`), signs the files, then creates a **draft Release** holding `Glyx_x.y.z_x64-setup.exe`, the `.sig` file and `latest.json`, along with the Microsoft Store build `Glyx_x.y.z_x64-store-setup.exe` (docs/install.en.md §3). If the `GLYX_SIGN` variable is set, the files are Authenticode-signed first (docs/install.en.md §4).
 4. Read the draft release again (the release notes come from CHANGELOG), then click *Publish*. The path `releases/latest/download/latest.json` points only to a published release that is not a pre-release, so installed copies receive the update only from this point.

@@ -5,6 +5,8 @@ version: 2
 updates:
   - package-ecosystem: github-actions
     directory: /
+    # Work lands on dev; main only takes dev once it is checked (docs/updates.md §3).
+    target-branch: dev
     schedule:
       interval: weekly
     ignore:
@@ -15,6 +17,7 @@ updates:
         update-types: ["version-update:semver-major"]
   - package-ecosystem: cargo
     directory: /src-tauri
+    target-branch: dev
     schedule:
       interval: weekly
     groups:
@@ -33,5 +36,6 @@ updates:
         update-types: ["version-update:semver-minor", "version-update:semver-major"]
   - package-ecosystem: npm
     directory: /
+    target-branch: dev
     schedule:
       interval: weekly
