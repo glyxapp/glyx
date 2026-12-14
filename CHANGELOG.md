@@ -2,6 +2,13 @@
 
 All notable changes to Glyx. The release workflow publishes the section of a version as its release notes, so write each one for people installing Glyx.
 
+## [1.0.2] - 2026-12-14
+
+- Glyx runs on Tauri 2.13.1 (up from 2.12.7), with the window, tray and menu libraries it brings along (wry 0.58, tao 0.38, tray-icon 0.27, muda 0.22) and the newer file dialogs.
+- Libraries updated for their fixes: rustls 0.23.48 for the secure connections, hyper 1.13.1, getrandom 0.4.4 and wasmi 2.0.6, the engine the Beagle companion runs in.
+- The sync server takes lettre 0.11.26 for five security advisories (RUSTSEC-2026-0665, -0666, -0668 and two more). The app itself does not send mail.
+- Under the hood: a release is made only from what was checked first, and glyx.org's gallery catalog is signed on GitHub with the release key, so it can be published without the key on a computer.
+
 ## [1.0.1] - 2026-12-10
 
 ### Smaller installer: three mini apps move to the gallery
