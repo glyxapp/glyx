@@ -2,6 +2,25 @@
 
 All notable changes to Glyx. The release workflow publishes the section of a version as its release notes, so write each one for people installing Glyx.
 
+## [1.2.0] - 2026-12-15
+
+### Pets on the desktop
+
+- Your pet now lives **on the desktop**, over your other windows, not only inside Glyx. It takes the mouse only where it is drawn: everywhere else you click through to what is under it. Its right-click menu is next to it, and *Pet settings…* brings Glyx forward, even from the tray.
+- Prefer it inside Glyx? *Settings › Pet* has **Only inside Glyx's window**, which keeps it over the dashboard as in 1.1.
+- Beagle 0.3.1 adds **Size** (small to huge) and **Pace** (calm, normal, lively) to its options. Update it from *Settings › About & updates* or *Gallery › Pets*.
+
+### Also new
+
+- On the dashboard, dragging a card's bottom edge sideways sets its width too: it lands on ¼, ⅓, ½, ⅔ or ¾ of the page, or on the widths the widget is made for (hold Alt to size it freely). Undo puts it back.
+- Your sync server's page looks like glyx.org, lets people sign up there, and can let them sign in with GitHub, Google or any OpenID Connect provider beside the password, if whoever runs the server turns that on.
+
+### Fixed
+
+- Settings opened while the Mini apps grid is showing now draws over the grid instead of behind it.
+- *Settings › Diagnostics*: **Open settings** of a blocked pet, assistant or service goes to its own page.
+- Widget settings for a widget no longer in your layout show a notice instead of a panel that could not be closed.
+
 ## [1.1.0] - 2026-12-14
 
 ### Pets
