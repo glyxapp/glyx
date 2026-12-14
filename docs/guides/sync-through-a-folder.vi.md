@@ -38,10 +38,10 @@ Bạn chọn ở *Settings › Sync › What this computer syncs*:
 
 Hãy bắt đầu trên máy có dữ liệu bạn quý nhất. Khi máy khác vào nhóm sau đó, không có gì của máy nào bị lấy đi: dữ liệu hai bên được gộp lại.
 
-1. Mở *Settings › Sync* rồi chọn **Through a folder (OneDrive, Dropbox, a network drive)**. Trang chỉ còn các ô của cách này; **Other ways** quay lại danh sách các cách.
+1. Mở *Settings › Sync*. Ở câu **Where do your computers meet?** chọn **Folder or cloud storage**, và ở câu **Is this your first computer?** chọn **Start a new group**. Trang chỉ hiện biểu mẫu đó; hai lựa chọn vẫn nằm phía trên để đổi lại.
 2. Xem lại **This computer's name** (tên máy này): các máy khác sẽ gọi máy này bằng tên đó.
-3. Ở mục **Through a folder, with no server**, bấm **Choose…** rồi chọn thư mục trống, hoặc gõ đường dẫn đầy đủ của nó.
-4. Bấm **Start in this folder**.
+3. Ở mục **Start a group in a folder**, để **Kept in** là một thư mục, bấm **Choose…** rồi chọn thư mục trống, hoặc gõ đường dẫn đầy đủ của nó.
+4. Bấm **Start syncing**.
 5. Glyx hiện **mã của nhóm** (*your group's code*), gồm sáu cụm chữ và số. **Hãy chép lại, hoặc lưu vào trình quản lý mật khẩu.** Mã chỉ hiện một lần, và không ai cho bạn xem lại được. Muốn đóng cửa sổ, hãy gõ **4 ký tự cuối** của mã (không tính dấu gạch, chữ hoa hay thường đều được) rồi bấm **Continue**.
 
 Từ lúc đó dữ liệu của máy này nằm trong thư mục, đã được niêm. Đầu trang *Settings › Sync* ghi **Up to date** và thư mục đang dùng để đồng bộ.
@@ -49,9 +49,9 @@ Từ lúc đó dữ liệu của máy này nằm trong thư mục, đã được
 ## Thêm một máy khác
 
 1. Chờ cho thư mục về tới máy đó: OneDrive hay Dropbox đã hiện thư mục cùng các file trong nó, hoặc ổ mạng đã truy cập được.
-2. Mở *Settings › Sync* trên máy đó, chọn **Through a folder (OneDrive, Dropbox, a network drive)**, và xem lại **This computer's name**.
-3. Ở mục **Through a folder, with no server**, chọn **đúng thư mục đó**, theo đường dẫn của nó trên máy này. Đường dẫn có thể khác máy kia, ví dụ tên người dùng khác trong `C:\Users\…\OneDrive`.
-4. Ở dòng **Another computer already syncs**, gõ **mã của nhóm**. Chữ hoa hay thường, có hay không có dấu gạch, đều được.
+2. Mở *Settings › Sync* trên máy đó, chọn **Folder or cloud storage**, rồi **Join a group**, và xem lại **This computer's name**.
+3. Ở mục **Join a group in a folder**, chọn **đúng thư mục đó**, theo đường dẫn của nó trên máy này. Đường dẫn có thể khác máy kia, ví dụ tên người dùng khác trong `C:\Users\…\OneDrive`.
+4. Ở dòng **Code**, gõ **mã của nhóm**. Chữ hoa hay thường, có hay không có dấu gạch, đều được.
 5. Bấm **Join**.
 
 Nếu máy này cũng đã có dữ liệu riêng, Glyx sẽ hiện trước mục **Before this computer joins in**: với mỗi widget, bao nhiêu mục sẽ chuyển về đây, bao nhiêu mục sẽ chuyển sang máy kia, và bao nhiêu mục cả hai cùng có sẽ được gộp. Chưa có gì được gộp cho tới khi bạn bấm **Start syncing**. Bấm **Leave** thì máy giữ nguyên như cũ. Trong cả hai trường hợp, Glyx đều sao lưu dữ liệu của máy này trước khi vào nhóm (*Data & backups*).

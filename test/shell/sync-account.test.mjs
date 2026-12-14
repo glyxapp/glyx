@@ -156,6 +156,8 @@ test("a sign-in on the page shows its code field only once the server asks, then
   document.body.append(root);
   await tick();
   root.querySelector('[data-way="server"]').click();
+  root.querySelector('[data-step="join"]').click();
+  root.querySelector('[data-using="account"]').click();
   await tick();
   const input = (label) => root.querySelectorAll("input").find((i) => i.getAttribute("aria-label") === label);
   const codeRow = () => root.querySelectorAll(".as-row").find((r) => r.querySelector(".as-label")?.textContent === "Sign-in code");

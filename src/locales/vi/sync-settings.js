@@ -33,12 +33,6 @@ export default {
   "Brought back an earlier version of": "Đã khôi phục một phiên bản trước của",
   "Took over what a computer that was replaced kept as its own": "Đã nhận lại những gì một máy được thay thế giữ cho riêng nó",
   "Let go of what a computer that is gone kept as its own": "Đã bỏ những gì một máy không còn nữa giữ cho riêng nó",
-  "On a server you run": "Trên máy chủ bạn tự dựng",
-  "Start a group on a Glyx sync server, or sign in to one, with an account or without.": "Lập một nhóm trên máy chủ đồng bộ Glyx, hoặc vào nhóm đã có, có hoặc không có tài khoản.",
-  "Join with a code from another computer": "Vào nhóm bằng mã từ một máy khác",
-  "An invite code made on a computer that already syncs through a server, or your recovery key.": "Mã mời tạo trên một máy đang đồng bộ qua máy chủ, hoặc khoá khôi phục của bạn.",
-  "Through a folder (OneDrive, Dropbox, a network drive)": "Qua một thư mục (OneDrive, Dropbox, ổ mạng)",
-  "No server and no account: start a group in a folder, or join one with its code.": "Không cần máy chủ, không cần tài khoản: lập một nhóm trong một thư mục, hoặc vào nhóm bằng mã của nhóm.",
   "made the group {when}": "lập nhóm {when}",
   "joined with an invite {when}": "vào bằng mã mời {when}",
   "joined with the recovery key {when}": "vào bằng khoá khôi phục {when}",
@@ -83,9 +77,7 @@ export default {
   "Off. {why} Whichever way you choose, your data is sealed on this computer before it leaves, so whatever carries it cannot read it.":
     "Tắt. {why} Dù chọn cách nào, dữ liệu của bạn cũng được niêm trên máy này trước khi rời đi, nên nơi chuyển nó không đọc được gì.",
   "Sync": "Đồng bộ",
-  "How do you want to sync?": "Bạn muốn đồng bộ theo cách nào?",
   "This computer's name": "Tên máy này",
-  "Other ways": "Cách khác",
   "What your other computers call it.": "Tên mà các máy khác gọi máy này.",
   "Server address": "Địa chỉ máy chủ",
   "Login": "Tên đăng nhập",
@@ -96,37 +88,21 @@ export default {
     "Đây là cách duy nhất để vào lại khi mất mọi máy hoặc quên mật khẩu. Glyx không hiện lại được, và không ai tạo được khoá khác.",
   "Write it down, or keep it in a password manager, before you go on.": "Hãy chép lại, hoặc lưu vào trình quản lý mật khẩu, trước khi tiếp tục.",
   "Sign in": "Đăng nhập",
-  "Start without an account": "Bắt đầu không cần tài khoản",
   "With no account, this key is the root of your group. Keep it somewhere safe and off this computer.": "Không có tài khoản, khoá này là gốc của nhóm. Hãy cất nó ở nơi an toàn, ngoài máy này.",
   "Server": "Máy chủ",
-  "A Glyx sync server: yours (glyx-sync, see docs/sync.md) or one you trust. It only ever holds sealed data.":
-    "Một máy chủ đồng bộ Glyx: của bạn (glyx-sync, xem docs/sync.md) hoặc một máy chủ bạn tin. Nó chỉ giữ dữ liệu đã niêm.",
-  "Its address.": "Địa chỉ của máy chủ.",
   "With an account": "Có tài khoản",
   "Sign in on each computer; nothing to carry between them. The password never leaves this computer: only a key made from it does.":
     "Đăng nhập trên từng máy; không phải mang gì giữa các máy. Mật khẩu không bao giờ rời máy này: chỉ một khoá tạo từ nó được gửi đi.",
   "At least 8 characters.": "Ít nhất 8 ký tự.",
   "This is a new account": "Đây là tài khoản mới",
   "Turn on to make the account on that server now.": "Bật lên để tạo tài khoản trên máy chủ đó ngay bây giờ.",
-  "First computer": "Máy đầu tiên",
-  "Makes your group on the server and starts sending this computer's data.": "Lập nhóm của bạn trên máy chủ và bắt đầu gửi dữ liệu của máy này.",
-  "Another computer already syncs": "Đã có máy khác đồng bộ",
   "Brings its data here, and this computer's there: nothing of either is taken out.": "Đưa dữ liệu của máy đó về đây, và của máy này sang đó: không bên nào bị lấy đi gì.",
-  "Without an account": "Không có tài khoản",
-  "Your other computers then join with a code made here (Join with a code from another computer).": "Các máy khác sau đó vào nhóm bằng mã tạo ở đây (Vào nhóm bằng mã từ một máy khác).",
-  "First computer, no account": "Máy đầu tiên, không tài khoản",
-  "Starts a group with no account. The recovery key shown next is then its only way back in.": "Lập một nhóm không có tài khoản. Khoá khôi phục hiện ra sau đó là cách duy nhất để vào lại.",
   "Invite code or recovery key": "Mã mời hoặc khoá khôi phục",
   "Join": "Vào nhóm",
-  "Join with a code": "Vào nhóm bằng mã",
-  "No account needed: an invite code made on a computer that syncs (Computers › Add a computer), good for 7 days, or your recovery key.":
-    "Không cần tài khoản: một mã mời tạo trên một máy đang đồng bộ (Các máy › Thêm một máy), dùng được 7 ngày, hoặc khoá khôi phục của bạn.",
-  "A group kept in a folder is joined under Through a folder instead.": "Nhóm giữ trong thư mục thì vào ở mục Qua một thư mục.",
   "The same server the other computer syncs with.": "Cùng máy chủ mà máy kia đang đồng bộ.",
   "Code": "Mã",
   "An invite code is used up by the first computer that joins with it.": "Mã mời chỉ dùng được cho máy đầu tiên vào nhóm bằng nó.",
   "Folder": "Thư mục",
-  "An empty folder for the first computer; the same folder, as it arrives, on the others.": "Một thư mục trống cho máy đầu tiên; trên các máy khác là chính thư mục đó, khi nó đã về tới.",
   "Address": "Địa chỉ",
   "The WebDAV address of an empty folder (Nextcloud: Files › Settings › WebDAV, then a folder of yours).":
     "Địa chỉ WebDAV của một thư mục trống (Nextcloud: Files › Settings › WebDAV, rồi một thư mục của bạn).",
@@ -141,25 +117,15 @@ export default {
   "Access key": "Access key",
   "Secret key": "Secret key",
   "Where": "Nơi đồng bộ",
-  "A folder (this computer, a network drive, OneDrive)": "Một thư mục (máy này, ổ mạng, OneDrive)",
-  "A WebDAV share (Nextcloud, a NAS)": "Một thư mục WebDAV (Nextcloud, NAS)",
-  "An S3 bucket (MinIO, R2, B2, Amazon S3)": "Một bucket S3 (MinIO, R2, B2, Amazon S3)",
+  "A folder": "Một thư mục",
+  "A WebDAV share": "Một thư mục WebDAV",
+  "An S3 bucket": "Một bucket S3",
   "Choose…": "Chọn…",
-  "Start in this folder": "Bắt đầu trong thư mục này",
   "Your group's code": "Mã của nhóm",
-  "Type this on each of your other computers to bring it into the group (Settings › Sync › Through a folder, the same folder).":
-    "Gõ mã này trên từng máy khác để đưa máy đó vào nhóm (Cài đặt › Đồng bộ › Qua một thư mục, cùng thư mục đó).",
   "It is also the one way back in when every computer is lost.": "Đây cũng là cách duy nhất để vào lại khi mất mọi máy.",
   "Glyx cannot show it again. Write it down, or keep it in a password manager, before you go on.": "Glyx không hiện lại được. Hãy chép lại, hoặc lưu vào trình quản lý mật khẩu, trước khi tiếp tục.",
   "Group's code or invite code": "Mã của nhóm hoặc mã mời",
   "The group's code, or an invite": "Mã của nhóm, hoặc mã mời",
-  "Through a folder, with no server": "Qua một thư mục, không cần máy chủ",
-  "A folder both computers see (a network share), or one a sync program such as OneDrive, Dropbox or Syncthing carries between them.":
-    "Một thư mục mà cả hai máy cùng thấy (ổ mạng), hoặc một thư mục được chương trình đồng bộ như OneDrive, Dropbox hay Syncthing mang qua lại giữa các máy.",
-  "It holds only sealed files: whoever keeps the folder cannot read them.": "Trong đó chỉ có file đã niêm: bên giữ thư mục không đọc được.",
-  "No account, and nothing to run; a change takes as long as the folder takes to carry it.": "Không cần tài khoản, không phải chạy gì; thay đổi tới nhanh hay chậm tuỳ thư mục mang nó đi.",
-  "The group's sealed files can be kept in a folder, a WebDAV share or an S3 bucket.": "File đã niêm của nhóm có thể giữ trong một thư mục, một thư mục WebDAV hoặc một bucket S3.",
-  "Starts a group in that folder. The group's code shown next is what your other computers type to come in.": "Lập một nhóm trong thư mục đó. Mã của nhóm hiện ra sau đó là mã các máy khác gõ để vào.",
   "The group's code, or an invite code made on a computer that syncs.": "Mã của nhóm, hoặc mã mời tạo trên một máy đang đồng bộ.",
   "This computer looks like {name}": "Máy này giống {name}",
   "The same PC as {name}, with Windows or Glyx installed again?": "Đây là cùng chiếc PC với {name}, đã cài lại Windows hoặc Glyx?",
@@ -252,10 +218,6 @@ export default {
   "Good until {date}; the first computer to join with its code uses it up.": "Dùng được tới {date}; chỉ máy đầu tiên vào nhóm bằng mã này dùng được nó.",
   "Add a computer…": "Thêm một máy…",
   "Invite code": "Mã mời",
-  "On the other computer: Settings › Sync › Through a folder, the same folder, then type this code. It is good until {date}.":
-    "Trên máy kia: Cài đặt › Đồng bộ › Qua một thư mục, cùng thư mục đó, rồi gõ mã này. Mã dùng được tới {date}.",
-  "On the other computer: Settings › Sync › Join with a code from another computer, the same server, then type this code.":
-    "Trên máy kia: Cài đặt › Đồng bộ › Vào nhóm bằng mã từ một máy khác, cùng máy chủ đó, rồi gõ mã này.",
   "It is good until {date} and for one computer.": "Mã dùng được tới {date}, cho một máy.",
   "Or type the group's code there: it does not run out.": "Hoặc gõ mã của nhóm ở đó: mã đó không hết hạn.",
   "Or sign in there with your account: no code needed.": "Hoặc đăng nhập ở đó bằng tài khoản của bạn: không cần mã.",
@@ -325,4 +287,52 @@ export default {
     "Bản của máy kia được giữ, nên trang cũng đã bị xoá ở đây. Bản của bạn được cất lại cho tới khi bạn chọn.",
   "Not put in this dashboard (with it, glyx.yml would not be valid here, or could not be written); this computer's waits:":
     "Không đưa vào dashboard ở máy này (nếu đưa vào, glyx.yml ở đây sẽ không hợp lệ hoặc không ghi được); bản của máy này tạm chờ:",
+  "Sync server": "Máy chủ đồng bộ",
+  "A glyx-sync server you run or trust. An account is optional: without one, your other computers join with an invite code.":
+    "Một máy chủ glyx-sync bạn tự dựng hoặc tin dùng. Tài khoản là tuỳ chọn: không có tài khoản thì các máy khác vào nhóm bằng mã mời.",
+  "Folder or cloud storage": "Thư mục hoặc lưu trữ đám mây",
+  "A OneDrive or Dropbox folder, a network drive, WebDAV or S3. No server and no account.":
+    "Một thư mục OneDrive hay Dropbox, ổ mạng, WebDAV hoặc S3. Không cần máy chủ, không cần tài khoản.",
+  "Start a new group": "Lập nhóm mới",
+  "This is your first computer: it makes the group.": "Đây là máy đầu tiên của bạn: máy này lập nhóm.",
+  "Join a group": "Vào nhóm có sẵn",
+  "Another of your computers already syncs.": "Đã có một máy khác của bạn đang đồng bộ.",
+  "No account": "Không tài khoản",
+  "Your other computers join with an invite made here. The recovery key shown next is the group's only way back in.":
+    "Các máy khác vào nhóm bằng mã mời tạo ở đây. Khoá khôi phục hiện ra sau đó là cách duy nhất để vào lại nhóm.",
+  "With my account": "Bằng tài khoản",
+  "Sign in with the account your other computer uses: no code needed.": "Đăng nhập bằng tài khoản mà máy kia đang dùng: không cần mã.",
+  "With an invite code": "Bằng mã mời",
+  "An invite code made on a computer that syncs (Computers › Add a computer), good for 7 days, or your recovery key.":
+    "Mã mời tạo trên một máy đang đồng bộ (Các máy › Thêm một máy), dùng được 7 ngày, hoặc khoá khôi phục của bạn.",
+  "Where do your computers meet?": "Các máy của bạn gặp nhau ở đâu?",
+  "Is this your first computer?": "Đây có phải máy đầu tiên của bạn?",
+  "This computer": "Máy này",
+  "Set up sync": "Thiết lập đồng bộ",
+  "Account": "Tài khoản",
+  "Join with": "Vào nhóm",
+  "Its address. It only ever holds sealed data (glyx-sync, see docs/sync.md).": "Địa chỉ của máy chủ. Nó chỉ giữ dữ liệu đã niêm (glyx-sync, xem docs/sync.md).",
+  "Start a group on a server": "Lập nhóm trên máy chủ",
+  "Makes your group on the server and starts sending this computer's data. A recovery key is shown next: write it down.":
+    "Lập nhóm của bạn trên máy chủ và bắt đầu gửi dữ liệu của máy này. Sau đó khoá khôi phục sẽ hiện ra: hãy chép lại.",
+  "Join a group on a server": "Vào nhóm trên máy chủ",
+  "Kept in": "Lưu ở",
+  "An empty folder. Your other computers then use the same folder, as it arrives on them.":
+    "Một thư mục trống. Các máy khác sau đó dùng chính thư mục này, khi nó đã về tới máy đó.",
+  "The same folder the other computer syncs in, as it is on this computer (its path may differ).":
+    "Chính thư mục mà máy kia đang đồng bộ, theo đường dẫn trên máy này (đường dẫn có thể khác).",
+  "A folder a sync program such as OneDrive, Dropbox or Syncthing carries, a network drive, a WebDAV share or an S3 bucket.":
+    "Một thư mục được chương trình đồng bộ như OneDrive, Dropbox hay Syncthing mang đi, một ổ mạng, một thư mục WebDAV hoặc một bucket S3.",
+  "It holds only sealed files: whoever keeps the folder cannot read them. A change takes as long as the folder takes to carry it.":
+    "Trong đó chỉ có file đã niêm: bên giữ thư mục không đọc được. Thay đổi tới nhanh hay chậm tuỳ thư mục mang nó đi.",
+  "Type this on each of your other computers to bring it into the group (Settings › Sync › Folder or cloud storage › Join a group, the same folder).":
+    "Gõ mã này trên từng máy khác để đưa máy đó vào nhóm (Cài đặt › Đồng bộ › Thư mục hoặc lưu trữ đám mây › Vào nhóm có sẵn, cùng thư mục đó).",
+  "Start a group in a folder": "Lập nhóm trong thư mục",
+  "Starts a group there. The group's code shown next is what your other computers type to come in.":
+    "Lập một nhóm ở đó. Mã của nhóm hiện ra sau đó là thứ các máy khác gõ để vào nhóm.",
+  "Join a group in a folder": "Vào nhóm trong thư mục",
+  "On the other computer: Settings › Sync › Folder or cloud storage › Join a group, the same folder, then type this code. It is good until {date}.":
+    "Trên máy kia: Cài đặt › Đồng bộ › Thư mục hoặc lưu trữ đám mây › Vào nhóm có sẵn, cùng thư mục đó, rồi gõ mã này. Mã dùng được đến {date}.",
+  "On the other computer: Settings › Sync › Sync server › Join a group › With an invite code, the same server, then type this code.":
+    "Trên máy kia: Cài đặt › Đồng bộ › Máy chủ đồng bộ › Vào nhóm có sẵn › Bằng mã mời, cùng máy chủ đó, rồi gõ mã này.",
 };

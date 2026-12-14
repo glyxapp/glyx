@@ -36,10 +36,10 @@ You choose under *Settings › Sync › What this computer syncs*:
 
 Start on the computer that has the data you care about most. Nothing is taken out of another computer when it joins later; the two are merged.
 
-1. Open *Settings › Sync* and choose **Through a folder (OneDrive, Dropbox, a network drive)**. Only that way's fields show; **Other ways** goes back to the list.
+1. Open *Settings › Sync*. Under **Where do your computers meet?** choose **Folder or cloud storage**, and under **Is this your first computer?** choose **Start a new group**. Only that form shows; the two choices stay above it.
 2. Check **This computer's name**: it is how your other computers will show this one.
-3. Under **Through a folder, with no server**, click **Choose…** and pick the empty folder, or type its full path.
-4. Click **Start in this folder**.
+3. Under **Start a group in a folder**, leave **Kept in** on a folder, click **Choose…** and pick the empty folder, or type its full path.
+4. Click **Start syncing**.
 5. Glyx shows **your group's code**, six groups of letters and digits. **Write it down, or keep it in a password manager.** It is shown only once, and nobody can show it again. To close the window, type the code's **last 4 characters** (dashes do not count, upper or lower case both work) and click **Continue**.
 
 From then on this computer's data is in the folder, sealed. The top of *Settings › Sync* says **Up to date** and which folder it syncs through.
@@ -47,9 +47,9 @@ From then on this computer's data is in the folder, sealed. The top of *Settings
 ## Add another computer
 
 1. Wait until the folder has arrived on that computer: OneDrive or Dropbox shows it with its files, or the network drive is reachable.
-2. Open *Settings › Sync* there, choose **Through a folder (OneDrive, Dropbox, a network drive)**, and check **This computer's name**.
-3. Under **Through a folder, with no server**, choose **the same folder** as it is on this computer. Its path may differ, for example another user name in `C:\Users\…\OneDrive`.
-4. In **Another computer already syncs**, type **the group's code**. Upper or lower case, with or without dashes, both work.
+2. Open *Settings › Sync* there, choose **Folder or cloud storage**, then **Join a group**, and check **This computer's name**.
+3. Under **Join a group in a folder**, choose **the same folder** as it is on this computer. Its path may differ, for example another user name in `C:\Users\…\OneDrive`.
+4. In **Code**, type **the group's code**. Upper or lower case, with or without dashes, both work.
 5. Click **Join**.
 
 If this computer has data of its own too, Glyx first shows **Before this computer joins in**: how many entries of each widget come here, how many go there, and how many both hold and will be merged. Nothing is merged until you click **Start syncing**. **Leave** keeps the computer as it is. Either way, Glyx backs up this computer's data before it joins (*Data & backups*).
