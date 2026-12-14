@@ -2,6 +2,12 @@
 
 All notable changes to Glyx. The release workflow publishes the section of a version as its release notes, so write each one for people installing Glyx.
 
+## [1.0.4] - 2026-12-14
+
+- *Settings › Permissions* opens on an **Overview**: one table, a plugin a row and a kind of permission a column (local network, sending on the LAN, keyboard, what is playing, clipboard, commands), with a switch in each cell. A permission of several parts, such as each command a plugin may run, has one switch for them all, half on when only some are.
+- Pick a plugin in the table to see its parts one by one, what comes with it, and what it did in the last 30 days.
+- Authenticator is simpler to start with: three ways to add an account (a QR code, a secret key or a link), the QR code read from the screen or from a picture you paste, drop or pick, Google Authenticator's export included. The list puts the name at the left and the code at the right, with the next code under it.
+
 ## [1.0.3] - 2026-12-14
 
 ### Permissions you can take back
