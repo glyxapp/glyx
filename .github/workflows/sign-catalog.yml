@@ -4,7 +4,7 @@
 #
 # Run it by hand (Actions › Sign catalog › Run workflow) after pushing a catalog built with
 # `python tools/build.py` in the website repo, naming the commit or branch to sign. It prints the
-# .sig file in the run's summary and log; the website's tools/sign-from-ci.py fetches it into
+# .sig file in the run's summary and log. The website's tools/publish.py runs it and fetches it into
 # catalog/catalog.json.sig, then commit and push it there. A signature is public: nothing secret
 # leaves the job. Only someone who can run this repository's workflows can start it, and it signs
 # only the website repository's catalog.json.
