@@ -2,6 +2,15 @@
 
 All notable changes to Glyx. The release workflow publishes the section of a version as its release notes, so write each one for people installing Glyx.
 
+## [1.2.1] - 2026-12-15
+
+*Settings › Diagnostics* now fixes what it reports, not only lists it:
+
+- A `glyx.yml` that does not load: **Remove the broken part** takes out the smallest part whose removal lets the rest load, **Restore last backup** puts back the newest backup that loads, and **Open glyx.yml** lets you fix it by hand. The notice on the dashboard offers them for every such error, not only when Glyx starts.
+- A widget, the pet, the assistant or a service that cannot run: **Remove** it. A widget removed from a page comes with Undo.
+- A setting this Glyx does not know: **Use default** takes it out of the file. It asks first, because a newer Glyx sharing the file may have written it.
+- Each fix is saved like any other change in Settings, with a backup first.
+
 ## [1.2.0] - 2026-12-15
 
 ### Pets on the desktop
