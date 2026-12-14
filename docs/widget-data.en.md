@@ -772,7 +772,7 @@ The shell stops some calls before they reach the host (`src/frame-calls.js`, `sr
 - Preview cards (Add widget, the size tiles in widget settings, Widget lab) return `UNSUPPORTED` for `openUrl`, `commands.run` and `card.add`: the user has not added that widget yet.
 - The answer to a call goes only to the page that made it; a reloaded page (variant change, *Reload*, `STALE_CODE`) does not receive answers meant for the previous page, because call numbers count again from 1 on each load.
 
-The context sent to a card has `companion` (true while the companion is drawn on the dashboard); the SDK only sends the pointer position then.
+The context sent to a card has `pet` (true while the pet is drawn on the dashboard); the SDK only sends the pointer position then.
 
 ### 4.10 Feature probing, and a few APIs outside `host.widget`
 
@@ -783,7 +783,7 @@ The context sent to a card has `companion` (true while the companion is drawn on
 | Data and state | `widget`, `source`, `source.each`, `source.shared`, `sources`, `source.host`, `revive`, `state`, `state.ops`, `state.cas`, `state.collection`, `state.atOf`, `storage.widget`, `cache`, `hash`, `alarm`, `packs` |
 | Drawing, size, rhythm | `card`, `size`, `parts`, `measure`, `tick`, `locale`, `glance`, `presence`, `animate` (`host.animateChanges`), `headless`, `visibility` (`host.visible`, `host.onVisibility`), `refreshed` (the page reports the result of ↻, widget-architecture.md §13.26) |
 | Header, menu, dialogs | `actions`, `actions.choose` (`host.actions.choose`: picks the value of a choice/toggle as the user would), `panel`, `items`, `toast`, `confirm`, `clipboard`, `drop`, `config.patch`, `config.patch.list` |
-| Packs, mini apps, companion | `app` (`host.openApp`), `companion`, `emit`, `share`, `commands`, `commands.run`, `video`, `celebrate` (`host.celebrate`: a burst of the skin's symbols flies over the card) |
+| Packs, mini apps, pet | `app` (`host.openApp`), `pet`, `emit`, `share`, `commands`, `commands.run`, `video`, `celebrate` (`host.celebrate`: a burst of the skin's symbols flies over the card) |
 | Other | `strings` (`host.strings(table)`: returns `T(key, vars)`, the page's text by key with `{name}` replaced by `vars.name`); `el` (`host.el(tag, className, ...children)`: a new element, children are elements or text, `null` and `""` dropped); `disposers`: every `on…` of the host returns a function to stop listening; `ambient`: `host.ambient`, internal for Weather (weather for the skin to draw), not in the d.ts |
 
 **`host.media`** (the `media` permission, `svc/media.rs`, through Windows' media controls): `host.media({ have })` returns the `MediaSnapshot` of what is playing in any app (app, track name, artist, album, state, position, cover art; `have` is the `coverKey` the page already holds, so the host does not send the cover again), or null when no app has a media session. `host.media.command(action)`, where `action` is `"play" | "pause" | "toggle" | "next" | "previous"`, controls that session (`bridge.rs` `media.command`); it returns `false` when there is no session or the app does nothing, `BAD_ARGS` for another action, `PERMISSION_DENIED` without the permission.

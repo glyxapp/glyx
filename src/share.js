@@ -30,7 +30,7 @@ export function capTexts(texts) {
 /**
  * The store: set(id, lines, own, texts) for what instance `id` shares (`own`: host.share; else its
  * glance, which never replaces an own share; `texts` only from an app that may share them, else
- * null), fromFrame(id, cfg, m) for a hidden frame's, list(layout) for the companion, drop(id) when
+ * null), fromFrame(id, cfg, m) for a hidden frame's, list(layout) for the pet, drop(id) when
  * an app's own frame goes (what it shared may be out of date by the time it runs again). `now()`
  * stamps each entry.
  */
@@ -44,12 +44,12 @@ export function shareStore(now = () => Date.now()) {
     shared.set(id, e);
   }
   /**
-   * What the companion or the assistant (`slot`) may read now: of the widgets on the pages and the
+   * What the pet or the assistant (`slot`) may read now: of the widgets on the pages and the
    * apps' own instances (`layout.apps`, page null) the user allowed (`layout[slot].shareWith`),
    * what each shared: [{ widget, name, page, lines, at, app?, texts? }]. Texts only of an app that
    * may share them.
    */
-  function list(layout, slot = "companion") {
+  function list(layout, slot = "pet") {
     const allowed = new Set(layout?.[slot]?.shareWith || []);
     const out = (layout?.pages || []).flatMap((p) => (p.widgets || []).filter((w) => allowed.has(w.id) && shared.has(w.id))
       .map((w) => ({ widget: w.id, name: w.title, page: p.name, lines: shared.get(w.id).lines, at: shared.get(w.id).at })));
@@ -75,11 +75,11 @@ export function shareStore(now = () => Date.now()) {
 }
 
 /**
- * The apps' own instances the user lets the assistant or the companion read (`@app:<plugin>` in
+ * The apps' own instances the user lets the assistant or the pet read (`@app:<plugin>` in
  * their shareWith), when it may read any: each runs in a hidden frame while so, to share
  * (extensions.js headlessExtra).
  */
 export function sharedApps(layout) {
-  const ids = [layout?.assistant, layout?.companion].filter((c) => c?.share && !c.error).flatMap((c) => c.shareWith || []);
+  const ids = [layout?.assistant, layout?.pet].filter((c) => c?.share && !c.error).flatMap((c) => c.shareWith || []);
   return [...new Set(ids.filter((id) => typeof id === "string" && id.startsWith("@app:")))];
 }

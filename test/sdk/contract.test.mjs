@@ -80,7 +80,7 @@ test("every on… of host returns a function that stops it", () => {
     () => host.onPanelResult(() => {}), () => host.onVisibility(() => {}), () => host.onTick("minute", () => {}),
     () => host.storage.onChange(() => {}), () => host.alarm.on(() => {}), () => host.video.onState(() => {}),
     () => host.packs.onChange(() => {}), () => host.actions.on("a", () => {}), () => host.items.on("i", () => {}),
-    () => host.commands.on("c", () => {}), () => host.companion.onCursor(() => {}), () => host.companion.onEvent(() => {}),
+    () => host.commands.on("c", () => {}), () => host.pet.onCursor(() => {}), () => host.pet.onEvent(() => {}),
   ];
   for (const s of subs) {
     const stop = s();
@@ -106,7 +106,7 @@ test("every call the SDK makes is answered by the shell or by bridge.rs", () => 
   const bridge = bridgeMethods();
   const shell = new Set([
     ...[...read("src/frame-calls.js").matchAll(/m\.method === "([\w.]+)"/g)].map((m) => m[1]),
-    ...[...read("src/companion.js").matchAll(/m\.method === "([\w.]+)"/g)].map((m) => m[1]),
+    ...[...read("src/pet.js").matchAll(/m\.method === "([\w.]+)"/g)].map((m) => m[1]),
   ]);
   // video.* go to the shell's player (frame-calls.js -> video.js videoCall).
   const videoJs = read("src/video.js");
@@ -163,7 +163,7 @@ test("every error code the shell and the host return is in ErrorCode", () => {
 test("the context the shell sends names the plugin's apiVersion, which host.pluginApiVersion gives", () => {
   // Every kind's frame is a session (frame-session.js): it says where its apiVersion is, and the
   // context every session builds names it (baseContext, run in test/shell/frame-session.test.mjs).
-  for (const p of ["src/main.js", "src/panel.js", "src/screen.js", "src/companion.js", "src/lab.js"]) assert.match(read(p), /apiVersion: \(\) => \w+(\.\w+)*\.apiVersion,/, p);
+  for (const p of ["src/main.js", "src/panel.js", "src/screen.js", "src/pet.js", "src/lab.js"]) assert.match(read(p), /apiVersion: \(\) => \w+(\.\w+)*\.apiVersion,/, p);
   assert.match(read("src/frame-session.js"), /apiVersion: apiVersion \?\? null/);
   assert.match(SDK, /get pluginApiVersion\(\) \{\s+return typeof context\.apiVersion === "number" \? context\.apiVersion : null;/);
 });

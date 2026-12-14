@@ -9,7 +9,7 @@ import { mountActions } from "./actions.js";
 import { openPanel, themePanel as themePanelOnly, reloadPanelOf as reloadPanelOnly, contextPanel as contextPanelOnly } from "./panel.js";
 import { themeScreens, reloadScreensOf, contextScreens, closeScreensOf } from "./screen.js";
 import { extensionsHost } from "./extensions.js";
-import { companionEvent, themeCompanion, reloadCompanion, companionHost, companionOn } from "./companion.js";
+import { petEvent, themePet, reloadPet, petHost, petOn } from "./pet.js";
 import { frameSession, hostSettle } from "./frame-session.js";
 import { headlessWanted, sameFrame, reviveLater } from "./headless.js";
 import { parking } from "./parked.js";
@@ -82,9 +82,9 @@ const SCALE = { small: 0.9, medium: 1, large: 1.15 };
 /** The scheme last told to the host for the "time" preset. */
 let appliedScheme = null;
 
-// What reaches a widget's panel reaches the screens of mini apps (screen.js) and the companion too.
-const themePanel = () => (themePanelOnly(), themeScreens(widgetVars), themeCompanion());
-const reloadPanelOf = (plugin) => (reloadPanelOnly(plugin), reloadScreensOf(plugin), reloadCompanion(plugin));
+// What reaches a widget's panel reaches the screens of mini apps (screen.js) and the pet too.
+const themePanel = () => (themePanelOnly(), themeScreens(widgetVars), themePet());
+const reloadPanelOf = (plugin) => (reloadPanelOnly(plugin), reloadScreensOf(plugin), reloadPet(plugin));
 const contextPanel = () => (contextPanelOnly(), contextScreens());
 
 /** Reads the layout again and draws it, one at a time: an older answer never draws over a newer one. */
@@ -111,8 +111,8 @@ async function loadNow() {
   if (!dash.renaming) renderTabs();
   renderBanner(dash.layout, { invoke, notify, listen, settings: (page) => openAppSettings(appSettingsEnv, { page }) });
   renderDataBar();
-  // Before the cards hear their context, which says whether one is drawn over them (companionOn).
-  companion.mount(dash.layout);
+  // Before the cards hear their context, which says whether one is drawn over them (petOn).
+  pet.mount(dash.layout);
   renderPage();
   ext.syncApps();
   for (const fn of afterLoad.splice(0)) fn();
@@ -486,7 +486,7 @@ function reloadStale(w) {
 
 function dropHeadless(hw) {
   // An app's own instance: what it shared is not handed on once it no longer runs (share.js).
-  if (hw.cfg.own) companion.drop(hw.id);
+  if (hw.cfg.own) pet.drop(hw.id);
   headless.delete(hw.id);
   letGoCard(hw);
 }
@@ -596,7 +596,7 @@ function headlessMessage(hw, m) {
       return;
     case "share": // host.share off its page, or from an app's own instance: with the full texts the user marked when that app may share them
     case "glance": // and that instance's glance, when it shares no texts (Lịch âm's summary) (share.js fromFrame)
-      companion.fromFrame(hw.id, hw.cfg, m);
+      pet.fromFrame(hw.id, hw.cfg, m);
       return;
   }
   common(hw.reg, m, watchdog);
@@ -973,7 +973,7 @@ function cardContext(w) {
     stacked: stackByEl.has(w.el),
     visible: shownInStack(w.el) && windowSeen(),
     focused: dash.focusId === w.id,
-    companion: companionOn(),
+    pet: petOn(),
   };
 }
 
@@ -1016,8 +1016,8 @@ function openDataSettings(plugin) {
  * the error line and "Updated … ago" in the title bar go by it, and `stale` data has a pale dot.
  */
 function setStatus(w, status, message, { at = null, stale = false, code = null } = {}) {
-  // A card that turns to an error: the companion hears an "alert" (it never learns which or why).
-  if (status === "error" && w.el.dataset.status !== "error") companionEvent("alert", w.cfg.plugin);
+  // A card that turns to an error: the pet hears an "alert" (it never learns which or why).
+  if (status === "error" && w.el.dataset.status !== "error") petEvent("alert", w.cfg.plugin);
   w.el.dataset.status = status;
   w.el.toggleAttribute("data-stale", status === "ok" && stale && !!at);
   if (!w.drawn && status !== "loading") {
@@ -1167,7 +1167,7 @@ function renderSync() {
   $("#sync").textContent = word ? `${text(word, LOCALE)} · ${when}` : t("Updated {when}", { when });
 }
 
-// The messages of cards and hidden frames; a panel, a screen and the companion hear their own.
+// The messages of cards and hidden frames; a panel, a screen and the pet hear their own.
 window.addEventListener("message", async (e) => {
   const m = e.data;
   if (!m || m.glyx !== 1) return;
@@ -1197,18 +1197,18 @@ window.addEventListener("message", async (e) => {
     case "openPanel": // over the dashboard: from a click or key in a card someone sees, as openUrl's (frame-calls.js)
       if (f.seen() && m.gesture !== false) openPanel(w, String(m.route || "all"), m.params ?? null, panelEnv);
       return;
-    case "emit": // host.emit: something happened, for the companion (companion.js EVENTS)
-      companionEvent(String(m.name || ""), w.cfg.plugin);
+    case "emit": // host.emit: something happened, for the pet (pet.js EVENTS)
+      petEvent(String(m.name || ""), w.cfg.plugin);
       return;
     case "share": // host.share: what an assistant may read of it, when its manifest declares it
-      if (w.cfg.share) companion.share(w.id, m.lines, true, null);
+      if (w.cfg.share) pet.share(w.id, m.lines, true, null);
       return;
     case "openApp": // host.openApp(): the screen of the mini app this card is of
       if (w.cfg.app) ext.openApp(w.id, typeof m.surface === "string" ? m.surface : null);
       return;
     case "glance":
       // Without host.share, the widget's one-line summary is what it shares.
-      if (w.cfg.share && m.text) companion.share(w.id, [m.text], false);
+      if (w.cfg.share && m.text) pet.share(w.id, [m.text], false);
       // The widget's one-line summary names the card for screen readers (glyx-sdk.js glance).
       if (m.text) w.el.setAttribute("aria-label", `${w.cfg.title}: ${String(m.text).slice(0, 200)}`);
       else w.el.removeAttribute("aria-label");
@@ -1278,7 +1278,7 @@ window.addEventListener("message", async (e) => {
  * A declared state changed (bridge.rs tell_state): every page of the plugin hears of it, the one
  * that wrote too, so all of them take the host's merged value the same way (docs/widget-data.md
  * §5.3.5): its cards, parked ones too (back on their page they show what is true now), hidden
- * frames, panel, screens and companion (frame-registry.js). A widget's own state goes to that
+ * frames, panel, screens and pet (frame-registry.js). A widget's own state goes to that
  * widget's pages only; what a Widget lab card wrote stays in the lab (lab.js).
  */
 function tellState(d) {
@@ -1340,7 +1340,7 @@ function resume() {
   const later = (fn) => resumeTimers.push(setTimeout(fn, Math.random() * RESUME_MS));
   resumeTimers = [];
   for (const id of [...byId.keys(), ...headless.keys()]) later(() => refresh(id, "resume"));
-  later(() => tell(null, { event: "refresh", data: "resume" }, { kinds: ["panel", "screen", "companion"] }));
+  later(() => tell(null, { event: "refresh", data: "resume" }, { kinds: ["panel", "screen", "pet"] }));
 }
 const netState = () => invoke("net_state", { online: navigator.onLine !== false }).catch(() => {});
 addEventListener("offline", netState);
@@ -1701,8 +1701,8 @@ function openView(v) {
 }
 listen("glyx:view", (e) => openView(e.payload));
 
-// The companion's host side (companion.js): its env, its menu, what widgets share.
-const companion = companionHost({
+// The pet's host side (pet.js): its env, its menu, what widgets share.
+const pet = petHost({
   invoke, edit, text, patchConfig,
   settingsEnv: () => settingsEnv,
   openSettings: (page) => openAppSettings(appSettingsEnv, { page }),

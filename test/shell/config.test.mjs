@@ -43,9 +43,9 @@ test("CONFLICT when the item moved or the index is out of the list", () => {
   conflict(() => patchConfig({ n: [1, 2] }, { n: { $removeAt: 0.5 } }));
 });
 
-test("ids the companion may read are taken: a new widget never inherits a share the user turned on for a removed one", async () => {
+test("ids the pet may read are taken: a new widget never inherits a share the user turned on for a removed one", async () => {
   const { takenIds } = await import("../../src/config.js");
-  assert.deepEqual(takenIds({ widgetIds: [["a-1"], ["b-1"]], trashed: ["c-1"], config: { companion: { share: ["gone-1", "a-1", 3] } } }), ["a-1", "b-1", "c-1", "gone-1", "a-1"]);
+  assert.deepEqual(takenIds({ widgetIds: [["a-1"], ["b-1"]], trashed: ["c-1"], config: { pet: { share: ["gone-1", "a-1", 3] } } }), ["a-1", "b-1", "c-1", "gone-1", "a-1"]);
   assert.deepEqual(takenIds({ widgetIds: [["a-1"]] }), ["a-1"]);
 });
 

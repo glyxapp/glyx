@@ -104,15 +104,13 @@ label:                        # DESIGN §13.1
 
 pages: [ ... ]                # §3.2
 
-companion:                    # docs/extension-kinds.md §4: pet sống trên dashboard; không ghi = không có
-  plugin: cleon.beagle        # gói mang nó (`contributes.companions`, class pet)
-  where: dashboard            # dashboard (sau các thẻ) | desktop; dashboard thì không ghi
-  config: { ... }             # option của nó
-  share: []                   # như assistant.share bên dưới, cho một companion có quyền `share` (ít gặp)
-  hidden: false
+pet:                          # docs/extension-kinds.md §4: pet sống trên dashboard; không ghi = không có (`companion:` của file cũ được đọc thành `pet:`)
+  plugin: cleon.beagle        # gói mang nó (`contributes.pets`)
+  config: { ... }             # option của nó; key nằm ở Credential Manager (`@pet`)
+  hidden: false               # tắt, giữ option
 
 assistant:                    # docs/assistant.md: trợ lý trong ngăn bên phải (✦, Ctrl+J); không ghi = không có
-  plugin: glyx.assistant      # gói có companion class assistant
+  plugin: glyx.assistant      # gói mang `contributes.assistants`
   config: { provider: anthropic }   # key nằm ở Credential Manager (`@assistant`), không ở đây
   share: [weather-1]          # id các widget mà trợ lý được đọc tóm tắt (quyền `share`), tắt hết tới khi bật ở Settings › Assistant
   hidden: false               # tắt, giữ option
@@ -125,7 +123,6 @@ services:                     # docs/extension-kinds.md §5: plugin chạy nền
 apps:                         # docs/extension-kinds.md §3.6: option của mini app mở khi không có thẻ nào của nó, theo gói
   glyx.calendar: { config: { ... } }
 
-pet: { assets: beagle }       # thử nghiệm, chỉ Windows: chú cún Beage trên desktop (§3.7); không ghi = không có
 moments:                      # docs/moments.md: mỗi moment từ giờ của nó tới moment sau
   - name: Night
     at: "21:00"               # HH:MM
@@ -254,28 +251,6 @@ pages:
 - Đổi variant thì nạp lại iframe.
 
 Lỗi ở `variant`, `height`, `rows`, `cols`, `width` hay `style` là lỗi cấp widget (§5.1): chỉ widget đó bị chặn.
-
-### 3.7 `pet` (thử nghiệm)
-
-> **Thử nghiệm** (nhánh `exp/native-beagle`, chỉ Windows): có thể đổi hoặc bỏ mà không migrate.
-
-```yaml
-pet:
-  assets: D:/beagle           # thư mục asset đã stage (beagle.json, sheets/, props/, tail.png, blink.png); đường dẫn tương đối tính từ thư mục config
-```
-
-- Có `pet` → host chạy chú cún Beage bản native (`src-tauri/crates/beagle/src`, cửa sổ layered Win32, không WebView) trên màn hình chính, ẩn khi có app full screen. Không ghi `pet` → không có pet. Key không biết trong `pet` bị bỏ qua (của bản sau), không làm hỏng cả file.
-- Áp dụng lúc khởi động và mỗi lần reload config: đổi `assets` thì chạy lại pet, bỏ `pet` thì tắt; `pet` không đổi thì giữ nguyên đang hiện hay đang ẩn.
-- Tray có thêm mục **Hide pet** / **Show pet** ngay sau **Pills** (chỉ khi có `pet`). Hide: cún chạy ra khỏi màn hình rồi đóng cửa sổ. **Quit** trong menu chuột phải của cún cũng chỉ là ẩn pet, không thoát Glyx; Show pet chạy lại từ đầu.
-- Thông báo Glyx gửi (`host.notify` của widget) cũng thành một lá thư cún mang tới (app "Glyx", tiêu đề, nội dung), khi pet đang hiện.
-- Thư mục thiếu hoặc asset hỏng: không có pet, lỗi ghi vào log của host (`glyx.log`); mục tray thành **Pet unavailable (see glyx.log)** (không bấm được). Reload config (kể cả khi `pet` không đổi) thử chạy lại.
-- **`brain.wasm`** (tuỳ chọn) trong thư mục `assets`: có thì "bộ não" của cún (hành vi, không phải phần vẽ) chạy từ module WASM này trong sandbox (wasmi) thay cho bộ não có sẵn trong Glyx; không có thì dùng bộ não có sẵn. Không có key mới trong glyx.yml. `glyx.log` ghi bộ não nào đang chạy (`beagle: brain in WASM (N KB)` hoặc `beagle: built-in brain`).
-  - Sandbox: mỗi lần gọi vào module có một lượng fuel giới hạn (khoảng 20 triệu lệnh; module kẹt vòng lặp thì dừng thay vì treo pet), và tính trung bình mỗi 2 giây cũng có hạn fuel cho mỗi tick (module tốn CPU liên tục cũng bị dừng); bộ nhớ của module tối đa 32 MB, file tối đa 8 MB. Dữ liệu module trả về (cảnh để vẽ, menu, âm thanh) bị kiểm tra trước khi dùng: số phần tử, độ dài chữ, toạ độ và kích thước có giới hạn, vượt là lỗi. Module phải build từ cùng mã nguồn Glyx với app đang chạy: hai bên so một số phiên bản ABI (hash của các kiểu dữ liệu trao đổi và danh sách export), lệch là từ chối.
-  - Module không đọc, không nạp hoặc lệch ABI: pet không chạy, như asset hỏng ở trên (**Pet unavailable**, lý do trong `glyx.log`). Module lỗi giữa chừng (trap, hết fuel, trả dữ liệu hỏng hoặc quá giới hạn): cún đóng lại và cũng thành **Pet unavailable** (không phải ẩn, vì Show pet chỉ lỗi lại). Reload config thử chạy lại.
-  - Thêm, thay hoặc xoá `brain.wasm` khi pet đang hiện: Reload config chạy lại cún với bộ não mới. Khi pet đang ẩn thì Show pet đọc lại file.
-  - Tạo `brain.wasm` (rustup tự cài target `wasm32-unknown-unknown`, vì `src-tauri/rust-toolchain.toml` có ghi): trong `src-tauri/pet-brain-wasm` chạy `cargo build --release --target wasm32-unknown-unknown` và chép `target/wasm32-unknown-unknown/release/pet_brain_wasm.wasm` thành `<thư mục pet>/brain.wasm` (`src-tauri/pet-brain-wasm/README.md`). Build lại sau mỗi thay đổi của `src/beagle/brain/` hay `src/beagle/{events,scene,meta}.rs`: số ABI chỉ đổi theo kiểu dữ liệu và export, nên module cũ sau một thay đổi hành vi trong `brain/` vẫn nạp được và chạy hành vi cũ.
-  - Bản debug (`tauri dev`) chạy module chậm hơn nhiều (khoảng 2,5 ms mỗi tick, so với ~0,13 ms ở bản release).
-- Import template hay config của bundle không mang `pet` theo: `pet` là thư mục trên máy này, nên giữ nguyên `pet` hiện có (hoặc không có) của bạn.
 
 ---
 
@@ -520,7 +495,8 @@ Thiết kế ban đầu (phác thảo trên và bảng dưới); những gì đ�
 | Moments | Các moment trong ngày, mỗi moment một thẻ: giờ, tên, ngày, trang mở và theme mang theo ([moments.md](moments.md) §6, `src/moments-settings.js`); lưu bằng *Save* của panel | `/moments` |
 | Tray icon | Trên cùng là đoạn cuối taskbar phóng to (`src/tray-settings.js`): icon Glyx như Windows nhận (chữ, bỏ `%` khi quá 2 ký tự, thanh theo màu level) và tooltip của nó, lấy giá trị thật từ `label_shown`; *None* thì là icon Glyx thường. Dưới đó là *Value in the tray*. Đổi là hiện ngay trên tray thật, chưa ghi file | `/label/tray` |
 | Pills | Trên cùng là màn hình thu nhỏ: pill xếp từ góc bắt đầu, mỗi cái với giá trị thật nó đang hiện (`label_shown`: chữ lớn và dòng phụ, hoặc các hàng tên/thanh/giá trị/ghi chú) theo mức chi tiết và opacity, hình khối khi chưa có giá trị; bấm một góc để đổi góc bắt đầu. Danh sách pill (số thứ tự, nguồn + mức chi tiết, lên/xuống, xoá; *+ Add a pill…* chọn luôn nguồn); *Style* (mức chi tiết mặc định, góc bắt đầu, opacity, hideFullscreen, hideFromCapture) chỉ hiện khi có pill. Hình được hỏi lại mỗi 2 giây khi trang đang mở | `/label` |
-| Companion | Pet nào sống trên dashboard và option của nó ([extension-kinds.md](extension-kinds.md) §4, `src/companion-settings.js` `companionPage`); *Assistant*: trợ lý (bật/tắt, AI, key, các widget nó được đọc; [assistant.md](assistant.md), `assistantPage`). Lưu bằng Save | `/companion`, `/assistant` |
+| Pet | Pet nào sống trên dashboard, chọn trong một album thẻ (*None*, mỗi pet đã cài với ảnh xem trước, *More in the Gallery*), và option của nó ([extension-kinds.md](extension-kinds.md) §4, `src/pet-settings.js` `petPage`). Lưu bằng Save | `/pet` |
+| Assistant | Trợ lý: bật/tắt, AI, key, các widget nó được đọc ([assistant.md](assistant.md), `src/pet-settings.js` `assistantPage`). Lưu bằng Save | `/assistant` |
 | Plugins | Service của các gói (bật, cấu hình, tắt), danh sách lệnh và cách gọi, lệnh của gói khác mà mỗi gói được chạy (`permissions.commands`) ([extension-kinds.md](extension-kinds.md) §5, `src/plugins-settings.js`); lưu bằng nút *Apply* riêng, ngay | `/services` |
 | Gallery | Templates / Widgets, mỗi dòng có *Browse*: đóng Settings (như *Cancel*) rồi mở gallery ở đúng tab ([DESIGN.md](DESIGN.md) §9) | — |
 | Diagnostics | Lỗi file, widget bị chặn (kèm *Open settings*), cảnh báo, plugin bên thứ ba xin nhận dữ liệu của id cũ (`formerly`, *Allow* → `data_adopt`); số vấn đề hiện ở thanh trái | — |
@@ -530,7 +506,7 @@ Thiết kế ban đầu (phác thảo trên và bảng dưới); những gì đ�
 
 - Theme và opacity hiện ngay khi chọn; *Cancel* trả về như cũ. Mọi thứ khác chỉ ghi khi bấm *Save*; *Save* chỉ bật khi có thay đổi, chân panel báo *Unsaved changes*. Chỉ phần nào thật sự đổi mới được ghi, nên giá trị mặc định không bị ghi thừa vào file.
 - Nguồn nhãn lấy từ `manifest.labels` (§4.3) của các widget có quyền `label`. Nguồn viết theo plugin id (`glyx.weather`) vẫn được hiểu và giữ nguyên chữ nếu không đổi. Chọn một widget chưa có `id` trong file thì `id` của nó được ghi kèm.
-- Thứ tự trang ở thanh trái (`src/app-settings.js` `sections`): General, Appearance, Moments, Tray icon, Pills, Companion, Plugins (nhóm *Preferences*); Gallery (*Get more*); Diagnostics, Data & backups, About & updates (*Maintenance*).
+- Thứ tự trang ở thanh trái (`src/app-settings.js` `sections`): General, Appearance, Moments, Tray icon, Pills, Pet, Assistant, Plugins (nhóm *Preferences*); Gallery (*Get more*); Diagnostics, Data & backups, About & updates (*Maintenance*).
 - Chưa làm: phím tắt, ngôn ngữ, density/radius toàn app, Privacy. Import/Export hiện chỉ cho dữ liệu widget (gói `.glyx.json`); xuất riêng glyx.yml và *Copy share link* chưa có.
 
 ### 7.3 Widget settings
@@ -643,7 +619,7 @@ Nút *Edit layout* trên thanh tiêu đề bật chế độ sắp xếp ngay tr
 | `settings_preview_label` | `{ label }` (một `label:` nháp), `null` để về cái đã lưu | Danh sách instance mới phải chạy để có nhãn; tray và pill đổi ngay, không ghi file (trang *Tray icon* và *Pills*) |
 | `label_shown` | — | `{ tray, pills: { <source> → label } }`: cái tray và từng pill đang hiện, theo route đang chạy (cả bản nháp của `settings_preview_label`); `null` khi widget chưa gửi nhãn. Settings › Tray icon và Pills vẽ hình từ đây |
 | `settings_apply` | `{ rev, ops: Patch[], dropComments?, quick? }` | `{ rev, issues }`, hoặc lỗi `CONFLICT` (file đã đổi trên đĩa), `COMMENTS_WOULD_BE_LOST` (ghi sẽ mất comment, `dropComments` để đồng ý, `"always"` để nhớ), `INVALID` (file hỏng, hay kết quả không hợp lệ) |
-| `secret_set` | `{ widgetId, values: { <field>: string \| null } }`, `null` là xoá; `widgetId` cũng có thể là `@companion`, `@assistant` hay `@svc:<plugin>` | `null`; reload config |
+| `secret_set` | `{ widgetId, values: { <field>: string \| null } }`, `null` là xoá; `widgetId` cũng có thể là `@pet`, `@assistant` hay `@svc:<plugin>` | `null`; reload config |
 | `app_autostart` | `{ enable? }`; không có `enable` thì chỉ đọc | `bool`, đang bật hay không (registry Run qua `tauri-plugin-autostart`, không vào file) |
 
 `Patch` theo JSON Patch rút gọn (`settings/patch.rs`): `{ op: "set" | "insert" | "remove" | "move", path: "/pages/0/widgets/2/config/limit", value?, from? }`; `move` cần `from`, `insert` nhận thêm `duplicateOf` (widget là bản sao của widget kia, widget-data.md §5.4). UI không bao giờ gửi cả file; nó gửi các thay đổi.

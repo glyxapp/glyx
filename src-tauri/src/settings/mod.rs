@@ -150,6 +150,8 @@ pub fn settings_get(state: State<'_, AppState>) -> CallResult<Value> {
     // This computer's own values of options, by widget id (docs/sync.md §6.4): the file has the shared ones.
     json.insert("deviceOptions".into(), Value::Object(crate::device_options::load(&state.paths.data_root)));
     json.insert("plugins".into(), Value::Object(manifests));
+    // Where a package's files are served (protocol.rs), for pictures it names (a pet's preview).
+    json.insert("pluginBase".into(), json!(if cfg!(windows) { "http://plugin.localhost" } else { "plugin://localhost" }));
     json.insert("issues".into(), issues);
     Ok(Value::Object(json))
 }
@@ -614,8 +616,8 @@ pub(crate) fn secret_fields(cfg: &config::Config, plugins: &std::collections::Ha
             let id = w.id.clone()?;
             (!fields.is_empty()).then(|| (id, w.plugin.clone(), fields))
         })
-        // The companion's, the assistant's (its API keys) and the services', under their own ids.
-        .chain([(&cfg.companion, config::COMPANION_ID), (&cfg.assistant, config::ASSISTANT_ID)].into_iter().filter_map(|(c, id)| {
+        // The pet's, the assistant's (its API keys) and the services', under their own ids.
+        .chain([(&cfg.pet, config::PET_ID), (&cfg.assistant, config::ASSISTANT_ID)].into_iter().filter_map(|(c, id)| {
             let c = c.as_ref()?;
             let fields: Vec<String> = secret::fields(&plugins.get(&c.plugin)?.manifest.config).cloned().collect();
             (!fields.is_empty()).then(|| (id.to_string(), c.plugin.clone(), fields))
@@ -636,9 +638,9 @@ pub(crate) fn secret_fields(cfg: &config::Config, plugins: &std::collections::Ha
 pub fn secret_set(app: AppHandle, state: State<'_, AppState>, widget_id: String, values: Map<String, Value>) -> CallResult<()> {
     let (plugin, fields) = {
         let rt = state.runtime.read().unwrap();
-        // The companion's secrets (an assistant's API keys), and a service's, are under their own ids.
-        let plugin = if widget_id == crate::config::COMPANION_ID {
-            rt.config.companion.as_ref().map(|c| c.plugin.clone()).ok_or_else(|| CallError::bad_args("save the companion once before setting its secrets"))?
+        // The pet's secrets (an assistant's API keys), and a service's, are under their own ids.
+        let plugin = if widget_id == crate::config::PET_ID {
+            rt.config.pet.as_ref().map(|c| c.plugin.clone()).ok_or_else(|| CallError::bad_args("save the pet once before setting its secrets"))?
         } else if widget_id == crate::config::ASSISTANT_ID {
             rt.config.assistant.as_ref().map(|c| c.plugin.clone()).ok_or_else(|| CallError::bad_args("save the assistant once before setting its secrets"))?
         } else if let Some(p) = widget_id.strip_prefix("@svc:") {
@@ -667,7 +669,7 @@ pub fn secret_set(app: AppHandle, state: State<'_, AppState>, widget_id: String,
         // The assistant's key 1.0.0 kept under the companion's id goes once a new one is saved or
         // it is removed, or it would come back (state.rs assistant_secret).
         if widget_id == crate::config::ASSISTANT_ID {
-            let _ = secret::delete(&plugin, crate::config::COMPANION_ID, field);
+            let _ = secret::delete(&plugin, crate::config::LEGACY_COMPANION_ID, field);
         }
     }
     config::reload(&app);

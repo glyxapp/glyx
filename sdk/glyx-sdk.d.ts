@@ -857,11 +857,11 @@ export interface GlyxHost {
   /**
    * "card" on the dashboard, "panel" in the widget's panel, "headless" in the frame a widget in the
    * tray or a pill runs in while it is on another page (nothing shows; render does not run),
-   * "companion" in a companion's page (@experimental), "assistant" in an assistant's, in Glyx's
-   * drawer (docs/assistant.md; it uses host.companion.shared and save, and host.closePanel closes
+   * "pet" in a pet's page (@experimental), "assistant" in an assistant's, in Glyx's
+   * drawer (docs/assistant.md; it uses host.assistant.shared and save, and host.closePanel closes
    * the drawer).
    */
-  readonly mode: "card" | "panel" | "headless" | "companion" | "assistant";
+  readonly mode: "card" | "panel" | "headless" | "pet" | "assistant";
   /** In a panel, the route it was opened at; null on the dashboard. */
   readonly route: { name: string; params: unknown } | null;
   /**
@@ -878,7 +878,7 @@ export interface GlyxHost {
    */
   addCard(opts?: { config?: Record<string, unknown> | null; title?: string | null }): Promise<{ added: boolean; id?: string; existing?: boolean }>;
   /**
-   * From a widget: something happened, for a companion to react to. Only the host's names go out.
+   * From a widget: something happened, for a pet to react to. Only the host's names go out.
    * @experimental
    */
   emit(name: "timer.done" | "todo.done" | "habit.done" | "celebrate"): void;
@@ -906,14 +906,18 @@ export interface GlyxHost {
    * the full texts the user marked (at most 10 of 8000 characters, 24000 in all) (@experimental).
    */
   share(lines: string | string[] | { text: string }[], opts?: { texts?: { title: string; text: string }[] }): void;
-  /** A companion's own: its stage, the pointer, events and shared summaries. @experimental */
-  readonly companion: {
+  /** A pet's own: its stage, the pointer, events and its options. @experimental */
+  readonly pet: {
     readonly stage: { width: number; height: number; floor: number };
     hit(rects: { x: number; y: number; w: number; h: number }[] | null): void;
     /** The pointer over the dashboard, in page px (the `cursor` permission). */
     onCursor(cb: (p: { x: number; y: number }) => void): () => void;
     onEvent(cb: (e: { name: string; from: string | null }) => void): () => void;
-    /** What the widgets the user allowed share (the `share` permission). */
+    save(patch: Record<string, unknown>): Promise<null>;
+  };
+  /** An assistant's own (mode "assistant", in Glyx's drawer): what it may read and its options. */
+  readonly assistant: {
+    /** What the widgets the user allowed in Settings › Assistant share. */
     shared(): Promise<{ widget: string; name: string; page: string | null; lines: string[]; at: number; app?: boolean; texts?: { title: string; text: string }[] }[]>;
     save(patch: Record<string, unknown>): Promise<null>;
   };

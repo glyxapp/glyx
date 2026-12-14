@@ -2,7 +2,7 @@
 // Edge cases of the dashboard that need the whole main window to happen, checked in its source:
 // "reload every frame" lets the parked cards go too, a resize before the first load does not
 // throw, a card opens its panel only from a click or key while someone sees it, the cards' pages
-// say where the pointer is only while a companion is drawn, the launcher's "Running" follows the
+// say where the pointer is only while a pet is drawn, the launcher's "Running" follows the
 // apps opened and closed while it shows, and the icon sprite parses.
 import test from "node:test";
 import assert from "node:assert/strict";
@@ -26,13 +26,13 @@ test("a card opens its panel only while someone sees it, from a click or key in 
   assert.match(read("sdk/glyx-sdk.js"), /post\(\{ type: "openPanel", route: String\(route\), params, gesture: navigator\.userActivation\?\.isActive !== false \}\)/);
 });
 
-test("a card's context says whether a companion is drawn over it, told after the companion is mounted", () => {
-  assert.match(body(MAIN, "cardContext"), /companion: companionOn\(\),/);
+test("a card's context says whether a pet is drawn over it, told after the pet is mounted", () => {
+  assert.match(body(MAIN, "cardContext"), /pet: petOn\(\),/);
   const load = body(MAIN, "loadNow");
-  // companion.mount puts the companion (and the assistant, assistant.js) in place.
-  assert.ok(load.indexOf("companion.mount(") >= 0 && load.indexOf("companion.mount(") < load.indexOf("renderPage()"), "mounted before the cards are told");
-  assert.match(read("src/companion.js"), /const mount = \(layout\) => \(mountCompanion\(layout\?\.companion, env\)/);
-  assert.match(read("src/companion.js"), /export const companionOn = \(\) => !!cur;/);
+  // pet.mount puts the pet (and the assistant, assistant.js) in place.
+  assert.ok(load.indexOf("pet.mount(") >= 0 && load.indexOf("pet.mount(") < load.indexOf("renderPage()"), "mounted before the cards are told");
+  assert.match(read("src/pet.js"), /const mount = \(layout\) => \(mountPet\(layout\?\.pet, env\)/);
+  assert.match(read("src/pet.js"), /export const petOn = \(\) => !!cur;/);
 });
 
 test("the launcher's Running follows the apps opened and closed while it shows", () => {
@@ -44,7 +44,7 @@ test("the launcher's Running follows the apps opened and closed while it shows",
 test("no export is left that only its own file uses, and parked.js has no finder only its test used", () => {
   assert.doesNotMatch(read("src/gallery.js"), /export (async )?function (uninstallPlugin|compareVersions)\(/);
   assert.doesNotMatch(read("src/grid.js"), /export const pxToCells/);
-  assert.doesNotMatch(read("src/companion.js"), /export function unmount\(/);
+  assert.doesNotMatch(read("src/pet.js"), /export function unmount\(/);
   assert.doesNotMatch(read("src/parked.js"), /byWindow/);
 });
 
@@ -58,10 +58,10 @@ test("the main window's markup has a space between every two attributes (the ico
   assert.match(read("src/index.html"), /<symbol id="min" viewBox="0 0 24 24">/);
 });
 
-test("the companion finds the card a pointer message came from in the registry, not among every iframe", () => {
-  const companion = read("src/companion.js");
-  assert.match(companion, /const el = frameOf\(source\)\?\.el\?\.\(\);/);
-  assert.doesNotMatch(companion, /querySelectorAll\("iframe"\)/);
+test("the pet finds the card a pointer message came from in the registry, not among every iframe", () => {
+  const pet = read("src/pet.js");
+  assert.match(pet, /const el = frameOf\(source\)\?\.el\?\.\(\);/);
+  assert.doesNotMatch(pet, /querySelectorAll\("iframe"\)/);
 });
 
 test("the live regions are in the page before their first message, and a card's error line is an alert", () => {

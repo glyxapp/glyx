@@ -5,7 +5,7 @@
 
 import { ACCENTS, labelSources } from "./settings.js";
 import { text } from "./text.js";
-import { companionPage, assistantPage, companionOps, companionKeys, companionKeysPending } from "./companion-settings.js";
+import { petPage, assistantPage, petOps, petKeys, petKeysPending } from "./pet-settings.js";
 import { pluginsPage } from "./plugins-settings.js";
 import { permissionSections } from "./access-settings.js";
 import { dataBackups as dataBackupList, dataHealth } from "./data-backups.js";
@@ -97,10 +97,10 @@ function panel(s, env, at = null) {
   const shownData = new Set();
   // The plugin whose row the list scrolls to once storage_info has answered (show).
   let focusData = null;
-  // Settings › Companion and › Assistant (companion-settings.js): each its draft and the keys typed in, until Save.
-  const companionCtx = { s, env, build: () => build(), group, item, draft: null, secrets: {} };
+  // Settings › Pet and › Assistant (pet-settings.js): each its draft and the keys typed in, until Save.
+  const petCtx = { s, env, build: () => build(), group, item, draft: null, secrets: {}, openGallery: (tab) => (cancel(), dispatchEvent(new CustomEvent("glyx:gallery", { detail: { tab } }))) };
   const assistantCtx = { s, env, build: () => build(), group, item, draft: null, secrets: {} };
-  const slots = [companionCtx, assistantCtx];
+  const slots = [petCtx, assistantCtx];
   // Settings › Tray icon and Pills (tray-settings.js).
   const labelCtx = { draft, orig, sources, build: () => build(), previewLabel: () => previewLabel(), keyOf, pickSource, sourceOptions,
     invoke: (cmd, args) => env.invoke(cmd, args), group, item, seg, select, slider, toggle };
@@ -119,7 +119,7 @@ function panel(s, env, at = null) {
     ["moments", t("Moments"), () => momentsPage({ draft, cfg, build, group, select }), t("Preferences")],
     ["tray", t("Tray icon"), () => trayPage(labelCtx), t("Preferences")],
     ["pills", t("Pills"), () => pillsPage(labelCtx), t("Preferences")],
-    ["companion", t("Companion"), () => companionPage(companionCtx), t("Preferences")],
+    ["pet", t("Pet"), () => petPage(petCtx), t("Preferences")],
     ["assistant", t("Assistant"), () => assistantPage(assistantCtx), t("Preferences")],
     ["plugins", t("Plugins"), () => pluginsPage(pluginsCtx), t("Preferences")],
     ...permissionSections({ s, env, group, item, pick: accessPick, go: (id) => go(id) }),
@@ -226,7 +226,7 @@ function panel(s, env, at = null) {
   }
 
   function dirty() {
-    const n = ops().length + (slots.some(companionKeysPending) ? 1 : 0);
+    const n = ops().length + (slots.some(petKeysPending) ? 1 : 0);
     btnSave.disabled = !n;
     status.textContent = n ? t("Unsaved changes") : t("Theme, transparency, tray and pills preview right away. Nothing is written to glyx.yml until you Save.");
     status.classList.toggle("as-dirty", !!n);
@@ -396,7 +396,7 @@ function panel(s, env, at = null) {
         item(t("Templates"), t("Ready-made pages. Adding one puts its pages beside yours; its theme only if you ask."), browse("templates")),
         item(t("Widgets"), t("New kinds of widgets to install."), browse("sources")),
         item(t("Mini apps"), t("Apps with a screen of their own, most with a card too."), browse("apps")),
-        item(t("Companions"), t("A pet or an assistant beside your dashboard."), browse("companions")),
+        item(t("Pets"), t("A pet or an assistant beside your dashboard."), browse("pets")),
         item(t("Plugins"), t("Services that run in the background and commands for the palette, with no card."), browse("plugins")),
         item(t("Themes"), t("Skins for the whole window."), browse("themes"))),
       group(t("Catalogs"), t("Other catalogs show their templates and widgets in the gallery beside glyx.org's. Someone else runs each one: Glyx still asks before anything is installed, but add only catalogs of people you trust. Saved on this computer at once."),
@@ -1282,14 +1282,14 @@ function panel(s, env, at = null) {
       const x = sources.find((y) => y.key === src.split("#")[0] || y.key === src);
       if (x && !x.explicit && !src.startsWith(x.plugin)) out.push({ op: "set", path: `${x.path}/id`, value: x.id });
     }
-    return [...out, ...slots.flatMap(companionOps)];
+    return [...out, ...slots.flatMap(petOps)];
   }
 
   async function save() {
     const list = ops();
-    // A key typed alone (the companion's or the assistant's) writes nothing to glyx.yml.
-    const keys = () => Promise.all(slots.map(companionKeys));
-    if (!list.length && slots.some(companionKeysPending)) return keys().then(close, (e) => env.notify(e?.message || String(e)));
+    // A key typed alone (the pet's or the assistant's) writes nothing to glyx.yml.
+    const keys = () => Promise.all(slots.map(petKeys));
+    if (!list.length && slots.some(petKeysPending)) return keys().then(close, (e) => env.notify(e?.message || String(e)));
     if (!list.length) return close();
     // What glyx.yml would refuse, said here, on the page where it can be fixed.
     const bad = draft.moments.find((m) => !m.name?.trim() || minuteOf(m.at) === null);
@@ -1308,8 +1308,8 @@ function panel(s, env, at = null) {
         env.notify(t("The widgets in glyx.yml changed while Settings was open. Open Settings again to save."));
         return false;
       }
-      if (["theme", "window", "label", "moments", "companion", "assistant"].every((k) => same(fresh.config?.[k], s.config?.[k]))) return list;
-      const overwrite = await ask(t("Theme, window, label, moment, companion or assistant settings were also changed in glyx.yml while Settings was open. Save yours over them?"),
+      if (["theme", "window", "label", "moments", "pet", "assistant"].every((k) => same(fresh.config?.[k], s.config?.[k]))) return list;
+      const overwrite = await ask(t("Theme, window, label, moment, pet or assistant settings were also changed in glyx.yml while Settings was open. Save yours over them?"),
         [[t("Save mine"), "primary", true], [t("Keep editing"), "", false]]);
       return overwrite ? list : false;
     };
@@ -1382,7 +1382,7 @@ const ICONS = {
   pills: '<rect x="3" y="8" width="18" height="8" rx="4"/><path d="M8 12h.01M11.5 12H17"/>',
   plugins: '<path d="M9 3v4M15 3v4"/><rect x="6" y="7" width="12" height="6" rx="2"/><path d="M12 13v3a3 3 0 0 1-3 3H8"/>',
   assistant: '<path d="M12 3.5c.5 4.1 2.6 7.4 8.5 8.5-5.9 1.1-8 4.4-8.5 8.5-.5-4.1-2.6-7.4-8.5-8.5 5.9-1.1 8-4.4 8.5-8.5Z"/>',
-  companion: '<circle cx="8" cy="9" r="1.6"/><circle cx="16" cy="9" r="1.6"/><circle cx="5" cy="14" r="1.6"/><circle cx="19" cy="14" r="1.6"/><path d="M12 13c-2.5 0-4.5 2.6-4.5 4.5 0 1.4 1.2 2 2.4 1.7 1.4-.3 2.8-.3 4.2 0 1.2.3 2.4-.3 2.4-1.7 0-1.9-2-4.5-4.5-4.5z"/>',
+  pet: '<circle cx="8" cy="9" r="1.6"/><circle cx="16" cy="9" r="1.6"/><circle cx="5" cy="14" r="1.6"/><circle cx="19" cy="14" r="1.6"/><path d="M12 13c-2.5 0-4.5 2.6-4.5 4.5 0 1.4 1.2 2 2.4 1.7 1.4-.3 2.8-.3 4.2 0 1.2.3 2.4-.3 2.4-1.7 0-1.9-2-4.5-4.5-4.5z"/>',
   gallery: '<rect x="3.5" y="3.5" width="7" height="7" rx="1.5"/><rect x="13.5" y="3.5" width="7" height="7" rx="1.5"/><rect x="3.5" y="13.5" width="7" height="7" rx="1.5"/><path d="M17 13.5v7M13.5 17h7"/>',
   diagnostics: '<path d="M3 12h4l2.5-6 5 12 2.5-6h4"/>',
   data: '<ellipse cx="12" cy="6" rx="7" ry="2.8"/><path d="M5 6v12c0 1.5 3.1 2.8 7 2.8s7-1.3 7-2.8V6M5 12c0 1.5 3.1 2.8 7 2.8s7-1.3 7-2.8"/>',

@@ -27,7 +27,7 @@ use crate::settings::{self, Patch};
 use crate::state::AppState;
 
 mod diff;
-use diff::{fixed_secrets, follow_label, keep_pet, keep_share, page_label, rekey, summarize};
+use diff::{fixed_secrets, follow_label, keep_share, page_label, rekey, summarize};
 
 /// Templates and widgets are small; anything bigger is rejected (also guards the inflater).
 const MAX_TEXT: usize = 512 * 1024;
@@ -171,7 +171,7 @@ fn decode_text(bytes: &[u8]) -> Option<String> {
 /// all the same: a widget behind an `import` link is a widget (as a template it would be a
 /// config without pages). Never the other way: a template behind an `add` link stays a widget,
 /// which it is not, rather than replace the dashboard. A bundle is refused: its glyx.yml could
-/// replace the whole config, its companion and services included, so it comes only from a file
+/// replace the whole config, its pet and services included, so it comes only from a file
 /// the user opens themselves (Settings › Data & backups › Import…, or dropped on the window).
 fn link_kind(named: Kind, bytes: &[u8]) -> Result<Kind, String> {
     match (named, kind_of("", bytes)) {
@@ -459,13 +459,13 @@ fn prepare<'a>(
         }
         // A template made before the free grid has page columns.
         config::columns_to_grid(&mut value);
-        // A 1.0.0 template's assistant, written as its companion (docs/assistant.md §6).
+        // A template of an earlier Glyx: its `companion:` is the pet, or the assistant of 1.0.0
+        // (docs/assistant.md §6).
         config::settle_assistant_value(&mut value, &|p| plugin(p).is_some_and(|x| x.manifest.is_assistant()));
-        keep_pet(&mut value, current)?;
         let mut warnings = rekey(&mut value, current, &plugin, true);
         warnings.extend(keep_share(&mut value, current));
         let cfg = config::from_value(&value)?;
-        // A companion or service it changes does not keep what you saved for yours (fixed_secrets).
+        // A pet or service it changes does not keep what you saved for yours (fixed_secrets).
         for (_, _, _, who) in fixed_secrets(current, &cfg, &plugin) {
             let said = format!("{who} is set up differently, so it does not use the sign-in or keys saved for yours; enter them again in its settings.");
             // The assistant's two ids (its own and 1.0.0's) are one to the user.
@@ -523,7 +523,7 @@ fn read_doc(bytes: &[u8]) -> Result<Value, String> {
 /// tray or pills changes. A page named as one of yours is added as "News 2". Its widgets get
 /// ids of their own when it is applied, so they start empty. Its look (`theme`, and its
 /// `moments` when you have none) is offered apart (`look` in the summary) and used only when
-/// asked for; its window mode, tray, pills, companion, services, apps and pet are never used.
+/// asked for; its window mode, tray, pills, pet, services, apps and pet are never used.
 fn prepare_pages<'a>(bytes: Vec<u8>, current: &Config, plugin: impl Fn(&str) -> Option<&'a Plugin>) -> Result<(Pending, Value), String> {
     let mut value = read_doc(&bytes)?;
     if !value.get("pages").is_some_and(Value::is_array) {
@@ -593,7 +593,7 @@ fn prepare_pages<'a>(bytes: Vec<u8>, current: &Config, plugin: impl Fn(&str) -> 
 }
 
 /// The ids a new widget may not get: those of the dashboard, of the widgets in the trash
-/// (docs/widget-data.md §8.3), and those the companion may read (`companion.share`): an id left
+/// (docs/widget-data.md §8.3), and those the pet may read (`pet.share`): an id left
 /// there by a widget since removed would let the next widget given it share with the assistant
 /// without the user turning that on.
 fn taken_ids(state: &AppState) -> HashSet<String> {
@@ -604,9 +604,9 @@ fn taken_ids(state: &AppState) -> HashSet<String> {
     taken
 }
 
-/// The widget ids `companion.share` and `assistant.share` name.
+/// The widget ids `pet.share` and `assistant.share` name.
 fn shared_ids(cfg: &Config) -> impl Iterator<Item = String> + '_ {
-    cfg.companion.iter().chain(&cfg.assistant).flat_map(|c| c.share.iter()).filter(|id| config::app_of(id).is_none()).cloned()
+    cfg.pet.iter().chain(&cfg.assistant).flat_map(|c| c.share.iter()).filter(|id| config::app_of(id).is_none()).cloned()
 }
 
 /// `${env:NAME}` values anywhere in an import. They read this PC's environment (svc::secret::fill),
@@ -1010,7 +1010,7 @@ fn apply(app: &AppHandle, state: &AppState, nonce: u64, choice: Choice) -> Resul
                 secrets_before = Some(before());
                 let here = use_template(state, &path, &backup_dir, prepared, &rev)?;
                 // Only once the new config is written (a refused or failed import deletes
-                // nothing), and before it is loaded (`config::reload` below), so the companion or
+                // nothing), and before it is loaded (`config::reload` below), so the pet or
                 // service it changes never runs with what was saved for yours.
                 for (plugin, id, fields, _) in &reset {
                     for f in fields {
@@ -1033,7 +1033,7 @@ fn apply(app: &AppHandle, state: &AppState, nonce: u64, choice: Choice) -> Resul
                 return Err("Installing widgets from outside Glyx needs Glyx Advanced.".into());
             }
             install(&state.paths.user_plugins, &pkg)?;
-            // A companion, service or skin has no card: whatever the dialog sent, it goes on no page.
+            // A pet, service or skin has no card: whatever the dialog sent, it goes on no page.
             if let Some(page) = page.filter(|_| pkg.manifest.has_widget()) {
                 add_widget(state, &path, &backup_dir, page, json!({ "plugin": pkg.manifest.id }), allow_drop)?;
             }

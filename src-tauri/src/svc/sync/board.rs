@@ -2,7 +2,7 @@
 //! dashboard send, and how what comes is put in the file here. Each shared page is a part of
 //! its own (`page:<key>`), so two computers editing two pages do not meet; the order of the
 //! shared pages is one (`order`), and the settings every computer has alike another (`rest`:
-//! the theme, the moments, the companion, the services, the mini apps' options). The window,
+//! the theme, the moments, the pet, the services, the mini apps' options). The window,
 //! the tray and pills and the pet are each computer's own, and so is a page written with
 //! `sync: false`, with what its widgets keep.
 //!
@@ -14,7 +14,7 @@ use std::collections::{BTreeMap, HashSet};
 use serde_json::{Map, Value};
 
 /// The top-level settings of glyx.yml each computer keeps its own of.
-pub const OWN_KEYS: [&str; 4] = ["pages", "window", "label", "pet"];
+pub const OWN_KEYS: [&str; 3] = ["pages", "window", "label"];
 
 /// What of a dashboard is shared, and what stays on this computer.
 #[derive(Debug, Clone, Default, PartialEq)]

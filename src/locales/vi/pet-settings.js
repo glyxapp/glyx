@@ -1,5 +1,5 @@
 export default {
-  "Companion": "Companion",
+  "Pet": "Thú cưng",
   "None": "Không có",
   "Assistant": "Trợ lý",
   ["A character that lives on the dashboard, over the cards. It takes the pointer only where it is drawn; "
@@ -10,8 +10,10 @@ export default {
     "Trợ lý trả lời câu hỏi của bạn trong một ngăn bên phải: ✦ trên thanh tiêu đề, hoặc Ctrl+J. Nó dùng dịch vụ AI và key bạn đặt ở đây.",
   "Show ✦ and answer in the drawer.": "Hiện ✦ và trả lời trong ngăn bên phải.",
   "Which assistant answers.": "Trợ lý nào trả lời.",
-  "Who lives on your dashboard. More are in the Gallery.": "Ai sống trên dashboard của bạn. Có thêm trong Thư viện.",
-  "None is installed. Look in the Gallery.": "Chưa cài companion nào. Hãy xem trong Thư viện.",
+  "Who lives on your dashboard.": "Ai sống trên dashboard của bạn.",
+  "None is installed yet. Find one in the Gallery.": "Chưa cài thú cưng nào. Tìm một bé trong Thư viện.",
+  "More in the Gallery": "Thêm trong Thư viện",
+  "None is installed. Look in the Gallery.": "Chưa cài cái nào. Hãy xem trong Thư viện.",
   "Options": "Tuỳ chọn",
   "{what}. Sends the full text of what you mark to the AI service with each question.":
     "{what}. Gửi toàn bộ nội dung những gì bạn đánh dấu tới dịch vụ AI cùng mỗi câu hỏi.",

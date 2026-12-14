@@ -139,7 +139,7 @@ export function extensionsHost(deps) {
     palette: (o) => openPalette(paletteEnv, { quick: o?.quick === true, text: typeof o?.text === "string" ? o.text : "" }),
     /**
      * The widgets to run in hidden frames before those the label routes name: for commands, and
-     * the apps' own instances the companion may read (they share while they run, share.js).
+     * the apps' own instances the pet may read (they share while they run, share.js).
      */
     headlessExtra: () => [...headlessExtra(), ...sharedApps(deps.layout())],
     /**

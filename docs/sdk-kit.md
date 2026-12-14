@@ -84,7 +84,7 @@ Mở `http://localhost:5170`. Trang của plugin chạy **SDK thật** trong m�
 
 Thanh trên: thẻ hay màn hình mini app, cỡ, sáng tối, tiếng Việt hay Anh, *Refresh*, *Reset data*, và chạy một lệnh của gói (`contributes.commands`) với chữ gõ vào, như bảng lệnh. Option và state giữ trong `localStorage` của trình duyệt, theo plugin. `?trace=1` ghi mọi lời gọi (cả nguồn và state). `?sandbox=0` bỏ sandbox cho trình duyệt nhúng không nạp iframe sandbox (browser pane của Claude chặn chúng); trang khi đó cùng origin với trang ngoài, điều Glyx không bao giờ cho.
 
-Nguồn do Glyx cung cấp trả về số liệu bịa (`tools/plugin-dev/samples.mjs`): `keys` và `aiUsage`, cần đúng quyền của chúng, cùng một giờ thì cùng số, nên xem được Typing và các widget mức dùng AI ở đây, cả thẻ lẫn panel. Không có ở đây: nguồn `system`, pack, video, secret, label thật, companion; gọi tới chúng là `UNSUPPORTED`.
+Nguồn do Glyx cung cấp trả về số liệu bịa (`tools/plugin-dev/samples.mjs`): `keys` và `aiUsage`, cần đúng quyền của chúng, cùng một giờ thì cùng số, nên xem được Typing và các widget mức dùng AI ở đây, cả thẻ lẫn panel. Không có ở đây: nguồn `system`, pack, video, secret, label thật, pet, assistant; gọi tới chúng là `UNSUPPORTED`.
 
 ### 4.2 Mock host cho test
 

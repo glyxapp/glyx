@@ -83,7 +83,7 @@
 .app-tab:is(.on,:hover,:focus-visible) .x.win{display:inline}
 .window.screen-open #tabs .tab.on{background:none;color:var(--dim);box-shadow:none}
 
-/* The companion (companion.js): a frame over the dashboard and its cards, under panels (z 40+) and dialogs. */
+/* The pet (pet.js): a frame over the dashboard and its cards, under panels (z 40+) and dialogs. */
 .cstage{position:absolute;left:0;right:0;bottom:0;top:44px;z-index:30;pointer-events:none}
 /* Settings, the Gallery, Widget lab and a dialog are drawn under it (z 15–21): the pet steps out of sight meanwhile. */
 #win:has(:is(.appset,.gal,.lab,.modal)) .cstage{visibility:hidden}
@@ -92,10 +92,26 @@
 .cmenu button{text-align:left;padding:6px 10px;border-radius:6px;font-size:13px}
 .cmenu button:hover,.cmenu button:focus-visible{background:var(--hover)}
 .cmenu hr{border:0;border-top:1px solid var(--border);margin:4px 2px}
-/* Settings › Companion (companion-settings.js): its own Apply, and its options form across the row. */
+/* Settings › Pet (pet-settings.js): its own Apply, and its options form across the row. */
 .as-apply{display:flex;align-items:center;gap:10px}
 .as-apply-end{justify-content:flex-end;margin-top:14px}
 .as-row.as-form{display:block}
+/* Its album: a card per pet in a row that scrolls sideways, the one chosen filled. */
+.as-row.as-album{display:block}
+.as-album .as-text{margin-bottom:10px}
+.pet-album{display:flex;gap:10px;overflow-x:auto;padding:2px 2px 8px;scroll-snap-type:x proximity;scrollbar-width:thin}
+.pet-card{flex:none;width:112px;min-width:0;display:flex;flex-direction:column;align-items:center;gap:6px;padding:8px 8px 10px;border:1px solid var(--border);border-radius:10px;background:transparent;color:var(--text);scroll-snap-align:start;cursor:pointer;transition:background .12s,border-color .12s}
+.pet-card:hover{background:var(--hover)}
+.pet-card:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.pet-card.on{background:var(--accent-soft);border-color:color-mix(in srgb,var(--accent) 55%,transparent)}
+.pet-art{width:96px;height:96px;display:grid;place-items:center;border-radius:8px;background:color-mix(in srgb,var(--text) 5%,transparent);overflow:hidden}
+.pet-art img{width:100%;height:100%;object-fit:contain;user-select:none}
+.pet-icon{font-size:40px;line-height:1;color:var(--dim)}
+.pet-none{font-size:34px}
+.pet-name{width:100%;font-size:12.5px;font-weight:500;text-align:center;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pet-card.on .pet-name{color:var(--accent)}
+.pet-more{border-style:dashed;color:var(--dim)}
+.pet-more .pet-name{font-weight:400}
 
 /* The command palette (palette.js): a search box near the top, its commands under it. */
 .pl-scrim{position:absolute;inset:0;z-index:60;background:rgba(0,0,0,.25)}

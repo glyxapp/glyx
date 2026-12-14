@@ -772,7 +772,7 @@ Shell chặn vài lời gọi trước khi tới host (`src/frame-calls.js`, `sr
 - Thẻ xem trước (Add widget, ô cỡ trong cài đặt widget, Widget lab) trả `UNSUPPORTED` cho `openUrl`, `commands.run` và `card.add`: người dùng chưa thêm widget đó.
 - Trả lời của một lời gọi chỉ tới đúng trang đã gọi; trang đã nạp lại (đổi variant, *Reload*, `STALE_CODE`) không nhận trả lời của trang trước, vì số lời gọi đếm lại từ 1 mỗi lần nạp.
 
-Context gửi cho thẻ có `companion` (true khi companion đang vẽ trên dashboard); SDK chỉ gửi vị trí con trỏ khi đó.
+Context gửi cho thẻ có `pet` (true khi pet đang vẽ trên dashboard); SDK chỉ gửi vị trí con trỏ khi đó.
 
 ### 4.10 Dò tính năng, và vài API ngoài `host.widget`
 
@@ -783,7 +783,7 @@ Context gửi cho thẻ có `companion` (true khi companion đang vẽ trên das
 | Dữ liệu và state | `widget`, `source`, `source.each`, `source.shared`, `sources`, `source.host`, `revive`, `state`, `state.ops`, `state.cas`, `state.collection`, `state.atOf`, `storage.widget`, `cache`, `hash`, `alarm`, `packs` |
 | Vẽ, cỡ, nhịp | `card`, `size`, `parts`, `measure`, `tick`, `locale`, `glance`, `presence`, `animate` (`host.animateChanges`), `headless`, `visibility` (`host.visible`, `host.onVisibility`), `refreshed` (trang báo kết quả của ↻, widget-architecture.md §13.26) |
 | Header, menu, hộp thoại | `actions`, `actions.choose` (`host.actions.choose`: chọn giá trị của một choice/toggle như người dùng chọn), `panel`, `items`, `toast`, `confirm`, `clipboard`, `drop`, `config.patch`, `config.patch.list` |
-| Gói, mini app, companion | `app` (`host.openApp`), `companion`, `emit`, `share`, `commands`, `commands.run`, `video`, `celebrate` (`host.celebrate`: chùm ký hiệu của skin bay trên thẻ) |
+| Gói, mini app, pet | `app` (`host.openApp`), `pet`, `emit`, `share`, `commands`, `commands.run`, `video`, `celebrate` (`host.celebrate`: chùm ký hiệu của skin bay trên thẻ) |
 | Khác | `strings` (`host.strings(table)`: trả `T(key, vars)`, chữ của trang theo khoá với `{name}` thay bằng `vars.name`); `el` (`host.el(tag, className, ...children)`: phần tử mới, con là phần tử hay chữ, bỏ `null` và `""`); `disposers`: mọi `on…` của host trả một hàm để thôi nghe; `ambient`: `host.ambient`, nội bộ cho Weather (thời tiết cho skin vẽ), không có trong d.ts |
 
 **`host.media`** (quyền `media`, `svc/media.rs`, qua media controls của Windows): `host.media({ have })` trả `MediaSnapshot` của cái đang phát ở bất kỳ app nào (app, tên bài, nghệ sĩ, album, trạng thái, vị trí, ảnh bìa; `have` là `coverKey` trang đang giữ, để host không gửi lại ảnh bìa), hoặc null khi không app nào có phiên media. `host.media.command(action)`, `action` là `"play" | "pause" | "toggle" | "next" | "previous"`, điều khiển phiên đó (`bridge.rs` `media.command`); trả `false` khi không có phiên hay app không làm gì, `BAD_ARGS` với action khác, `PERMISSION_DENIED` khi thiếu quyền.

@@ -21,17 +21,15 @@ pub struct Config {
     pub window: WindowCfg,
     pub label: LabelCfg,
     pub pages: Vec<Page>,
-    /// The native Beage pup (experiment, src/pet_host.rs); unset means no pet.
-    #[serde(skip_serializing_if = "Option::is_none")]
-    pub pet: Option<PetCfg>,
-    /// The companion that lives beside the dashboard (docs/extension-kinds.md §4); none when
+    /// The pet that lives beside the dashboard (docs/extension-kinds.md §4); none when
     /// left out.
     #[serde(skip_serializing_if = "Option::is_none")]
-    pub companion: Option<CompanionCfg>,
-    /// The assistant (docs/assistant.md): a package of class "assistant", in a drawer of its own,
-    /// beside the companion. A file of 1.0.0 may have it as `companion:` (settle_assistant).
+    pub pet: Option<SlotCfg>,
+    /// The assistant (docs/assistant.md): a package that brings `contributes.assistants`, in a
+    /// drawer of its own, beside the pet. A file of 1.0.0 may have it as `companion:`
+    /// (legacy_pet, then settle_assistant).
     #[serde(skip_serializing_if = "Option::is_none")]
-    pub assistant: Option<CompanionCfg>,
+    pub assistant: Option<SlotCfg>,
     /// Plugins that run in the background, with no card (docs/extension-kinds.md §5): one entry
     /// per package that brings `contributes.services`.
     #[serde(skip_serializing_if = "Vec::is_empty")]
@@ -50,15 +48,6 @@ pub struct Config {
     /// from Settings keeps them (its patches change only what they name).
     #[serde(skip)]
     pub warnings: Vec<String>,
-}
-
-/// `pet: { assets: <folder> }` (docs/settings.md §3.7). Keys it does not know (a later version's) are
-/// left out, not an error, so a newer glyx.yml still loads.
-#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
-pub struct PetCfg {
-    /// The staged assets folder (beagle.json, sheets/, props/, tail.png, blink.png); a relative
-    /// path is taken from the config folder.
-    pub assets: PathBuf,
 }
 
 /// One of `apps:` in glyx.yml: the options a mini app's own instance runs with.
@@ -83,18 +72,15 @@ pub fn service_id(plugin: &str) -> String {
     format!("@svc:{plugin}")
 }
 
-/// `companion:` in glyx.yml: which companion, where, its options, and the widgets whose
-/// summaries an assistant may read (`share`, docs/extension-kinds.md §4.5).
+/// `pet:` or `assistant:` in glyx.yml: which package, its options, and the widgets whose
+/// summaries it may read (`share`, docs/extension-kinds.md §4.5).
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
-pub struct CompanionCfg {
-    /// The package that brings it (its `contributes.companions`).
+pub struct SlotCfg {
+    /// The package that brings it (its `contributes.pets` or `contributes.assistants`).
     pub plugin: String,
-    /// "dashboard" (behind the cards) or "desktop" (on the desktop; the native pet, later).
-    #[serde(default = "dashboard", rename = "where", skip_serializing_if = "is_dashboard")]
-    pub place: String,
     #[serde(default, skip_serializing_if = "is_empty_object")]
     pub config: Value,
-    /// Ids of widgets whose `host.share` summaries the companion may read, when it has the
+    /// Ids of widgets whose `host.share` summaries the pet may read, when it has the
     /// `share` permission. Off for every widget until the user turns it on in Settings.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub share: Vec<String>,
@@ -103,39 +89,64 @@ pub struct CompanionCfg {
     pub hidden: bool,
 }
 
-/// The instance id the companion's page calls as (bridge.rs `plugin_call`): no widget id has an `@`.
-pub const COMPANION_ID: &str = "@companion";
+/// The instance id the pet's page calls as (bridge.rs `plugin_call`): no widget id has an `@`.
+pub const PET_ID: &str = "@pet";
+
+/// The id an earlier Glyx saved the companion's secrets under: 1.0.0 kept the assistant's keys
+/// there, which it still falls back on (state.rs assistant_secret, docs/assistant.md §6).
+pub const LEGACY_COMPANION_ID: &str = "@companion";
 
 /// The instance id the assistant's page calls as (docs/assistant.md §3).
 pub const ASSISTANT_ID: &str = "@assistant";
 
-/// A file of 1.0.0 had the assistant as its companion (docs/assistant.md §6): with no `assistant:`
-/// and a `companion:` whose package `is_assistant`, that companion is the assistant, and there is
-/// no companion. On the value as written, so Settings shows and saves the file so (settings_get,
-/// write_patched); the file is never written for it alone. Whether it moved one.
+/// A file of an earlier Glyx, on the value as written: its `companion:` is now `pet:`, and the
+/// native pup's `pet: { assets }` (an experiment, gone) is left out. Its `where:` too, since a
+/// pet is only drawn on the dashboard. Whether it changed anything.
+pub fn legacy_pet(value: &mut Value) -> bool {
+    let Some(root) = value.as_object_mut() else { return false };
+    let mut changed = false;
+    if root.get("pet").is_some_and(|p| p.get("plugin").is_none()) {
+        root.remove("pet");
+        changed = true;
+    }
+    if let Some(c) = root.remove("companion") {
+        if !root.contains_key("pet") {
+            root.insert("pet".into(), c);
+        }
+        changed = true;
+    }
+    for key in ["pet", "assistant"] {
+        changed |= root.get_mut(key).and_then(Value::as_object_mut).is_some_and(|o| o.remove("where").is_some());
+    }
+    changed
+}
+
+/// A file of 1.0.0 had the assistant as its companion (docs/assistant.md §6), `pet:` once
+/// legacy_pet read it: with no `assistant:` and a `pet:` whose package `is_assistant`, that pet
+/// is the assistant, and there is no pet. On the value as written, so Settings shows and saves
+/// the file so (settings_get, write_patched); the file is never written for it alone. Whether it
+/// moved one.
 pub fn settle_assistant_value(value: &mut Value, is_assistant: &dyn Fn(&str) -> bool) -> bool {
+    legacy_pet(value);
     let Some(root) = value.as_object_mut() else { return false };
     if root.get("assistant").is_some_and(|a| !a.is_null()) {
         return false;
     }
-    let moves = root.get("companion").and_then(|c| c.get("plugin")).and_then(Value::as_str).is_some_and(is_assistant);
+    let moves = root.get("pet").and_then(|c| c.get("plugin")).and_then(Value::as_str).is_some_and(is_assistant);
     if !moves {
         return false;
     }
-    let mut c = root.remove("companion").unwrap_or(Value::Null);
-    if let Some(o) = c.as_object_mut() {
-        o.remove("where");
-    }
+    let c = root.remove("pet").unwrap_or(Value::Null);
     root.insert("assistant".into(), c);
     true
 }
 
 /// `settle_assistant_value` on a parsed config (the one that runs).
 pub fn settle_assistant(cfg: &mut Config, is_assistant: &dyn Fn(&str) -> bool) -> bool {
-    if cfg.assistant.is_some() || !cfg.companion.as_ref().is_some_and(|c| is_assistant(&c.plugin)) {
+    if cfg.assistant.is_some() || !cfg.pet.as_ref().is_some_and(|c| is_assistant(&c.plugin)) {
         return false;
     }
-    cfg.assistant = cfg.companion.take().map(|c| CompanionCfg { place: "dashboard".into(), ..c });
+    cfg.assistant = cfg.pet.take();
     true
 }
 
@@ -148,14 +159,6 @@ pub fn app_id(plugin: &str) -> String {
 /// The plugin of an app's own instance id (`app_id`), else None.
 pub fn app_of(id: &str) -> Option<&str> {
     id.strip_prefix("@app:")
-}
-
-fn dashboard() -> String {
-    "dashboard".into()
-}
-
-fn is_dashboard(s: &String) -> bool {
-    s == "dashboard"
 }
 
 fn is_empty_object(v: &Value) -> bool {
@@ -699,6 +702,7 @@ pub fn load(path: &Path) -> Result<(Result<Config, String>, String), String> {
 pub fn from_value(value: &Value) -> Result<Config, String> {
     let mut value = value.clone();
     columns_to_grid(&mut value);
+    legacy_pet(&mut value);
     let mut cfg: Config = serde_json::from_value(value).map_err(|e| e.to_string())?;
     migrate(&mut cfg);
     cfg.warnings = defaults_for_unknown(&mut cfg);
@@ -713,6 +717,7 @@ pub fn from_value(value: &Value) -> Result<Config, String> {
 pub fn migrated_value(value: &Value) -> Option<Value> {
     let mut value = value.clone();
     columns_to_grid(&mut value);
+    legacy_pet(&mut value);
     let mut cfg: Config = serde_json::from_value(value).ok()?;
     migrate(&mut cfg);
     serde_json::to_value(cfg).ok()
@@ -1187,7 +1192,6 @@ pub fn reload<R: tauri::Runtime>(app: &AppHandle<R>) {
     let mode = state.reload();
     crate::window::apply_mode(app, &mode);
     state.label.reconfigure(app);
-    crate::pet_host::sync(app);
     crate::packs::ensure(app, false);
     let _ = app.emit_to("main", "glyx:config", ());
 }

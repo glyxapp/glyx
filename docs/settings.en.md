@@ -104,15 +104,13 @@ label:                        # DESIGN §13.1
 
 pages: [ ... ]                # §3.2
 
-companion:                    # docs/extension-kinds.md §4: a pet living on the dashboard; absent = none
-  plugin: cleon.beagle        # the package that brings it (`contributes.companions`, class pet)
-  where: dashboard            # dashboard (behind the cards) | desktop; dashboard is not written
-  config: { ... }             # its options
-  share: []                   # as assistant.share below, for a companion with the `share` permission (rare)
-  hidden: false
+pet:                          # docs/extension-kinds.md §4: a pet living on the dashboard; absent = none (an older file's `companion:` is read as `pet:`)
+  plugin: cleon.beagle        # the package that brings it (`contributes.pets`)
+  config: { ... }             # its options; its keys are in Credential Manager (`@pet`)
+  hidden: false               # off, options kept
 
 assistant:                    # docs/assistant.md: the assistant in a drawer on the right (✦, Ctrl+J); absent = none
-  plugin: glyx.assistant      # a package whose companion is of class assistant
+  plugin: glyx.assistant      # a package that brings `contributes.assistants`
   config: { provider: anthropic }   # its keys are in Credential Manager (`@assistant`), not here
   share: [weather-1]          # ids of the widgets whose summaries the assistant may read (`share` permission), all off until turned on in Settings › Assistant
   hidden: false               # off, options kept
@@ -125,7 +123,6 @@ services:                     # docs/extension-kinds.md §5: background plugins,
 apps:                         # docs/extension-kinds.md §3.6: options of a mini app opened when none of its cards exist, by package
   glyx.calendar: { config: { ... } }
 
-pet: { assets: beagle }       # experimental, Windows only: the Beage puppy on the desktop (§3.7); absent = none
 moments:                      # docs/moments.md: each moment runs from its time to the next moment
   - name: Night
     at: "21:00"               # HH:MM
@@ -254,28 +251,6 @@ pages:
 - Changing the variant reloads the iframe.
 
 Errors in `variant`, `height`, `rows`, `cols`, `width` or `style` are widget-level errors (§5.1): only that widget is blocked.
-
-### 3.7 `pet` (experimental)
-
-> **Experimental** (branch `exp/native-beagle`, Windows only): may change or be removed without migration.
-
-```yaml
-pet:
-  assets: D:/beagle           # folder of staged assets (beagle.json, sheets/, props/, tail.png, blink.png); relative paths are from the config folder
-```
-
-- With `pet` → the host runs the native Beage puppy (`src-tauri/crates/beagle/src`, a layered Win32 window, no WebView) on the main screen, hidden when an app is full screen. Without `pet` → no pet. Unknown keys in `pet` are ignored (for later versions) and do not break the whole file.
-- Applied at startup and at every config reload: changing `assets` restarts the pet, removing `pet` turns it off; if `pet` does not change, it stays shown or hidden as it is.
-- The tray gets an extra **Hide pet** / **Show pet** item right after **Pills** (only with `pet`). Hide: the puppy runs off the screen, then the window closes. **Quit** in the puppy's right-click menu also only hides the pet, without quitting Glyx; Show pet starts it again from the beginning.
-- Notifications Glyx sends (a widget's `host.notify`) also become a letter the puppy brings (app "Glyx", title, content), while the pet is shown.
-- Missing folder or broken assets: no pet, and the error goes to the host log (`glyx.log`); the tray item becomes **Pet unavailable (see glyx.log)** (not clickable). A config reload (even when `pet` has not changed) tries again.
-- **`brain.wasm`** (optional) in the `assets` folder: if present, the puppy's "brain" (behaviour, not drawing) runs from this WASM module in a sandbox (wasmi) instead of the brain built into Glyx; if absent, the built-in brain is used. No new key in glyx.yml. `glyx.log` records which brain is running (`beagle: brain in WASM (N KB)` or `beagle: built-in brain`).
-  - Sandbox: each call into the module has a limited amount of fuel (about 20 million instructions; a module stuck in a loop is stopped instead of hanging the pet), and averaged over every 2 seconds there is also a fuel limit per tick (a module that burns CPU constantly is stopped too); the module's memory is at most 32 MB, the file at most 8 MB. Data the module returns (the scene to draw, menus, sounds) is checked before use: element counts, text lengths, coordinates and sizes are limited, and going over is an error. The module must be built from the same Glyx source as the running app: the two sides compare an ABI version number (a hash of the exchanged data types and the export list), and a mismatch is rejected.
-  - A module that cannot be read, loaded or has a mismatched ABI: the pet does not run, as with broken assets above (**Pet unavailable**, the reason in `glyx.log`). A module failing midway (trap, out of fuel, returning broken or over-limit data): the puppy closes and also becomes **Pet unavailable** (not hidden, since Show pet would only fail again). A config reload tries again.
-  - Adding, replacing or deleting `brain.wasm` while the pet is shown: a config reload restarts the puppy with the new brain. While the pet is hidden, Show pet reads the file again.
-  - Building `brain.wasm` (rustup installs the `wasm32-unknown-unknown` target itself, since `src-tauri/rust-toolchain.toml` lists it): in `src-tauri/pet-brain-wasm` run `cargo build --release --target wasm32-unknown-unknown` and copy `target/wasm32-unknown-unknown/release/pet_brain_wasm.wasm` to `<pet folder>/brain.wasm` (`src-tauri/pet-brain-wasm/README.md`). Rebuild after every change to `src/beagle/brain/` or `src/beagle/{events,scene,meta}.rs`: the ABI number changes only with data types and exports, so an old module after a behaviour change in `brain/` still loads and runs the old behaviour.
-  - A debug build (`tauri dev`) runs the module much more slowly (about 2.5 ms per tick, against ~0.13 ms in a release build).
-- Importing a template or a bundle's config does not carry `pet`: `pet` is a folder on this computer, so your current `pet` (or its absence) stays as it is.
 
 ---
 
@@ -520,7 +495,8 @@ The initial design (the sketch above and the table below); what was actually bui
 | Moments | The moments of the day, one card per moment: time, name, days, the page opened and the theme it brings ([moments.md](moments.en.md) §6, `src/moments-settings.js`); saved with the panel's *Save* | `/moments` |
 | Tray icon | At the top, an enlarged end of the taskbar (`src/tray-settings.js`): the Glyx icon as Windows receives it (text, `%` dropped beyond 2 characters, a bar coloured by level) and its tooltip, with real values from `label_shown`; *None* gives the plain Glyx icon. Below that is *Value in the tray*. A change shows at once on the real tray, before the file is written | `/label/tray` |
 | Pills | At the top, a scaled-down screen: pills stacked from the starting corner, each with the real value it shows (`label_shown`: large text and a sub-line, or rows of name/bar/value/note) by detail level and opacity, as blocks when there is no value yet; click a corner to change the starting corner. The pill list (number, source + detail level, up/down, delete; *+ Add a pill…* picks the source directly); *Style* (default detail level, starting corner, opacity, hideFullscreen, hideFromCapture) shows only when there are pills. The image is refreshed every 2 seconds while the page is open | `/label` |
-| Companion | Which pet lives on the dashboard, and its options ([extension-kinds.md](extension-kinds.en.md) §4, `src/companion-settings.js` `companionPage`); *Assistant*: the assistant (on or off, AI, keys, the widgets it may read; [assistant.md](assistant.en.md), `assistantPage`). Saved with Save | `/companion`, `/assistant` |
+| Pet | Which pet lives on the dashboard, picked from an album of cards (*None*, each installed pet with its preview, *More in the Gallery*), and its options ([extension-kinds.md](extension-kinds.en.md) §4, `src/pet-settings.js` `petPage`). Saved with Save | `/pet` |
+| Assistant | The assistant: on or off, AI, keys, the widgets it may read ([assistant.md](assistant.en.md), `src/pet-settings.js` `assistantPage`). Saved with Save | `/assistant` |
 | Plugins | The packages' services (on, configure, off), the list of commands and how to call them, the commands of other packages each package may run (`permissions.commands`) ([extension-kinds.md](extension-kinds.en.md) §5, `src/plugins-settings.js`); saved with its own *Apply* button, at once | `/services` |
 | Gallery | Templates / Widgets, each line with *Browse*: closes Settings (like *Cancel*) then opens the gallery at the right tab ([DESIGN.md](DESIGN.en.md) §9) | — |
 | Diagnostics | File errors, blocked widgets (with *Open settings*), warnings, third-party plugins asking to take over the data of an old id (`formerly`, *Allow* → `data_adopt`); the number of issues shows in the left bar | — |
@@ -530,7 +506,7 @@ The initial design (the sketch above and the table below); what was actually bui
 
 - Theme and opacity show as soon as they are chosen; *Cancel* restores them. Everything else is written only on *Save*; *Save* is enabled only when something changed, and the panel footer says *Unsaved changes*. Only the parts that really changed are written, so default values are not written into the file needlessly.
 - Label sources come from `manifest.labels` (§4.3) of widgets with the `label` permission. Sources written as a plugin id (`glyx.weather`) are still understood and kept verbatim if unchanged. Choosing a widget with no `id` in the file writes its `id` along with it.
-- The order of pages in the left bar (`src/app-settings.js` `sections`): General, Appearance, Moments, Tray icon, Pills, Companion, Plugins (the *Preferences* group); Gallery (*Get more*); Diagnostics, Data & backups, About & updates (*Maintenance*).
+- The order of pages in the left bar (`src/app-settings.js` `sections`): General, Appearance, Moments, Tray icon, Pills, Pet, Assistant, Plugins (the *Preferences* group); Gallery (*Get more*); Diagnostics, Data & backups, About & updates (*Maintenance*).
 - Not done: shortcuts, language, app-wide density/radius, Privacy. Import/Export is only for widget data now (`.glyx.json` bundles); exporting glyx.yml on its own and *Copy share link* are not there yet.
 
 ### 7.3 Widget settings
@@ -643,7 +619,7 @@ Proposed change from DESIGN §2: **both editions have App settings and Widget se
 | `settings_preview_label` | `{ label }` (a draft `label:`), `null` to return to the saved one | The list of new instances that must run to have labels; the tray and pills change at once, without writing the file (the *Tray icon* and *Pills* pages) |
 | `label_shown` | — | `{ tray, pills: { <source> → label } }`: what the tray and each pill are showing, by the running route (including the `settings_preview_label` draft); `null` when the widget has not sent a label yet. Settings › Tray icon and Pills draw their images from this |
 | `settings_apply` | `{ rev, ops: Patch[], dropComments?, quick? }` | `{ rev, issues }`, or the error `CONFLICT` (the file changed on disk), `COMMENTS_WOULD_BE_LOST` (writing would lose comments; `dropComments` to agree, `"always"` to remember), `INVALID` (broken file, or an invalid result) |
-| `secret_set` | `{ widgetId, values: { <field>: string \| null } }`, `null` deletes; `widgetId` may also be `@companion`, `@assistant` or `@svc:<plugin>` | `null`; config reloads |
+| `secret_set` | `{ widgetId, values: { <field>: string \| null } }`, `null` deletes; `widgetId` may also be `@pet`, `@assistant` or `@svc:<plugin>` | `null`; config reloads |
 | `app_autostart` | `{ enable? }`; without `enable` it only reads | `bool`, whether it is on (registry Run through `tauri-plugin-autostart`, not in the file) |
 
 `Patch` follows a reduced JSON Patch (`settings/patch.rs`): `{ op: "set" | "insert" | "remove" | "move", path: "/pages/0/widgets/2/config/limit", value?, from? }`; `move` needs `from`, `insert` also takes `duplicateOf` (the widget is a copy of that other widget, widget-data.md §5.4). The UI never sends the whole file; it sends the changes.

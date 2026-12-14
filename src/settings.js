@@ -114,7 +114,7 @@ export function pickWidget(s, taken, onPick, where = "", env = null, initialQuer
   // A preset's text may be { en, vi }: shown in the system's language, searched in every one.
   const own = (p) => ({ name: text(p.name), description: text(p.description), find: [allText(p.name), allText(p.description)].join(" "), preset: p });
   /** One per plugin: { pid, m, cat, installed, setups: [{ name, description, preset } | { name, description, item }], source } */
-  // Only packages with a widget: a companion or a plugin is not put on a page (docs/extension-kinds.md §2).
+  // Only packages with a widget: a pet or a plugin is not put on a page (docs/extension-kinds.md §2).
   const entries = Object.entries(s.plugins)
     .filter(([, m]) => hasWidget(m.kinds))
     .map(([pid, m]) => ({ pid, m, cat: CATEGORIES.some(([k]) => k === m.category) ? m.category : "other", installed: true, setups: (m.presets || []).map(own) }));

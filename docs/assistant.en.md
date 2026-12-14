@@ -1,44 +1,45 @@
-# Assistant: apart from the companion
+# Assistant: a place of its own, beside the pet
 
-Status: **built** (2026-12-03), except the Gallery in two groups (§10). Replaces the Assistant part of extension-kinds.md §4.5.
+Status: **built** (2026-12-03), except a place for assistants in the Gallery (§10). Replaces the Assistant part of extension-kinds.md §4.5.
 
 ## 1. The problem
 
-Today the Assistant and Beagle are two *companions* that take one place (`companion:` in `glyx.yml`, instance `@companion`): only one runs at a time.
+The Assistant and Beagle once took one place, the one character on the dashboard: only one ran at a time.
 
-- People want both: a pet for fun, the Assistant for work. Picking Beagle takes the Assistant away.
-- Settings › Companion changes entirely with the choice: for the Assistant an AI provider, keys, a model and what it may read; for a pet a few switches. Privacy sits among the decoration.
+- People want both: a pet for fun, the Assistant for work. Picking Beagle took the Assistant away.
+- One Settings page changed entirely with the choice: for the Assistant an AI provider, keys, a model and what it may read; for a pet a few switches. Privacy sat among the decoration.
 - The Assistant is to do things in Glyx itself (tool calling, §8). It is then a part of Glyx, not a character to swap.
-- The Assistant is a round button over the dashboard, in the pet's layer, so the two cannot both cover the dashboard without redoing how the pointer is taken (`companion.js`).
+- The Assistant was a round button over the dashboard, in the pet's layer, so the two could not both cover the dashboard without redoing how the pointer is taken (`pet.js`).
 
 ## 2. What this design settles
 
-| | Companion | Assistant |
+| | Pet | Assistant |
 |---|---|---|
-| What | A pet, a character to play with (Beagle) | An AI helper that answers; later works in Glyx |
-| `glyx.yml` | `companion:` (as today) | `assistant:` (new) |
-| Instance | `@companion` | `@assistant` (new) |
+| What | A character to play with (Beagle) | An AI helper that answers; later works in Glyx |
+| Manifest | `contributes.pets` | `contributes.assistants` |
+| `glyx.yml` | `pet:` | `assistant:` |
+| Instance | `@pet` | `@assistant` |
 | Where | Over the dashboard, takes the pointer where it draws | A drawer on the right, opened when needed (§4) |
-| Settings | Settings › Companion: the pet and its options | Settings › Assistant (new): AI, keys, what it reads (§5) |
+| Settings | Settings › Pet: the pet and its options | Settings › Assistant: AI, keys, what it reads (§5) |
 | At once | One pet | One assistant, beside the pet |
 
-The manifest **does not change**: a package still says `contributes.companions: [{ class: "assistant" }]`. The host puts a package of class `assistant` in the Assistant's place, any other in the companion's. Others' packages written for 1.0 still run.
+Each is its own kind in the manifest: a package brings `contributes.pets` or `contributes.assistants` (`{ id, entry, name? }`), not both, and its `kinds` are `pet` or `assistant` (extension-kinds.md §4.1). The host puts a package that brings an assistant in the Assistant's place, one that brings a pet in the pet's.
 
 ## 3. Config and host
 
 ```yaml
 assistant:
-  plugin: glyx.assistant      # a package of class "assistant"
+  plugin: glyx.assistant      # a package that brings `contributes.assistants`
   config: { provider: anthropic }
-  share: [todo-1, "@app:glyx.notes"]   # as companion.share today
+  share: [todo-1, "@app:glyx.notes"]   # the widgets and apps it may read
   hidden: true                # off, options kept
 ```
 
-- `config.rs`: `Config.assistant: Option<CompanionCfg>` (the same type, without `where`). `ASSISTANT_ID = "@assistant"`.
-- `state.rs`: `build_assistant` as `build_companion`, checking `class == "assistant"`; `build_companion` refuses a package of class `assistant` ("this is an assistant: choose it in Settings › Assistant").
-- `perm.rs`, `bridge.rs` (`saved_options`, `config.patch`), `acts.rs`: `@assistant` is treated as `@companion` is today.
-- `layout_get` also returns `assistant` (as `companion_card`). Sync (`svc/sync/board.rs`) and import (`import/diff.rs`) carry `assistant` as they carry `companion`; keys never go with it.
-- The SDK **does not change**: an assistant's page still calls `host.companion.shared()` and `host.companion.save()`, answered for `@assistant`. Its `host.companion.hit` does nothing now (the drawer takes the pointer all over).
+- `config.rs`: `Config.assistant: Option<SlotCfg>`, the same type as `Config.pet`. `ASSISTANT_ID = "@assistant"`.
+- `state.rs`: `build_assistant` as `build_pet`, checking that the package brings an assistant (`Manifest::assistant()`); `build_pet` refuses a package that does not bring a pet ("a pet (an assistant is chosen in Settings › Assistant)").
+- `perm.rs`, `bridge.rs` (`saved_options`, `config.patch`), `acts.rs`: `@assistant` is treated as `@pet` is.
+- `layout_get` also returns `assistant`, as it returns `pet`. Sync (`svc/sync/board.rs`) and import (`import/diff.rs`) carry `assistant` as they carry `pet`; keys never go with it.
+- SDK: an assistant's page calls `host.assistant.shared()` and `host.assistant.save()`, answered for `@assistant`. It has no `hit`: the drawer takes the pointer all over.
 
 ## 4. Where the Assistant is
 
@@ -50,22 +51,22 @@ assistant:
 
 ## 5. Settings
 
-- **Settings › Assistant** (new, `assistant-settings.js`): on/off; the assistant package (hidden while there is one); the package's options (AI, keys, the model under *Show advanced*); *What the assistant can see*. Saved with Settings' Save.
-- **Settings › Companion**: pets only. Its line: "A character that lives on the dashboard, over the cards." The list leaves out packages of class `assistant`.
-- Gallery: the *Companions* tab in two groups, *Pets* and *Assistants*; installing an assistant opens Settings › Assistant.
+- **Settings › Assistant** (`src/pet-settings.js` `assistantPage`): on/off (a switch with one assistant installed, a list with several); the package's options (AI, keys, the model under *Show advanced*); *What the assistant can see*. Saved with Settings' Save.
+- **Settings › Pet** (`petPage`): pets only, picked from an album of cards. Its line: "A character that lives on the dashboard, over the cards." The album lists only packages that bring a pet.
+- Gallery: the *Pets* tab lists pets; assistants have no tab yet (§10).
 
 ## 6. Older files (1.0.0 is out)
 
-- Reading: a `glyx.yml` with no `assistant:` whose `companion.plugin` is a package of class `assistant` is read as that assistant, and no companion. The file is not written on reading (the user's comments stay).
-- Writing: the first Save in Settings › Assistant or Companion writes `/assistant` and removes the old `/companion` in one write.
-- Keys: read under `@assistant`, else under `@companion` (Credential Manager). The first key saved goes under `@assistant` and the one under `@companion` is deleted.
-- Sync: an older computer (1.0.0) that gets `assistant:` skips it as an unknown key (a warning) and still reads its `companion:`; a newer one reads both by the rule above.
+- Reading: a `glyx.yml` with no `assistant:`, whose `companion:` (an older file's, read as `pet:`, `config.rs` `legacy_pet`) names a package that brings an assistant is read as that assistant, and no pet. The file is not written on reading (the user's comments stay).
+- Writing: the first Save in Settings › Assistant or Pet writes `/assistant` (and `/pet`) and removes the old `/companion` in one write.
+- Keys: read under `@assistant`, else under `@companion`, where 1.0.0 kept them (`config::LEGACY_COMPANION_ID`, Credential Manager, `state.rs` `assistant_secret`). The first key saved goes under `@assistant` and the older one is deleted.
+- Sync: an older computer (1.0.0) that gets `assistant:` skips it as an unknown key (a warning); a newer one reads an older computer's `companion:` as `pet:`, then by the rule above.
 
 ## 7. In this order
 
 1. Host: `assistant` in the config, `@assistant`, older files, the key fallback; Rust tests (config, state, bridge, sync, import).
-2. Shell: the assistant's drawer, the ✦ button, Ctrl+J, the palette command; `companion.js` for pets only.
-3. Settings › Assistant, Settings › Companion for pets, the Gallery in two groups.
+2. Shell: the assistant's drawer, the ✦ button, Ctrl+J, the palette command; `pet.js` for pets only.
+3. Settings › Assistant, Settings › Pet for pets.
 4. `glyx.assistant` 0.4: laid out for the drawer (no round button or bubble), no `onEvent`.
 5. Smoke: open ✦, ask with no key, close with Esc; a pet and the assistant at once; an older file with `companion: glyx.assistant`.
 6. Docs (extension-kinds §4, settings, code-structure), CHANGELOG, PRIVACY.md.
@@ -83,8 +84,8 @@ Not part of this design, noted so the new place leaves room: the Assistant calls
 ## 10. Built, and where it differs from the design
 
 - Host: `Config.assistant`, `@assistant` (`state.rs` `build_assistant`, `assistant_secret`), `config.rs` `settle_assistant`/`settle_assistant_value` when it runs, when Settings reads (`settings_get`) and writes (`write_patched`), and when a template is imported. Tests: `state.rs`, `settings/tests.rs`, `import/tests.rs`.
-- Shell: `src/assistant.js` (the drawer, ✦, Ctrl+J, Esc), `companion.js` `mount`, `share.js` by place, `palette.js` *Ask the assistant*, `companion-settings.js` `assistantPage`. Smoke: the drawer opens and closes; Beagle is the companion.
+- Shell: `src/assistant.js` (the drawer, ✦, Ctrl+J, Esc), `pet.js` `mountPet`, `share.js` by place, `palette.js` *Ask the assistant*, `pet-settings.js` `assistantPage`. Smoke: the drawer opens and closes; Beagle is the pet.
 - Differs: in the assistant's page, Esc and Ctrl+J call `host.closePanel()` (the page keeps the keys), and the drawer closes. `host.mode` is `"assistant"`.
-- Differs: an old key under `@companion` is deleted only when a key is saved or removed in Settings › Assistant, not on reading (so a Glyx 1.0.0 on the same computer still finds it).
-- Not done: the Gallery in two groups, *Pets* and *Assistants*. glyx.org's catalog has only `kinds` and `tags`, no `class`; the catalog needs `class` first.
+- Differs: the older key is deleted only when a key is saved or removed in Settings › Assistant, not on reading (so an older Glyx on the same computer still finds it).
+- Not done: a place for assistants in the Gallery. The catalog's `kinds` says `assistant`, but the Gallery has only a *Pets* tab, which lists `pet`.
 - The pet's layer steps out of sight while Settings, the Gallery, Widget lab or a dialog is open (it was drawn over them).

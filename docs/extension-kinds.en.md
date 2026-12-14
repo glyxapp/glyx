@@ -1,6 +1,6 @@
 # Product kinds and the role of Glyx
 
-> Status: **Direction settled, mostly done** (2026-11-10 → 11-12, details in §8): `contributes` in the manifest (`apiVersion` 3), Mini App (screen in `page` and `window`, launcher, `apps:` in `glyx.yml`), Companion in the dashboard (Assistant built in, Beagle in the Gallery), Plugin (command palette, `commands`, `services`, `events`, `host.commands.run`), package themes, the Gallery by kind. **Not done:** companion on the desktop, `accounts`. · Related: [DESIGN.md](DESIGN.en.md) §1 (goals), §4 (plugin model), §13.1 (tray, pill), [widget-architecture.md](widget-architecture.en.md) §6 (display modes), [themes.md](themes.en.md), [packs.md](packs.en.md), [catalogs.md](catalogs.en.md).
+> Status: **Direction settled, mostly done** (2026-11-10 → 11-12, details in §8): `contributes` in the manifest (`apiVersion` 3), Mini App (screen in `page` and `window`, launcher, `apps:` in `glyx.yml`), Pet in the dashboard (Beagle in the Gallery), Assistant (built in), Plugin (command palette, `commands`, `services`, `events`, `host.commands.run`), package themes, the Gallery by kind. **Not done:** `accounts`. · Related: [DESIGN.md](DESIGN.en.md) §1 (goals), §4 (plugin model), §13.1 (tray, pill), [widget-architecture.md](widget-architecture.en.md) §6 (display modes), [themes.md](themes.en.md), [packs.md](packs.en.md), [catalogs.md](catalogs.en.md).
 
 ## 1. The problem
 
@@ -21,7 +21,8 @@ A **package** (a `.zip` with `manifest.json`, installed with `glyx://install`, l
 |---|---|---|---|---|
 | **Widget** | A small card to *glance at*, placed on a page | A cell on the grid; pill and tray when it publishes a label | While its page is open, or while it is publishing a pill | Weather, Markets, CI status, Clock |
 | **Mini App** | **Widget + its own screen**: a card to glance at; click it to open it and *use* it | A card on the grid; the screen fills a page or its own window | The card runs like a widget; the screen runs when the user opens it and stops when closed | Vocab (today's word card, opens for review), TV, Notes |
-| **Companion** | A *character* that lives with the user, outside the grid; not a card, not an app | In the dashboard (above the cards, the mouse passes through except where it is drawn) or on the desktop | When turned on; one companion at a time | **Pet**: Beagle. **Assistant**: an assistant that reminds and answers |
+| **Pet** | A *character* to play with, outside the grid; not a card, not an app | In the dashboard (above the cards, the mouse passes through except where it is drawn) | When turned on; one pet at a time | Beagle |
+| **Assistant** | An AI helper that reminds, summarises and answers | A drawer on the right of the dashboard | When opened; one assistant at a time, beside the pet | Glyx's Assistant, with the user's own key |
 | **Plugin** | A new ability for Glyx, *with no interface of its own* | Settings, command palette, background | According to what it provides | A shared Jira account, an "Add todo" command, a gold price alert running in the background |
 | **Template** | A ready-made dashboard: pages, widgets, theme | Gallery › Templates | Once, when used | "Developer desk", "Investor" |
 | **Theme** | Look: colours, fonts, decoration, animated background | Settings › Appearance | Always | Paper, Neon, Tết |
@@ -33,7 +34,7 @@ Two things are **not kinds**, because users do not choose them on their own:
 
 ### 2.1 The test for choosing a kind
 
-1. Is it a *character* to play with or ask for help, living outside the grid? → **Companion**.
+1. Is it a *character* to play with, living outside the grid? → **Pet**. A helper to ask, in a drawer? → **Assistant**.
 2. Is placing it on the grid and glancing at it enough? → **Widget**.
 3. Does it have a card to glance at, but also need a large screen to *do a task* for a few minutes or more? → **Mini App**.
 4. No interface of its own, only lets Glyx (or other things) do more? → **Plugin**.
@@ -138,56 +139,57 @@ Before, every way into a mini app (the tile in Mini apps, "Open …" in the comm
 The widget or screen of a package with a widget can put **a card of that same package** on a page, with the user choosing the page and size: Notes › ⋯ › *Put on dashboard* / "Đưa lên dashboard" makes the open note a card of its own (option `name` = the note's id, title = the note's name). No manifest permission is needed, since it runs only from a user action and every step is a host dialog; the interface does not call it "pin" or "sticky" (Notes already has Pin).
 
 - **SDK**: `host.addCard({ config, title })` → call `card.add` `{ config, title, gesture }` (`gesture` as for `openUrl`), with no time limit; `supports("card")`. Returns `{ added: true, id }`, `{ added: false, existing }` (such a card exists already and the user did not add another) or `{ added: false }` (the user backed out).
-- **Rust checks first** (`perm.rs` `card_args`): the package is that of the calling widget, so only packages with a widget; not from a companion, a service or the Widget lab (`PERMISSION_DENIED`). Each option must be in the manifest's `config` (`BAD_ARGS`), must not be a secret or an option the host makes (`locked_option`, set only by Settings; `PERMISSION_DENIED`), the whole set is at most 4 KB, and it passes the schema with the defaults for the rest, with no required option missing (`BAD_ARGS`: such a card would only say "Needs setup"). The title is trimmed, control characters dropped, at most 80 characters. Returns `{ plugin, config, title }` to the shell.
+- **Rust checks first** (`perm.rs` `card_args`): the package is that of the calling widget, so only packages with a widget; not from a pet, an assistant, a service or the Widget lab (`PERMISSION_DENIED`). Each option must be in the manifest's `config` (`BAD_ARGS`), must not be a secret or an option the host makes (`locked_option`, set only by Settings; `PERMISSION_DENIED`), the whole set is at most 4 KB, and it passes the schema with the defaults for the rest, with no required option missing (`BAD_ARGS`: such a card would only say "Needs setup"). The title is trimmed, control characters dropped, at most 80 characters. Returns `{ plugin, config, title }` to the shell.
 - **Shell** (`main.js` answer() → `extensions.js` `afterCall` → `add-card.js`): no gesture gives `NO_GESTURE`, already asking for another card gives `BUSY`. The main window comes to the front (`window_action "show"`), so a call from Notes' separate window asks in the main window, where the card will appear. If a card of the package with those options is already on a page (`apps.js` `findCard`, cards turned off not counted): "“{title}” is on {page} already." with *Show it*, *Add another*, *Cancel*. With several pages it asks for the page (`choosePage`, the current page preselected), then the size (`add-size.js` `chooseSize`, as in Add widget, previewed by a lab instance with those options). The card goes at the end of the page: `{ plugin, id, title, config, cols, rows? }`, the new id is an unused `<last part of the package id>-<n>`, including ids in the trash (`apps.js` `freeId`, `config.js` `takenIds`). If `glyx.yml` changes meanwhile, it saves again on the new version if the page still exists under that name (the id is picked again so it is free), otherwise it reports and does not save. When done, a toast "“{title}” is on {page} now" with *Show* (goes to that page, scrolls to the card, outlines it once).
 - A mini app's separate window does not call `plugin_call` for `card.add` (`screen.rs` `shell_only`); it goes up to the main window like `config.patch`.
 - **Not yet**: the card keeps the note's name from when it was added and does not follow a rename; deleting the note leaves the card empty (typing in it recreates that id), as before.
 
-## 4. Companion
+## 4. Pet
 
 ### 4.1 What it is
 
-A character with a personality, living **beside** the dashboard or on the desktop. It takes no cell on the grid, does not appear in Add widget, and is not in the Gallery's widget or plugin lists. Companions have two branches:
+A character with a personality, living **beside** the dashboard, to play with: it walks around, sleeps, reacts to the mouse and to events. Beagle; later a cat, a plant that grows with the number of tasks done. It takes no cell on the grid, does not appear in Add widget, and is not in the Gallery's widget or plugin lists.
 
-| Branch | What it does | Examples |
-|---|---|---|
-| **Pet** | To play with: walks around, sleeps, reacts to the mouse and to events | Beagle; later a cat, a plant that grows with the number of tasks done |
-| **Assistant** | To ask for help: reminds, summarises, answers; may talk | An AI assistant if the user has a key |
+The **Assistant** (§4.5, [assistant.en.md](assistant.en.md)) is a kind of its own, not a pet: an AI helper that reminds, summarises and answers, in a drawer on the right. A pet and an assistant live side by side, one of each at a time.
 
-Manifest: `"contributes": { "companions": [{ "id": "beagle", "class": "pet", ... }] }`.
+Manifest:
 
-A companion **comes with no widget** (settled 2026-11-10). A companion package may only have `companions` and what it needs to run (data packs, `actions`, `config`), no `widgets` or `apps`. To see what the companion is doing, look at the companion itself; there is no card on the grid.
+```json
+"contributes": { "pets": [{ "id": "beagle", "name": "Beagle", "entry": "index.html", "preview": "preview.webp" }] }
+```
+
+- `entry` (required): the pet's page. `name` (optional): otherwise the package's name.
+- `preview` (optional): a picture in the package (`webp`, `png`, `jpg`, `gif`, `svg`; `plugins.rs` rejects anything else), shown on the pet's card in Settings › Pet; without it, the package's icon.
+- An assistant is declared the same way, without `preview`: `"contributes": { "assistants": [{ "id": "assistant", "name": "Assistant", "entry": "index.html" }] }`.
+
+A pet or an assistant **comes with no widget** (settled 2026-11-10). A package brings a pet or an assistant, not both, and no `widgets` or `apps`; besides it, only what it needs to run (data packs, `actions`, `config`). To see what the pet is doing, look at the pet itself; there is no card on the grid.
 
 ### 4.2 Where
 
-| Place | How it runs | Cost |
-|---|---|---|
-| **In the dashboard** (default) | An iframe covering the `.dash` area, above the cards, below panels and dialogs; takes the mouse only where it is drawn | No extra WebView |
-| **On the desktop** (turned on by hand) | A transparent, borderless, always-on-top window, clicks pass through except where it is drawn; the floor is the top of the taskbar | One extra WebView. Hidden when a full-screen app is up, like the pill |
-
-Only one companion shows at a time. Beagle's `pet.js` already has a `DESKTOP` path (`set_hit`, listening to the cursor position). The host only has to provide those through the SDK.
+A pet is drawn only on the dashboard: an iframe covering the `.dash` area, above the cards, below panels and dialogs, taking the mouse only where it is drawn. It adds no WebView. One pet shows at a time. It steps out of sight while Settings, the Gallery, Widget lab or a dialog is open.
 
 ### 4.3 In the app
 
-- **Settings › Companion** (a new page, in the *Preferences* group): choose a companion (or *None*), choose *In the dashboard* or *On the desktop*, edit its config.
-- **Gallery › Companions**: a tab of its own, separate from widgets and plugins. The catalog has no separate list: the tab takes from `sources`, filtered by each entry's `kinds` (§8 step 7).
-- Right click on the companion: its `actions` (Throw the ball, Go to sleep…), *Hide the companion*, *Settings* (`src/companion.js`).
-- (2026-12-03) The assistant is apart from the companion: `assistant:`, instance `@assistant`, a drawer on the right ([assistant.en.md](assistant.en.md)); `companion:` is for pets. `glyx.yml` has `companion: { plugin, where, config, share, hidden }` (`config.rs` `CompanionCfg`: `plugin` is the package that brings the companion, `where` is `dashboard` or `desktop`, `share` is the ids of the widgets the assistant may read). Templates do not carry the companion (import uses only their pages and look, `import/mod.rs` `prepare_pages`); a `.glyx.json` bundle carrying the whole glyx.yml does. The position on the desktop (when there is one, together with the desktop companion) will be saved in `state/`, like the pill position.
+- **Settings › Pet** (in the *Preferences* group; "Thú cưng" in the Vietnamese UI): the pet is picked from an album, a row of cards that scrolls sideways: *None* first, then each installed pet with its preview picture (or its icon), and *More in the Gallery*, which opens Gallery › Pets. The row is a radio group: the arrow keys move, the one chosen is pressed. *None* hides the pet there and keeps its options (`hidden`). Below, the pet's options. Saved with Settings' Save (`src/pet-settings.js` `petPage`).
+- **Gallery › Pets**: a tab of its own, separate from widgets and plugins. The catalog has no separate list: the tab takes from `sources`, filtered by each entry's `kinds` (`pet`, §8 step 7).
+- Right click on the pet: its `actions` (Throw the ball, Go to sleep…), *Hide the pet*, *Pet settings…* (`src/pet.js`).
+- `glyx.yml` has `pet: { plugin, config?, share?, hidden? }` (`config.rs` `SlotCfg`, the same type as `assistant:`; `plugin` is the package that brings the pet). Glyx reads an older file's `companion:` as `pet:` and leaves out its `where:` (`config.rs` `legacy_pet`); the file is written so at the next Save. Templates do not carry the pet (import uses only their pages and look, `import/mod.rs` `prepare_pages`); a `.glyx.json` bundle carrying the whole glyx.yml does.
 
 ### 4.4 SDK
 
-A companion uses the same `host.*` as a widget (`host.mode` is `"companion"`), plus `host.companion` (`sdk/glyx-sdk.d.ts`, `supports("companion")`):
+A pet uses the same `host.*` as a widget (`host.mode` is `"pet"`), plus `host.pet` (`sdk/glyx-sdk.d.ts`, `supports("pet")`):
 
-- `host.companion.stage` → `{ width, height, floor }`: the stage size (covering the dashboard) in px, `floor` is the bottom edge.
-- `host.companion.hit(rects)`: the areas `[{ x, y, w, h }]` that take the mouse; outside them, the mouse passes through. `null`: wherever it is drawn takes the mouse (needs the `cursor` permission; the host asks the page point by point).
-- `host.companion.onCursor(cb)`: the cursor position `{ x, y }` on the dashboard. Only with the `cursor` permission, and only while the companion is shown. The install dialog states this permission clearly.
-- `host.companion.onEvent(cb)`: shared events `{ name, from }` sent by widgets (`host.emit`, section 5, `events`) or by the host (`alert` when a card turns to an error). For example on `timer.done` Beagle barks. Events carry no data, so the companion does not learn what a widget contains.
-- `host.companion.shared()`: the summaries that widgets the user allowed to share have shared (the `share` permission, section 4.5).
-- `host.companion.save(patch)`: saves the companion's own options, like a widget's `config.patch`.
+- `host.pet.stage` → `{ width, height, floor }`: the stage size (covering the dashboard) in px, `floor` is the bottom edge.
+- `host.pet.hit(rects)`: the areas `[{ x, y, w, h }]` that take the mouse; outside them, the mouse passes through. `null`: wherever it is drawn takes the mouse (needs the `cursor` permission; the host asks the page point by point).
+- `host.pet.onCursor(cb)`: the cursor position `{ x, y }` on the dashboard. Only with the `cursor` permission, and only while the pet is shown. The install dialog states this permission clearly.
+- `host.pet.onEvent(cb)`: shared events `{ name, from }` sent by widgets (`host.emit`, section 5, `events`) or by the host (`alert` when a card turns to an error). For example on `timer.done` Beagle barks. Events carry no data, so the pet does not learn what a widget contains.
+- `host.pet.save(patch)`: saves the pet's own options, like a widget's `config.patch`.
+
+An assistant's page (`host.mode` `"assistant"`) has `host.assistant` instead: `host.assistant.shared()`, the summaries that widgets the user allowed to share have shared (the `share` permission, section 4.5), and `host.assistant.save(patch)`.
 
 ### 4.5 Assistant
 
-Settled (2026-11-10): built in the same round as Pet. The Assistant apart from the companion: [assistant.en.md](assistant.en.md) (built, 2026-12-03).
+A kind of its own (§2), described here since it was built in the same round as Pet (settled 2026-11-10). Its place, a drawer beside the pet: [assistant.en.md](assistant.en.md) (built, 2026-12-03).
 
 **What it can do**
 
@@ -197,9 +199,9 @@ Settled (2026-11-10): built in the same round as Pet. The Assistant apart from t
 
 **Keys and network**
 
-- The key is a `secret` in the companion's config, kept in Credential Manager (DESIGN §4.2, settings.md §6). Never written to `glyx.yml`, never carried by templates.
+- The key is a `secret` in the assistant's config, kept in Credential Manager (DESIGN §4.2, settings.md §6). Never written to `glyx.yml`, never carried by templates.
 - Requests go straight from the user's computer to the provider, through `host.fetch` with the `net` permission declared in the manifest (`api.anthropic.com`, `api.openai.com`…). No Glyx server in between (DESIGN §1), no telemetry.
-- Without a key the Assistant still runs, with only the reminders. Settings › Companion states which parts need a key.
+- Without a key the Assistant still runs, with only the reminders. Settings › Assistant states which parts need a key.
 
 **Providers** (settled 2026-11-10: both from the start)
 
@@ -209,7 +211,7 @@ Settled (2026-11-10): built in the same round as Pet. The Assistant apart from t
 | Key | The user's API key, one separate secret per provider | as on the left |
 | Model | Chosen from the list of models the provider returns (`GET /v1/models`); default Claude Opus 5.5 (`claude-opus-5-5`, effort `medium`, `fallbacks: "default"` on refusal) | Chosen from the list the provider returns; the default is what the user picks the first time |
 
-- The user picks one provider in use in Settings › Companion. With keys for both, they can switch back and forth, and the conversation is kept.
+- The user picks one provider in use in Settings › Assistant. With keys for both, they can switch back and forth, and the conversation is kept.
 - Both providers go through one shared layer in the Assistant's code (`chat(messages, { stream })`). The other parts, such as reminders, `share`, request limits, do not know which provider is in use.
 - The model list is read from the API, not hard-coded, so new models appear without a Glyx update.
 - The Claude Code sign-in that Glyx uses to read quota (DESIGN §11.3) is **not** used for the Assistant. That token is only for reading quota; chat always uses the API key the user entered.
@@ -220,11 +222,11 @@ Settled (2026-11-10): built in the same round as Pet. The Assistant apart from t
 - Summarising the dashboard needs the new `share` permission (settled 2026-11-10: done in the first round). This permission comes with a contract on the widget side:
   - The widget's manifest declares `"share": { "summary": { "en": "Overdue and due-today tasks", "vi": "Việc quá hạn và đến hạn hôm nay" } }`: what *kind* of information it shares, in words for people.
   - At run time, the widget calls `host.share([{ text: "3 việc quá hạn" }, ...])`. At most 5 lines, 160 characters each, text only. Calling again replaces everything. A widget that does not declare `share` has the call rejected.
-  - The host keeps the latest copy for each widget in memory, not on disk. The Assistant reads it with `host.shared()` → `[{ widget, name, page, lines, at }]`, only for widgets the user allowed.
-  - Settings › Companion › *What the assistant can see*: the list of widgets that declare `share`, one switch each, **off** by default. A widget that does not declare it does not appear here, and the Assistant sees nothing of it.
+  - The host keeps the latest copy for each widget in memory, not on disk. The Assistant reads it with `host.assistant.shared()` → `[{ widget, name, page, lines, at }]`, only for widgets the user allowed.
+  - Settings › Assistant › *What the assistant can see*: the list of widgets that declare `share`, one switch each, **off** by default. A widget that does not declare it does not appear here, and the Assistant sees nothing of it.
   - Secrets, tokens, iframe content never go through `share`: only the lines the widget writes itself.
-  - **Full content (`share.text`, 2026-11-11).** A mini app with a widget may also declare `"text": { "en": …, "vi": … }` in `share` (`plugins.rs` reports an error if the package is not a mini app with a widget): besides the lines, its own instance `@app:<plugin>` can send `host.share(lines, { texts: [{ title, text }] })`, the full content of what the user marked in the app. The shell keeps at most 10 texts, 8000 characters each, 24000 in total, cut in order (`src/share.js`), in memory only. Such a package's cards on a page share nothing (`layout_get` gives cards `share: false`, `bridge.rs` `card_shares`) and do not appear in Settings; `layout.apps` gives the own instance `share` and `shareText`. A hidden frame can send `share` (`main.js` `headlessMessage` → `share.js` `fromFrame`), a screen cannot. An app's own instance that has only `summary` (the lunar calendar, which does not call `host.share`) shares its glance line, since it has no card to send a glance; an app with `share.text` does not (Notes' glance names a note that may not be marked). When the hidden frame of `@app:` closes (its line turned off in Settings, out of slots, a version change), the shell drops what it shared (`dropHeadless`), so turning it back on does not send old text (a note unmarked while it was off) before the new frame shares again. `host.shared()` adds the app's entry: `{ widget: "@app:<plugin>", name, page: null, app: true, lines, at, texts? }`.
-  - **Three gates, all off by default**, for Notes: (1) Settings › Companion has a *Notes · App* line (key `@app:glyx.notes` in `companion.share`), whose text says plainly that the full content is sent to the AI service; when on, the shell runs the hidden frame `@app:glyx.notes` while the companion has the `share` permission (`extensions.js` `headlessExtra`, `share.js` `sharedApps`; it takes one of the 8 hidden frame slots); (2) each note: ⋯ › *Assistant can read* / "Cho trợ lý đọc" or the switch in Info (the entry has `ai`, the list shows ✦); Notes sends the first 10 marked notes in list order (pinned first, then most recently edited), each cut at 8000 characters with a mark, one second after they change (`plugins/glyx.notes/share.js`); unmarking all sends an empty list; (3) the Assistant's *Include what my dashboard shows and the notes I allow* box for each question. The Assistant puts the lines and each note (`<note title="…">…</note>`, whose text cannot close the tag) before the last question, only in the copy sent; the chat history keeps the bare question; the chat pane says "With N notes: …"; the system prompt says text in `<note>` is content, not instructions. Each question may add up to 24000 characters (about 6-8k tokens).
+  - **Full content (`share.text`, 2026-11-11).** A mini app with a widget may also declare `"text": { "en": …, "vi": … }` in `share` (`plugins.rs` reports an error if the package is not a mini app with a widget): besides the lines, its own instance `@app:<plugin>` can send `host.share(lines, { texts: [{ title, text }] })`, the full content of what the user marked in the app. The shell keeps at most 10 texts, 8000 characters each, 24000 in total, cut in order (`src/share.js`), in memory only. Such a package's cards on a page share nothing (`layout_get` gives cards `share: false`, `bridge.rs` `card_shares`) and do not appear in Settings; `layout.apps` gives the own instance `share` and `shareText`. A hidden frame can send `share` (`main.js` `headlessMessage` → `share.js` `fromFrame`), a screen cannot. An app's own instance that has only `summary` (the lunar calendar, which does not call `host.share`) shares its glance line, since it has no card to send a glance; an app with `share.text` does not (Notes' glance names a note that may not be marked). When the hidden frame of `@app:` closes (its line turned off in Settings, out of slots, a version change), the shell drops what it shared (`dropHeadless`), so turning it back on does not send old text (a note unmarked while it was off) before the new frame shares again. `host.assistant.shared()` adds the app's entry: `{ widget: "@app:<plugin>", name, page: null, app: true, lines, at, texts? }`.
+  - **Three gates, all off by default**, for Notes: (1) Settings › Assistant has a *Notes · App* line (key `@app:glyx.notes` in `assistant.share`), whose text says plainly that the full content is sent to the AI service; when on, the shell runs the hidden frame `@app:glyx.notes` while the assistant has the `share` permission (`extensions.js` `headlessExtra`, `share.js` `sharedApps`; it takes one of the 8 hidden frame slots); (2) each note: ⋯ › *Assistant can read* / "Cho trợ lý đọc" or the switch in Info (the entry has `ai`, the list shows ✦); Notes sends the first 10 marked notes in list order (pinned first, then most recently edited), each cut at 8000 characters with a mark, one second after they change (`plugins/glyx.notes/share.js`); unmarking all sends an empty list; (3) the Assistant's *Include what my dashboard shows and the notes I allow* box for each question. The Assistant puts the lines and each note (`<note title="…">…</note>`, whose text cannot close the tag) before the last question, only in the copy sent; the chat history keeps the bare question; the chat pane says "With N notes: …"; the system prompt says text in `<note>` is content, not instructions. Each question may add up to 24000 characters (about 6-8k tokens).
 - The install dialog and Settings say: *"Sends what you ask, and the summaries of widgets X, Y, to <provider>"*. PRIVACY.md has one more line for each provider.
 
 **Limits**
@@ -263,36 +265,36 @@ Today each Jira, GitLab, Linear widget keeps its own token. A widget's pill runs
 
 ### 6.2 Proposal
 
-For users, Glyx is still **a dashboard on the desktop** (section 6.4). Inside, when designing, Glyx is **a home for small applications on the desktop**: light, safe, ready to use. The dashboard is the main screen. Mini apps, companions and plugins are things that open from it.
+For users, Glyx is still **a dashboard on the desktop** (section 6.4). Inside, when designing, Glyx is **a home for small applications on the desktop**: light, safe, ready to use. The dashboard is the main screen. Mini apps, pets, the assistant and plugins are things that open from it.
 
 | Glyx does | What others do |
 |---|---|
-| **Runtime**: sandbox, permissions, storage, secrets, safe network, SDK, RAM and CPU budget | Widget, Mini App, Companion, Plugin |
+| **Runtime**: sandbox, permissions, storage, secrets, safe network, SDK, RAM and CPU budget | Widget, Mini App, Pet, Assistant, Plugin |
 | **Shell**: dashboard, launcher, command palette, pill, tray, Settings | Template, Theme |
 | **Distribution**: gallery, signed catalogs, install, update, uninstall | Their own catalogs (`catalogs.md`) |
 
-The short version: **widgets to look at, mini apps to use, companions for company, plugins so Glyx can do more.**
+The short version: **widgets to look at, mini apps to use, pets for company, an assistant to ask, plugins so Glyx can do more.**
 
 ### 6.3 What does not change
 
 The goals in DESIGN.md §1 are still hard constraints. The new role holds only if it does not break them:
 
-- **G1, ultra light**: a mini app's screen does not run until opened. `window` and the desktop companion add a WebView only while shown. At most one companion at a time. Idle RAM (dashboard only) stays under 130 MB.
-- **G4, safe by default**: one sandbox, one set of permissions for every kind. No kind has a permission a widget does not have, except `cursor` for companions.
-- **G5, config in a file**: `glyx.yml` has `apps:` (options of a mini app opened without a card, §3.6), `companion:` (§4.3) and `services:` (background plugins: on, config, §5). Templates do not carry these three sections (only pages and look, `import/mod.rs` `prepare_pages`); a `.glyx.json` bundle carrying the whole glyx.yml does.
+- **G1, ultra light**: a mini app's screen does not run until opened. `window` adds a WebView only while shown. At most one pet and one assistant at a time; the assistant's frame loads at its first open. Idle RAM (dashboard only) stays under 130 MB.
+- **G4, safe by default**: one sandbox, one set of permissions for every kind. No kind has a permission a widget does not have, except `cursor` for pets.
+- **G5, config in a file**: `glyx.yml` has `apps:` (options of a mini app opened without a card, §3.6), `pet:` (§4.3), `assistant:` ([assistant.en.md](assistant.en.md)) and `services:` (background plugins: on, config, §5). Templates do not carry these sections (only pages and look, `import/mod.rs` `prepare_pages`); a `.glyx.json` bundle carrying the whole glyx.yml does.
 - **No server, no account.** A Jira account in `accounts` is an account with that service, not a Glyx account.
 
 ### 6.4 Risks
 
-- **A blurred position.** "A home for small applications" is vaguer than "dashboard". **Settled (2026-11-10): keep dashboard.** The first sentence of the README and the website stays *"A dashboard that lives on your desktop"*. Mini apps, companions and plugins appear only from the second sentence, as things the dashboard can open. For example: *"Pin widgets to glance at, open mini apps when you need more, and add plugins that teach Glyx new tricks."* "A home for small applications" in section 6.2 is the internal model for people writing code, not the line that introduces Glyx to users.
+- **A blurred position.** "A home for small applications" is vaguer than "dashboard". **Settled (2026-11-10): keep dashboard.** The first sentence of the README and the website stays *"A dashboard that lives on your desktop"*. Mini apps, pets and plugins appear only from the second sentence, as things the dashboard can open. For example: *"Pin widgets to glance at, open mini apps when you need more, and add plugins that teach Glyx new tricks."* "A home for small applications" in section 6.2 is the internal model for people writing code, not the line that introduces Glyx to users.
 - **Scope creep.** Mini apps and the Assistant can easily become "any app at all". The boundary: no file system permission, no native code, no server. Something that needs more should be an app of its own.
-- **The Minimal and Advanced editions.** The Minimal edition has only built-in things. **Settled (2026-11-10):** Minimal has built-in widgets, mini apps, companions and themes, with the launcher and the command palette; installing from outside stays in Advanced only. Built-in companions must be light; Beagle is not built in (section 7).
+- **The Minimal and Advanced editions.** The Minimal edition has only built-in things. **Settled (2026-11-10):** Minimal has built-in widgets, mini apps, the assistant and themes, with the launcher and the command palette; installing from outside stays in Advanced only. What is built in must be light; Beagle is not built in (section 7).
 
 ## 7. Rearranging what exists
 
 | Now a widget | Proposal | Why |
 |---|---|---|
-| `glyx.pet` (Beage) | **Companion › Pet**, named **Beagle** | Not a widget, not an app: a character to play with. Not shown in Add widget, not in the Gallery's widget or plugin lists. Leaves the installer (7.8 MB of the 9.8 MB total of `plugins/`); downloaded from Gallery › Companions, sprites split into a pack |
+| `glyx.pet` (Beage) | **Pet**, named **Beagle** | Not a widget, not an app: a character to play with. Not shown in Add widget, not in the Gallery's widget or plugin lists. Leaves the installer (7.8 MB of the 9.8 MB total of `plugins/`); downloaded from Gallery › Pets, sprites split into a pack |
 | `cleon.vocab` | **Mini App** (widget + review screen) | The card shows today's word; review needs its own screen |
 | `glyx.tv` | **Mini App** (widget + screen in `window`) | The card plays a channel; watching large needs a resizable window |
 | `glyx.notes` | **Mini App** (widget + editing screen) | The card shows a note; long notes do not fit a card |
@@ -304,18 +306,18 @@ In the app:
 
 - **Add widget** keeps only widgets and setups. A mini app's widget can still be added here, labelled "Mini App".
 - **Launcher** (new) for mini apps.
-- **Settings › Companion** (new) for companions.
+- **Settings › Pet** (new) for pets, **Settings › Assistant** for the assistant.
 - **Settings › Plugins** (new) for plugins.
-- **Gallery** has the tabs Templates, Widgets, Mini Apps, Companions, Plugins, Themes. The "Widget sources" tab goes away: users do not choose packages, they choose things in packages. Installing a thing installs its whole package.
+- **Gallery** has the tabs Templates, Widgets, Mini Apps, Pets, Plugins, Themes. The "Widget sources" tab goes away: users do not choose packages, they choose things in packages. Installing a thing installs its whole package.
 
 ## 8. Proposed order
 
 1. **Words first** (done 2026-11-10): the README, DESIGN.md §4 and the UI stop calling packages "plugin" or "widget source" in front of users; the Gallery tab "Widget sources" becomes "Widgets" (tabs for the other kinds are added when the kind exists). Strings for package authors (manifest errors, SDK, Widget lab) and names in code (`plugin`, `plugins/`, `sources`) stay as they are until step 2.
 2. **`contributes` in the manifest** (done 2026-11-10), read alongside the old manifest (`plugins.rs`). Add widget filters by kind. Details of what was done:
-   - `apiVersion` 3 is the first version with `contributes`. A package that declares `contributes` must say `"apiVersion": 3` or later, so Glyx 1.0 rejects it ("needs plugin API 3") instead of running a companion as a widget.
-   - An unknown key in `contributes` breaks the manifest (`deny_unknown_fields`). `check_contributes` rejects: a wrong or duplicate id; more than one widget per package (the widget is the page, sizes and options at the manifest root, in `widgets` or in an app with `widget`); an app missing `screen.entry` or with `surfaces` other than `page`, `window`; a companion with a `class` other than `pet`, `assistant`, missing `entry`, or together with a widget or app; a command missing `label`. A page missing from `entries()` is also rejected, both at install and at load.
-   - The manifest sent to the shell has `kinds` (`widget`, `app`, `companion`, `plugin`), computed from `contributes`. Add widget and the Gallery's Widgets tab show only packages with `widget`; a catalog entry without `kinds` counts as a widget. A widget in `glyx.yml` pointing to a package with no widget is blocked, with the message "has no widget to put on a page".
-   - Not yet: running app screens, companions, plugins (steps 3 to 5). The glyx.org catalog needs `build.py` (website repo) to write `kinds` for each package once there are packages that are not widgets.
+   - `apiVersion` 3 is the first version with `contributes`. A package that declares `contributes` must say `"apiVersion": 3` or later, so Glyx 1.0 rejects it ("needs plugin API 3") instead of running a pet as a widget.
+   - An unknown key in `contributes` breaks the manifest (`deny_unknown_fields`). `check_contributes` rejects: a wrong or duplicate id; more than one widget per package (the widget is the page, sizes and options at the manifest root, in `widgets` or in an app with `widget`); an app missing `screen.entry` or with `surfaces` other than `page`, `window`; a pet or an assistant missing `entry`, a pet's `preview` that is not a picture, a pet together with an assistant, or either together with a widget or app; a command missing `label`. A page missing from `entries()` is also rejected, both at install and at load.
+   - The manifest sent to the shell has `kinds` (`widget`, `app`, `pet`, `assistant`, `plugin`, `theme`), computed from `contributes`. Add widget and the Gallery's Widgets tab show only packages with `widget`; a catalog entry without `kinds` counts as a widget. A widget in `glyx.yml` pointing to a package with no widget is blocked, with the message "has no widget to put on a page".
+   - Not yet: running app screens, pets, plugins (steps 3 to 5). The glyx.org catalog needs `build.py` (website repo) to write `kinds` for each package once there are packages that are not widgets.
 3. **Mini App** (widget + screen in `page` and `window`), with the launcher. Move Vocab as the first example. Done 2026-11-10:
    - The screen runs **like the widget's panel** (`src/screen.js`): the same `host.mode` "panel", with a route (`screen.route`, default `all`), every call answered as for that widget, so it shares options, storage, cache and has no permission the widget lacks. Adds `host.surface` (`page` | `window`). A page that already draws a panel can draw a screen.
    - `page`: covers the whole window below the title bar, with no header of its own: its tab in the title bar is drawn by the host (status dot, app name, package name on hover, *Open in a window*, ✕, the same in its right-click menu), Esc closes it.
@@ -323,22 +325,22 @@ In the app:
    - Opened from: the ↗ button in the card header (`cfg.app`, from `plugins.rs` `app_card`), `host.openApp(surface?)` (`supports("app")`), and the **launcher** (the grid button in the title bar, `src/launcher.js`). A widget on another page can still open it (by id). For an app whose widget is on no page, the launcher offers *Add its widget…* (Add widget opens with the search filled in). Screen-only apps are listed but cannot run yet: a screen always needs a widget to answer on its behalf.
    - Vocab: `apiVersion` 3, `contributes.apps` with `screen.entry` being its own `index.html`, opened at the `study` route (a spaced review session of word cards, typing the word once remembered, daily progress and streak, an overview page with a daily goal, quests, weekly XP and badges; the states `srs`, `days`, `studyPrefs`, `trophies`, `misses`, `best` only the screen opens, with `host.state`); the Play tab at the `play` route (60-second Speed, Match pairs, practising often-missed words, reviewing learned words; games do not change the review schedule, wrongly answered words collect in `misses` and enter the review schedule only through a normal Practice session; records in `best`); the word list (filter, search, details, the Often missed filter) at the `all` route, one tab away; the Progress page (12-week study calendar, badges, achievements) at the `progress` route; a word's page (`detail`) has a 7-box memory ladder, Practise this word, words sharing a character (Chinese, Japanese) and ← → along the list that opened it. The card has an extra `quiz` style (Quick quiz: one word, three meanings, a streak of right answers and a record; the quiz is saved in the card's `quiz` state, and does not open `srs`, `days` or `studyPrefs`) (0.10.0).
    - Not yet checked in the real app: the `window` window (needs Tauri running). The `page` frame and the launcher were checked in a test page.
-4. **Companion**, in the dashboard first, then on the desktop. Beagle leaves the installer and goes to Gallery › Companions. The same round has a light built-in **Assistant**: reminders without a key, chat with a key (Anthropic and OpenAI), and the `share` permission to summarise the dashboard. The widget-side `share` contract (`host.share`) is done in the same round, applied first to the built-in widgets with data worth summarising: todo, habits, calendar, agenda, markets, gold, weather, status, CI (github, gitlab), jira, linear. Done 2026-11-10 (except the desktop):
-   - `glyx.yml` has `companion: { plugin, where?, config?, share?, hidden? }` (`config.rs` `CompanionCfg`). The companion runs as an instance of its own, id `@companion` (`state.rs` `build_companion`): options are checked like a widget's, secrets (API keys) are stored under that id. `layout_get` returns `companion` (page, class, permissions, `shareWith`).
-   - In the dashboard (`src/companion.js`): one frame covering the dashboard, above the cards. The mouse passes through everywhere except where it is drawn. With the `cursor` permission, the host asks the page point by point (`probe`; the SDK checks by itself: the element under the cursor, non-transparent pixels on a canvas) and the page can listen to the cursor. A companion without that permission must declare the areas that take the mouse (`host.companion.hit`), which the host checks itself, so the page does not know where the cursor is until it is over the companion. Right click (when the page does not handle it) opens the host's menu: `actions`, *Hide the companion*, *Companion settings…*.
-   - SDK: `host.companion` (`stage`, `hit`, `onCursor`, `onEvent`, `shared`, `save`); widgets have `host.emit` (`timer.done`, `todo.done`, `habit.done`, `celebrate`; the host sends `alert` itself when a card turns to an error) and `host.share`. Timer, To-do, Habits already send events.
+4. **Pet**, in the dashboard. Beagle leaves the installer and goes to Gallery › Pets. The same round has a light built-in **Assistant**: reminders without a key, chat with a key (Anthropic and OpenAI), and the `share` permission to summarise the dashboard. The widget-side `share` contract (`host.share`) is done in the same round, applied first to the built-in widgets with data worth summarising: todo, habits, calendar, agenda, markets, gold, weather, status, CI (github, gitlab), jira, linear. Done 2026-11-10:
+   - `glyx.yml` has `pet: { plugin, config?, share?, hidden? }` (`config.rs` `SlotCfg`). The pet runs as an instance of its own, id `@pet` (`state.rs` `build_pet`): options are checked like a widget's, secrets are stored under that id. `layout_get` returns `pet` (page, permissions, `shareWith`); the assistant is `assistant:`, `@assistant`, `build_assistant` the same way.
+   - In the dashboard (`src/pet.js`): one frame covering the dashboard, above the cards. The mouse passes through everywhere except where it is drawn. With the `cursor` permission, the host asks the page point by point (`probe`; the SDK checks by itself: the element under the cursor, non-transparent pixels on a canvas) and the page can listen to the cursor. A pet without that permission must declare the areas that take the mouse (`host.pet.hit`), which the host checks itself, so the page does not know where the cursor is until it is over the pet. Right click (when the page does not handle it) opens the host's menu: `actions`, *Hide the pet*, *Pet settings…*.
+   - SDK: `host.pet` (`stage`, `hit`, `onCursor`, `onEvent`, `save`), `host.assistant` (`shared`, `save`); widgets have `host.emit` (`timer.done`, `todo.done`, `habit.done`, `celebrate`; the host sends `alert` itself when a card turns to an error) and `host.share`. Timer, To-do, Habits already send events.
    - `share`: the widget declares `manifest.share.summary`; the shared lines are `host.share(...)`, or its glance line if it does not call it. The shell keeps them in memory. Declared for todo, habits, calendar, agenda, markets, gold, weather, status, github, gitlab, jira, linear.
-   - **Settings › Companion** (`src/companion-settings.js`): choose the companion (*None* hides the one there and keeps its options, `hidden`), options and key, the *What the assistant can see* list (off by default); saved with Settings' Save. No choice of where yet: Desktop waits for the native pet.
-   - **Beagle**: `packages/cleon.beagle` (outside `plugins/`, not in the installer), `class: pet`, the `cursor` permission. The package limit was raised to 12 MB download, 16 MB unpacked (Beagle is 7.0 MB compressed).
+   - **Settings › Pet** and **Settings › Assistant** (`src/pet-settings.js`): choose the pet in an album, the assistant with a switch (*None* or off hides the one there and keeps its options, `hidden`), options and key, the assistant's *What the assistant can see* list (off by default); saved with Settings' Save.
+   - **Beagle**: `packages/cleon.beagle` (outside `plugins/`, not in the installer), `contributes.pets` with a `preview`, the `cursor` permission. The package limit was raised to 12 MB download, 16 MB unpacked (Beagle is 7.0 MB compressed).
    - **Assistant** (`plugins/glyx.assistant`): reactions to events (`timer.done`…); chat through `host.fetch` (raw HTTP, since the sandboxed page has no network of its own, so the providers' SDKs cannot be used). Anthropic: `POST /v1/messages`, `anthropic-version: 2026-10-21`, `claude-opus-5-5` by default, `fallbacks: "default"` (`server-side-fallback-2026-07-01`), handles `stop_reason: "refusal"`. OpenAI: `POST /v1/responses`. `host.fetch` gains `timeout` (at most 110 s). The chat history is in memory only.
-   - Not yet: the desktop companion (branch `exp/native-beagle`, native + WASM, merged later); the Gallery › Companions tab: done 2026-11-12, see below. Not yet checked in the real app: the companion frame on the dashboard (the test pane was hidden so the iframe did not run); Settings › Companion and the Assistant's chat flow were checked with a fake host.
+   - The Gallery › Pets tab: done 2026-11-12, see below.
 5. **Plugin**: `commands` and the command palette first, then `services`, `events`, `accounts`. Done 2026-11-10 (except `accounts`):
    - **Command palette** (`src/palette.js`): Ctrl+K inside Glyx, Ctrl+Shift+G from any app (`window.rs`, shows the window and then opens the palette). Glyx's commands: go to a page, Add widget, Settings, Gallery, Mini apps, open each mini app's screen, light/dark, refresh. Package commands: `contributes.commands` `{ id, label, input?: { placeholder, optional } }`; a command with `input` asks for text first, a command with `prefix` runs from one line (`note: …`, section 5, *Quick capture*); from another app, it goes back to that app when done.
    - A package command runs in one of the package's widgets (`src/run-command.js` `runCommand`): its card if shown and ready, otherwise a hidden frame opened for that command (kept for one minute), and for a mini app without a card its own instance `@app:` (section 3.6). A package with no widget to run in: the command is dimmed, "add its widget first". Each run has one answer (section 5, *Commands answer*). SDK: `host.commands.on(id, ({ text }) => ...)`.
    - Available: To-do *Add a task*, Timer *Start the timer* (minutes, empty uses the setting), Lịch âm *Add a date* (0.4.1). To-do and Timer moved to `apiVersion` 3 with `contributes.widgets` + `commands`. A package can run another package's commands that take `input` with `host.commands.run` when it declares `permissions.commands` (section 5).
    - Notes (0.4, `plugins/glyx.notes/quick.js`): *Add to Notes inbox* / *Thêm vào Ghi nhanh* (`note:`, `ghi:`) adds a line to the `inbox` note ("Inbox" / "Ghi nhanh", created the first time; renaming or pinning keeps the id), *Today's note* (`today:`, `homnay:`; text optional) opens the day's note `day-YYYY-MM-DD` by `host.timeZone` (titled with the long date in `host.locale`, the entry has `day`) with `{ open: true }` after writing `prefs.last`, or adds a line to it. The added line: `[ ] x` becomes `- [ ] x`, a line that already has a list marker stays as is, anything else becomes `- x`, at most 1000 characters; written at the end with compare-and-set (`state.cas`), the writer of that note on the same page saves first and then takes the new text as if from another page; over 20000 characters or with storage full it gives `{ ok: false, say }`. It runs in the hidden frame `@app:glyx.notes` (never drawn: the index comes from `w.state`). Old day notes with nothing written (not pinned) are dropped when *Today's note* runs. The screen has a *Today* button (Alt+T).
    - Notes (0.5, `plugins/glyx.notes/send.js`) sends a line to another package with `host.commands.run`, declaring `permissions.commands: ["glyx.todo/add", "glyx.calendar/add"]`: *Add to To-do* (Ctrl+Shift+T) sends the text of an unfinished task (`- [ ] …`, Markdown marks removed, at most 300 characters), *Add date to Lịch âm* (Ctrl+Shift+L) sends `"<date> <name>"` for a line with a date (`2026-12-24`; `24/12/2026` and `24/12` in the day/month order of `host.locale`, without a year it is the next occurrence, once; `L 01-15` lunar; a date that does not exist stops it; the name is the line without the date and marks, at most 60 characters, and the note's name if nothing is left). Available in ⋯ and by key, and in the status bar when the cursor is on that line ("→ To-do", "→ Lịch âm"). With several lines selected it sends them one by one, at most 20, 320 ms apart (the host accepts one every 300 ms); if too long has passed since the key or click, it stops and asks *Send the rest* rather than letting the host ask line by line. The note does not change. Errors are worded for the user (no To-do card yet, not installed, needs setup); `NOT_RUN` and `FAILED` have *Retry*, which sends what was not sent.
-   - **Service**: `contributes.services` `{ id, entry, name? }` (one per package, `entry` required). `glyx.yml` has `services: [{ plugin, config?, hidden? }]`; each service is an instance `@svc:<plugin>` (`state.rs` `build_service`, sharing `package_instance` with the companion), with options and secrets like a widget. The shell runs it in a hidden frame (`mode: "headless"`), not counted in the ceiling of 8 headless widgets. The tray or a pill calls it by plugin id or `@svc:<plugin>` (`find_widget`); Tray & pills lists it.
+   - **Service**: `contributes.services` `{ id, entry, name? }` (one per package, `entry` required). `glyx.yml` has `services: [{ plugin, config?, hidden? }]`; each service is an instance `@svc:<plugin>` (`state.rs` `build_service`, sharing `package_instance` with the pet), with options and secrets like a widget. The shell runs it in a hidden frame (`mode: "headless"`), not counted in the ceiling of 8 headless widgets. The tray or a pill calls it by plugin id or `@svc:<plugin>` (`find_widget`); Tray & pills lists it.
    - **Settings › Plugins** (`src/plugins-settings.js`): turn each service on/off, options and keys, *Apply*; the list of the packages' commands.
    - Sample package `packages/cleon.uptime`: checks an address every few minutes, Up/Down on a pill, a notification on change.
    - `events` exists since step 4 (`host.emit`).
@@ -346,16 +348,16 @@ In the app:
    - Not yet checked in the real app: the global shortcut, commands running in a hidden frame, services. The command palette was checked in a test page.
 6. User themes (`themes.md` §5) come last, because foreign CSS in the main window needs careful review. Done 2026-11-10: `contributes.themes`, kind `theme`, CSS checked in `skin_css.rs` (details in themes.md §5), the skin shows in Settings › Appearance and the page's skin menu like a built-in skin, sample package `packages/cleon.dusk`. Not yet: fonts in packages, a code deco layer for package skins.
 
-7. **Gallery by kind** (done 2026-11-12): the tabs Templates, Widgets, Mini apps, Companions, Plugins, Themes (`src/gallery.js` `TABS`, `tabItems`). No list is added to the catalog: every tab except Templates takes from `sources`, filtered by each entry's `kinds` (catalog.rs already keeps `kinds`; an entry without `kinds` is a widget). A package that is both a widget and an app is in both tabs; installing from either tab installs the whole package. An empty tab says plainly that the catalog has nothing of that kind yet. Settings › Gallery has a Browse button for each tab; Settings › Plugins has "Find more plugins", which opens the Plugins tab. The website (`glyx-website/tools/build.py`) writes `kinds` for each package, computed like `compute_kinds`, and checks the pages of apps, companions, services instead of only `entry`.
+7. **Gallery by kind** (done 2026-11-12): the tabs Templates, Widgets, Mini apps, Pets, Plugins, Themes (`src/gallery.js` `TABS`, `tabItems`). No list is added to the catalog: every tab except Templates takes from `sources`, filtered by each entry's `kinds` (catalog.rs already keeps `kinds`; an entry without `kinds` is a widget). A package that is both a widget and an app is in both tabs; installing from either tab installs the whole package. An empty tab says plainly that the catalog has nothing of that kind yet. Settings › Gallery has a Browse button for each tab; Settings › Plugins has "Find more plugins", which opens the Plugins tab. The website (`glyx-website/tools/build.py`) writes `kinds` for each package, computed like `compute_kinds`, and checks the pages of apps, pets, assistants, services instead of only `entry`.
 
 ## 9. Questions to settle
 
-1. ~~Names of the kinds~~: settled, **Widget, Mini App, Companion (Pet, Assistant), Plugin, Template, Theme**.
+1. ~~Names of the kinds~~: settled, **Widget, Mini App, Pet, Assistant, Plugin, Template, Theme**.
 2. ~~Positioning~~: settled, keep "dashboard" as the first sentence (section 6.4).
 3. ~~Mini apps in the Minimal edition~~: settled, yes (section 6.4).
-4. ~~Beage~~: settled, it is **Companion › Pet**, named **Beagle**, out of the installer (section 7).
+4. ~~Beage~~: settled, it is a **Pet**, named **Beagle**, out of the installer (section 7).
 5. ~~Mini App~~: settled, it is widget + its own screen; the widget comes first, a screen only is still allowed (section 3.1).
-6. ~~Companion with a widget~~: settled, **no**. A companion package has no `widgets` or `apps`; `plugins.rs` rejects a package that declares both (section 4.1).
+6. ~~Pet with a widget~~: settled, **no**. A pet or assistant package has no `widgets` or `apps`; `plugins.rs` rejects a package that declares both (section 4.1).
 7. ~~The Assistant branch~~: settled, **build the Assistant too**, in the same round as Pet (sections 4.5, 8).
 8. ~~AI providers~~: settled, **Anthropic and OpenAI from the start** (section 4.5, *Providers*).
 9. ~~The `share` permission~~: settled, **done in the first round**, with the Assistant (sections 4.5, 8).

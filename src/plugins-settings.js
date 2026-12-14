@@ -41,7 +41,7 @@ export function pluginsPage(ctx) {
       out.push(group(null, null, ...rows));
     }
     out.unshift(h("p", { class: "as-hint" },
-      t("Services run in the background while Glyx is open: they can show a pill or the tray icon (Settings › Tray icon, Pills), send notifications, and tell the companion what happened. They have no card.")));
+      t("Services run in the background while Glyx is open: they can show a pill or the tray icon (Settings › Tray icon, Pills), send notifications, and tell the pet what happened. They have no card.")));
     out.push(h("div", { class: "as-apply as-apply-end" }, status, apply));
   }
   // Plugins come from the Gallery's own tab (gallery.js TABS), installed like any package.

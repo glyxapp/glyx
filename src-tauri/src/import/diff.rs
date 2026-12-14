@@ -1,6 +1,6 @@
-//! What an import changes, in words for its dialog (`summarize`), and how its widgets, companion
+//! What an import changes, in words for its dialog (`summarize`), and how its widgets, pet
 //! and services are kept from taking over what is saved for yours (`rekey`, `fixed_secrets`,
-//! `keep_share`, `keep_pet`).
+//! `keep_share`).
 
 use std::collections::HashSet;
 
@@ -183,20 +183,7 @@ pub(super) fn follow_label(value: &mut Value, renamed: &[(String, String)]) {
     }
 }
 
-
-/// `pet` is a folder on this PC (docs/settings.md §3.7), not part of a shared layout: a template
-/// (or a bundle's config) keeps yours, and never brings its own, which could point the pet at
-/// any path, a network share included.
-pub(super) fn keep_pet(value: &mut Value, current: &Config) -> Result<(), String> {
-    let Some(m) = value.as_object_mut() else { return Ok(()) };
-    m.remove("pet");
-    if let Some(p) = &current.pet {
-        m.insert("pet".into(), serde_json::to_value(p).map_err(|e| e.to_string())?);
-    }
-    Ok(())
-}
-
-/// What a replaced config changes beside the pages and widgets: the companion (and what it may
+/// What a replaced config changes beside the pages and widgets: the pet (and what it may
 /// read), the services, the mini apps' own options, the tray and pills, and the window's other
 /// settings. `summarize` lists them so the user sees each before a bundle's glyx.yml replaces theirs.
 fn extras<'a>(old: &Config, new: &Config, plugin: &impl Fn(&str) -> Option<&'a Plugin>) -> Vec<Value> {
@@ -204,10 +191,10 @@ fn extras<'a>(old: &Config, new: &Config, plugin: &impl Fn(&str) -> Option<&'a P
     let mut change = |op: &str, text: String, detail: String| out.push(json!({ "op": op, "text": text, "detail": detail }));
     let name = |id: &str| plugin(id).map_or_else(|| id.to_string(), |p| p.manifest.name.clone());
     let reads = |n: usize| format!("may read what {n} widget{} share{}", if n == 1 { "" } else { "s" }, if n == 1 { "s" } else { "" });
-    for (what, old, new) in [("Companion", &old.companion, &new.companion), ("Assistant", &old.assistant, &new.assistant)] {
+    for (what, old, new) in [("Pet", &old.pet, &new.pet), ("Assistant", &old.assistant, &new.assistant)] {
         match (old, new) {
             (None, Some(c)) => {
-                let mut detail = vec![if c.hidden { "turned off".to_string() } else if what == "Companion" { format!("where: {}", c.place) } else { String::new() }];
+                let mut detail = vec![if c.hidden { "turned off".to_string() } else { String::new() }];
                 detail.extend((!c.share.is_empty()).then(|| reads(c.share.len())));
                 detail.retain(|d| !d.is_empty());
                 change("add", format!("{what} {}", name(&c.plugin)), detail.join(" · "));
@@ -218,9 +205,6 @@ fn extras<'a>(old: &Config, new: &Config, plugin: &impl Fn(&str) -> Option<&'a P
                 let mut changed = Vec::new();
                 if o.config != n.config {
                     changed.push("settings changed".to_string());
-                }
-                if o.place != n.place {
-                    changed.push(format!("where: {} → {}", o.place, n.place));
                 }
                 if o.hidden != n.hidden {
                     changed.push(if n.hidden { "turned off" } else { "turned on" }.to_string());
@@ -281,8 +265,8 @@ fn extras<'a>(old: &Config, new: &Config, plugin: &impl Fn(&str) -> Option<&'a P
     out
 }
 
-/// A replaced config's companion and services keep the fixed ids their secrets are saved under
-/// (`@companion`, `@svc:<plugin>`), so `rekey` cannot give them new ones. One the import brings
+/// A replaced config's pet and services keep the fixed ids their secrets are saved under
+/// (`@pet`, `@svc:<plugin>`), so `rekey` cannot give them new ones. One the import brings
 /// for a plugin that holds secrets, set up so they could go elsewhere (another plugin, or another
 /// value of an option that says where it connects: see `same_reach`), must not use what you
 /// saved: these are (plugin, id, fields, who), the secrets to delete before the new config runs,
@@ -302,17 +286,17 @@ pub(super) fn fixed_secrets<'a>(old: &Config, new: &Config, plugin: &impl Fn(&st
             out.push((p.to_string(), id, fields, who));
         }
     };
-    if let Some(n) = &new.companion {
-        let mine = old.companion.as_ref().filter(|o| o.plugin == n.plugin);
+    if let Some(n) = &new.pet {
+        let mine = old.pet.as_ref().filter(|o| o.plugin == n.plugin);
         let name = plugin(&n.plugin).map_or_else(|| n.plugin.clone(), |p| p.manifest.name.clone());
-        check(&n.plugin, config::COMPANION_ID.into(), mine.map(|o| &o.config), &n.config, format!("The companion {name}"));
+        check(&n.plugin, config::PET_ID.into(), mine.map(|o| &o.config), &n.config, format!("The pet {name}"));
     }
     if let Some(n) = &new.assistant {
         let mine = old.assistant.as_ref().filter(|o| o.plugin == n.plugin);
         let name = plugin(&n.plugin).map_or_else(|| n.plugin.clone(), |p| p.manifest.name.clone());
         check(&n.plugin, config::ASSISTANT_ID.into(), mine.map(|o| &o.config), &n.config, format!("The assistant {name}"));
         // And the keys 1.0.0 kept for it under the companion's id, which it would fall back on.
-        check(&n.plugin, config::COMPANION_ID.into(), mine.map(|o| &o.config), &n.config, format!("The assistant {name}"));
+        check(&n.plugin, config::LEGACY_COMPANION_ID.into(), mine.map(|o| &o.config), &n.config, format!("The assistant {name}"));
     }
     for n in &new.services {
         let mine = old.services.iter().find(|o| o.plugin == n.plugin);
@@ -332,7 +316,7 @@ fn same_reach(m: &crate::plugins::Manifest, old: &Value, new: &Value) -> bool {
     keys(old).into_iter().chain(keys(new)).filter(|k| reach(k)).all(|k| get(old, &k) == get(new, &k))
 }
 
-/// What the assistant (or a companion) may read (`assistant.share`, `companion.share`) is the
+/// What the assistant (or a pet) may read (`assistant.share`, `pet.share`) is the
 /// user's to turn on, in Settings › Assistant: a replaced config never turns it on. It keeps your
 /// choices for widgets it has exactly as yours (same id, plugin and options) and the mini apps you
 /// allowed, and only for the same package; anything the import itself shares is left out.
@@ -340,7 +324,7 @@ fn same_reach(m: &crate::plugins::Manifest, old: &Value, new: &Value) -> bool {
 pub(super) fn keep_share(value: &mut Value, current: &Config) -> Vec<String> {
     // Each said as written, so the shell finds its words (locales/vi/host.js).
     [
-        ("companion", &current.companion, "What its companion may read is left out: choose that yourself in Settings › Companion."),
+        ("pet", &current.pet, "What its pet may read is left out: choose that yourself in Settings › Pet."),
         ("assistant", &current.assistant, "What its assistant may read is left out: choose that yourself in Settings › Assistant."),
     ]
     .into_iter()
@@ -350,10 +334,10 @@ pub(super) fn keep_share(value: &mut Value, current: &Config) -> Vec<String> {
 }
 
 /// `keep_share` for `value[key]`, with yours `current`: whether anything the import shared was left out.
-fn keep_share_of(value: &mut Value, key: &str, current_slot: Option<&config::CompanionCfg>, current: &Config) -> bool {
-    let Some(companion) = value.get_mut(key).and_then(Value::as_object_mut) else { return false };
-    let theirs: Vec<String> = companion.get("share").and_then(Value::as_array).into_iter().flatten().filter_map(Value::as_str).map(str::to_string).collect();
-    let plugin = companion.get("plugin").and_then(Value::as_str).unwrap_or_default().to_string();
+fn keep_share_of(value: &mut Value, key: &str, current_slot: Option<&config::SlotCfg>, current: &Config) -> bool {
+    let Some(pet) = value.get_mut(key).and_then(Value::as_object_mut) else { return false };
+    let theirs: Vec<String> = pet.get("share").and_then(Value::as_array).into_iter().flatten().filter_map(Value::as_str).map(str::to_string).collect();
+    let plugin = pet.get("plugin").and_then(Value::as_str).unwrap_or_default().to_string();
     let mine = current_slot.filter(|c| c.plugin == plugin).map(|c| c.share.clone()).unwrap_or_default();
     // The widgets of the import, by id, as written (plugin, options).
     let options = |v: Option<&Value>| v.filter(|v| !v.is_null()).cloned().unwrap_or_else(|| json!({}));
@@ -372,11 +356,11 @@ fn keep_share_of(value: &mut Value, key: &str, current_slot: Option<&config::Com
     };
     let kept: Vec<String> = mine.into_iter().filter(|id| config::app_of(id).is_some() || same(id)).collect();
     let dropped = theirs.iter().any(|id| !kept.contains(id));
-    let Some(companion) = value.get_mut(key).and_then(Value::as_object_mut) else { return false };
+    let Some(pet) = value.get_mut(key).and_then(Value::as_object_mut) else { return false };
     if kept.is_empty() {
-        companion.remove("share");
+        pet.remove("share");
     } else {
-        companion.insert("share".into(), json!(kept));
+        pet.insert("share".into(), json!(kept));
     }
     dropped
 }

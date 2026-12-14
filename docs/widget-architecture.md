@@ -232,14 +232,15 @@ Host xếp hành động theo **ưu tiên** (thứ tự khai báo) vào chỗ c�
 
 ## 6. Chế độ hiển thị và panel
 
-Cùng một trang plugin có thể chạy ở vài **chế độ** **[có]**, đọc qua `host.mode` (`"card" | "panel" | "headless" | "companion"`, `sdk/glyx-sdk.d.ts`) và `html[data-mode]`:
+Cùng một trang plugin có thể chạy ở vài **chế độ** **[có]**, đọc qua `host.mode` (`"card" | "panel" | "headless" | "pet" | "assistant"`, `sdk/glyx-sdk.d.ts`) và `html[data-mode]`:
 
 | Chế độ | Khung | Cuộn | Dùng cho |
 |---|---|---|---|
 | `card` | ô trên lưới | không | mặc định |
 | `panel` | lớp phủ cỡ ~ 12 × 14 ô ở giữa cửa sổ (tối thiểu 560 × 520 px), có header riêng và nút đóng | **có** | tìm kiếm, chi tiết một mục, xem tất cả, chỉnh nhanh |
 | `headless` | iframe ẩn, không ai thấy; render không chạy, chỉ glance, `onData`, `onTick` (widget-data.md §5.1.4) | không | widget ở tray hay pill khi nó ở trang khác |
-| `companion` | trang của một companion trên dashboard ([extension-kinds.md](extension-kinds.md) §4), @experimental | không | companion |
+| `pet` | trang của một pet trên dashboard ([extension-kinds.md](extension-kinds.md) §4), @experimental | không | pet |
+| `assistant` | trang của assistant trong ngăn kéo bên phải ([assistant.md](assistant.md) §4) | không | assistant |
 
 Glance (`host.glance()`) không phải một chế độ: không có DOM, host vẽ nó vào pill, icon tray, cỡ `line` mặc định, từ thẻ hay khung headless.
 
@@ -484,13 +485,13 @@ Danh sách đầy đủ, có kiểu và chú thích, là **`sdk/glyx-sdk.d.ts`**
 | Cỡ | `host.size` (`cols`, `rows`, `px`, `fixed`, `w`, `h`, `tier`), `host.onSize`, `html[data-size/w/h/tier]`, `--cols`, `--rows`, `--glance-size`, `--hero-size`, `@container`; `host.visible`, `host.onVisibility`, `host.animateChanges` |
 | Thích nghi | `data-fit`, `data-bottom`, `host.fit()`, `data-part`, `data-min-w/h`, `data-max-w/h`, `data-keep` |
 | Header, hành động | `manifest.actions`, `host.actions.on/update/choose`, `host.setHeader({ refresh, inline, focus })`, `host.focused`, `manifest.itemActions` + `host.items.on`, `host.setPresence`, `host.celebrate` |
-| Panel, mini app | `host.openPanel(route, params)`, `host.route`, `host.closePanel(result)`, `host.onPanelResult`, `host.mode` (`card`, `panel`, `headless`, `companion`), `host.surface`, `host.openApp`, `host.addCard` |
+| Panel, mini app | `host.openPanel(route, params)`, `host.route`, `host.closePanel(result)`, `host.onPanelResult`, `host.mode` (`card`, `panel`, `headless`, `pet`, `assistant`), `host.surface`, `host.openApp`, `host.addCard` |
 | Trạng thái | `host.setStatus(status, message, { at, stale })` (`host.widget` tự gửi) |
 | Tóm tắt | `host.glance(glance, channel)`, `host.label.set/clear/emoji/svg` |
 | Cấu hình | `host.config()`, `host.config.patch()` (khoá `quick`, phép trên danh sách) |
 | Dữ liệu và máy | `fetch`, `fetchJson`, `storage` (cả `storage.widget`), `cache` (cũ), `system`, `media` + `media.command`, `keys`, `aiUsage`, `packs`, `alarm`, `notify`, `openUrl`, `clipboard.write`, `onDrop` |
 | Hộp thoại | `host.toast`, `host.confirm` |
-| Giữa các gói | `host.video`, `host.commands.on/run`, `host.emit`, `host.share`, `host.companion` (một số @experimental) |
+| Giữa các gói | `host.video`, `host.commands.on/run`, `host.emit`, `host.share`, `host.pet`, `host.assistant` (một số @experimental) |
 | Chung | `host.apiVersion`, `host.pluginApiVersion`, `host.supports` (tên tính năng: widget-data.md §4.10), `host.locale`, `host.timeZone`, `host.t`, `host.strings(table)` (trả `T(key, vars)`: chữ của trang theo khoá, `{name}` thay bằng `vars.name`), `host.el(tag, className, ...children)` (phần tử mới; con là phần tử hay chữ, bỏ `null` và `""`), `host.onTheme`, `host.onTick`, `host.refresh`, `host.onRefresh`, `host.resize`, `host.log` |
 
 Còn **[đề xuất]**: trạng thái `"empty"` kèm hành động và khung xương mặc định; chọn kênh glance cho widget mini trong Settings (13.1f); nút ⤢ mở rộng của host (2.2).
@@ -564,7 +565,7 @@ Cả cửa sổ không còn chỗ nào ra menu trình duyệt (Back, Reload, Sav
 - **Trong widget, ngoài mục**: SDK gửi `{ type: "cardMenu", x, y, copy }` (chỉ ở chế độ `card`, và chỉ khi trang chưa tự `preventDefault`); host mở menu của widget ngay chỗ bấm: *Copy* (chữ đang chọn trong trang) nếu có, mọi `actions`, Refresh, *Focus on this widget* (hoặc *Back to the dashboard*), Widget settings. Đó là menu ⋯ / nhấn giữ (`actions.js openMenu(true, at)`). Chuột phải lên header thẻ cũng ra menu này; thẻ không chạy được (cấu hình sai, thiếu tuỳ chọn) chỉ có Widget settings.
 - **Chỗ trống của dashboard, thanh tiêu đề**: menu trang: Add widget…, Edit layout, Refresh all, Settings (không có trong lúc Edit layout).
 - **Nút, hộp thoại, menu**: không gì cả. Tab, ô launcher, mục `data-item` giữ menu riêng.
-- **Ô nhập chữ, chữ đang chọn**: menu của WebView2, nhưng `src-tauri/src/webview_menu.rs` chỉ để lại Cut, Copy, Paste, Select all, Undo, Redo, sửa chính tả; ngoài đó nó không hiện gì. Áp cho mọi webview của app (cửa sổ chính, cửa sổ mini app, overlay), nên cả màn hình mini app và companion cũng vậy. Bản release tắt luôn phím trình duyệt (F5 / Ctrl+R tải lại app, Alt+← quay lại, Ctrl+P in, Ctrl+Shift+I DevTools); bản debug giữ phím và *Inspect*.
+- **Ô nhập chữ, chữ đang chọn**: menu của WebView2, nhưng `src-tauri/src/webview_menu.rs` chỉ để lại Cut, Copy, Paste, Select all, Undo, Redo, sửa chính tả; ngoài đó nó không hiện gì. Áp cho mọi webview của app (cửa sổ chính, cửa sổ mini app, overlay), nên cả màn hình mini app, pet và assistant cũng vậy. Bản release tắt luôn phím trình duyệt (F5 / Ctrl+R tải lại app, Alt+← quay lại, Ctrl+P in, Ctrl+Shift+I DevTools); bản debug giữ phím và *Inspect*.
 
 **c. Bàn phím và trình đọc màn hình. P1.**
 Chưa có thứ tự Tab giữa các widget, chưa có phím tắt, chưa có nhãn cho trình đọc màn hình. Điều chỉnh: host cho Tab giữa các thẻ, Enter vào trong iframe, Esc ra; `actions` có `key` (phím tắt khi widget đang focus); `glance` làm `aria-label` của thẻ; tôn trọng `prefers-reduced-motion` (RSS slides tự chuyển, kim giây).
@@ -986,7 +987,7 @@ Widget khai báo: chỉ một `manifest.json`, không HTML, không JS. Ví dụ 
 Từ bản 1.0, người ngoài viết gói theo `sdk/glyx-sdk.d.ts`, nên mọi thay đổi theo các luật dưới đây.
 
 - **Hợp đồng là `glyx-sdk.d.ts`.** Cái gì có trong đó (trừ mục đánh `@experimental`) được giữ suốt bản chính 1.x: không đổi tên, không đổi nghĩa, không bỏ. Cái gì không có trong đó (hàm nội bộ cho widget có sẵn, như `aiUsageSetup`) có thể đổi bất cứ lúc nào. `test/sdk/contract.test.mjs` so `.d.ts` với SDK, với bridge của shell và `bridge.rs`.
-- **`@experimental`** (companion, `commands.run`, `addCard`, `share({texts})`, `video`, `packs`): dùng được, nhưng có thể đổi giữa hai bản 1.x; CHANGELOG ghi mỗi lần đổi.
+- **`@experimental`** (pet, `commands.run`, `addCard`, `share({texts})`, `video`, `packs`): dùng được, nhưng có thể đổi giữa hai bản 1.x; CHANGELOG ghi mỗi lần đổi.
 - **Chỉ thêm, không sửa.** Hàm, tuỳ chọn, trường trả về, mã lỗi mới đều là thêm. `ErrorCode` để ngỏ (`| (string & {})`): widget phải chịu được mã lạ.
 - **`apiVersion`** là cổng vào: host chạy gói có `apiVersion` trong tập nó hỗ trợ (hiện 1–3), từ chối gói cao hơn với lý do "cần cập nhật Glyx". Tăng `apiVersion` khi một bản host thêm thứ mà host cũ sẽ bỏ qua lặng lẽ và làm gói chạy dở: khoá manifest mới có nghĩa (như `contributes` ở 3), quyền mới, kiểu option mới. Thêm hàm SDK thì không cần tăng: widget dùng `host.supports(feature)` để biết.
 - **`minGlyx`** (tuỳ chọn, semver): phiên bản Glyx cũ nhất gói chạy được, cho thứ mà `apiVersion` không đủ mịn (một hàm thêm ở 1.2). Host cũ hơn đánh dấu gói *incompatible* kèm lý do, khi cài và khi nạp.

@@ -91,7 +91,7 @@ function frame(kind, { id = `${kind}-1`, context = { visible: true }, parked = (
 }
 
 test("before Glyx goes, every kind of frame of the main window hears nobody sees it, then the host is answered with its token", async () => {
-  const kinds = ["card", "parked", "headless", "panel", "screen", "companion", "lab"];
+  const kinds = ["card", "parked", "headless", "panel", "screen", "pet", "lab"];
   const frames = kinds.map((kind) => frame(kind, {
     // A hidden frame is told so all along, a parked card since it was parked: they hear it again.
     context: kind === "headless" ? { visible: false, mode: "headless" } : { visible: kind !== "parked", px: [300, 200] },
@@ -295,7 +295,7 @@ test("a widget's option changes (config.patch) are checked and saved one at a ti
   await Promise.all([inTurn("options:x", () => later(20).then(() => seen.push("options"))), inOrder("card:x", "state.set", async () => seen.push("state"))]);
   assert.deepEqual(seen, ["state", "options"]);
   hold = null;
-  assert.match(read("src/companion.js"), /inTurn\(`options:\$\{card\.id\}`, \(\) => env\.savePatch\(/);
+  assert.match(read("src/pet.js"), /inTurn\(`options:\$\{card\.id\}`, \(\) => env\.savePatch\(/);
   for (const s of [card, panel]) s.session.close();
   await later(LEAVE_MS + 30);
 });

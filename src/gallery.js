@@ -19,12 +19,12 @@ const TABS = [
   ["templates", t("Templates")],
   ["sources", t("Widgets"), "widget", t("No widgets in the catalogs yet.")],
   ["apps", t("Mini apps"), "app", t("No mini apps in the catalogs yet.")],
-  ["companions", t("Companions"), "companion", t("No companions in the catalogs yet.")],
+  ["pets", t("Pets"), "pet", t("No pets in the catalogs yet.")],
   ["plugins", t("Plugins"), "plugin", t("No plugins in the catalogs yet: services and commands that run without a card.")],
   ["themes", t("Themes"), "theme", t("No themes in the catalogs yet.")],
 ];
 /** Each tab's icon in the sidebar, from the sprite of index.html. */
-const TAB_ICON = { templates: "layout", sources: "grid", apps: "w-tv", companions: "w-paw", plugins: "sliders", themes: "sun" };
+const TAB_ICON = { templates: "layout", sources: "grid", apps: "w-tv", pets: "w-paw", plugins: "sliders", themes: "sun" };
 /** How many tag chips show before the rest go under "+n" (a menu with its own search). */
 const TAG_CHIPS = 8;
 

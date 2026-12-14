@@ -18,13 +18,13 @@
   const videoHandlers = [];
   const packHandlers = [];
   const alarmHandlers = [];
-  // A companion's (docs/extension-kinds.md §4.4): the pointer over the dashboard, and the events
+  // A pet's (docs/extension-kinds.md §4.4): the pointer over the dashboard, and the events
   // widgets and the host send out (timer.done, todo.done, alert...).
   const cursorHandlers = [];
   /** host.commands.on: the package's commands (manifest.contributes.commands), run from the palette. */
   const commandHandlers = new Map();
   const eventHandlers = [];
-  /** Areas of a companion's page that take the pointer (host.companion.hit), or null: what is drawn there. */
+  /** Areas of a pet's page that take the pointer (host.pet.hit), or null: what is drawn there. */
   let hitRects = null;
   let pressing = false;
   let hitOn = false;
@@ -34,7 +34,7 @@
   // The last weather told to the skin (host.ambient), and when a burst was last asked for.
   let lastAmbient = null;
   let lastBurst = 0;
-  const FEATURES = new Set(["companion", "emit", "share", "commands", "commands.run", "card", "size", "parts", "glance", "cache", "storage.widget", "tick", "locale", "actions", "panel", "config.patch", "items", "toast", "confirm", "clipboard", "drop", "presence", "measure", "state", "state.ops", "state.cas", "state.collection", "states.write", "widget", "source", "source.each", "source.shared", "sources", "hash", "source.host", "revive", "headless", "alarm", "state.atOf", "config.patch.list", "refreshed", "animate", "video", "packs", "actions.choose", "ambient", "celebrate", "app", "visibility", "disposers", "strings", "el", "db", "format", "lan"]);
+  const FEATURES = new Set(["pet", "emit", "share", "commands", "commands.run", "card", "size", "parts", "glance", "cache", "storage.widget", "tick", "locale", "actions", "panel", "config.patch", "items", "toast", "confirm", "clipboard", "drop", "presence", "measure", "state", "state.ops", "state.cas", "state.collection", "states.write", "widget", "source", "source.each", "source.shared", "sources", "hash", "source.host", "revive", "headless", "alarm", "state.atOf", "config.patch.list", "refreshed", "animate", "video", "packs", "actions.choose", "ambient", "celebrate", "app", "visibility", "disposers", "strings", "el", "db", "format", "lan"]);
   let seq = 0;
   let running = false;
   let queued = null;
@@ -2799,9 +2799,9 @@
         for (const cb of panelHandlers) cb(m.data);
       });
     } else if (m.event === "probe") {
-      // The host asks whether the pointer at (x, y) is over the companion (companion.js): it
+      // The host asks whether the pointer at (x, y) is over the pet (pet.js): it
       // then lets the pointer through to this page, else to the dashboard under it.
-      hitOn = overCompanion(Number(m.data?.x), Number(m.data?.y));
+      hitOn = overPet(Number(m.data?.x), Number(m.data?.y));
       post({ type: "hit", hit: hitOn, seq: m.data?.seq });
       for (const cb of cursorHandlers) cb({ x: Number(m.data?.x), y: Number(m.data?.y) });
     } else if (m.event === "cursor") {
@@ -2836,11 +2836,11 @@
   });
 
   /**
-   * Whether (x, y) of a companion's page is something to touch: in one of its hit areas, or,
+   * Whether (x, y) of a pet's page is something to touch: in one of its hit areas, or,
    * without them, an element other than the page itself, and on a canvas a pixel that is not
-   * clear. Everywhere else the pointer goes to the dashboard under the companion.
+   * clear. Everywhere else the pointer goes to the dashboard under the pet.
    */
-  function overCompanion(x, y) {
+  function overPet(x, y) {
     if (!Number.isFinite(x) || !Number.isFinite(y)) return false;
     if (hitRects) return hitRects.some((r) => x >= r.x && x <= r.x + r.w && y >= r.y && y <= r.y + r.h);
     const el = document.elementFromPoint(x, y);
@@ -2858,22 +2858,22 @@
     return true;
   }
 
-  // While the pointer is over the companion, this page has it: once it leaves what is drawn (and
+  // While the pointer is over the pet, this page has it: once it leaves what is drawn (and
   // no press is going on), the host is told, and the pointer goes back to the dashboard.
-  function watchCompanionPointer() {
+  function watchPetPointer() {
     addEventListener("pointerdown", () => (pressing = true), true);
     const up = (e) => {
       pressing = false;
-      if (!overCompanion(e.clientX, e.clientY)) post({ type: "hit", hit: (hitOn = false) });
+      if (!overPet(e.clientX, e.clientY)) post({ type: "hit", hit: (hitOn = false) });
     };
     addEventListener("pointerup", up, true);
     addEventListener("pointercancel", up, true);
     // The page only gets the pointer once the host handed it over (a probe's answer, or its own
-    // test of host.companion.hit's areas, which sends no probe): any pointer here means it is on.
+    // test of host.pet.hit's areas, which sends no probe): any pointer here means it is on.
     addEventListener("pointerover", () => (hitOn = true), true);
     addEventListener("pointermove", (e) => {
       for (const cb of cursorHandlers) cb({ x: e.clientX, y: e.clientY });
-      if (overCompanion(e.clientX, e.clientY)) hitOn = true;
+      if (overPet(e.clientX, e.clientY)) hitOn = true;
       else if (!pressing && hitOn) post({ type: "hit", hit: (hitOn = false) });
     }, true);
     addEventListener("pointerleave", () => !pressing && hitOn && post({ type: "hit", hit: (hitOn = false) }));
@@ -2884,12 +2884,12 @@
       post({ type: "menu", x: e.clientX, y: e.clientY });
     });
   }
-  whenContext.then(() => context.mode === "companion" && watchCompanionPointer()).catch(() => {});
-  // A card's page has the pointer over it, so the host hears no move there: while a companion is drawn over
-  // the card (context.companion), it is told where, at most once a frame and not while a button is down.
+  whenContext.then(() => context.mode === "pet" && watchPetPointer()).catch(() => {});
+  // A card's page has the pointer over it, so the host hears no move there: while a pet is drawn over
+  // the card (context.pet), it is told where, at most once a frame and not while a button is down.
   let pointerAt = null;
   addEventListener("pointermove", (e) => {
-    if (e.buttons || context.companion !== true || ["companion", "panel", "headless"].includes(context.mode)) return;
+    if (e.buttons || context.pet !== true || ["pet", "panel", "headless"].includes(context.mode)) return;
     const queued = pointerAt;
     pointerAt = [e.clientX, e.clientY];
     if (!queued) requestAnimationFrame(() => (post({ type: "pointer", x: pointerAt[0], y: pointerAt[1] }), (pointerAt = null)));
@@ -3053,9 +3053,9 @@
     openApp: (surface = null) => post({ type: "openApp", surface: surface == null ? null : String(surface) }),
     addCard: ({ config = null, title = null } = {}) => call("card.add", { config, title: title == null ? null : String(title), gesture: navigator.userActivation?.isActive !== false }),
     /**
-     * From a widget: says something happened, for a companion to react to (docs/extension-kinds.md
+     * From a widget: says something happened, for a pet to react to (docs/extension-kinds.md
      * §4.4). Only the host's names go out ("timer.done", "todo.done", "habit.done", "celebrate"),
-     * with nothing else: a companion never learns what the widget shows.
+     * with nothing else: a pet never learns what the widget shows.
      */
     emit: (name) => post({ type: "emit", name: String(name) }),
     /**
@@ -3070,11 +3070,11 @@
     /**
      * From a widget whose manifest declares `share`: what an assistant may read of it (at most 5 lines of 160 characters, text only), replacing what it
      * shared before; without a call, its glance. A mini app with `share.text`, from its own instance only: { texts: [{ title, text }] } too, the full
-     * texts the user marked (at most 10 of 8000 characters, 24000 in all). The user turns each on in Settings › Companion.
+     * texts the user marked (at most 10 of 8000 characters, 24000 in all). The user turns each on in Settings › Pet.
      */
     share: (lines, o) => post({ type: "share", lines: (Array.isArray(lines) ? lines : [lines]).slice(0, 5).map((l) => String(typeof l === "object" && l ? l.text ?? "" : l ?? "").slice(0, 160)), texts: Array.isArray(o?.texts) ? o.texts.slice(0, 10).map((x) => ({ title: String(x?.title ?? "").slice(0, 120), text: String(x?.text ?? "").slice(0, 8000) })) : null }),
-    /** A companion's (host.mode "companion"): its stage over the dashboard, what it hears and what it may read. */
-    companion: Object.freeze({
+    /** A pet's (host.mode "pet"): its stage over the dashboard, what it hears, and its options. */
+    pet: Object.freeze({
       /** The stage's size in px and its floor (the bottom), as { width, height, floor }. */
       get stage() {
         const [width, height] = context.px || [innerWidth, innerHeight];
@@ -3086,18 +3086,18 @@
        */
       hit: (rects) => {
         hitRects = Array.isArray(rects) ? rects.map((r) => ({ x: +r.x, y: +r.y, w: +r.w, h: +r.h })) : null;
-        // A companion without "cursor" is never asked: the host tests these areas itself.
+        // A pet without "cursor" is never asked: the host tests these areas itself.
         post({ type: "rects", rects: hitRects || [] });
       },
       /** Hears the pointer over the dashboard, { x, y } in page px (permission "cursor"). */
       onCursor: (cb) => sub(cursorHandlers, cb),
       /** Hears what widgets and the host send out: { name, from } (from: the widget's plugin, or null). */
       onEvent: (cb) => sub(eventHandlers, cb),
-      /** What the widgets the user allowed share (permission "share"): [{ widget, name, page, lines, at }]. */
-      shared: () => call("shared"),
-      /** Asks the host to save option `key` (the companion's own options, as config.patch does a widget's). */
+      /** Asks the host to save option `key` (the pet's own options, as config.patch does a widget's). */
       save: (patch) => call("config.patch", { patch }),
     }),
+    /** An assistant's (mode "assistant"): what the widgets the user allowed share ([{ widget, name, page, lines, at, app?, texts? }]), and its own options. */
+    assistant: Object.freeze({ shared: () => call("shared"), save: (patch) => call("config.patch", { patch }) }),
     /**
      * Opens the widget's panel at a route ("search", "detail", "all", or one of its own) over the
      * dashboard: the same page in a larger frame that may scroll, with host.mode "panel". From a

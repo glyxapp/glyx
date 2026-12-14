@@ -1,9 +1,9 @@
-// Assistant (glyx.assistant): a companion of class "assistant", which Glyx shows in its drawer on
+// Assistant (glyx.assistant): a pet of class "assistant", which Glyx shows in its drawer on
 // the right (docs/assistant.md), opened by ✦ in the title bar or Ctrl+J; this page fills it.
 //
 // With a key of Anthropic or OpenAI it answers in a chat, and
 // with "Include what my dashboard shows" it sends the summaries of the widgets the user allowed in
-// Settings › Companion (host.companion.shared) with the question, and the full text of the notes
+// Settings › Pet (host.assistant.shared) with the question, and the full text of the notes
 // the user marked "Assistant can read" in Notes when Notes is allowed there too. That context goes
 // on the outgoing copy of the question only: the chat keeps the bare questions, so each question
 // sends what is shared now, once. Requests go from this computer to
@@ -66,7 +66,7 @@ $("q").addEventListener("keydown", (e) => {
     send();
   }
 });
-$("model").onchange = () => host.companion.save({ model: $("model").value }).catch(() => {});
+$("model").onchange = () => host.assistant.save({ model: $("model").value }).catch(() => {});
 
 const keyOf = () => (cfg.provider === "anthropic" ? cfg.anthropicKey : cfg.provider === "openai" ? cfg.openaiKey : "");
 const anthropicHeaders = () => ({ "x-api-key": keyOf(), "anthropic-version": "2026-10-21", "content-type": "application/json" });
@@ -118,7 +118,7 @@ async function send() {
   let context = "";
   if (!$("with").closest("label").hidden && $("with").checked) {
     try {
-      const c = contextOf(await host.companion.shared());
+      const c = contextOf(await host.assistant.shared());
       context = c.text;
       if (c.notes.length) line("note", withNotes(c.notes));
     } catch {}
@@ -146,7 +146,7 @@ const attr = (s) => String(s ?? "").replace(/[\r\n\t]+/g, " ").replace(/&/g, "&a
 const inside = (s) => String(s ?? "").replace(/<(\/?)(note|widget)\b/gi, "&lt;$1$2");
 
 /**
- * What goes before the question from what the user shares (host.companion.shared): the
+ * What goes before the question from what the user shares (host.assistant.shared): the
  * dashboard's lines, each widget's in a <widget name="…" page="…"> (no page for an app), then each
  * note given in full as <note title="…">.
  * { text, notes: the notes' titles }.

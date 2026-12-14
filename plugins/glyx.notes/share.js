@@ -2,7 +2,7 @@
 // the notes the user marked "Assistant can read" (the entry's `ai`, store.js setAi), at most the
 // first 10 in the list's order (pinned first, then the last edited), each cut at 8000 characters
 // with a marker. Shared from the app's own hidden frame only (main.js glance, host.mode
-// "headless"), which the shell runs while the user allows "Notes · App" in Settings › Companion;
+// "headless"), which the shell runs while the user allows "Notes · App" in Settings › Pet;
 // a card or a screen never shares (the shell would drop it: a Notes card has no `share`). The
 // shell keeps what is shared in memory and hands it on only to an assistant allowed to read it.
 const NotesShare = (() => {

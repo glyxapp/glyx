@@ -84,7 +84,7 @@ Open `http://localhost:5170`. The plugin's page runs the **real SDK** in a sandb
 
 Top bar: card or mini app screen, size, light or dark, Vietnamese or English, *Refresh*, *Reset data*, and running one of the package's commands (`contributes.commands`) with typed text, as in the command palette. Options and state are kept in the browser's `localStorage`, per plugin. `?trace=1` logs every call (sources and state included). `?sandbox=0` drops the sandbox for embedded browsers that do not load sandboxed iframes (Claude's browser pane blocks them); the page then shares an origin with the outer page, which Glyx never allows.
 
-The sources Glyx provides answer made-up readings (`tools/plugin-dev/samples.mjs`): `keys` and `aiUsage`, with the permission they need, the same for the same hour, so Typing and the AI usage widgets can be seen here, card and panel. Not available here: the `system` source, packs, video, secrets, real labels, the companion; calls to them return `UNSUPPORTED`.
+The sources Glyx provides answer made-up readings (`tools/plugin-dev/samples.mjs`): `keys` and `aiUsage`, with the permission they need, the same for the same hour, so Typing and the AI usage widgets can be seen here, card and panel. Not available here: the `system` source, packs, video, secrets, real labels, the pet, the assistant; calls to them return `UNSUPPORTED`.
 
 ### 4.2 Mock host for tests
 

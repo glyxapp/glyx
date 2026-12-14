@@ -255,7 +255,7 @@ async function ended() {
   });
   if (late === null) return;
   if (!late) chime();
-  // For a companion, if one is about (it hears only that a timer ended).
+  // For a pet, if one is about (it hears only that a timer ended).
   if (!late) host.emit?.("timer.done");
   if (said?.title) host.notify(said.title, said.body).catch(() => {});
   saveStats();

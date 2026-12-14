@@ -1,6 +1,6 @@
 # Phân loại sản phẩm và vai trò của Glyx
 
-> Trạng thái: **Đã chốt hướng, phần lớn đã làm** (2026-11-10 → 11-12, chi tiết ở §8): `contributes` trong manifest (`apiVersion` 3), Mini App (màn hình ở `page` và `window`, launcher, `apps:` trong `glyx.yml`), Companion trong dashboard (Assistant built-in, Beagle ở Gallery), Plugin (bảng lệnh, `commands`, `services`, `events`, `host.commands.run`), theme của gói, Gallery theo loại. **Chưa làm:** companion trên desktop, `accounts`. · Liên quan: [DESIGN.md](DESIGN.md) §1 (mục tiêu), §4 (mô hình plugin), §13.1 (tray, pill), [widget-architecture.md](widget-architecture.md) §6 (chế độ hiển thị), [themes.md](themes.md), [packs.md](packs.md), [catalogs.md](catalogs.md).
+> Trạng thái: **Đã chốt hướng, phần lớn đã làm** (2026-11-10 → 11-12, chi tiết ở §8): `contributes` trong manifest (`apiVersion` 3), Mini App (màn hình ở `page` và `window`, launcher, `apps:` trong `glyx.yml`), Pet trong dashboard (Beagle ở Gallery), Assistant (built-in), Plugin (bảng lệnh, `commands`, `services`, `events`, `host.commands.run`), theme của gói, Gallery theo loại. **Chưa làm:** `accounts`. · Liên quan: [DESIGN.md](DESIGN.md) §1 (mục tiêu), §4 (mô hình plugin), §13.1 (tray, pill), [widget-architecture.md](widget-architecture.md) §6 (chế độ hiển thị), [themes.md](themes.md), [packs.md](packs.md), [catalogs.md](catalogs.md).
 
 ## 1. Vấn đề
 
@@ -21,7 +21,8 @@ Một **gói** (package: `.zip` có `manifest.json`, cài bằng `glyx://install
 |---|---|---|---|---|
 | **Widget** | Một thẻ nhỏ để *nhìn lướt*, đặt trong trang | Ô trên lưới; pill và tray khi phát nhãn | Khi trang của nó đang mở, hoặc khi nó đang phát pill | Weather, Markets, CI status, Clock |
 | **Mini App** | **Widget + màn hình riêng**: thẻ để nhìn lướt, bấm vào thì mở ra để *dùng* | Thẻ trên lưới; màn hình ở cả trang hoặc cửa sổ riêng | Thẻ chạy như widget; màn hình chạy khi người dùng mở, đóng là dừng | Vocab (thẻ từ hôm nay, mở ra ôn tập), TV, Notes |
-| **Companion** | Một *nhân vật* sống cùng người dùng, bên ngoài lưới; không phải thẻ, không phải app | Trong dashboard (trên các thẻ, chuột xuyên qua trừ chỗ có hình) hoặc trên desktop | Khi bật; mỗi lúc một companion | **Pet**: Beagle. **Assistant**: trợ lý nhắc việc, trả lời |
+| **Pet** | Một *nhân vật* để chơi cùng, bên ngoài lưới; không phải thẻ, không phải app | Trong dashboard (trên các thẻ, chuột xuyên qua trừ chỗ có hình) | Khi bật; mỗi lúc một pet | Beagle |
+| **Assistant** | Trợ lý AI nhắc việc, tóm tắt, trả lời | Ngăn bên phải dashboard | Khi mở; mỗi lúc một assistant, cạnh pet | Assistant của Glyx, với key của chính người dùng |
 | **Plugin** | Một khả năng mới cho Glyx, *không có giao diện của riêng nó* | Settings, bảng lệnh, nền | Theo việc nó cung cấp | Tài khoản Jira dùng chung, lệnh "Thêm todo", cảnh báo giá vàng chạy nền |
 | **Template** | Một dashboard dựng sẵn: các trang, widget, theme | Gallery › Templates | Một lần, lúc dùng | "Developer desk", "Nhà đầu tư" |
 | **Theme** | Diện mạo: màu, font, trang trí, nền động | Settings › Appearance | Luôn luôn | Paper, Neon, Tết |
@@ -33,7 +34,7 @@ Hai thứ **không phải là loại**, vì người dùng không chọn chúng 
 
 ### 2.1 Phép thử để xếp loại
 
-1. Nó là một *nhân vật* để chơi cùng hay nhờ việc, sống bên ngoài lưới? → **Companion**.
+1. Nó là một *nhân vật* để chơi cùng, sống bên ngoài lưới? → **Pet**. Một trợ lý để hỏi, trong một ngăn? → **Assistant**.
 2. Đặt lên lưới và nhìn lướt là đủ? → **Widget**.
 3. Có thẻ để nhìn lướt, nhưng còn cần một màn hình lớn để *làm một việc* trong vài phút trở lên? → **Mini App**.
 4. Không có giao diện riêng, chỉ làm cho Glyx (hay các thứ khác) làm được thêm việc? → **Plugin**.
@@ -138,56 +139,57 @@ Trước đây mọi đường vào một mini app (ô trong Mini apps, "Open �
 Widget hay màn hình của một gói có widget đặt được **một thẻ của chính gói đó** lên trang, người dùng chọn trang và cỡ: Notes › ⋯ › *Put on dashboard* / "Đưa lên dashboard" đặt ghi chú đang mở thành thẻ riêng (option `name` = id ghi chú, tiêu đề = tên ghi chú). Không cần quyền trong manifest, vì nó chỉ chạy từ thao tác của người dùng và mọi bước đều là hộp thoại của host; giao diện không gọi là "pin" hay "sticky" (Notes đã có Pin).
 
 - **SDK**: `host.addCard({ config, title })` → call `card.add` `{ config, title, gesture }` (`gesture` như của `openUrl`), không giới hạn thời gian; `supports("card")`. Trả `{ added: true, id }`, `{ added: false, existing }` (đã có thẻ như thế và người dùng không thêm nữa) hay `{ added: false }` (người dùng quay lại).
-- **Rust kiểm trước** (`perm.rs` `card_args`): gói của chính widget gọi, nên chỉ gói có widget; không từ companion, service hay Widget lab (`PERMISSION_DENIED`). Mỗi option phải có trong `config` của manifest (`BAD_ARGS`), không là secret hay option tạo host được gọi (`locked_option`, chỉ Settings đặt; `PERMISSION_DENIED`), cả bộ tối đa 4 KB, và qua schema cùng mặc định của phần còn lại, không thiếu option bắt buộc (`BAD_ARGS`: thẻ như thế chỉ ghi "Needs setup"). Tiêu đề cắt khoảng trắng, bỏ ký tự điều khiển, tối đa 80 ký tự. Trả `{ plugin, config, title }` cho shell.
+- **Rust kiểm trước** (`perm.rs` `card_args`): gói của chính widget gọi, nên chỉ gói có widget; không từ pet, assistant, service hay Widget lab (`PERMISSION_DENIED`). Mỗi option phải có trong `config` của manifest (`BAD_ARGS`), không là secret hay option tạo host được gọi (`locked_option`, chỉ Settings đặt; `PERMISSION_DENIED`), cả bộ tối đa 4 KB, và qua schema cùng mặc định của phần còn lại, không thiếu option bắt buộc (`BAD_ARGS`: thẻ như thế chỉ ghi "Needs setup"). Tiêu đề cắt khoảng trắng, bỏ ký tự điều khiển, tối đa 80 ký tự. Trả `{ plugin, config, title }` cho shell.
 - **Shell** (`main.js` answer() → `extensions.js` `afterCall` → `add-card.js`): không có gesture thì `NO_GESTURE`, đang hỏi cho một thẻ khác thì `BUSY`. Cửa sổ chính lên trước (`window_action "show"`), nên gọi từ cửa sổ riêng của Notes thì hỏi ở cửa sổ chính, nơi thẻ sẽ hiện. Đã có thẻ của gói với các option đó trên trang (`apps.js` `findCard`, không tính thẻ đang tắt): "“{title}” is on {page} already." với *Show it*, *Add another*, *Cancel*. Nhiều trang thì hỏi trang (`choosePage`, trang đang xem được chọn sẵn), rồi cỡ (`add-size.js` `chooseSize`, như Add widget, xem trước bằng instance lab với option đó). Thẻ vào cuối trang: `{ plugin, id, title, config, cols, rows? }`, id mới là `<phần cuối id gói>-<n>` chưa dùng, kể cả id trong thùng rác (`apps.js` `freeId`, `config.js` `takenIds`). `glyx.yml` đổi trong lúc đó thì lưu lại trên bản mới nếu trang vẫn còn với tên ấy (id lấy lại cho còn trống), không thì báo và không lưu. Xong thì toast "“{title}” is on {page} now" với *Show* (sang trang đó, cuộn tới thẻ, viền sáng một lần).
 - Cửa sổ riêng của mini app không gọi `plugin_call` cho `card.add` (`screen.rs` `shell_only`); nó lên cửa sổ chính như `config.patch`.
 - **Chưa có**: thẻ giữ tên ghi chú lúc thêm, không theo khi đổi tên; xoá ghi chú thì thẻ trống (gõ vào thì tạo lại id đó), như trước.
 
-## 4. Companion
+## 4. Pet
 
 ### 4.1 Là gì
 
-Một nhân vật có tính cách, sống **bên cạnh** dashboard hay trên desktop. Nó không chiếm ô trên lưới, không hiện trong Add widget, và không nằm trong danh sách widget hay plugin của Gallery. Companion có hai nhánh:
+Một nhân vật có tính cách, sống **bên cạnh** dashboard, để chơi cùng: đi lại, ngủ, phản ứng với chuột và với sự kiện. Beagle; sau này mèo, cây cảnh lớn dần theo số task đã xong. Nó không chiếm ô trên lưới, không hiện trong Add widget, và không nằm trong danh sách widget hay plugin của Gallery.
 
-| Nhánh | Làm gì | Ví dụ |
-|---|---|---|
-| **Pet** | Để chơi cùng: đi lại, ngủ, phản ứng với chuột và với sự kiện | Beagle; sau này mèo, cây cảnh lớn dần theo số task đã xong |
-| **Assistant** | Để nhờ việc: nhắc, tóm tắt, trả lời; có thể nói chuyện | Trợ lý AI nếu người dùng có key |
+**Assistant** (§4.5, [assistant.md](assistant.md)) là một loại riêng, không phải pet: trợ lý AI nhắc việc, tóm tắt, trả lời, trong ngăn bên phải. Pet và assistant sống cạnh nhau, mỗi lúc mỗi thứ một cái.
 
-Manifest: `"contributes": { "companions": [{ "id": "beagle", "class": "pet", ... }] }`.
+Manifest:
 
-Companion **không kèm widget** (đã chốt 2026-11-10). Gói companion chỉ được có `companions` và những gì nó cần để chạy (pack dữ liệu, `actions`, `config`), không có `widgets` hay `apps`. Muốn biết companion đang làm gì thì nhìn chính nó, không có thẻ nào trên lưới.
+```json
+"contributes": { "pets": [{ "id": "beagle", "name": "Beagle", "entry": "index.html", "preview": "preview.webp" }] }
+```
+
+- `entry` (bắt buộc): trang của pet. `name` (tuỳ chọn): không có thì lấy tên gói.
+- `preview` (tuỳ chọn): một ảnh trong gói (`webp`, `png`, `jpg`, `gif`, `svg`; `plugins.rs` từ chối thứ khác), hiện trên thẻ của pet ở Settings › Pet; không có thì dùng icon của gói.
+- Assistant khai cùng cách, không có `preview`: `"contributes": { "assistants": [{ "id": "assistant", "name": "Assistant", "entry": "index.html" }] }`.
+
+Pet hay assistant **không kèm widget** (đã chốt 2026-11-10). Một gói mang một pet hoặc một assistant, không cả hai, và không có `widgets` hay `apps`; ngoài nó chỉ có những gì nó cần để chạy (pack dữ liệu, `actions`, `config`). Muốn biết pet đang làm gì thì nhìn chính nó, không có thẻ nào trên lưới.
 
 ### 4.2 Ở đâu
 
-| Nơi | Cách chạy | Chi phí |
-|---|---|---|
-| **Trong dashboard** (mặc định) | Một iframe phủ vùng `.dash`, trên các thẻ, dưới panel và hộp thoại; chỉ nhận chuột ở chỗ có hình | Không thêm WebView |
-| **Trên desktop** (bật tay) | Cửa sổ trong suốt, không viền, luôn trên cùng, click xuyên qua trừ chỗ có hình; sàn là đỉnh taskbar | Thêm một WebView. Ẩn khi có app full-screen, như pill |
-
-Mỗi lúc chỉ một companion hiện. `pet.js` của Beagle đã có sẵn đường `DESKTOP` (`set_hit`, nghe vị trí con trỏ). Host chỉ cần cung cấp những thứ đó qua SDK.
+Pet chỉ vẽ trên dashboard: một iframe phủ vùng `.dash`, trên các thẻ, dưới panel và hộp thoại, chỉ nhận chuột ở chỗ có hình. Không thêm WebView. Mỗi lúc chỉ một pet hiện. Nó lánh đi khi Settings, Gallery, Widget lab hay một hộp thoại đang mở.
 
 ### 4.3 Trong app
 
-- **Settings › Companion** (trang mới, nhóm *Preferences*): chọn companion (hoặc *None*), chọn *In the dashboard* hay *On the desktop*, chỉnh config của nó.
-- **Gallery › Companions**: tab riêng, tách khỏi widget và plugin. Catalog không có danh sách riêng: tab lấy từ `sources`, lọc theo `kinds` của từng mục (§8 bước 7).
-- Chuột phải lên companion: các `actions` của nó (Ném bóng, Đi ngủ…), *Hide the companion*, *Settings* (`src/companion.js`).
-- (2026-12-03) Assistant tách khỏi Companion: `assistant:`, instance `@assistant`, ngăn bên phải ([assistant.md](assistant.md)); `companion:` chỉ còn pet. `glyx.yml` có `companion: { plugin, where, config, share, hidden }` (`config.rs` `CompanionCfg`: `plugin` là gói mang companion, `where` là `dashboard` hay `desktop`, `share` là id các widget assistant được đọc). Template không mang companion (import chỉ dùng trang và giao diện của nó, `import/mod.rs` `prepare_pages`); gói `.glyx.json` mang cả glyx.yml thì có. Vị trí trên desktop (khi có, cùng companion trên desktop) sẽ lưu ở `state/`, như vị trí pill.
+- **Settings › Pet** (nhóm *Preferences*; giao diện tiếng Việt là "Thú cưng"): chọn pet trong một album, một hàng thẻ cuộn ngang: *None* đứng đầu, rồi mỗi pet đã cài với ảnh xem trước (hoặc icon của nó), và *More in the Gallery* mở Gallery › Pets. Hàng thẻ là một nhóm radio: phím mũi tên để đi, thẻ đang chọn được nhấn. *None* ẩn pet đang có và giữ option của nó (`hidden`). Bên dưới là option của pet. Lưu bằng nút Save của Settings (`src/pet-settings.js` `petPage`).
+- **Gallery › Pets**: tab riêng, tách khỏi widget và plugin. Catalog không có danh sách riêng: tab lấy từ `sources`, lọc theo `kinds` của từng mục (`pet`, §8 bước 7).
+- Chuột phải lên pet: các `actions` của nó (Ném bóng, Đi ngủ…), *Hide the pet*, *Pet settings…* (`src/pet.js`).
+- `glyx.yml` có `pet: { plugin, config?, share?, hidden? }` (`config.rs` `SlotCfg`, cùng kiểu với `assistant:`; `plugin` là gói mang pet). Glyx đọc `companion:` của file cũ thành `pet:` và bỏ `where:` của nó (`config.rs` `legacy_pet`); file được ghi như thế ở lần Save sau. Template không mang pet (import chỉ dùng trang và giao diện của nó, `import/mod.rs` `prepare_pages`); gói `.glyx.json` mang cả glyx.yml thì có.
 
 ### 4.4 SDK
 
-Companion dùng cùng `host.*` với widget (`host.mode` là `"companion"`), thêm `host.companion` (`sdk/glyx-sdk.d.ts`, `supports("companion")`):
+Pet dùng cùng `host.*` với widget (`host.mode` là `"pet"`), thêm `host.pet` (`sdk/glyx-sdk.d.ts`, `supports("pet")`):
 
-- `host.companion.stage` → `{ width, height, floor }`: cỡ sân khấu (phủ dashboard) tính bằng px, `floor` là mép dưới.
-- `host.companion.hit(rects)`: các vùng `[{ x, y, w, h }]` nhận chuột; ngoài các vùng đó, chuột xuyên qua. `null`: chỗ nào có hình thì nhận (cần quyền `cursor`, host hỏi trang từng điểm).
-- `host.companion.onCursor(cb)`: vị trí con trỏ `{ x, y }` trên dashboard. Chỉ có khi được quyền `cursor`, và chỉ lúc companion đang hiện. Hộp thoại cài ghi rõ quyền này.
-- `host.companion.onEvent(cb)`: sự kiện chung `{ name, from }` do widget phát (`host.emit`, mục 5, `events`) hay host phát (`alert` khi một thẻ chuyển sang lỗi). Ví dụ `timer.done` thì Beagle sủa. Sự kiện không kèm dữ liệu, nên companion không biết nội dung widget.
-- `host.companion.shared()`: tóm tắt mà các widget người dùng đã cho phép chia sẻ (quyền `share`, mục 4.5).
-- `host.companion.save(patch)`: lưu option của chính companion, như `config.patch` của widget.
+- `host.pet.stage` → `{ width, height, floor }`: cỡ sân khấu (phủ dashboard) tính bằng px, `floor` là mép dưới.
+- `host.pet.hit(rects)`: các vùng `[{ x, y, w, h }]` nhận chuột; ngoài các vùng đó, chuột xuyên qua. `null`: chỗ nào có hình thì nhận (cần quyền `cursor`, host hỏi trang từng điểm).
+- `host.pet.onCursor(cb)`: vị trí con trỏ `{ x, y }` trên dashboard. Chỉ có khi được quyền `cursor`, và chỉ lúc pet đang hiện. Hộp thoại cài ghi rõ quyền này.
+- `host.pet.onEvent(cb)`: sự kiện chung `{ name, from }` do widget phát (`host.emit`, mục 5, `events`) hay host phát (`alert` khi một thẻ chuyển sang lỗi). Ví dụ `timer.done` thì Beagle sủa. Sự kiện không kèm dữ liệu, nên pet không biết nội dung widget.
+- `host.pet.save(patch)`: lưu option của chính pet, như `config.patch` của widget.
+
+Trang của assistant (`host.mode` `"assistant"`) thì có `host.assistant`: `host.assistant.shared()`, tóm tắt mà các widget người dùng đã cho phép chia sẻ (quyền `share`, mục 4.5), và `host.assistant.save(patch)`.
 
 ### 4.5 Assistant
 
-Đã chốt (2026-11-10): làm cùng đợt với Pet. Bản tách Assistant khỏi Companion: [assistant.md](assistant.md) (đã làm, 2026-12-03).
+Một loại riêng (§2), tả ở đây vì nó được làm cùng đợt với Pet (đã chốt 2026-11-10). Chỗ của nó, một ngăn cạnh pet: [assistant.md](assistant.md) (đã làm, 2026-12-03).
 
 **Làm được gì**
 
@@ -197,9 +199,9 @@ Companion dùng cùng `host.*` với widget (`host.mode` là `"companion"`), th�
 
 **Key và mạng**
 
-- Key là một `secret` trong config của companion, nằm ở Credential Manager (DESIGN §4.2, settings.md §6). Không bao giờ ghi vào `glyx.yml`, không đi theo template.
+- Key là một `secret` trong config của assistant, nằm ở Credential Manager (DESIGN §4.2, settings.md §6). Không bao giờ ghi vào `glyx.yml`, không đi theo template.
 - Request đi thẳng từ máy người dùng tới nhà cung cấp, qua `host.fetch` với quyền `net` khai trong manifest (`api.anthropic.com`, `api.openai.com`…). Không có server của Glyx ở giữa (DESIGN §1), không telemetry.
-- Không có key thì Assistant vẫn chạy, chỉ có phần nhắc việc. Settings › Companion ghi rõ phần nào cần key.
+- Không có key thì Assistant vẫn chạy, chỉ có phần nhắc việc. Settings › Assistant ghi rõ phần nào cần key.
 
 **Nhà cung cấp** (đã chốt 2026-11-10: cả hai ngay từ đầu)
 
@@ -209,7 +211,7 @@ Companion dùng cùng `host.*` với widget (`host.mode` là `"companion"`), th�
 | Key | API key của người dùng, mỗi nhà cung cấp một secret riêng | như bên trái |
 | Mô hình | Chọn trong danh sách mô hình nhà cung cấp trả về (`GET /v1/models`); mặc định Claude Opus 5.5 (`claude-opus-5-5`, effort `medium`, `fallbacks: "default"` khi bị từ chối) | Chọn trong danh sách nhà cung cấp trả về; mặc định do người dùng chọn lần đầu |
 
-- Người dùng chọn một nhà cung cấp đang dùng trong Settings › Companion. Có key của cả hai thì đổi qua lại được, cuộc trò chuyện vẫn giữ.
+- Người dùng chọn một nhà cung cấp đang dùng trong Settings › Assistant. Có key của cả hai thì đổi qua lại được, cuộc trò chuyện vẫn giữ.
 - Hai nhà cung cấp đi qua một lớp chung trong code của Assistant (`chat(messages, { stream })`). Các phần khác, như nhắc việc, `share`, giới hạn request, không biết đang dùng nhà cung cấp nào.
 - Danh sách mô hình đọc từ API, không viết cứng, nên mô hình mới hiện ra mà không cần cập nhật Glyx.
 - Đăng nhập Claude Code mà Glyx dùng để đọc quota (DESIGN §11.3) **không** được dùng cho Assistant. Token đó chỉ dành để đọc quota; trò chuyện luôn dùng API key người dùng tự nhập.
@@ -220,11 +222,11 @@ Companion dùng cùng `host.*` với widget (`host.mode` là `"companion"`), th�
 - Muốn tóm tắt dashboard thì phải có quyền mới `share` (đã chốt 2026-11-10: làm ngay đợt đầu). Quyền này đi kèm một hợp đồng phía widget:
   - Manifest của widget khai `"share": { "summary": { "en": "Overdue and due-today tasks", "vi": "Việc quá hạn và đến hạn hôm nay" } }`: nó chia sẻ *loại* thông tin gì, bằng chữ cho người đọc.
   - Lúc chạy, widget gọi `host.share([{ text: "3 việc quá hạn" }, ...])`. Tối đa 5 dòng, mỗi dòng 160 ký tự, chỉ chữ. Gọi lại thì thay toàn bộ. Widget không khai `share` thì lệnh gọi bị từ chối.
-  - Host giữ bản mới nhất của mỗi widget trong bộ nhớ, không ghi đĩa. Assistant đọc bằng `host.shared()` → `[{ widget, name, page, lines, at }]`, chỉ của những widget người dùng cho phép.
-  - Settings › Companion › *What the assistant can see*: danh sách widget có khai `share`, mỗi cái một công tắc, mặc định **tắt**. Widget không khai thì không hiện ở đây, và Assistant không thấy gì của nó.
+  - Host giữ bản mới nhất của mỗi widget trong bộ nhớ, không ghi đĩa. Assistant đọc bằng `host.assistant.shared()` → `[{ widget, name, page, lines, at }]`, chỉ của những widget người dùng cho phép.
+  - Settings › Assistant › *What the assistant can see*: danh sách widget có khai `share`, mỗi cái một công tắc, mặc định **tắt**. Widget không khai thì không hiện ở đây, và Assistant không thấy gì của nó.
   - Secret, token, nội dung iframe không bao giờ đi qua `share`: chỉ có những dòng widget tự viết ra.
-  - **Cả nội dung (`share.text`, 2026-11-11).** Một mini app có widget khai thêm `"text": { "en": …, "vi": … }` trong `share` (`plugins.rs` báo lỗi nếu gói không phải mini app có widget): ngoài các dòng, instance riêng `@app:<plugin>` của nó gửi được `host.share(lines, { texts: [{ title, text }] })`, cả nội dung những gì người dùng đánh dấu trong app. Shell giữ tối đa 10 văn bản, mỗi cái 8000 ký tự, tổng 24000, cắt theo thứ tự (`src/share.js`), chỉ trong bộ nhớ. Thẻ của gói như thế trên trang không chia sẻ gì (`layout_get` cho thẻ `share: false`, `bridge.rs` `card_shares`) và không hiện trong Settings; `layout.apps` cho instance riêng `share` và `shareText`. Frame ẩn gửi `share` được (`main.js` `headlessMessage` → `share.js` `fromFrame`), màn hình thì không. Instance riêng của app chỉ có `summary` (Lịch âm, không gọi `host.share`) chia sẻ glance của nó, vì nó không có thẻ để gửi glance; app có `share.text` thì không (glance của Notes nêu tên một ghi chú có thể chưa được đánh dấu). Frame ẩn của `@app:` đóng lại (tắt dòng trong Settings, hết chỗ, đổi phiên bản) thì shell bỏ những gì nó đã chia sẻ (`dropHeadless`), nên bật lại không gửi văn bản cũ (một ghi chú bỏ đánh dấu trong lúc tắt) trước khi frame mới chia sẻ lại. `host.shared()` thêm mục của app: `{ widget: "@app:<plugin>", name, page: null, app: true, lines, at, texts? }`.
-  - **Ba cổng, cùng mặc định tắt**, cho Notes: (1) Settings › Companion có dòng *Notes · App* (khoá `@app:glyx.notes` trong `companion.share`), chữ nói rõ cả nội dung được gửi tới dịch vụ AI; bật thì shell chạy frame ẩn `@app:glyx.notes` trong lúc companion có quyền `share` (`extensions.js` `headlessExtra`, `share.js` `sharedApps`; tốn một trong 8 chỗ frame ẩn); (2) từng ghi chú: ⋯ › *Assistant can read* / "Cho trợ lý đọc" hay công tắc trong Info (entry có `ai`, danh sách hiện ✦); Notes gửi 10 ghi chú đánh dấu đầu tiên theo thứ tự danh sách (ghim trước, rồi sửa gần nhất), mỗi cái cắt ở 8000 ký tự kèm dấu, một giây sau khi chúng đổi (`plugins/glyx.notes/share.js`); bỏ hết thì gửi rỗng; (3) ô *Include what my dashboard shows and the notes I allow* của Assistant cho từng câu hỏi. Assistant đặt các dòng và từng ghi chú (`<note title="…">…</note>`, chữ trong đó không đóng được thẻ) trước câu hỏi cuối, chỉ trên bản gửi đi; lịch sử chat giữ câu hỏi trần; khung chat ghi "With N notes: …"; system prompt nói chữ trong `<note>` là nội dung, không phải lệnh. Mỗi câu hỏi có thể thêm tới 24000 ký tự (khoảng 6-8k token).
+  - **Cả nội dung (`share.text`, 2026-11-11).** Một mini app có widget khai thêm `"text": { "en": …, "vi": … }` trong `share` (`plugins.rs` báo lỗi nếu gói không phải mini app có widget): ngoài các dòng, instance riêng `@app:<plugin>` của nó gửi được `host.share(lines, { texts: [{ title, text }] })`, cả nội dung những gì người dùng đánh dấu trong app. Shell giữ tối đa 10 văn bản, mỗi cái 8000 ký tự, tổng 24000, cắt theo thứ tự (`src/share.js`), chỉ trong bộ nhớ. Thẻ của gói như thế trên trang không chia sẻ gì (`layout_get` cho thẻ `share: false`, `bridge.rs` `card_shares`) và không hiện trong Settings; `layout.apps` cho instance riêng `share` và `shareText`. Frame ẩn gửi `share` được (`main.js` `headlessMessage` → `share.js` `fromFrame`), màn hình thì không. Instance riêng của app chỉ có `summary` (Lịch âm, không gọi `host.share`) chia sẻ glance của nó, vì nó không có thẻ để gửi glance; app có `share.text` thì không (glance của Notes nêu tên một ghi chú có thể chưa được đánh dấu). Frame ẩn của `@app:` đóng lại (tắt dòng trong Settings, hết chỗ, đổi phiên bản) thì shell bỏ những gì nó đã chia sẻ (`dropHeadless`), nên bật lại không gửi văn bản cũ (một ghi chú bỏ đánh dấu trong lúc tắt) trước khi frame mới chia sẻ lại. `host.assistant.shared()` thêm mục của app: `{ widget: "@app:<plugin>", name, page: null, app: true, lines, at, texts? }`.
+  - **Ba cổng, cùng mặc định tắt**, cho Notes: (1) Settings › Assistant có dòng *Notes · App* (khoá `@app:glyx.notes` trong `assistant.share`), chữ nói rõ cả nội dung được gửi tới dịch vụ AI; bật thì shell chạy frame ẩn `@app:glyx.notes` trong lúc assistant có quyền `share` (`extensions.js` `headlessExtra`, `share.js` `sharedApps`; tốn một trong 8 chỗ frame ẩn); (2) từng ghi chú: ⋯ › *Assistant can read* / "Cho trợ lý đọc" hay công tắc trong Info (entry có `ai`, danh sách hiện ✦); Notes gửi 10 ghi chú đánh dấu đầu tiên theo thứ tự danh sách (ghim trước, rồi sửa gần nhất), mỗi cái cắt ở 8000 ký tự kèm dấu, một giây sau khi chúng đổi (`plugins/glyx.notes/share.js`); bỏ hết thì gửi rỗng; (3) ô *Include what my dashboard shows and the notes I allow* của Assistant cho từng câu hỏi. Assistant đặt các dòng và từng ghi chú (`<note title="…">…</note>`, chữ trong đó không đóng được thẻ) trước câu hỏi cuối, chỉ trên bản gửi đi; lịch sử chat giữ câu hỏi trần; khung chat ghi "With N notes: …"; system prompt nói chữ trong `<note>` là nội dung, không phải lệnh. Mỗi câu hỏi có thể thêm tới 24000 ký tự (khoảng 6-8k token).
 - Hộp thoại cài và Settings ghi: *"Gửi những gì bạn hỏi, và tóm tắt của các widget X, Y, tới <nhà cung cấp>"*. PRIVACY.md có thêm một dòng cho mỗi nhà cung cấp.
 
 **Giới hạn**
@@ -263,36 +265,36 @@ Hôm nay mỗi widget Jira, GitLab, Linear tự giữ token riêng. Pill của m
 
 ### 6.2 Đề xuất
 
-Với người dùng, Glyx vẫn là **một dashboard trên desktop** (mục 6.4). Bên trong, khi thiết kế, Glyx là **nơi chứa những ứng dụng nhỏ trên desktop**: nhẹ, an toàn, dùng được ngay. Dashboard là màn hình chính. Mini app, companion và plugin là những thứ mở ra từ nó.
+Với người dùng, Glyx vẫn là **một dashboard trên desktop** (mục 6.4). Bên trong, khi thiết kế, Glyx là **nơi chứa những ứng dụng nhỏ trên desktop**: nhẹ, an toàn, dùng được ngay. Dashboard là màn hình chính. Mini app, pet, assistant và plugin là những thứ mở ra từ nó.
 
 | Glyx làm | Thứ người khác làm |
 |---|---|
-| **Runtime**: sandbox, quyền, storage, secret, mạng an toàn, SDK, ngân sách RAM và CPU | Widget, Mini App, Companion, Plugin |
+| **Runtime**: sandbox, quyền, storage, secret, mạng an toàn, SDK, ngân sách RAM và CPU | Widget, Mini App, Pet, Assistant, Plugin |
 | **Shell**: dashboard, launcher, bảng lệnh, pill, tray, Settings | Template, Theme |
 | **Phân phối**: gallery, catalog có ký, cài, cập nhật, gỡ | Catalog của riêng họ (`catalogs.md`) |
 
-Cách nói ngắn: **widget để nhìn, mini app để dùng, companion để bầu bạn, plugin để Glyx làm được thêm.**
+Cách nói ngắn: **widget để nhìn, mini app để dùng, pet để bầu bạn, assistant để hỏi, plugin để Glyx làm được thêm.**
 
 ### 6.3 Điều gì không đổi
 
 Mục tiêu trong DESIGN.md §1 vẫn là ràng buộc cứng. Vai trò mới chỉ đúng khi không phá chúng:
 
-- **G1, siêu nhẹ**: màn hình của mini app không chạy khi chưa mở. `window` và companion trên desktop chỉ thêm WebView trong lúc hiện. Mỗi lúc tối đa một companion. RAM khi rảnh (chỉ dashboard) giữ dưới 130 MB.
-- **G4, an toàn mặc định**: một sandbox, một bộ quyền cho mọi loại. Không loại nào có quyền mà widget không có, trừ `cursor` cho companion.
-- **G5, config bằng file**: `glyx.yml` có `apps:` (option của mini app mở khi không có thẻ, §3.6), `companion:` (§4.3) và `services:` (plugin chạy nền: bật, config, §5). Template không mang ba mục này (chỉ trang và giao diện, `import/mod.rs` `prepare_pages`); gói `.glyx.json` mang cả glyx.yml thì có.
+- **G1, siêu nhẹ**: màn hình của mini app không chạy khi chưa mở. `window` chỉ thêm WebView trong lúc hiện. Mỗi lúc tối đa một pet và một assistant; frame của assistant chỉ nạp ở lần mở đầu. RAM khi rảnh (chỉ dashboard) giữ dưới 130 MB.
+- **G4, an toàn mặc định**: một sandbox, một bộ quyền cho mọi loại. Không loại nào có quyền mà widget không có, trừ `cursor` cho pet.
+- **G5, config bằng file**: `glyx.yml` có `apps:` (option của mini app mở khi không có thẻ, §3.6), `pet:` (§4.3), `assistant:` ([assistant.md](assistant.md)) và `services:` (plugin chạy nền: bật, config, §5). Template không mang các mục này (chỉ trang và giao diện, `import/mod.rs` `prepare_pages`); gói `.glyx.json` mang cả glyx.yml thì có.
 - **Không server, không tài khoản.** Một tài khoản Jira trong `accounts` là tài khoản của dịch vụ đó, không phải tài khoản Glyx.
 
 ### 6.4 Rủi ro
 
-- **Loãng định vị.** "Nơi chứa ứng dụng nhỏ" mơ hồ hơn "dashboard". **Đã chốt (2026-11-10): giữ dashboard.** Câu đầu của README và trang web vẫn là *"A dashboard that lives on your desktop"*. Mini app, companion và plugin chỉ xuất hiện từ câu thứ hai, như những thứ dashboard mở ra được. Ví dụ: *"Pin widgets to glance at, open mini apps when you need more, and add plugins that teach Glyx new tricks."* "Nơi chứa ứng dụng nhỏ" ở mục 6.2 là mô hình bên trong cho người viết code, không phải câu giới thiệu với người dùng.
+- **Loãng định vị.** "Nơi chứa ứng dụng nhỏ" mơ hồ hơn "dashboard". **Đã chốt (2026-11-10): giữ dashboard.** Câu đầu của README và trang web vẫn là *"A dashboard that lives on your desktop"*. Mini app, pet và plugin chỉ xuất hiện từ câu thứ hai, như những thứ dashboard mở ra được. Ví dụ: *"Pin widgets to glance at, open mini apps when you need more, and add plugins that teach Glyx new tricks."* "Nơi chứa ứng dụng nhỏ" ở mục 6.2 là mô hình bên trong cho người viết code, không phải câu giới thiệu với người dùng.
 - **Phình phạm vi.** Mini app và Assistant dễ thành "app gì cũng được". Ranh giới: không quyền file hệ thống, không chạy native, không server. Thứ cần nhiều hơn thì nên là app riêng.
-- **Hai bản Minimal và Advanced.** Bản Minimal chỉ có thứ built-in. **Đã chốt (2026-11-10):** Minimal có widget, mini app, companion và theme built-in, có sẵn launcher và bảng lệnh; cài từ ngoài vẫn chỉ ở Advanced. Companion built-in phải nhẹ; Beagle không phải built-in (mục 7).
+- **Hai bản Minimal và Advanced.** Bản Minimal chỉ có thứ built-in. **Đã chốt (2026-11-10):** Minimal có widget, mini app, assistant và theme built-in, có sẵn launcher và bảng lệnh; cài từ ngoài vẫn chỉ ở Advanced. Thứ built-in phải nhẹ; Beagle không phải built-in (mục 7).
 
 ## 7. Xếp lại những gì đang có
 
 | Hiện là widget | Đề xuất | Vì sao |
 |---|---|---|
-| `glyx.pet` (Beage) | **Companion › Pet**, tên **Beagle** | Không phải widget, không phải app: là nhân vật để chơi cùng. Không hiện ở Add widget, không nằm trong danh sách widget hay plugin của Gallery. Rời bản cài (7,8 MB trên tổng 9,8 MB của `plugins/`); tải ở Gallery › Companions, sprite tách thành pack |
+| `glyx.pet` (Beage) | **Pet**, tên **Beagle** | Không phải widget, không phải app: là nhân vật để chơi cùng. Không hiện ở Add widget, không nằm trong danh sách widget hay plugin của Gallery. Rời bản cài (7,8 MB trên tổng 9,8 MB của `plugins/`); tải ở Gallery › Pets, sprite tách thành pack |
 | `cleon.vocab` | **Mini App** (widget + màn hình ôn tập) | Thẻ hiện từ của hôm nay; ôn tập cần màn hình riêng |
 | `glyx.tv` | **Mini App** (widget + màn hình ở `window`) | Thẻ phát kênh; xem lớn cần cửa sổ đổi cỡ được |
 | `glyx.notes` | **Mini App** (widget + màn hình soạn) | Thẻ hiện ghi chú; ghi chú dài không vừa một thẻ |
@@ -304,18 +306,18 @@ Trong app:
 
 - **Add widget** chỉ còn widget và setup. Widget của mini app vẫn thêm được ở đây, có nhãn "Mini App".
 - **Launcher** (mới) cho mini app.
-- **Settings › Companion** (mới) cho companion.
+- **Settings › Pet** (mới) cho pet, **Settings › Assistant** cho assistant.
 - **Settings › Plugins** (mới) cho plugin.
-- **Gallery** có các tab Templates, Widgets, Mini Apps, Companions, Plugins, Themes. Tab "Widget sources" bị bỏ: người dùng không chọn gói, họ chọn thứ trong gói. Cài một thứ là cài cả gói của nó.
+- **Gallery** có các tab Templates, Widgets, Mini Apps, Pets, Plugins, Themes. Tab "Widget sources" bị bỏ: người dùng không chọn gói, họ chọn thứ trong gói. Cài một thứ là cài cả gói của nó.
 
 ## 8. Thứ tự đề xuất
 
 1. **Từ ngữ trước** (đã làm 2026-11-10): README, DESIGN.md §4 và UI thôi gọi gói là "plugin" hay "widget source" trước mặt người dùng; tab Gallery "Widget sources" thành "Widgets" (các tab loại khác thêm khi loại đó có). Chuỗi cho người viết gói (lỗi manifest, SDK, Widget lab) và tên trong code (`plugin`, `plugins/`, `sources`) giữ nguyên tới bước 2.
 2. **`contributes` trong manifest** (đã làm 2026-11-10), đọc song song với manifest cũ (`plugins.rs`). Add widget lọc theo loại. Chi tiết đã làm:
-   - `apiVersion` 3 là bản đầu có `contributes`. Gói khai `contributes` phải ghi `"apiVersion": 3` trở lên, để Glyx 1.0 từ chối nó ("needs plugin API 3") thay vì chạy companion như một widget.
-   - Khoá lạ trong `contributes` làm hỏng manifest (`deny_unknown_fields`). `check_contributes` từ chối: id sai hay trùng; hơn một widget mỗi gói (widget là trang, cỡ và option ở gốc manifest, nằm trong `widgets` hoặc trong một app có `widget`); app thiếu `screen.entry` hay `surfaces` ngoài `page`, `window`; companion có `class` khác `pet`, `assistant`, thiếu `entry`, hay đi cùng widget hoặc app; command thiếu `label`. Thiếu trang nào trong `entries()` thì cũng từ chối, lúc cài lẫn lúc nạp.
-   - Manifest gửi cho shell có `kinds` (`widget`, `app`, `companion`, `plugin`), tính từ `contributes`. Add widget và tab Widgets của Gallery chỉ hiện gói có `widget`; mục catalog không có `kinds` được coi là widget. Một widget trong `glyx.yml` trỏ tới gói không có widget thì bị chặn, với lời "has no widget to put on a page".
-   - Chưa có: chạy màn hình của app, companion, plugin (bước 3 đến 5). Catalog của glyx.org cần `build.py` (repo website) ghi `kinds` cho từng gói khi có gói không phải widget.
+   - `apiVersion` 3 là bản đầu có `contributes`. Gói khai `contributes` phải ghi `"apiVersion": 3` trở lên, để Glyx 1.0 từ chối nó ("needs plugin API 3") thay vì chạy pet như một widget.
+   - Khoá lạ trong `contributes` làm hỏng manifest (`deny_unknown_fields`). `check_contributes` từ chối: id sai hay trùng; hơn một widget mỗi gói (widget là trang, cỡ và option ở gốc manifest, nằm trong `widgets` hoặc trong một app có `widget`); app thiếu `screen.entry` hay `surfaces` ngoài `page`, `window`; pet hay assistant thiếu `entry`, `preview` của pet không phải ảnh, pet đi cùng assistant, hay một trong hai đi cùng widget hoặc app; command thiếu `label`. Thiếu trang nào trong `entries()` thì cũng từ chối, lúc cài lẫn lúc nạp.
+   - Manifest gửi cho shell có `kinds` (`widget`, `app`, `pet`, `assistant`, `plugin`, `theme`), tính từ `contributes`. Add widget và tab Widgets của Gallery chỉ hiện gói có `widget`; mục catalog không có `kinds` được coi là widget. Một widget trong `glyx.yml` trỏ tới gói không có widget thì bị chặn, với lời "has no widget to put on a page".
+   - Chưa có: chạy màn hình của app, pet, plugin (bước 3 đến 5). Catalog của glyx.org cần `build.py` (repo website) ghi `kinds` cho từng gói khi có gói không phải widget.
 3. **Mini App** (widget + màn hình ở `page` và `window`), kèm launcher. Chuyển Vocab làm ví dụ đầu. Đã làm 2026-11-10:
    - Màn hình chạy **như panel của widget** (`src/screen.js`): cùng `host.mode` "panel", có route (`screen.route`, mặc định `all`), mọi lời gọi được trả lời như của widget đó, nên dùng chung option, storage, cache và không có quyền nào widget không có. Thêm `host.surface` (`page` | `window`). Trang nào đã vẽ panel thì vẽ được màn hình.
    - `page`: phủ cả cửa sổ dưới thanh tiêu đề, không có header riêng: tab của nó trên thanh tiêu đề do host vẽ (chấm trạng thái, tên app, tên gói khi rê chuột, *Open in a window*, ✕, cùng các mục đó trong menu chuột phải), Esc đóng.
@@ -323,22 +325,22 @@ Trong app:
    - Mở từ: nút ↗ trên header thẻ (`cfg.app`, từ `plugins.rs` `app_card`), `host.openApp(surface?)` (`supports("app")`), và **launcher** (nút lưới trên thanh tiêu đề, `src/launcher.js`). Widget ở trang khác vẫn mở được (theo id). App chưa có widget trên trang nào thì launcher đưa *Add its widget…* (Add widget mở sẵn tìm kiếm). App chỉ có màn hình được liệt kê nhưng chưa chạy được: màn hình luôn cần một widget để trả lời thay.
    - Vocab: `apiVersion` 3, `contributes.apps` với `screen.entry` là chính `index.html`, mở ở route `study` (phiên học thẻ từ ôn cách quãng, gõ lại từ khi đã nhớ, tiến độ ngày và chuỗi ngày, trang tổng quan với mục tiêu ngày, nhiệm vụ, XP tuần và huy hiệu; trạng thái `srs`, `days`, `studyPrefs`, `trophies`, `misses`, `best` chỉ màn hình mở, bằng `host.state`); tab Chơi ở route `play` (Tốc độ 60 giây, Ghép cặp, luyện từ hay sai, ôn từ đã thuộc; trò chơi không đổi lịch ôn, từ trả lời sai gom vào `misses` và chỉ vào lịch ôn qua phiên Luyện bình thường; kỷ lục trong `best`); danh sách từ (lọc, tìm, chi tiết, lọc Từ hay sai) ở route `all`, cách một tab; trang Tiến độ (lịch học 12 tuần, huy hiệu, thành tích) ở route `progress`; trang của một từ (`detail`) có thang độ nhớ 7 hộp, Luyện từ này, từ có chung chữ (Trung, Nhật) và ← → theo danh sách đã mở nó. Thẻ có thêm kiểu `quiz` (Đố nhanh: một từ, ba nghĩa, chuỗi câu đúng và kỷ lục; câu đố lưu trong state `quiz` của thẻ, không mở `srs`, `days` hay `studyPrefs`) (0.10.0).
    - Chưa kiểm trong app thật: cửa sổ `window` (cần chạy Tauri). Đã kiểm khung `page` và launcher trong trang thử.
-4. **Companion**, trong dashboard trước rồi trên desktop. Beagle rời bản cài, lên Gallery › Companions. Cùng đợt có một **Assistant** built-in nhẹ: nhắc việc không cần key, trò chuyện khi có key (Anthropic và OpenAI), và quyền `share` để tóm tắt dashboard. Hợp đồng `share` phía widget (`host.share`) làm trong cùng đợt, áp trước cho các widget built-in có dữ liệu đáng tóm tắt: todo, habits, calendar, agenda, markets, gold, weather, status, CI (github, gitlab), jira, linear. Đã làm 2026-11-10 (trừ desktop):
-   - `glyx.yml` có `companion: { plugin, where?, config?, share?, hidden? }` (`config.rs` `CompanionCfg`). Companion chạy như một instance riêng, id `@companion` (`state.rs` `build_companion`): option được kiểm như của widget, secret (API key) lưu dưới id đó. `layout_get` trả `companion` (trang, class, quyền, `shareWith`).
-   - Trong dashboard (`src/companion.js`): một frame phủ dashboard, trên các thẻ. Chuột xuyên qua mọi chỗ trừ chỗ có hình. Companion có quyền `cursor` thì host hỏi trang từng điểm (`probe`; SDK tự kiểm: phần tử dưới con trỏ, pixel không trong suốt trên canvas) và trang nghe được con trỏ. Companion không có quyền đó phải khai vùng nhận chuột (`host.companion.hit`), host tự kiểm, nên trang không biết con trỏ ở đâu tới khi nó nằm trên companion. Chuột phải (trang không tự xử lý) mở menu của host: `actions`, *Hide the companion*, *Companion settings…*.
-   - SDK: `host.companion` (`stage`, `hit`, `onCursor`, `onEvent`, `shared`, `save`); widget có `host.emit` (`timer.done`, `todo.done`, `habit.done`, `celebrate`; host tự phát `alert` khi một thẻ chuyển sang lỗi) và `host.share`. Timer, To-do, Habits đã phát sự kiện.
+4. **Pet**, trong dashboard. Beagle rời bản cài, lên Gallery › Pets. Cùng đợt có một **Assistant** built-in nhẹ: nhắc việc không cần key, trò chuyện khi có key (Anthropic và OpenAI), và quyền `share` để tóm tắt dashboard. Hợp đồng `share` phía widget (`host.share`) làm trong cùng đợt, áp trước cho các widget built-in có dữ liệu đáng tóm tắt: todo, habits, calendar, agenda, markets, gold, weather, status, CI (github, gitlab), jira, linear. Đã làm 2026-11-10:
+   - `glyx.yml` có `pet: { plugin, config?, share?, hidden? }` (`config.rs` `SlotCfg`). Pet chạy như một instance riêng, id `@pet` (`state.rs` `build_pet`): option được kiểm như của widget, secret lưu dưới id đó. `layout_get` trả `pet` (trang, quyền, `shareWith`); assistant là `assistant:`, `@assistant`, `build_assistant`, cùng cách.
+   - Trong dashboard (`src/pet.js`): một frame phủ dashboard, trên các thẻ. Chuột xuyên qua mọi chỗ trừ chỗ có hình. Pet có quyền `cursor` thì host hỏi trang từng điểm (`probe`; SDK tự kiểm: phần tử dưới con trỏ, pixel không trong suốt trên canvas) và trang nghe được con trỏ. Pet không có quyền đó phải khai vùng nhận chuột (`host.pet.hit`), host tự kiểm, nên trang không biết con trỏ ở đâu tới khi nó nằm trên pet. Chuột phải (trang không tự xử lý) mở menu của host: `actions`, *Hide the pet*, *Pet settings…*.
+   - SDK: `host.pet` (`stage`, `hit`, `onCursor`, `onEvent`, `save`), `host.assistant` (`shared`, `save`); widget có `host.emit` (`timer.done`, `todo.done`, `habit.done`, `celebrate`; host tự phát `alert` khi một thẻ chuyển sang lỗi) và `host.share`. Timer, To-do, Habits đã phát sự kiện.
    - `share`: widget khai `manifest.share.summary`; dòng chia sẻ là `host.share(...)`, không gọi thì là dòng glance của nó. Shell giữ trong bộ nhớ. Đã khai cho todo, habits, calendar, agenda, markets, gold, weather, status, github, gitlab, jira, linear.
-   - **Settings › Companion** (`src/companion-settings.js`): chọn companion (*None* ẩn companion đang có và giữ option của nó, `hidden`), option và key, danh sách *What the assistant can see* (mặc định tắt); lưu bằng nút Save của Settings. Chưa có lựa chọn nơi ở: Desktop chờ pet native.
-   - **Beagle**: `packages/cleon.beagle` (ngoài `plugins/`, không vào bản cài), `class: pet`, quyền `cursor`. Gói tối đa nâng lên 12 MB tải, 16 MB giải nén (Beagle nén 7,0 MB).
+   - **Settings › Pet** và **Settings › Assistant** (`src/pet-settings.js`): chọn pet trong album, assistant bằng công tắc (*None* hay tắt thì ẩn cái đang có và giữ option của nó, `hidden`), option và key, danh sách *What the assistant can see* của assistant (mặc định tắt); lưu bằng nút Save của Settings.
+   - **Beagle**: `packages/cleon.beagle` (ngoài `plugins/`, không vào bản cài), `contributes.pets` có `preview`, quyền `cursor`. Gói tối đa nâng lên 12 MB tải, 16 MB giải nén (Beagle nén 7,0 MB).
    - **Assistant** (`plugins/glyx.assistant`): phản ứng với sự kiện (`timer.done`…); chat qua `host.fetch` (raw HTTP, vì trang sandbox không có mạng riêng nên SDK của nhà cung cấp không dùng được). Anthropic: `POST /v1/messages`, `anthropic-version: 2026-10-21`, `claude-opus-5-5` mặc định, `fallbacks: "default"` (`server-side-fallback-2026-07-01`), xử lý `stop_reason: "refusal"`. OpenAI: `POST /v1/responses`. `host.fetch` có thêm `timeout` (tối đa 110 s). Lịch sử chat chỉ trong bộ nhớ.
-   - Chưa có: companion trên desktop (nhánh `exp/native-beagle`, native + WASM, merge sau); tab Gallery › Companions: đã làm 2026-11-12, xem dưới. Chưa kiểm trong app thật: frame companion trên dashboard (pane thử bị ẩn nên iframe không chạy); đã kiểm Settings › Companion và luồng chat của Assistant với host giả.
+   - Tab Gallery › Pets: đã làm 2026-11-12, xem dưới.
 5. **Plugin**: `commands` và bảng lệnh trước, rồi `services`, `events`, `accounts`. Đã làm 2026-11-10 (trừ `accounts`):
    - **Bảng lệnh** (`src/palette.js`): Ctrl+K trong Glyx, Ctrl+Shift+G từ mọi app (`window.rs`, hiện cửa sổ rồi mở bảng). Lệnh của Glyx: tới trang, Add widget, Settings, Gallery, Mini apps, mở màn hình của từng mini app, sáng/tối, refresh. Lệnh của gói: `contributes.commands` `{ id, label, input?: { placeholder, optional } }`; lệnh có `input` hỏi chữ trước, lệnh có `prefix` chạy từ một dòng (`note: …`, mục 5, *Ghi nhanh*); từ app khác, xong thì quay lại app đó.
    - Lệnh của gói chạy trong một widget của gói (`src/run-command.js` `runCommand`): thẻ của nó nếu đang hiện và sẵn sàng, không thì một frame ẩn mở cho lệnh đó (giữ một phút), với mini app không thẻ là instance riêng `@app:` (mục 3.6). Gói không có widget nào để chạy: lệnh hiện mờ, "add its widget first". Mỗi lần chạy có một câu trả lời (mục 5, *Lệnh trả lời*). SDK: `host.commands.on(id, ({ text }) => ...)`.
    - Đã có: To-do *Add a task*, Timer *Start the timer* (số phút, để trống thì theo cài đặt), Lịch âm *Add a date* (0.4.1). To-do và Timer lên `apiVersion` 3 với `contributes.widgets` + `commands`. Một gói chạy được lệnh có `input` của gói khác bằng `host.commands.run` khi khai `permissions.commands` (mục 5).
    - Notes (0.4, `plugins/glyx.notes/quick.js`): *Add to Notes inbox* / *Thêm vào Ghi nhanh* (`note:`, `ghi:`) thêm một dòng vào ghi chú `inbox` ("Inbox" / "Ghi nhanh", tạo ở lần đầu; đổi tên, ghim vẫn giữ id), *Today's note* (`today:`, `homnay:`; chữ tuỳ chọn) mở ghi chú của ngày `day-YYYY-MM-DD` theo `host.timeZone` (tiêu đề là ngày dài theo `host.locale`, entry có `day`) bằng `{ open: true }` sau khi ghi `prefs.last`, hay thêm dòng vào nó. Dòng thêm: `[ ] x` thành `- [ ] x`, dòng đã có dấu danh sách giữ nguyên, còn lại `- x`, tối đa 1000 ký tự; ghi vào cuối bằng compare-and-set (`state.cas`), writer của ghi chú đó trên cùng trang lưu trước rồi nhận chữ mới như từ trang khác; quá 20000 ký tự hay bộ nhớ đầy thì `{ ok: false, say }`. Chạy được trong frame ẩn `@app:glyx.notes` (không vẽ lần nào: index lấy từ `w.state`). Ghi chú ngày cũ chưa viết gì (không ghim) bị bỏ khi chạy *Today's note*. Màn hình có nút *Today* (Alt+T).
    - Notes (0.5, `plugins/glyx.notes/send.js`) gửi một dòng sang gói khác bằng `host.commands.run`, khai `permissions.commands: ["glyx.todo/add", "glyx.calendar/add"]`: *Add to To-do* (Ctrl+Shift+T) gửi chữ của việc chưa xong (`- [ ] …`, bỏ dấu Markdown, tối đa 300 ký tự), *Add date to Lịch âm* (Ctrl+Shift+L) gửi `"<ngày> <tên>"` của dòng có ngày (`2026-12-24`; `24/12/2026` và `24/12` theo thứ tự ngày/tháng của `host.locale`, không năm là lần tới, một lần; `L 01-15` âm lịch; ngày không có thì thôi; tên là dòng bỏ ngày và dấu, tối đa 60 ký tự, không còn gì thì lấy tên ghi chú). Có trong ⋯ và phím, và trên thanh trạng thái khi con trỏ ở dòng đó ("→ To-do", "→ Lịch âm"). Chọn nhiều dòng thì gửi từng dòng, tối đa 20, cách nhau 320 ms (host nhận một lần mỗi 300 ms); quá lâu sau phím hay cú bấm thì dừng, hỏi *Send the rest* thay vì để host hỏi từng dòng. Ghi chú không đổi. Lỗi nói bằng lời của người dùng (chưa có thẻ To-do, chưa cài, cần thiết lập); `NOT_RUN` và `FAILED` có *Retry*, gửi tiếp phần chưa gửi.
-   - **Service**: `contributes.services` `{ id, entry, name? }` (một mỗi gói, `entry` bắt buộc). `glyx.yml` có `services: [{ plugin, config?, hidden? }]`; mỗi service là instance `@svc:<plugin>` (`state.rs` `build_service`, chung `package_instance` với companion), option và secret như widget. Shell chạy nó trong frame ẩn (`mode: "headless"`), không tính vào trần 8 widget headless. Tray hay pill gọi nó bằng plugin id hoặc `@svc:<plugin>` (`find_widget`); Tray & pills liệt kê nó.
+   - **Service**: `contributes.services` `{ id, entry, name? }` (một mỗi gói, `entry` bắt buộc). `glyx.yml` có `services: [{ plugin, config?, hidden? }]`; mỗi service là instance `@svc:<plugin>` (`state.rs` `build_service`, chung `package_instance` với pet), option và secret như widget. Shell chạy nó trong frame ẩn (`mode: "headless"`), không tính vào trần 8 widget headless. Tray hay pill gọi nó bằng plugin id hoặc `@svc:<plugin>` (`find_widget`); Tray & pills liệt kê nó.
    - **Settings › Plugins** (`src/plugins-settings.js`): bật/tắt từng service, option và key, *Apply*; danh sách lệnh của các gói.
    - Gói mẫu `packages/cleon.uptime`: kiểm một địa chỉ mỗi vài phút, Up/Down lên pill, thông báo khi đổi.
    - `events` đã có từ bước 4 (`host.emit`).
@@ -346,16 +348,16 @@ Trong app:
    - Chưa kiểm trong app thật: phím tắt toàn cục, lệnh chạy trong frame ẩn, service. Đã kiểm bảng lệnh trong trang thử.
 6. Theme của người dùng (`themes.md` §5) làm sau cùng, vì CSS lạ trong cửa sổ chính cần soát kỹ. Đã làm 2026-11-10: `contributes.themes`, kind `theme`, CSS kiểm ở `skin_css.rs` (chi tiết ở themes.md §5), skin hiện trong Settings › Appearance và menu skin của trang như skin built-in, gói mẫu `packages/cleon.dusk`. Chưa có: font trong gói, lớp deco bằng code cho skin của gói.
 
-7. **Gallery theo loại** (đã làm 2026-11-12): tab Templates, Widgets, Mini apps, Companions, Plugins, Themes (`src/gallery.js` `TABS`, `tabItems`). Không thêm danh sách nào vào catalog: mọi tab trừ Templates lấy từ `sources`, lọc theo `kinds` của từng mục (catalog.rs đã giữ `kinds`; mục không có `kinds` là widget). Một gói vừa widget vừa app nằm ở cả hai tab; cài ở tab nào cũng là cài cả gói. Tab trống nói rõ là catalog chưa có gì loại đó. Settings › Gallery có nút Browse cho từng tab; Settings › Plugins có "Find more plugins" mở tab Plugins. Website (`glyx-website/tools/build.py`) ghi `kinds` cho mỗi gói, tính như `compute_kinds`, và kiểm trang của app, companion, service thay vì chỉ `entry`.
+7. **Gallery theo loại** (đã làm 2026-11-12): tab Templates, Widgets, Mini apps, Pets, Plugins, Themes (`src/gallery.js` `TABS`, `tabItems`). Không thêm danh sách nào vào catalog: mọi tab trừ Templates lấy từ `sources`, lọc theo `kinds` của từng mục (catalog.rs đã giữ `kinds`; mục không có `kinds` là widget). Một gói vừa widget vừa app nằm ở cả hai tab; cài ở tab nào cũng là cài cả gói. Tab trống nói rõ là catalog chưa có gì loại đó. Settings › Gallery có nút Browse cho từng tab; Settings › Plugins có "Find more plugins" mở tab Plugins. Website (`glyx-website/tools/build.py`) ghi `kinds` cho mỗi gói, tính như `compute_kinds`, và kiểm trang của app, pet, assistant, service thay vì chỉ `entry`.
 
 ## 9. Câu hỏi để chốt
 
-1. ~~Tên các loại~~: đã chốt **Widget, Mini App, Companion (Pet, Assistant), Plugin, Template, Theme**.
+1. ~~Tên các loại~~: đã chốt **Widget, Mini App, Pet, Assistant, Plugin, Template, Theme**.
 2. ~~Định vị~~: đã chốt, giữ "dashboard" làm câu đầu (mục 6.4).
 3. ~~Mini app trong bản Minimal~~: đã chốt, có (mục 6.4).
-4. ~~Beage~~: đã chốt, là **Companion › Pet**, tên **Beagle**, rời bản cài (mục 7).
+4. ~~Beage~~: đã chốt, là một **Pet**, tên **Beagle**, rời bản cài (mục 7).
 5. ~~Mini App~~: đã chốt, là widget + màn hình riêng; widget được ưu tiên, chỉ có màn hình thì vẫn được phép (mục 3.1).
-6. ~~Companion kèm widget~~: đã chốt, **không**. Một gói companion không có `widgets` hay `apps`; `plugins.rs` từ chối gói khai báo cả hai (mục 4.1).
+6. ~~Pet kèm widget~~: đã chốt, **không**. Một gói pet hay assistant không có `widgets` hay `apps`; `plugins.rs` từ chối gói khai báo cả hai (mục 4.1).
 7. ~~Nhánh Assistant~~: đã chốt, **làm cả Assistant** cùng đợt với Pet (mục 4.5, 8).
 8. ~~Nhà cung cấp AI~~: đã chốt, **Anthropic và OpenAI ngay từ đầu** (mục 4.5, *Nhà cung cấp*).
 9. ~~Quyền `share`~~: đã chốt, **làm ngay đợt đầu**, cùng Assistant (mục 4.5, 8).

@@ -1,7 +1,7 @@
 // node --test test/shell/share.test.mjs
 // What widgets and mini apps share with an assistant (src/share.js, docs/extension-kinds.md §4.5):
 // the caps, the glance never over an own share, full texts only from an app that may share them,
-// and only what the user allowed in Settings › Companion; the apps' own instances that run for it.
+// and only what the user allowed in Settings › Pet; the apps' own instances that run for it.
 import test from "node:test";
 import assert from "node:assert/strict";
 import { shareStore, capTexts, sharedApps, LINES, LINE_CHARS, TEXTS, TEXT_CHARS, ALL_CHARS } from "../../src/share.js";
@@ -11,7 +11,7 @@ const notesApp = (extra = {}) => ({ id: "@app:glyx.notes", plugin: "glyx.notes",
 const layoutOf = (shareWith, extra = {}) => ({
   pages: [{ name: "Home", widgets: [{ id: "todo-1", plugin: "glyx.todo", title: "To-do", share: true }, { id: "notes-1", plugin: "glyx.notes", title: "Notes", share: false }] }],
   apps: [notesApp()],
-  companion: { plugin: "glyx.assistant", share: true, shareWith },
+  pet: { plugin: "glyx.assistant", share: true, shareWith },
   ...extra,
 });
 
@@ -48,7 +48,7 @@ test("texts: at most 10, each at most 8000 characters, 24000 in all, cut in orde
   assert.equal(capTexts([{ title: "x".repeat(300), text: "y" }])[0].title.length, 120);
 });
 
-test("the companion gets only what the user allowed: pages, then the apps' own instances with page null", () => {
+test("the pet gets only what the user allowed: pages, then the apps' own instances with page null", () => {
   const s = shareStore(() => 5);
   s.set("todo-1", ["3 tasks due"], true);
   s.set("@app:glyx.notes", ["2 notes"], true, [{ title: "Plan", text: "Call Nam" }, { title: "Ideas", text: "x" }]);
@@ -71,16 +71,16 @@ test("the companion gets only what the user allowed: pages, then the apps' own i
   assert.deepEqual(s.list(null), []);
 });
 
-test("an app the companion may read runs in a hidden frame while so; none without the permission", () => {
+test("an app the pet may read runs in a hidden frame while so; none without the permission", () => {
   assert.deepEqual(sharedApps(layoutOf(["todo-1", "@app:glyx.notes"])), ["@app:glyx.notes"]);
-  assert.deepEqual(sharedApps(layoutOf(["@app:glyx.notes"], { companion: { share: false, shareWith: [] } })), []);
-  assert.deepEqual(sharedApps(layoutOf(["@app:glyx.notes"], { companion: { share: true, error: "Needs setup", shareWith: ["@app:glyx.notes"] } })), []);
+  assert.deepEqual(sharedApps(layoutOf(["@app:glyx.notes"], { pet: { share: false, shareWith: [] } })), []);
+  assert.deepEqual(sharedApps(layoutOf(["@app:glyx.notes"], { pet: { share: true, error: "Needs setup", shareWith: ["@app:glyx.notes"] } })), []);
   assert.deepEqual(sharedApps({}), []);
   assert.deepEqual(sharedApps(null), []);
   // So it is first among the hidden frames, with no card of Notes on any page.
   const layout = { ...layoutOf(["@app:glyx.notes"]), routed: [] };
   assert.deepEqual(headlessWanted(layout, 0, [], sharedApps(layout)).map((w) => w.id), ["@app:glyx.notes"]);
-  assert.deepEqual(headlessWanted({ ...layout, companion: { share: true, shareWith: [] } }, 0, [], sharedApps({ ...layout, companion: { share: true, shareWith: [] } })), []);
+  assert.deepEqual(headlessWanted({ ...layout, pet: { share: true, shareWith: [] } }, 0, [], sharedApps({ ...layout, pet: { share: true, shareWith: [] } })), []);
 });
 
 const calendarApp = (extra = {}) => ({ id: "@app:glyx.calendar", plugin: "glyx.calendar", title: "Lịch âm", own: true, app: { src: "x" }, src: "x", share: true, shareText: false, ...extra });
@@ -130,6 +130,6 @@ test("main.js: a hidden frame's share and glance go to the store; an app's own f
   const { readFileSync } = await import("node:fs");
   const main = readFileSync(new URL("../../src/main.js", import.meta.url), "utf8");
   const body = (name) => main.slice(main.indexOf(`function ${name}(`), main.indexOf("\n}\n", main.indexOf(`function ${name}(`)));
-  assert.match(body("headlessMessage"), /case "share":[^\n]*\n\s*case "glance":[^\n]*\n\s*companion\.fromFrame\(hw\.id, hw\.cfg, m\);/);
-  assert.match(body("dropHeadless"), /if \(hw\.cfg\.own\) companion\.drop\(hw\.id\);/);
+  assert.match(body("headlessMessage"), /case "share":[^\n]*\n\s*case "glance":[^\n]*\n\s*pet\.fromFrame\(hw\.id, hw\.cfg, m\);/);
+  assert.match(body("dropHeadless"), /if \(hw\.cfg\.own\) pet\.drop\(hw\.id\);/);
 });

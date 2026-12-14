@@ -189,8 +189,8 @@ export default {
   // import/diff.rs (and import/mod.rs)
   "The widget \"{plugin}\" is not installed; it will show an error until it is.": "Widget \"{plugin}\" chưa được cài; nó sẽ báo lỗi cho tới khi được cài.",
   "Reaches your local network: {u}": "Truy cập mạng nội bộ của bạn: {u}",
-  "What its companion may read is left out: choose that yourself in Settings › Companion.":
-    "Những gì companion của mẫu được đọc đã được bỏ qua: hãy tự chọn ở Cài đặt › Companion.",
+  "What its pet may read is left out: choose that yourself in Settings › Pet.":
+    "Những gì thú cưng của mẫu được đọc đã được bỏ qua: hãy tự chọn ở Cài đặt › Thú cưng.",
   "What its assistant may read is left out: choose that yourself in Settings › Assistant.":
     "Những gì trợ lý của mẫu được đọc đã được bỏ qua: hãy tự chọn ở Cài đặt › Trợ lý.",
 
