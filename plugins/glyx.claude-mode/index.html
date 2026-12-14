@@ -71,13 +71,25 @@
   .chart-days .today{color:var(--text);font-weight:600}
   .sec p.hint{font-size:var(--fs-meta)}
   .sec p.source{color:var(--faint)}
-  .saved-row{display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:10px 12px;border-radius:10px;background:var(--surface-2)}
-  .saved-label{font-size:var(--fs-label);color:var(--dim)}
-  .saved-key{font-family:var(--mono);font-size:var(--fs-label);color:var(--text)}
-  .keyrow{display:flex;gap:8px;align-items:flex-end}
-  .keyrow .g-field{flex:1;min-width:0}
-  .keyrow input{font-family:var(--mono)}
+  /* The key's dialog: typed over the page, Cancel and Save at its foot. */
+  .key-dlg .where{margin:0;padding:0;border:0;min-width:0;display:flex;flex-direction:column;gap:6px}
+  .key-dlg .where legend{padding:0;margin-bottom:6px;font-size:var(--fs-meta);font-weight:600;color:var(--dim)}
+  .key-dlg{width:min(560px,calc(100vw - 32px));max-height:calc(100vh - 32px);padding:20px 22px 18px;border:1px solid var(--border);border-radius:12px;background:var(--surface);color:var(--text);box-shadow:0 18px 48px rgb(0 0 0 / .35)}
+  .key-dlg::backdrop{background:rgb(0 0 0 / .45)}
+  html[data-scheme=light] .key-dlg::backdrop{background:rgb(0 0 0 / .25)}
+  .key-dlg form{display:flex;flex-direction:column;gap:12px}
+  .dlg-h{display:flex;align-items:center;justify-content:space-between;gap:12px}
+  .dlg-h h2{margin:0;font-size:var(--fs-title);font-weight:600}
+  .dlg-h .g-icon-btn{margin-right:-8px}
+  .dlg-p{margin:0;font-size:var(--fs-meta);color:var(--dim);line-height:1.5}
+  .key-dlg .g-field input{width:100%;height:34px;font-family:var(--mono)}
+  .dlg-err{margin:0;font-size:var(--fs-meta);color:var(--err)}
+  .dlg-err:empty{display:none}
+  .dlg-f{display:flex;justify-content:flex-end;gap:8px;margin-top:4px;padding-top:14px;border-top:1px solid var(--border)}
+  .dlg-f .btn{height:32px;padding:5px 16px}
+  .dlg-f .danger{margin-right:auto;padding-left:0}
   .btn.danger{color:var(--err)}
+  .key-link{margin-top:-4px;font-size:var(--fs-meta)}
   .btn.sm{height:28px;padding:0 10px;font-size:var(--fs-meta)}
   .choice{display:grid;grid-template-columns:1fr 1fr;gap:10px}
   .opt{display:flex;gap:10px;align-items:flex-start;padding:12px 14px;border-radius:10px;background:var(--surface-2);cursor:pointer}
@@ -91,7 +103,6 @@
   .cmd{flex:1;min-width:0;padding:8px 10px;border-radius:8px;background:var(--surface-2);font-family:var(--mono);font-size:var(--fs-meta);user-select:all;overflow-x:auto;white-space:nowrap}
   @media (max-width:640px){
     .big-switch,.choice{grid-template-columns:1fr}
-    .keyrow{flex-wrap:wrap}
   }
 </style>
 </head>

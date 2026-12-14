@@ -26,7 +26,7 @@
     appliesUser: { en: "Open terminals, VS Code and the Claude app again to use it. Check with /status.", vi: "Mở lại terminal, VS Code và app Claude để áp dụng. Kiểm tra bằng /status." },
     machineStays: { en: "A key is set for the whole machine, so Claude Code still bills it. Only an administrator can remove it.", vi: "Có key đặt cho cả máy nên Claude Code vẫn tính tiền vào đó. Chỉ quản trị viên gỡ được." },
     helperStays: { en: "settings.json has an apiKeyHelper, which Claude Code uses over your plan. Remove it there to use the plan.", vi: "settings.json có apiKeyHelper, Claude Code dùng nó thay cho gói. Gỡ nó trong file để dùng gói." },
-    noKey: { en: "Paste an API key below first.", vi: "Dán API key ở dưới trước." },
+    noKey: { en: "Paste an API key first.", vi: "Dán API key trước." },
     failed: { en: "Could not switch. {error}", vi: "Không chuyển được. {error}" },
     switched: { en: "Now using {mode}.", vi: "Đã chuyển sang {mode}." },
     // The page
@@ -39,6 +39,14 @@
     keyField: { en: "New key", vi: "Key mới" },
     keyHolder: { en: "sk-ant-…", vi: "sk-ant-…" },
     save: { en: "Save key", vi: "Lưu key" },
+    saveShort: { en: "Save", vi: "Lưu" },
+    saveUse: { en: "Save and use", vi: "Lưu và dùng" },
+    addKey: { en: "Add key", vi: "Thêm key" },
+    keySettings: { en: "API key settings", vi: "Thiết lập API key" },
+    keyFieldNew: { en: "New key (optional)", vi: "Key mới (không bắt buộc)" },
+    keepKey: { en: "Empty keeps {key}", vi: "Để trống thì giữ {key}" },
+    placeSet: { en: "The key now goes to {place}.", vi: "Key giờ đặt ở {place}." },
+    cancel: { en: "Cancel", vi: "Huỷ" },
     replace: { en: "Replace key", vi: "Thay key" },
     saved: { en: "Key saved.", vi: "Đã lưu key." },
     forget: { en: "Delete saved key", vi: "Xoá key đã lưu" },
@@ -76,8 +84,6 @@
   let busy = false;
   let place = "settings";
   let message = null; // { text, kind: "ok" | "warn" | "err" } after an action
-  let draft = "";
-  let editing = false; // the key field shown over a saved key
   let usage = null; // host.aiUsage's snapshot: the plan's quota and tokens per day, on the app's page only
 
   /** The user's time zone (Settings) as Date.getTimezoneOffset gives it, UTC minus local in minutes: the host's "today". */
@@ -129,7 +135,7 @@
     }
   }
 
-  const hasKey = () => !!(st && (st.saved || st.active || draft.trim()));
+  const hasKey = () => !!(st && (st.saved || st.active));
 
   async function switchTo(mode) {
     if (!st || busy) return;
@@ -137,18 +143,10 @@
     if (mode === "api" && !hasKey()) st = await host.claudeAuth.status().catch(() => st);
     if (mode === "api" && !hasKey()) {
       if (host.mode !== "panel") return host.openApp?.();
-      say(T("noKey"), "warn");
-      editing = true;
-      draw();
-      return document.querySelector('[data-key="key"]')?.focus();
+      return openKeyDialog("api");
     }
-    const args = mode === "api" ? { mode, place, key: draft.trim() || undefined } : { mode };
-    act(async () => {
-      const s = await host.claudeAuth.set(args);
-      draft = "";
-      editing = false;
-      return s;
-    }, T("switched", { mode: T(mode === "api" ? "api" : "sub") }));
+    const args = mode === "api" ? { mode, place } : { mode };
+    act(() => host.claudeAuth.set(args), T("switched", { mode: T(mode === "api" ? "api" : "sub") }));
   }
 
   function seg() {
@@ -229,81 +227,150 @@
     return list.length ? note(T("alsoIn", { list: list.join(", ") }), "warn") : null;
   }
 
-  function keySection() {
-    const sec = el("section", "sec", el("h2", "", T("keyH")), el("p", "", T("keyP")));
-    if (st.saved && !editing) {
-      const replace = el("button", "btn", T("replace"));
-      replace.type = "button";
-      replace.dataset.key = "replace";
-      replace.disabled = busy;
-      replace.addEventListener("click", () => {
-        editing = true;
-        draw();
-        document.querySelector('[data-key="key"]')?.focus();
-      });
-      const forget = el("button", "btn danger", T("forget"));
-      forget.type = "button";
-      forget.disabled = busy;
-      forget.addEventListener("click", async () => {
-        if (!(await host.confirm(T("forgetQ"), { ok: T("forget") }))) return;
-        act(() => host.claudeAuth.forgetKey(), T("forgot"));
-      });
-      sec.append(el("div", "saved-row", el("span", "saved-label", T("savedKey")), el("code", "saved-key", st.saved), el("span", "g-grow"), replace, forget));
-      return sec;
-    }
+  // The key is typed in a dialog over the page, opened from the key's row (or by API key with none
+  // saved): the page keeps one line for it. Built once, outside #root, which draw() replaces.
+  let dlg = null;
+  let dlgThen = null; // "api": after saving, switch to API key too
+  let dlgOpener = null;
+
+  function keyDialog() {
+    if (dlg) return dlg;
+    const h = el("h2", "", T("keyH"));
+    h.id = "key-dlg-h";
+    const close = el("button", "g-icon-btn");
+    close.type = "button";
+    close.setAttribute("aria-label", T("cancel"));
+    close.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>';
     const input = el("input");
     input.type = "password";
     input.autocomplete = "off";
     input.spellcheck = false;
-    input.placeholder = T("keyHolder");
-    input.value = draft;
     input.dataset.key = "key";
-    input.addEventListener("input", () => (draft = input.value));
-    const save = el("button", "btn primary", T("save"));
-    save.type = "button";
-    save.disabled = busy;
-    const submit = () => {
-      if (!draft.trim()) {
-        say(T("noKey"), "warn");
-        return draw();
-      }
-      act(async () => {
-        const s = await host.claudeAuth.saveKey({ key: draft.trim() });
-        draft = "";
-        editing = false;
-        return s;
-      }, T("saved"));
-    };
-    save.addEventListener("click", submit);
-    input.addEventListener("keydown", (e) => e.key === "Enter" && submit());
-    if (!st.saved) sec.append(el("p", "hint", T("noSaved")));
-    sec.append(el("div", "keyrow", el("label", "g-field", el("span", "", T("keyField")), input), save));
-    return sec;
-  }
-
-  function whereSection() {
+    const field = el("span", "", "");
+    // Where the key goes: chosen here, with the key.
     const choice = el("div", "choice");
     choice.setAttribute("role", "radiogroup");
     choice.setAttribute("aria-label", T("whereH"));
+    const radios = [];
     for (const [value, label, desc] of [["settings", "wSettings", "wSettingsP"], ["user", "wUser", "wUserP"]]) {
       const radio = el("input");
       radio.type = "radio";
       radio.name = "place";
       radio.value = value;
-      radio.checked = place === value;
       radio.dataset.key = `place-${value}`;
-      radio.disabled = busy;
-      radio.addEventListener("change", () => {
-        place = value;
-        host.config?.patch?.({ place: value }).catch(() => {});
-        // While the key is on, it moves to the new place.
-        if (st.mode === "api" && (st.active === "settings" || st.active === "user") && st.active !== value) {
-          act(() => host.claudeAuth.set({ mode: "api", place: value }), T("switched", { mode: T("api") }));
-        } else draw();
-      });
+      radios.push(radio);
       choice.append(el("label", "opt", radio, el("span", "opt-text", el("b", "", T(label)), el("span", "", T(desc)))));
     }
-    return el("section", "sec", el("h2", "", T("whereH")), choice);
+    const err = el("p", "dlg-err");
+    err.setAttribute("role", "alert");
+    const forget = el("button", "btn link danger", T("forget"));
+    forget.type = "button";
+    forget.addEventListener("click", async () => {
+      if (!(await host.confirm(T("forgetQ"), { ok: T("forget") }))) return;
+      closeKeyDialog();
+      act(() => host.claudeAuth.forgetKey(), T("forgot"));
+    });
+    const cancel = el("button", "btn link", T("cancel"));
+    cancel.type = "button";
+    const save = el("button", "btn primary");
+    save.type = "submit";
+    const form = el("form", "",
+      el("div", "dlg-h", h, close),
+      el("p", "dlg-p", T("keyP")),
+      el("label", "g-field", field, input),
+      el("fieldset", "where", el("legend", "", T("whereH")), choice),
+      err,
+      el("div", "dlg-f", forget, cancel, save));
+    form.method = "dialog";
+    dlg = el("dialog", "key-dlg", form);
+    dlg.setAttribute("aria-labelledby", h.id);
+    const all = [save, cancel, close, forget, input, ...radios];
+    Object.assign(dlg, { input, field, radios, err, save, forget });
+    const shut = () => closeKeyDialog();
+    close.addEventListener("click", shut);
+    cancel.addEventListener("click", shut);
+    dlg.addEventListener("cancel", (e) => {
+      e.preventDefault();
+      if (!busy) shut();
+    });
+    form.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      if (busy) return;
+      const key = input.value.trim();
+      const to = radios.find((r) => r.checked)?.value || place;
+      if (!key && !st?.saved && !st?.active) {
+        err.textContent = T("noKey");
+        return input.focus();
+      }
+      busy = true;
+      err.textContent = "";
+      for (const b of all) b.disabled = true;
+      try {
+        let s = st;
+        if (key) s = await host.claudeAuth.saveKey({ key });
+        const moved = to !== place;
+        if (moved) {
+          place = to;
+          host.config?.patch?.({ place: to }).catch(() => {});
+        }
+        // The key in use moves to the place chosen; API key from the switch turns it on there.
+        const inUse = s.mode === "api" && (s.active === "settings" || s.active === "user");
+        if (dlgThen === "api" || (inUse && (s.active !== to || key))) s = await host.claudeAuth.set({ mode: "api", place: to });
+        st = s;
+        if (dlgThen === "api") say(T("switched", { mode: T("api") }), "ok");
+        else if (key) say(T("saved"), "ok");
+        else if (moved) say(T("placeSet", { place: placeName(to) }), "ok");
+        busy = false;
+        closeKeyDialog();
+      } catch (x) {
+        err.textContent = T("failed", { error: errText(x) });
+      } finally {
+        busy = false;
+        for (const b of all) b.disabled = false;
+        draw();
+      }
+    });
+    document.body.append(dlg);
+    return dlg;
+  }
+
+  /** Opens the key's dialog; then "api" switches to API key once the key is saved. */
+  function openKeyDialog(then = null) {
+    const d = keyDialog();
+    dlgThen = then;
+    dlgOpener = document.activeElement;
+    const kept = st?.saved || (st?.active && st.places[st.active]);
+    d.field.textContent = T(kept ? "keyFieldNew" : "keyField");
+    d.input.placeholder = kept ? T("keepKey", { key: kept }) : T("keyHolder");
+    d.save.textContent = T(then === "api" ? "saveUse" : kept ? "saveShort" : "save");
+    d.forget.hidden = !st?.saved;
+    for (const r of d.radios) r.checked = r.value === place;
+    d.input.value = "";
+    d.err.textContent = "";
+    if (typeof d.showModal === "function") d.showModal();
+    else d.setAttribute("open", "");
+    d.input.focus();
+  }
+
+  function closeKeyDialog() {
+    if (!dlg) return;
+    dlg.input.value = "";
+    if (typeof dlg.close === "function" && dlg.open) dlg.close();
+    else dlg.removeAttribute("open");
+    const back = dlgOpener;
+    dlgOpener = null;
+    if (back?.isConnected && back !== document.body) back.focus?.();
+  }
+
+  /** Under the switch: the key and where it goes, opened in the dialog. */
+  function keyLink() {
+    const b = el("button", "btn link key-link", T(st.saved || st.active ? "keySettings" : "addKey"));
+    b.type = "button";
+    b.dataset.key = "replace";
+    b.disabled = busy;
+    b.setAttribute("aria-haspopup", "dialog");
+    b.addEventListener("click", () => openKeyDialog());
+    return b;
   }
 
   const tokens = (n) => (n >= 1e6 ? `${host.format.number(n / 1e6, { digits: 1 })}M` : n >= 1e3 ? `${Math.round(n / 1e3)}K` : String(Math.round(n)));
@@ -379,8 +446,8 @@
       n.setAttribute("role", message.kind === "ok" ? "status" : "alert");
       top.append(n);
     }
-    top.append(el("p", "why", T("why")));
-    const parts = [head, top, usageSection(), keySection(), whereSection()].filter(Boolean);
+    top.append(el("p", "why", T("why")), keyLink());
+    const parts = [head, top, usageSection()].filter(Boolean);
     if (st.places.machine) parts.push(machineSection());
     host.ui.keepFocus(root, () => root.replaceChildren(...parts));
   }
