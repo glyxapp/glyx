@@ -2,6 +2,19 @@
 
 All notable changes to Glyx. The release workflow publishes the section of a version as its release notes, so write each one for people installing Glyx.
 
+## [1.0.3] - 2026-12-14
+
+### Permissions you can take back
+
+- *Settings* has a **Permissions** group: *Local network*, then a page for each kind of permission you can turn off after installing a plugin, *Keyboard*, *What is playing*, *Clipboard* and *Commands*, and *By plugin*, everything one plugin may do.
+- Reaching devices on your local network by address, putting text on the clipboard, seeing and controlling what is playing, counting keys, and running another package's command can each be turned off per plugin (each command on its own). It applies at once, an update does not turn it on again, and uninstalling the plugin forgets it.
+- Each page shows what plugins did with that permission in the last 30 days and what they were refused, never what they read or sent. Turning off counting keys for the last widget that counts them stops Glyx listening to the keyboard.
+- A widget's settings have *Turn some off…* next to its permissions.
+
+### Sync
+
+- *Settings › Sync* asks two questions before any form: where your computers meet (a sync server, or a folder or cloud storage) and whether this computer starts a group or joins one. An account on a server is optional and says so.
+
 ## [1.0.2] - 2026-12-14
 
 - Glyx runs on Tauri 2.13.1 (up from 2.12.7), with the window, tray and menu libraries it brings along (wry 0.58, tao 0.38, tray-icon 0.27, muda 0.22) and the newer file dialogs.
