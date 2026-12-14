@@ -1,0 +1,47 @@
+# glyx-sync on the Internet through a Cloudflare Tunnel: no port opened on your router, and
+# Cloudflare gives it HTTPS. docs/guides/self-host-sync-server.md says how, step by step.
+#
+#   cp .env.example .env      # then put your tunnel's token in it
+#   docker compose up -d --build
+#
+# Run it from this folder (src-tauri/crates/sync-server), or copy this file, .env.example,
+# Dockerfile, Cargo.toml, src/ and web/ to the machine that runs it.
+
+services:
+  glyx-sync:
+    build: .
+    image: glyx-sync
+    restart: unless-stopped
+    # Options go after the image's own (README.md, "Run it"). --proxy is cloudflared's address
+    # below: calls through the tunnel are counted against the address Cloudflare says they come
+    # from, not against cloudflared's, which would make the wrong-guess limit one for everybody.
+    command: ["--proxy", "172.30.53.3", "--signup", "${GLYX_SIGNUP:-open}", "--anonymous", "${GLYX_ANONYMOUS:-on}",
+              "--quota", "${GLYX_QUOTA_MB:-1024}", "--history", "${GLYX_HISTORY_DAYS:-30}"]
+    volumes:
+      - glyx-sync-data:/data
+    networks:
+      glyx:
+        ipv4_address: 172.30.53.2
+    # Nothing is published: only cloudflared reaches it. To try it on this machine first, add
+    #   ports: ["127.0.0.1:8080:8080"]
+
+  cloudflared:
+    image: cloudflare/cloudflared:latest
+    restart: unless-stopped
+    command: ["tunnel", "--no-autoupdate", "run"]
+    environment:
+      TUNNEL_TOKEN: ${TUNNEL_TOKEN:?put your tunnel token in .env}
+    depends_on: [glyx-sync]
+    networks:
+      glyx:
+        ipv4_address: 172.30.53.3
+
+networks:
+  glyx:
+    ipam:
+      config:
+        - subnet: 172.30.53.0/29
+
+volumes:
+  # Everything the server keeps (README.md, "Back it up, move it"). Back up this volume.
+  glyx-sync-data:

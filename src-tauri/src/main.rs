@@ -264,6 +264,7 @@ fn main() {
             sync_cmd::sync_board_back,
             sync_cmd::sync_outside_set,
             sync_cmd::sync_snapshot_restore,
+            sync_cmd::sync_guide_open,
             mirror::data_backup_mirror,
             sealed::seal_status,
             sealed::seal_recovery_save,

@@ -120,3 +120,20 @@ test("starting with an account sends the login, the password and whether it is n
   const [, args] = calls.find(([c]) => c === "sync_start");
   assert.deepEqual(args, { server: "https://sync.example.com", name: "OFFICE-PC", login: "me@example.com", password: "secret-pass", signup: true, second: null });
 });
+
+test("the server's address: sync.glyx.org a click away, and the guide to running one's own when starting", async () => {
+  const { root, calls } = await page();
+  click(root, '[data-way="server"]');
+  click(root, '[data-step="start"]');
+  const field = input(root, "Server address");
+  field.value = "https://old.example.com";
+  press(root, "Use sync.glyx.org, Glyx's free server");
+  assert.equal(field.value, "https://sync.glyx.org");
+  press(root, "How to run your own");
+  await tick();
+  assert.ok(calls.some(([c, a]) => c === "sync_guide_open" && a === undefined), "the host opens the guide: the page names no address");
+
+  click(root, '[data-step="join"]');
+  assert.ok(buttons(root).includes("Use sync.glyx.org, Glyx's free server"));
+  assert.ok(!buttons(root).includes("How to run your own"), "joining uses the server the group is on already");
+});

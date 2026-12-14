@@ -54,6 +54,9 @@ const STEPS = [
 ];
 /** On a server, how this computer starts (with an account or none) or joins (the account, or a code). */
 // No account comes first and is chosen until the user picks one: the login fields show only then.
+/** Glyx's own glyx-sync, open to anyone (docs/guides/self-host-sync-server.md runs another). */
+const PUBLIC_SERVER = "https://sync.glyx.org";
+
 const USING = {
   start: [["none", t("No account"), t("Your other computers join with an invite made here. The recovery key shown next is the group's only way back in.")],
     ["account", t("With an account"),
@@ -258,6 +261,18 @@ export function syncPage(ctx) {
   }
 
   /** The server's address, kept for next time. */
+  // Under the address: Glyx's own server typed in with a click and, when starting, the guide to
+  // running one of your own (sync_guide_open: a page of the repository, in Glyx's language).
+  const serverNote = (step, field) => {
+    const use = h("button", { type: "button", class: "link", onclick: () => {
+      field.value = PUBLIC_SERVER;
+      field.focus();
+    } }, t("Use sync.glyx.org, Glyx's free server"));
+    const own = h("button", { type: "button", class: "link", onclick: () => env.invoke("sync_guide_open").catch(said) }, t("How to run your own"));
+    return h("div", { class: "as-desc" },
+      step === "start" ? t("Its address. It only ever holds sealed data.") : t("The same server the other computer syncs with."),
+      h("span", { class: "as-links" }, use, ...(step === "start" ? [own] : [])));
+  };
   const serverField = () => keep("server", () => field(t("Server address"), { placeholder: "https://sync.example.com", value: localStorage.getItem("glyx-sync-server") || "" }));
   const onTheServer = (server, name) => {
     localStorage.setItem("glyx-sync-server", server.value.trim());
@@ -284,8 +299,7 @@ export function syncPage(ctx) {
     const how = using[step];
     const [, , howNote] = USING[step].find(([id]) => id === how);
     const howRow = item(step === "start" ? t("Account") : t("Join with"), howNote, seg(step === "start" ? t("Account") : t("Join with"), USING[step], how, (id) => ((using[step] = id), redraw())));
-    const serverRow = item(t("Server"), step === "start" ? t("Its address. It only ever holds sealed data (glyx-sync, see docs/sync.md).")
-      : t("The same server the other computer syncs with."), server);
+    const serverRow = item(t("Server"), serverNote(step, server), server);
     const accountRows = [item(t("Login"), null, login), item(t("Password"), step === "start" ? t("At least 8 characters.") : null, password), second.row];
 
     if (step === "start" && how === "account") {

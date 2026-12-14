@@ -859,6 +859,7 @@ body.pointer-dragging iframe{pointer-events:none}
 /* A setting that applies as it changes, not with Save (app-settings.js item now). */
 .as-now{display:inline-block;margin-left:8px;padding:1px 7px;border-radius:99px;vertical-align:1px;font-size:11px;font-weight:500;background:var(--surface-2);color:var(--dim);border:1px solid var(--border)}
 .as-desc{margin-top:3px;font-size:12.5px;line-height:1.45;color:var(--dim);overflow-wrap:anywhere}
+.as-links{display:flex;flex-wrap:wrap;gap:4px 14px;margin-top:4px}
 .as-desc-stack{display:grid}
 .as-desc-stack>span{grid-area:1/1}
 .as-desc-stack>span:not(.on){visibility:hidden}
