@@ -315,7 +315,7 @@ export function syncPage(ctx) {
         draw();
       }, "primary");
       return [group(t("Start a group on a server"), null, howRow, serverRow, ...accountRows,
-        item(t("This is a new account"), t("Turn on to make the account on that server now."), create), nameRow,
+        item(t("This is a new account"), t("Turn on to make the account on that server now. Leave it off for one you made on the server's web page."), create), nameRow,
         go(t("Makes your group on the server and starts sending this computer's data. A recovery key is shown next: write it down."), start))];
     }
     if (step === "start") {

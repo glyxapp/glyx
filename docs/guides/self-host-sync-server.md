@@ -55,6 +55,20 @@ In `.env`, then `docker compose up -d` again:
 
 For a server only your family uses: make the accounts, then `GLYX_SIGNUP=closed` and `GLYX_ANONYMOUS=off`.
 
+## Sign in with GitHub or Google (optional)
+
+The server's page can let people sign in with GitHub or Google besides their password, and make an account that way. Their password stays what opens their data in Glyx: the provider only signs them in to the page.
+
+**GitHub:** on GitHub, *Settings › Developer settings › OAuth Apps › New OAuth App*: any name, the homepage `https://sync.your-domain`, the callback URL `https://sync.your-domain/sso/github/back`. Then *Generate a new client secret*, and in `.env` put `GLYX_URL=https://sync.your-domain`, the Client ID in `GLYX_SSO_GITHUB_ID` and the secret in `GLYX_SSO_GITHUB_SECRET`.
+
+**Google:**
+
+1. In [Google Cloud Console](https://console.cloud.google.com/apis/credentials), *Create credentials › OAuth client ID*, type *Web application*. Under *Authorized redirect URIs* add `https://sync.your-domain/sso/google/back`. (The first time, Google asks you to set up the consent screen: an app name and your email are enough.)
+2. In `.env`: `GLYX_URL=https://sync.your-domain`, and the client's ID and secret in `GLYX_SSO_GOOGLE_ID` and `GLYX_SSO_GOOGLE_SECRET`.
+3. `docker compose up -d --build`. The page now shows *Continue with Google*.
+
+Another provider (Microsoft Entra, Keycloak, Authentik…) works the same with `GLYX_SSO_OIDC_ISSUER`, `GLYX_SSO_OIDC_ID`, `GLYX_SSO_OIDC_SECRET` and `GLYX_SSO_OIDC_NAME`, and the redirect URI `https://sync.your-domain/sso/oidc/back`.
+
 ## Keep it safe
 
 - **Back up the volume** `glyx-sync-data` (stop the server, copy it): `docker run --rm -v sync-server_glyx-sync-data:/data -v "$PWD":/out alpine tar czf /out/glyx-sync-backup.tgz -C /data .` (the volume's name starts with the folder's name; `docker volume ls` shows it). Losing the server loses no data, each computer has its own copy, but accounts and invites are on it.

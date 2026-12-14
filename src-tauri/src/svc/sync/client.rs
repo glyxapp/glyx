@@ -616,7 +616,7 @@ impl Member {
     pub fn join_login(server: Arc<Server>, login: &str, password: &str, code: Option<&str>, name: &str) -> Result<Member, String> {
         server.info().map_err(say)?;
         let (session, pw) = sign_in(&server, login, password, false, account::Step { code, by: None })?;
-        let group = session.get("group").and_then(Value::as_str).ok_or("This account does not sync anything yet. Start syncing on the computer that has your data, signed in to it.")?.to_string();
+        let group = session.get("group").and_then(Value::as_str).ok_or("This account does not sync anything yet. On the computer that has your data, choose Start a new group, then With an account, and sign in with it.")?.to_string();
         let root = session.get("password_wrap").and_then(Value::as_str).and_then(unb64).and_then(|b| crypto::open(&pw.wrap, b"root", &b)).and_then(|b| b.try_into().ok()).map(AgreeKey::from_bytes).ok_or("The account's key does not open with that password.")?;
         let token = session["session"].as_str().unwrap_or("").to_string();
         Self::enroll(server, &group, name, ("login", &token), Some(&root), None, session["login"].as_str().map(String::from))

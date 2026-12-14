@@ -336,6 +336,8 @@ fn session_aged(tag: &str, age: u64) -> (std::sync::Arc<crate::App>, axum::http:
         wakes: Default::default(),
         guesses: Default::default(),
         login_misses: Default::default(),
+        web_sessions: Default::default(),
+        sso: Default::default(),
         started: 0,
         checks: Default::default(),
         mail: None,

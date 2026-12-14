@@ -57,6 +57,20 @@ Sửa trong `.env`, rồi chạy lại `docker compose up -d`:
 
 Máy chủ chỉ cho gia đình dùng: tạo các tài khoản xong thì đặt `GLYX_SIGNUP=closed` và `GLYX_ANONYMOUS=off`.
 
+## Đăng nhập bằng GitHub hay Google (tuỳ chọn)
+
+Trang của máy chủ có thể cho người dùng đăng nhập bằng GitHub hay Google bên cạnh mật khẩu, và tạo tài khoản theo cách đó. Mật khẩu của họ vẫn là thứ mở dữ liệu trong Glyx: nhà cung cấp chỉ đăng nhập họ vào trang.
+
+**GitHub:** trên GitHub, vào *Settings › Developer settings › OAuth Apps › New OAuth App*: đặt tên tuỳ ý, homepage là `https://sync.tên-miền-của-bạn`, callback URL là `https://sync.tên-miền-của-bạn/sso/github/back`. Rồi bấm *Generate a new client secret*, và trong `.env` đặt `GLYX_URL=https://sync.tên-miền-của-bạn`, Client ID vào `GLYX_SSO_GITHUB_ID`, secret vào `GLYX_SSO_GITHUB_SECRET`.
+
+**Google:**
+
+1. Trong [Google Cloud Console](https://console.cloud.google.com/apis/credentials), chọn *Create credentials › OAuth client ID*, loại *Web application*. Ở *Authorized redirect URIs* thêm `https://sync.tên-miền-của-bạn/sso/google/back`. (Lần đầu Google sẽ bắt dựng consent screen: tên ứng dụng và email của bạn là đủ.)
+2. Trong `.env`: `GLYX_URL=https://sync.tên-miền-của-bạn`, cùng ID và secret của client vào `GLYX_SSO_GOOGLE_ID` và `GLYX_SSO_GOOGLE_SECRET`.
+3. `docker compose up -d --build`. Trang giờ có nút *Continue with Google*.
+
+Nhà cung cấp khác (Microsoft Entra, Keycloak, Authentik…) làm tương tự với `GLYX_SSO_OIDC_ISSUER`, `GLYX_SSO_OIDC_ID`, `GLYX_SSO_OIDC_SECRET` và `GLYX_SSO_OIDC_NAME`, redirect URI là `https://sync.tên-miền-của-bạn/sso/oidc/back`.
+
 ## Giữ cho an toàn
 
 - **Sao lưu volume** `glyx-sync-data` (dừng máy chủ rồi chép ra): `docker run --rm -v sync-server_glyx-sync-data:/data -v "$PWD":/out alpine tar czf /out/glyx-sync-backup.tgz -C /data .` (tên volume bắt đầu bằng tên thư mục; `docker volume ls` cho biết). Mất máy chủ thì không mất dữ liệu, vì mỗi máy có bản của nó, nhưng tài khoản và mã mời nằm trên máy chủ.

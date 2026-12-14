@@ -17,6 +17,18 @@ services:
     # from, not against cloudflared's, which would make the wrong-guess limit one for everybody.
     command: ["--proxy", "172.30.53.3", "--signup", "${GLYX_SIGNUP:-open}", "--anonymous", "${GLYX_ANONYMOUS:-on}",
               "--quota", "${GLYX_QUOTA_MB:-1024}", "--history", "${GLYX_HISTORY_DAYS:-30}"]
+    # Sign-in with a provider on the account page (README.md, "Sign in with GitHub, Google, or another provider"): off while
+    # these are empty. The secrets stay in .env, off the command line.
+    environment:
+      GLYX_URL: ${GLYX_URL:-}
+      GLYX_SSO_GITHUB_ID: ${GLYX_SSO_GITHUB_ID:-}
+      GLYX_SSO_GITHUB_SECRET: ${GLYX_SSO_GITHUB_SECRET:-}
+      GLYX_SSO_GOOGLE_ID: ${GLYX_SSO_GOOGLE_ID:-}
+      GLYX_SSO_GOOGLE_SECRET: ${GLYX_SSO_GOOGLE_SECRET:-}
+      GLYX_SSO_OIDC_ISSUER: ${GLYX_SSO_OIDC_ISSUER:-}
+      GLYX_SSO_OIDC_ID: ${GLYX_SSO_OIDC_ID:-}
+      GLYX_SSO_OIDC_SECRET: ${GLYX_SSO_OIDC_SECRET:-}
+      GLYX_SSO_OIDC_NAME: ${GLYX_SSO_OIDC_NAME:-}
     volumes:
       - glyx-sync-data:/data
     networks:

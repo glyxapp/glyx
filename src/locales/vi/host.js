@@ -270,8 +270,8 @@ export default {
   "No group on this server has that recovery key.": "Không có nhóm nào trên máy chủ này có khoá khôi phục đó.",
   "The recovery key does not open the group.": "Khoá khôi phục không mở được nhóm.",
   "The server named no group.": "Máy chủ không ghi nhóm nào.",
-  "This account does not sync anything yet. Start syncing on the computer that has your data, signed in to it.":
-    "Tài khoản này chưa đồng bộ gì. Hãy bắt đầu đồng bộ trên máy có dữ liệu của bạn, đăng nhập bằng tài khoản này.",
+  "This account does not sync anything yet. On the computer that has your data, choose Start a new group, then With an account, and sign in with it.":
+    "Tài khoản này chưa đồng bộ gì. Trên máy có dữ liệu của bạn, chọn Start a new group, rồi With an account, và đăng nhập bằng tài khoản này.",
   "The account's key does not open with that password.": "Khoá của tài khoản không mở được bằng mật khẩu đó.",
   "That recovery key is another group's.": "Khoá khôi phục đó là của nhóm khác.",
   "This group has no account.": "Nhóm này không có tài khoản.",

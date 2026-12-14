@@ -13,6 +13,8 @@ COPY web ./web
 RUN sed -i '/^\[lints\]/,$d' Cargo.toml && cargo build --release
 
 FROM debian:bookworm-slim
+# The roots a sign-in with a provider (GLYX_SSO_*) checks the provider's certificate against.
+RUN apt-get update && apt-get install -y --no-install-recommends ca-certificates && rm -rf /var/lib/apt/lists/*
 RUN useradd --system --home /data glyx && mkdir /data && chown glyx /data
 COPY --from=build /src/target/release/glyx-sync /usr/local/bin/glyx-sync
 USER glyx

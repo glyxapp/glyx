@@ -369,3 +369,27 @@ fn an_email_is_the_accounts_once_its_code_comes_back_and_a_new_computer_is_asked
     assert!(sink.wait(TO, 5).contains("no longer has this email"));
     assert_eq!(me("GET", "/v1/account", &Value::Null).1["second"]["email"], Value::Null);
 }
+
+#[test]
+fn a_few_accounts_are_made_from_one_address_at_a_time_and_the_page_is_served_with_its_icon() {
+    let host = Host::start("signups", |_| {});
+    let kdf = json!({ "alg": "argon2id", "salt": b64(&[3u8; 16]), "m": 65536, "t": 3, "p": 1 });
+    let make = |ip: &str, login: &str| host.from(ip, None, "POST", "/v1/accounts", &json!({ "login": login, "auth": auth(7), "kdf": kdf }));
+    // Five from one address in ten minutes, the sixth refused; another address is not held up.
+    for n in 0..5 {
+        assert_eq!(make("198.51.100.7", &format!("user{n}")).0, 200);
+    }
+    let (status, said) = make("198.51.100.7", "user5");
+    assert_eq!((status, said["code"].as_str()), (429, Some("SLOW_DOWN")));
+    assert_eq!(make("198.51.100.8", "user5").0, 200);
+    // A login taken counts as a try: guessing which ones exist is as slow.
+    assert_eq!(make("198.51.100.9", "user5").1["code"], "TAKEN");
+    // The page's icon, under the page's rules, which let it show its own pictures and no other.
+    let mut stream = TcpStream::connect(host.addr).unwrap();
+    stream.write_all(b"GET /favicon.svg HTTP/1.1\r\nhost: test\r\nconnection: close\r\n\r\n").unwrap();
+    let mut answer = String::new();
+    stream.read_to_string(&mut answer).unwrap();
+    let head = answer.split("\r\n\r\n").next().unwrap().to_lowercase();
+    assert!(head.starts_with("http/1.1 200") && head.contains("content-type: image/svg+xml") && head.contains("img-src 'self'"), "{head}");
+    assert!(answer.contains("<svg"));
+}

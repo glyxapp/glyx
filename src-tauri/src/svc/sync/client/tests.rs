@@ -278,6 +278,24 @@ fn the_server_takes_only_calls_a_device_signed_once() {
 }
 
 #[test]
+fn an_account_made_on_the_web_page_is_started_on_by_glyx_and_joined_with() {
+    let host = Host::start("web-account", |_| {});
+    // As the account page makes one (web/console.js `signUp`): costs of its own, the key from
+    // the password; no group yet.
+    let kdf = Kdf::new_random();
+    let auth = crypto::password_keys("a web password", &kdf).unwrap().auth;
+    host.server().open("POST", "/v1/accounts", Some(&json!({ "login": "web@example.com", "auth": b64(&auth), "kdf": kdf }))).unwrap();
+    // Joining it says there is nothing to join yet, and how to start.
+    let none = Member::join_login(host.server(), "web@example.com", "a web password", None, "B").err().unwrap();
+    assert!(none.contains("Start a new group"), "{none}");
+    // Started on in Glyx, as an account that exists already, then joined from another computer.
+    assert!(Member::create(host.server(), "A", Some(Login { login: "web@example.com", password: "not it at all", new: false, code: None })).is_err());
+    let (a, _) = Member::create(host.server(), "A", Some(Login { login: "web@example.com", password: "a web password", new: false, code: None })).unwrap();
+    let b = Member::join_login(host.server(), "web@example.com", "a web password", None, "B").unwrap();
+    assert_eq!((b.group.as_str(), b.keys.digest(&json!("x"))), (a.group.as_str(), a.keys.digest(&json!("x"))));
+}
+
+#[test]
 fn a_password_is_changed_or_set_anew_with_the_recovery_key() {
     let host = Host::start("password", |_| {});
     let (mut a, recovery) = Member::create(host.server(), "A", Some(Login { login: "sam", password: "the first one", new: true, code: None })).unwrap();

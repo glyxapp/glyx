@@ -2,7 +2,7 @@
 // It signs in with a key made from the password in this page, and from then on holds a session the server gave it, in
 // memory only: closing the tab signs out. It holds no key of the group, so it reads no data and makes no invite.
 
-import { authKey, b64 } from "./kdf.js";
+import { FLOOR, authKey, b64 } from "./kdf.js";
 
 const $ = (id) => document.getElementById(id);
 const el = (tag, props = {}, ...children) => {
@@ -59,7 +59,8 @@ function show(account) {
       ["Entries", String(account.blocks || 0)], ["Account made", day(account.created)], ...signIn]
     : [["Account made", day(account.created)], ...signIn];
   $("facts").replaceChildren(...facts.map(([k, v]) => el("div", {}, el("dt", {}, k), el("dd", {}, v))));
-  const notice = !account.group ? "This account syncs nothing yet. In Glyx: Settings › Sync, sign in, on the computer that has your data."
+  showSso(account.sso);
+  const notice = !account.group ? `This account syncs nothing yet. In Glyx, on the computer that has your data: Settings › Sync › Sync server › Start a new group, the server ${location.origin}, With an account, and sign in with this one.`
     : account.rotate ? "A computer was removed here. Your other computers change the key they seal your data with as soon as one of them is on." : "";
   $("notice").hidden = !notice;
   $("notice").textContent = notice;
@@ -114,16 +115,128 @@ const CODE_WHY = {
 /** The key made from the password, kept while the code is asked, so it is not made again. */
 let made = null;
 
+/**
+ * What the form does: "in" signs in with the password; "new" makes an account, then signs in;
+ * "sso-new" makes the account for the person a provider just signed in (a login and a password,
+ * as "new"); "sso-code" asks the second step's code of an account a provider signed in to.
+ */
+let mode = "in";
+/** The ticket the server gave for the person a provider signed in, while it is taken up. */
+let ticket = null;
+
+const TEXT = {
+  in: ["Sign in", "See the computers that sync with your account, and remove one you no longer have."],
+  new: ["Create the account", "An account lets your computers find each other by its login and password. Your data stays sealed: the account holds no key that reads it."],
+  "sso-new": ["Create the account", ""],
+  "sso-code": ["Go on", ""],
+};
+
+function setMode(next, lead) {
+  mode = next;
+  const making = mode === "new" || mode === "sso-new";
+  $("tab-in").setAttribute("aria-selected", String(mode === "in"));
+  $("tab-new").setAttribute("aria-selected", String(mode === "new"));
+  $("tabs").hidden = mode.startsWith("sso");
+  $("login-row").hidden = mode === "sso-code";
+  $("password-row").hidden = mode === "sso-code";
+  $("password").required = mode !== "sso-code";
+  $("login").required = mode !== "sso-code";
+  $("again-row").hidden = !making;
+  $("rules").hidden = !making;
+  $("again").required = making;
+  $("password").autocomplete = making ? "new-password" : "current-password";
+  $("go").textContent = TEXT[mode][0];
+  $("lead").textContent = lead ?? TEXT[mode][1];
+  $("providers").hidden = mode.startsWith("sso") || !$("providers").childElementCount;
+  $("cancel").hidden = !mode.startsWith("sso");
+  $("problem").textContent = "";
+  made = null;
+  if (mode !== "sso-code") $("code-row").hidden = true;
+}
+
+const LOGIN = /^[a-z0-9@._+-]{3,64}$/;
+
+/** A new password's costs and the key the server checks it by, as Glyx makes them (client.rs `password_keys`). */
+async function newKey(login, password, again, bar) {
+  if (!LOGIN.test(login)) throw new Error("A login is 3 to 64 letters, digits and @ . _ - +.");
+  if ([...password].length < 8) throw new Error("The password needs at least 8 characters.");
+  if (password !== again) throw new Error("The two passwords are not the same.");
+  const kdf = { alg: "argon2id", salt: b64(crypto.getRandomValues(new Uint8Array(16))), m: FLOOR.m, t: FLOOR.t, p: 1 };
+  return { kdf, auth: b64(await authKey(password, kdf, (done) => (bar.value = done))) };
+}
+
+const SIGNUP_SAID = {
+  TAKEN: "That login is taken. Choose another, or sign in if it is yours.",
+  SIGNUP_CLOSED: "This server takes no new accounts.",
+  SLOW_DOWN: "Too many accounts were made from here lately. Try again in ten minutes.",
+  SSO_EXPIRED: "That sign-in has run out. Start it again.",
+  LINKED: "That sign-in has an account already. Sign in with it.",
+};
+const signupSaid = (e) => (SIGNUP_SAID[e.code] ? new Error(SIGNUP_SAID[e.code]) : e);
+
 function signedOut(why = "") {
   session = null;
   made = null;
+  ticket = null;
   clearInterval(timer);
   $("account").hidden = true;
-  $("sign-in").hidden = false;
+  $("out-of").hidden = false;
+  setMode("in");
   $("problem").textContent = why;
   $("password").value = "";
+  $("again").value = "";
   $("code").value = "";
   $("code-row").hidden = true;
+}
+
+async function signedIn(token) {
+  session = token;
+  made = null;
+  ticket = null;
+  for (const id of ["code", "password", "again"]) $(id).value = "";
+  $("code-row").hidden = true;
+  $("out-of").hidden = true;
+  $("account").hidden = false;
+  setMode("in");
+  await load();
+  timer = setInterval(() => document.visibilityState === "visible" && load(), 30000);
+}
+
+/** The second step's code is asked: the row shows, and the form waits for it. */
+function askCode(how) {
+  $("code-why").textContent = CODE_WHY[how] || "Code";
+  $("code-row").hidden = false;
+  $("code").value = "";
+  $("code").focus();
+}
+
+const said = (e) => (e.code === "WRONG_LOGIN" ? new Error("The login or the password is not right.")
+  : e.code === "WRONG_CODE" ? new Error("That code is not right, or it was used already.") : e);
+
+/** Takes up the person a provider signed in: the account they are connected to, or one to make. */
+async function ssoSession(code = "") {
+  let r;
+  try {
+    r = await api("POST", "/v1/sso/session", { ticket, code });
+  } catch (e) {
+    if (e.code === "CODE_NEEDED") {
+      setMode("sso-code", "Your account asks for a second step.");
+      askCode(e.how);
+      throw new Error("");
+    }
+    if (e.code === "SSO_EXPIRED") ticket = null;
+    throw e.code === "SSO_EXPIRED" ? new Error(SIGNUP_SAID.SSO_EXPIRED) : said(e);
+  }
+  if (r.session) return signedIn(r.session);
+  // Nobody here yet: an account to make, with a password of its own.
+  if (!r.signup) {
+    ticket = null;
+    throw new Error(`No account here is connected to that ${r.provider || "sign-in"}, and this server takes no new accounts.`);
+  }
+  $("login").value = r.email || "";
+  setMode("sso-new", `Signed in with ${r.provider}${r.email ? ` as ${r.email}` : ""}. Make your Glyx sync account: choose a login, and a password. `
+    + `${r.provider} signs you in to this page; the password is what opens your data on a new computer, in Glyx.`);
+  $("password").focus();
 }
 
 $("form").onsubmit = async (event) => {
@@ -135,31 +248,29 @@ $("form").onsubmit = async (event) => {
   bar.hidden = false;
   bar.value = 0;
   try {
+    if (mode === "sso-code") return await ssoSession(code);
+    if (mode === "sso-new") {
+      const key = await newKey(login, password, $("again").value, bar);
+      const r = await api("POST", "/v1/sso/signup", { ticket, login, ...key }).catch((e) => { throw signupSaid(e); });
+      return await signedIn(r.session);
+    }
+    if (mode === "new") {
+      const key = await newKey(login, password, $("again").value, bar);
+      await api("POST", "/v1/accounts", { login, ...key }).catch((e) => { throw signupSaid(e); });
+      made = { login, password, auth: key.auth };
+      mode = "in";
+    }
     if (made?.login !== login || made?.password !== password) {
       // A login no account has is given made-up costs, and fails below as a wrong password does: said the same way.
       const kdf = await api("GET", `/v1/accounts/${encodeURIComponent(login)}/kdf`);
       made = { login, password, auth: b64(await authKey(password, kdf.kdf, (done) => (bar.value = done))) };
     }
-    session = (await api("POST", "/v1/sessions", { login, auth: made.auth, code }).catch((e) => {
-      if (e.code === "CODE_NEEDED") {
-        // The password is right: the second step's code is asked for (sent by email, or from an authenticator).
-        $("code-why").textContent = CODE_WHY[e.how] || "Code";
-        $("code-row").hidden = false;
-        $("code").value = "";
-        $("code").focus();
-      }
-      throw e.code === "WRONG_LOGIN" ? new Error("The login or the password is not right.")
-        : e.code === "WRONG_CODE" ? new Error("That code is not right, or it was used already.")
-          : e.code === "CODE_NEEDED" ? new Error("") : e;
+    const token = (await api("POST", "/v1/sessions", { login, auth: made.auth, code }).catch((e) => {
+      // The password is right: the second step's code is asked for (sent by email, or from an authenticator).
+      if (e.code === "CODE_NEEDED") askCode(e.how);
+      throw e.code === "CODE_NEEDED" ? new Error("") : said(e);
     })).session;
-    made = null;
-    $("code").value = "";
-    $("code-row").hidden = true;
-    $("password").value = "";
-    $("sign-in").hidden = true;
-    $("account").hidden = false;
-    await load();
-    timer = setInterval(() => document.visibilityState === "visible" && load(), 30000);
+    await signedIn(token);
   } catch (e) {
     $("problem").textContent = e.message;
   } finally {
@@ -173,4 +284,73 @@ $("out").onclick = async () => {
   signedOut();
 };
 
+$("tab-in").onclick = () => setMode("in");
+$("tab-new").onclick = () => setMode("new");
+$("cancel").onclick = () => signedOut();
+
+/** The account's providers on this page: those it signs in with, and those it could. */
+function showSso(sso) {
+  const linked = sso?.linked || [];
+  const providers = sso?.providers || [];
+  $("sso-part").hidden = !providers.length && !linked.length;
+  const name = (id) => providers.find((p) => p.id === id)?.name || id;
+  const rows = providers.map((p) => {
+    const l = linked.find((x) => x.provider === p.id);
+    const act = el("button", { type: "button", className: l ? "quiet" : "", textContent: l ? "Disconnect" : `Connect ${p.name}` });
+    act.onclick = async () => {
+      act.disabled = true;
+      try {
+        if (l) {
+          await api("DELETE", `/v1/account/sso/${encodeURIComponent(p.id)}`);
+          await load();
+        } else {
+          location.href = (await api("POST", "/v1/account/sso", { provider: p.id })).go;
+        }
+      } catch (e) {
+        if (e.code === "SIGNED_OUT") return signedOut("To change how you sign in here, sign in again: the server asks for a sign-in of the last ten minutes.");
+        alert(e.message);
+        act.disabled = false;
+      }
+    };
+    return el("div", { className: "sso-row" }, el("span", {}, el("b", {}, p.name), l ? ` · ${l.email || "connected"}` : " · not connected"), act);
+  });
+  // One no longer offered by the server still shows, to be disconnected.
+  for (const l of linked.filter((x) => !providers.some((p) => p.id === x.provider))) {
+    rows.push(el("div", { className: "sso-row" }, el("span", {}, el("b", {}, name(l.provider)), ` · ${l.email || "connected"}`)));
+  }
+  $("sso-list").replaceChildren(...rows);
+}
+
+const SSO_ERROR = {
+  expired: "That sign-in took too long, or was used already. Start it again.",
+  cancelled: "The sign-in was cancelled.",
+  provider: "The sign-in could not be finished with the provider. Try again in a moment.",
+  taken: "That sign-in is connected to another account already.",
+};
+
 $("where").textContent = location.host;
+$("here").textContent = location.origin;
+// What this server takes: sign-up shows only where it is open, a provider's button only where one is set up.
+const info = api("GET", "/v1/info").then((i) => {
+  $("tab-new").hidden = !i.signup;
+  $("step-account").hidden = !i.signup;
+  $("providers").replaceChildren(...(i.sso || []).map((p) => el("a", { className: "sso-btn", href: `/sso/${encodeURIComponent(p.id)}`, textContent: `Continue with ${p.name}` })));
+  $("providers").hidden = !(i.sso || []).length || mode.startsWith("sso");
+  return i;
+}).catch(() => ({}));
+
+// Back from a provider: the ticket, a provider connected, or why not. Read once, then gone from the address.
+const back = new URLSearchParams(location.hash.slice(1));
+if ([...back.keys()].length) history.replaceState(null, "", location.pathname);
+if (back.get("sso")) {
+  ticket = back.get("sso");
+  info.then(() => ssoSession()).catch((e) => ($("problem").textContent = e.message));
+} else if (back.get("sso-linked")) {
+  info.then((i) => {
+    const p = (i.sso || []).find((x) => x.id === back.get("sso-linked"));
+    $("problem").textContent = "";
+    $("lead").textContent = `${p?.name || "The provider"} is connected to your account. Sign in with it, or with your password.`;
+  });
+} else if (back.get("sso-error")) {
+  $("problem").textContent = SSO_ERROR[back.get("sso-error")] || SSO_ERROR.provider;
+}

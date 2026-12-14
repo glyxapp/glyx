@@ -113,6 +113,17 @@ pub(crate) fn fresh_bearer(app: &App, headers: &HeaderMap) -> Result<String, Fai
     app.fresh_session(token).ok_or(Fail(StatusCode::UNAUTHORIZED, "SIGNED_OUT", "sign in again to change the account".into()))
 }
 
+/// `bearer` for the account page's own calls (see it, remove a computer, sign out): a password
+/// session, or one made through a provider (sso.rs), which nothing else takes. `fresh`: made in
+/// the last ten minutes.
+fn web_bearer(app: &App, headers: &HeaderMap, fresh: bool) -> Result<String, Fail> {
+    let token = headers.get("authorization").and_then(|v| v.to_str().ok()).and_then(|v| v.strip_prefix("Bearer ")).unwrap_or("");
+    app.web_session(token, fresh).ok_or_else(|| {
+        let why = if fresh && app.web_session(token, false).is_some() { "sign in again to change the account" } else { "sign in again" };
+        Fail(StatusCode::UNAUTHORIZED, "SIGNED_OUT", why.into())
+    })
+}
+
 /// The device that signed this call of group `g`. Its time must be near the server's and its
 /// nonce new; a device that was removed is told so (`REMOVED`), and stops.
 fn signed(app: &App, g: &str, method: &Method, uri: &Uri, headers: &HeaderMap, body: &[u8]) -> Result<String, Fail> {
@@ -176,7 +187,7 @@ async fn info(State(app): Shared) -> Json<Value> {
     let now = now_ms();
     // `settle`: how long until the server takes signed calls (it has just started, see `signed`).
     let settle = (app.started + app.cfg.settle_ms).saturating_sub(now);
-    Json(json!({ "name": "glyx-sync", "version": env!("CARGO_PKG_VERSION"), "proto": 1, "time": now, "settle": settle, "signup": app.cfg.signup, "anonymous": app.cfg.anonymous, "maxBlock": MAX_BLOCK, "mail": app.mail.is_some() }))
+    Json(json!({ "name": "glyx-sync", "version": env!("CARGO_PKG_VERSION"), "proto": 1, "time": now, "settle": settle, "signup": app.cfg.signup, "anonymous": app.cfg.anonymous, "maxBlock": MAX_BLOCK, "mail": app.mail.is_some(), "sso": sso::offered(&app) }))
 }
 
 // ---- Accounts ----
@@ -186,10 +197,14 @@ fn login_of(v: &str) -> Option<String> {
     ((3..=64).contains(&l.len()) && l.bytes().all(|b| b.is_ascii_alphanumeric() || b"@._-+".contains(&b))).then_some(l)
 }
 
-async fn account_new(State(app): Shared, body: Bytes) -> Result<Json<Value>, Fail> {
+async fn account_new(State(app): Shared, ConnectInfo(from): ConnectInfo<SocketAddr>, headers: HeaderMap, body: Bytes) -> Result<Json<Value>, Fail> {
     let v = parse(&body)?;
     if !app.cfg.signup {
         return Err(denied("SIGNUP_CLOSED", "this server takes no new accounts"));
+    }
+    // Made from Glyx or from the account page: either way a few from one address at a time.
+    if !app.may_sign_up(who(&app, from, &headers)) {
+        return Err(Fail(StatusCode::TOO_MANY_REQUESTS, "SLOW_DOWN", "too many accounts made from here lately; wait ten minutes".into()));
     }
     let login = login_of(text(&v, "login")).ok_or_else(|| bad("a login is 3 to 64 letters, digits and @ . _ - +"))?;
     let auth = unb64(text(&v, "auth")).filter(|a| a.len() == 32).ok_or_else(|| bad("no key from the password"))?;
@@ -198,7 +213,7 @@ async fn account_new(State(app): Shared, body: Bytes) -> Result<Json<Value>, Fai
     if store.accounts.contains_key(&login) {
         return Err(Fail(StatusCode::CONFLICT, "TAKEN", "that login is taken".into()));
     }
-    store.accounts.insert(login.clone(), Account { login: login.clone(), auth_hash: sha256_hex(&auth), kdf, group: None, created: now_ms(), second: Default::default() });
+    store.accounts.insert(login.clone(), Account { login: login.clone(), auth_hash: sha256_hex(&auth), kdf, group: None, created: now_ms(), second: Default::default(), sso: Vec::new() });
     store.save_accounts().map_err(internal)?;
     Ok(Json(json!({ "login": login })))
 }
@@ -379,17 +394,22 @@ async fn group_password(State(app): Shared, Path(g): Path<String>, method: Metho
 /// The account's group as its owner sees it without a device at hand: the computers in it,
 /// the invites that wait, how full it is, and what happened to it.
 async fn account_get(State(app): Shared, headers: HeaderMap) -> Result<Json<Value>, Fail> {
-    let login = bearer(&app, &headers)?;
+    let login = web_bearer(&app, &headers, false)?;
     let store = app.store.lock().unwrap();
     let account = store.accounts.get(&login).ok_or_else(|| missing("no such account"))?;
     let second = account::said(&app, account);
+    // The providers it signs in with on this page, and those it could be connected to.
+    let sso = json!({
+        "linked": account.sso.iter().map(|l| json!({ "provider": l.provider, "email": l.email, "at": l.at })).collect::<Vec<_>>(),
+        "providers": sso::offered(&app),
+    });
     let Some(g) = account.group.as_ref().and_then(|g| store.groups.get(g)) else {
-        return Ok(Json(json!({ "login": login, "created": account.created, "group": null, "devices": [], "invites": [], "log": [], "second": second })));
+        return Ok(Json(json!({ "login": login, "created": account.created, "group": null, "devices": [], "invites": [], "log": [], "second": second, "sso": sso })));
     };
     let now = now_ms();
     let invites: Vec<Value> = g.invites.values().filter(|i| i.expires > now).map(|i| json!({ "expires": i.expires, "by": i.by, "made": i.made })).collect();
     Ok(Json(json!({
-        "second": second,
+        "second": second, "sso": sso,
         "login": login, "created": account.created, "group": g.id, "devices": g.devices.values().map(|d| Group::device_view(d, g.seq)).collect::<Vec<_>>(),
         "invites": invites, "used": g.bytes(), "kept": g.old_bytes(), "quota": app.cfg.quota, "blocks": g.blocks.len(), "rotate": g.rotate_due, "time": now,
         "log": g.log.iter().rev().take(100).collect::<Vec<_>>(),
@@ -399,8 +419,9 @@ async fn account_get(State(app): Shared, headers: HeaderMap) -> Result<Json<Valu
 /// Signs the account out everywhere it is signed in on the web. The computers that sync go on:
 /// they sign their calls with their own keys, not with a session.
 async fn session_end(State(app): Shared, headers: HeaderMap) -> Result<Json<Value>, Fail> {
-    let login = bearer(&app, &headers)?;
+    let login = web_bearer(&app, &headers, false)?;
     app.sessions.lock().unwrap().retain(|_, (l, _)| *l != login);
+    app.web_sessions.lock().unwrap().retain(|_, (l, _)| *l != login);
     Ok(Json(json!({ "ok": true })))
 }
 
@@ -428,7 +449,7 @@ async fn version_get(State(app): Shared, Path((g, name, seq)): Path<(String, Str
 /// from now on. The others change the space's key when they next come (they are told). As a
 /// change of the account itself, by a session made in the last ten minutes.
 async fn account_remove_device(State(app): Shared, headers: HeaderMap, Path(device): Path<String>) -> Result<Json<Value>, Fail> {
-    let login = fresh_bearer(&app, &headers)?;
+    let login = web_bearer(&app, &headers, true)?;
     let mut store = app.store.lock().unwrap();
     let g = store.accounts.get(&login).and_then(|a| a.group.clone()).ok_or_else(|| missing("the account has no group"))?;
     remove_device(&mut store, &g, &device, "the account", "web", false)?;
@@ -979,17 +1000,19 @@ async fn batch(State(app): Shared, Path(g): Path<String>, method: Method, uri: U
 
 /// The page an account's owner manages its computers on, with no computer at hand (web/, built
 /// into the program): the files by their address, each with its type.
-const PAGE: [(&str, &str, &str); 5] = [
+const PAGE: [(&str, &str, &str); 7] = [
     ("/", "text/html; charset=utf-8", include_str!("../web/index.html")),
     ("/console.css", "text/css; charset=utf-8", include_str!("../web/console.css")),
     ("/console.js", "text/javascript; charset=utf-8", include_str!("../web/console.js")),
     ("/kdf.js", "text/javascript; charset=utf-8", include_str!("../web/kdf.js")),
     ("/argon2id.js", "text/javascript; charset=utf-8", include_str!("../web/argon2id.js")),
+    ("/favicon.svg", "image/svg+xml", include_str!("../web/favicon.svg")),
+    ("/theme.js", "text/javascript; charset=utf-8", include_str!("../web/theme.js")),
 ];
 
 /// The page takes a password: it loads nothing from elsewhere, runs no script but its own
 /// files, sends nothing anywhere but here, and is shown in no other site's frame.
-const PAGE_RULES: &str = "default-src 'none'; script-src 'self'; style-src 'self'; connect-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'";
+const PAGE_RULES: &str = "default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; connect-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'";
 
 async fn page(State(app): Shared, uri: Uri) -> Response {
     let Some((_, kind, body)) = PAGE.iter().find(|(path, _, _)| app.cfg.web && *path == uri.path()) else {
@@ -1009,7 +1032,15 @@ pub(crate) fn router(app: Arc<App>) -> Router {
         .route("/console.js", get(page))
         .route("/kdf.js", get(page))
         .route("/argon2id.js", get(page))
+        .route("/favicon.svg", get(page))
+        .route("/theme.js", get(page))
         .route("/v1/info", get(info))
+        .route("/sso/{provider}", get(sso::go))
+        .route("/sso/{provider}/back", get(sso::back))
+        .route("/v1/sso/session", post(sso::session))
+        .route("/v1/sso/signup", post(sso::signup))
+        .route("/v1/account/sso", post(sso::link))
+        .route("/v1/account/sso/{provider}", delete(sso::unlink))
         .route("/v1/accounts", post(account_new))
         .route("/v1/accounts/{login}/kdf", get(account_kdf))
         .route("/v1/sessions", post(session_new).delete(session_end))
@@ -1043,6 +1074,7 @@ pub(crate) fn router(app: Arc<App>) -> Router {
 }
 
 mod account;
+mod sso;
 
 #[cfg(test)]
 mod tests;

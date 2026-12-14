@@ -12,6 +12,7 @@
 mod api;
 pub mod mail;
 pub mod second;
+pub mod sso;
 pub mod store;
 
 use std::collections::{HashMap, VecDeque};
@@ -48,11 +49,17 @@ pub struct Config {
     /// Where mail goes out (an `smtp://` or `smtps://` URL) and who it is from (`--mail`,
     /// `--mail-from`; mail.rs). None: no mail, and no step by email.
     pub mail: Option<(String, String)>,
+    /// The providers the account page signs in with besides the password (sso.rs); none: the
+    /// password only.
+    pub sso: Vec<sso::Provider>,
+    /// The server's address as the browser reaches it (`https://sync.example.com`), which the
+    /// providers send the browser back to. Needed with `sso`.
+    pub url: Option<String>,
 }
 
 impl Config {
     pub fn new(listen: SocketAddr, data: PathBuf) -> Self {
-        Config { listen, data, signup: true, anonymous: true, quota: 1024 * 1024 * 1024, proxies: Vec::new(), web: true, history_days: 30, settle_ms: SETTLE_MS, mail: None }
+        Config { listen, data, signup: true, anonymous: true, quota: 1024 * 1024 * 1024, proxies: Vec::new(), web: true, history_days: 30, settle_ms: SETTLE_MS, mail: None, sso: Vec::new(), url: None }
     }
 }
 
@@ -88,6 +95,9 @@ const GUESSES_LOGIN_ALL: usize = 200;
 /// The wait after the first wrong password past those, doubled at each one more, up to the last.
 const LOGIN_WAIT_FIRST_MS: u64 = 1000;
 const LOGIN_WAIT_MOST_MS: u64 = 60_000;
+/// Accounts one address may make in ten minutes: a server open to sign-up on the Internet is not
+/// filled with logins from one place. Far past what a family signing up together needs.
+const SIGNUPS: u32 = 5;
 /// How long a wrong guess counts.
 const GUESS_WINDOW_MS: u64 = 10 * 60 * 1000;
 
@@ -114,6 +124,11 @@ pub(crate) struct App {
     pub mail: Option<mail::Mail>,
     /// Codes sent by email and authenticators being set up, waiting (second.rs).
     pub pending: second::Pending,
+    /// Sessions of the account page made through a provider: token → (login, until). Taken by
+    /// the page's calls only (api.rs `web_bearer`), never where a password session is asked for.
+    pub web_sessions: Mutex<HashMap<String, (String, u64)>>,
+    /// Sign-ins through a provider on their way (sso.rs).
+    pub sso: sso::Sso,
 }
 
 /// One group's cross-check: per block, the write it is at and each device's digest of what it
@@ -138,6 +153,11 @@ impl App {
     /// Whether `ip` may still guess; `miss` counts one more wrong guess of it.
     pub fn may_guess(&self, ip: std::net::IpAddr, miss: bool) -> bool {
         self.guess(format!("ip {ip}"), miss, GUESSES)
+    }
+
+    /// Whether `ip` may make one more account (`SIGNUPS` in ten minutes); counts it when so.
+    pub fn may_sign_up(&self, ip: std::net::IpAddr) -> bool {
+        self.guess(format!("signup {ip}"), true, SIGNUPS)
     }
 
     fn guess(&self, who: String, miss: bool, most: u32) -> bool {
@@ -234,6 +254,27 @@ impl App {
         all.get(token).filter(|(_, until)| *until > now && until.saturating_sub(now) + FRESH_MS > SESSION_MS).map(|(login, _)| login.clone())
     }
 
+    /// A session of the account page, made through a provider (sso.rs).
+    pub fn new_web_session(&self, login: &str) -> String {
+        let token = api::random_hex(32);
+        let now = store::now_ms();
+        let mut all = self.web_sessions.lock().unwrap();
+        all.retain(|_, (_, until)| *until > now);
+        all.insert(token.clone(), (login.to_string(), now + SESSION_MS));
+        token
+    }
+
+    /// The login of a session the account page may use: a password one or a provider one. With
+    /// `fresh`, one made in the last `FRESH_MS`.
+    pub fn web_session(&self, token: &str, fresh: bool) -> Option<String> {
+        let by_password = if fresh { self.fresh_session(token) } else { self.session(token) };
+        by_password.or_else(|| {
+            let now = store::now_ms();
+            let all = self.web_sessions.lock().unwrap();
+            all.get(token).filter(|(_, until)| *until > now && (!fresh || until.saturating_sub(now) + FRESH_MS > SESSION_MS)).map(|(login, _)| login.clone())
+        })
+    }
+
     pub fn new_session(&self, login: &str) -> String {
         let token = api::random_hex(32);
         self.sessions.lock().unwrap().insert(token.clone(), (login.to_string(), store::now_ms() + SESSION_MS));
@@ -261,7 +302,7 @@ pub async fn serve(cfg: Config) -> std::io::Result<Running> {
     let addr = listener.local_addr()?;
     let app = Arc::new(App {
         cfg, store: Mutex::new(store), sessions: Mutex::default(), nonces: Mutex::default(), wakes: Mutex::default(), guesses: Mutex::default(), login_misses: Mutex::default(),
-        started: store::now_ms(), checks: Mutex::default(), mail, pending: second::Pending::default(),
+        started: store::now_ms(), checks: Mutex::default(), mail, pending: second::Pending::default(), web_sessions: Mutex::default(), sso: sso::Sso::default(),
     });
     let (stop, stopped) = tokio::sync::oneshot::channel::<()>();
     let router = api::router(app).into_make_service_with_connect_info::<SocketAddr>();
@@ -301,7 +342,7 @@ mod tests {
         let _ = std::fs::remove_dir_all(&dir);
         App {
             cfg, store: Mutex::new(store), sessions: Mutex::default(), nonces: Mutex::default(), wakes: Mutex::default(), guesses: Mutex::default(), login_misses: Mutex::default(),
-            started: 0, checks: Mutex::default(), mail: None, pending: second::Pending::default(),
+            started: 0, checks: Mutex::default(), mail: None, pending: second::Pending::default(), web_sessions: Mutex::default(), sso: sso::Sso::default(),
         }
     }
 

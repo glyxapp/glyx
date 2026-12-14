@@ -33,6 +33,7 @@ target/release/glyx-sync --listen 0.0.0.0:8080 --data /var/lib/glyx-sync
 | `--web on\|off` | `on` | whether it serves the account page at `/` |
 | `--mail <SMTP URL>` | none | sends mail through this server (below); without it there is no mail and no email step |
 | `--mail-from <address>` | none | who the mail is from, as `Glyx sync <sync@example.com>`; goes with `--mail` |
+| `--url <https address>` | none | the server's address as browsers reach it; needed to sign in with a provider (below), also as `GLYX_URL` |
 
 For a server only you use: make your account, then start it again with `--signup closed --anonymous off`.
 
@@ -61,7 +62,14 @@ Windows trusts that authority on each computer; Glyx checks certificates as a br
 
 ## The account page
 
-`https://your-server/` is a page for the owner of an account: the computers that sync, when each
+`https://your-server/` is the server's page. Someone new reads there how to start, and, while
+sign-up is open, makes an account (a login and a password: the page turns the password into a
+key as Glyx does, and the server takes at most five new accounts from one address in ten
+minutes). It also says to start in Glyx, which signs in to that account: an account made on the
+page syncs nothing until a computer starts a group with it (*Start a new group*, *With an
+account*, *This is a new account* off).
+
+For the owner of an account it shows the computers that sync, when each
 was last seen, the invites that wait, what happened to the group, and **Remove** for a computer
 you no longer have, when no other computer is at hand. The removed computer is refused at
 once; the key your data is sealed with is changed by the first of your other computers that
@@ -75,6 +83,31 @@ or change the password; those are done in Glyx. When the account has a second st
 and the server sends mail, the page asks for the code after the password (below), and says
 whether the second step is on and which email the account has; both are changed in Glyx.
 `--web off` turns it off.
+
+## Sign in with GitHub, Google, or another provider
+
+The page can also sign in with a provider: GitHub, Google, or any OpenID Connect provider (Microsoft Entra,
+Keycloak, Authentik…). It is off unless set up, from the environment so the secrets stay off the
+command line:
+
+| | |
+|---|---|
+| `GLYX_URL` | the server's https address, which the provider sends the browser back to |
+| `GLYX_SSO_GITHUB_ID`, `GLYX_SSO_GITHUB_SECRET` | a GitHub OAuth App (*Settings › Developer settings › OAuth Apps*), with the callback URL `<GLYX_URL>/sso/github/back`. GitHub has no ID token: the server asks its API who the person is (their numeric id, which a renamed login keeps) and their primary verified email |
+| `GLYX_SSO_GOOGLE_ID`, `GLYX_SSO_GOOGLE_SECRET` | an OAuth client of type *Web application* in Google Cloud Console, with the redirect URI `<GLYX_URL>/sso/google/back` |
+| `GLYX_SSO_OIDC_ISSUER`, `_ID`, `_SECRET`, `_NAME` | any other provider: its issuer (https), the client, and what the button says; redirect URI `<GLYX_URL>/sso/oidc/back` |
+
+With `compose.yml`, put them in `.env`. The server then reaches the provider over HTTPS (the image
+has the system's certificates for it).
+
+What it does, and what not (docs/sync.en.md §4.8): someone new signs in with the provider, then
+chooses a login and **a password**, which stays the account's key: Glyx signs in with it, it
+opens the data on a new computer, and the provider cannot reset it. A session made through a
+provider is the page's only: it shows the account and removes a computer, never makes a group,
+lets a computer in, or changes the password, the second step or the email. An account with an
+authenticator is asked its code after the provider too. An account made with a password connects
+a provider on the page (*Sign-in on this page*). The server keeps the provider's issuer, the
+person's `sub` there and the verified email; no token of the provider.
 
 ## A second step at sign-in, and email
 

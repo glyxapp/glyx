@@ -133,6 +133,16 @@ The cryptographic primitives come from `ring`, already in the dependency tree th
 - **Second step.** A code by email is the default. TOTP is optional, with a reminder: do not keep the TOTP code of the Glyx account itself only in Glyx's Authenticator on one computer.
 - **Approving new computers, per space.** A space can set *New computers need approval*: a computer that signs in with the right password still does not receive that space's key until a member computer approves it. Approval does not need both computers at once (the member computer wraps the key to the new computer's public key the next time it opens), but it waits until then, so it is off by default for *Everything* and an option for sensitive spaces. With it, a leaked password no longer means everything leaks.
 
+### 4.8 Signing in with a provider, beside the password
+
+A server may let the account page sign in with a provider: GitHub, Google, or any OpenID Connect provider its owner sets up (`GLYX_SSO_*`, the server's README). It is off unless set up, and it changes neither the keys nor Glyx:
+
+- **The password stays the account's key.** It wraps the group's root (§4.5), and a provider gives no secret that could. An account made through a provider on the page sets a password there too; Glyx signs in with the login and that password, as with any account. A provider cannot reset a forgotten password: the recovery key does, in Glyx (§4.6).
+- **A provider's session is the page's only.** It shows the account and removes a computer (§5.5), and signs out. It does not make a group, let a computer in by the login, change the password, the second step or the email: those still take the password. So someone who takes over the provider's account sees the computers and can remove one, and reads nothing.
+- **The second step is asked as for the password.** An account with an authenticator is asked its code after the provider, too.
+- **What the server keeps:** the provider's id, its issuer, the person's `sub` there and the verified email it gave (shown on the page). No token of the provider. The server trades the code for the ID token itself (authorization code with PKCE, its own secret, over TLS) and checks its issuer, audience, time and nonce; with GitHub, which has no ID token, it asks GitHub's API with the access token it got and keeps the numeric id, which a renamed login keeps.
+- An account made with a password connects a provider on the page (*Sign-in on this page › Connect*), after a sign-in of the last ten minutes; one person connects to one account.
+
 ## 5. Device management
 
 ### 5.1 A device

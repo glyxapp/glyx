@@ -133,6 +133,16 @@ Nguyên thuỷ mật mã lấy từ `ring`, đã có trong cây phụ thuộc qu
 - **Bước thứ hai.** Mã qua email là mặc định. TOTP là tuỳ chọn, với một lời nhắc: đừng để mã TOTP của chính tài khoản Glyx chỉ nằm trong Authenticator của Glyx trên một máy.
 - **Duyệt máy mới, theo từng không gian.** Một không gian có thể đặt *New computers need approval*: máy đăng nhập đúng mật khẩu vẫn chưa nhận được khoá của không gian đó cho tới khi một máy thành viên duyệt. Duyệt không cần cùng lúc (máy thành viên bọc khoá cho khoá công khai của máy mới ở lần mở kế), nhưng chậm tới lần đó, nên mặc định tắt cho *Everything* và là lựa chọn cho không gian nhạy cảm. Với nó, lộ mật khẩu không còn là lộ hết.
 
+### 4.8 Đăng nhập bằng nhà cung cấp, song song mật khẩu
+
+Máy chủ có thể cho trang tài khoản đăng nhập bằng một nhà cung cấp: GitHub, Google, hay một nhà cung cấp OpenID Connect bất kỳ mà chủ máy chủ dựng (`GLYX_SSO_*`, README của máy chủ). Không dựng thì tắt, và nó không đổi khoá cũng không đổi Glyx:
+
+- **Mật khẩu vẫn là khoá của tài khoản.** Nó bọc gốc của nhóm (§4.5), còn nhà cung cấp không đưa ra bí mật nào làm được việc đó. Tài khoản tạo qua nhà cung cấp trên trang cũng đặt mật khẩu ở đó; Glyx đăng nhập bằng login và mật khẩu ấy như mọi tài khoản. Nhà cung cấp không đặt lại được mật khẩu đã quên: khoá khôi phục làm việc đó, trong Glyx (§4.6).
+- **Phiên của nhà cung cấp chỉ là phiên của trang.** Nó xem tài khoản, gỡ một máy (§5.5) và đăng xuất. Nó không tạo nhóm, không cho máy vào bằng login, không đổi mật khẩu, bước thứ hai hay email: những việc đó vẫn cần mật khẩu. Ai chiếm được tài khoản ở nhà cung cấp thì thấy các máy và gỡ được một máy, không đọc được gì.
+- **Bước thứ hai được hỏi như với mật khẩu.** Tài khoản có authenticator vẫn bị hỏi mã sau nhà cung cấp.
+- **Máy chủ giữ:** id của nhà cung cấp, issuer, `sub` của người đó ở đó và email đã xác minh nó đưa (hiện trên trang). Không giữ token nào của nhà cung cấp. Máy chủ tự đổi code lấy ID token (authorization code với PKCE, secret của nó, qua TLS) và kiểm issuer, audience, thời hạn, nonce; với GitHub, vốn không có ID token, nó hỏi API của GitHub bằng access token vừa nhận và giữ id dạng số, thứ không đổi khi đổi tên login.
+- Tài khoản tạo bằng mật khẩu nối được một nhà cung cấp trên trang (*Sign-in on this page › Connect*), sau một lần đăng nhập trong mười phút gần nhất; một người chỉ nối với một tài khoản.
+
 ## 5. Quản lý thiết bị
 
 ### 5.1 Một thiết bị

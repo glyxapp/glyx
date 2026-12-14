@@ -213,7 +213,22 @@ pub struct Account {
     pub created: u64,
     /// The second step at sign-in and the email (second.rs).
     #[serde(default, skip_serializing_if = "crate::second::Second::is_empty")]
-    pub second: crate::second::Second,
+    pub second: crate::second::Second,    /// The providers the account page may sign in with for it (sso.rs): never a way into the data.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub sso: Vec<SsoLink>,
+}
+
+/// A provider's person, connected to an account.
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct SsoLink {
+    /// The provider's id on this server (`google`), its issuer and the person's `sub` there.
+    pub provider: String,
+    pub issuer: String,
+    pub sub: String,
+    /// The verified email it gave, shown on the account page.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub email: Option<String>,
+    pub at: u64,
 }
 
 /// Everything the server keeps.
