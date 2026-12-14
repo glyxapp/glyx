@@ -346,7 +346,9 @@ export default {
   "Clear the web cache? Widgets load a little slower the first time afterwards.": "Xoá bộ nhớ đệm web? Lần đầu sau đó widget sẽ tải chậm hơn một chút.",
   "Updates": "Cập nhật",
   "Check automatically": "Tự động kiểm tra",
-  "Glyx, and the widgets and mini apps you installed: when Glyx starts and every few hours. Nothing is installed until you click Update.": "Glyx, cùng các widget và mini app bạn đã cài: khi Glyx khởi động và vài giờ một lần. Không có gì được cài cho tới khi bạn bấm Cập nhật.",
+  ["Glyx, and the widgets and mini apps you installed: when Glyx starts and every few hours. "
+    + "Nothing is installed until you click Update."]:
+    "Glyx, cùng các widget và mini app bạn đã cài: khi Glyx khởi động và vài giờ một lần. Không có gì được cài cho tới khi bạn bấm Cập nhật.",
   "About": "Giới thiệu",
   "Installed": "Đã cài",
   "Feedback": "Góp ý",

@@ -266,6 +266,7 @@ test("a static is for what the process has one of, and each is named here", () =
     "overlay/pills.rs": { ON_CHANGE: "the overlay's one listener" },
     "overlay/fade.rs": { FADED_PILL: "the one pill that thread has faded" },
     "packs.rs": { S: "downloads running and folder sizes, by pack and by path", L: "the list built into the exe" },
+    "plugin_updates.rs": { FOUND: "what the catalogs listed at the last check, one list for the app" },
     "prefs.rs": { UNREADABLE: "prefs files that could not be read, by path", WRITING: "one write of a prefs file at a time" },
     "screen.rs": { PLACES: "windows by label", BOUND: "windows by label", GEN: "a counter", OPENING: "windows by label", CLOSING: "windows by label", CANCELLED: "windows by label", COUNT: "a counter for names" },
     "settings/mod.rs": { WRITE: "one write of glyx.yml at a time", DOOMED: "secrets of the user's Credential Manager waiting to go" },
@@ -349,8 +350,9 @@ test("no file grows past its size", () => {
   // Over the limit today, with a ceiling so they do not grow while they wait to be split
   // (docs/code-structure.md §2). Lower a ceiling when a file shrinks; raise one only on purpose.
   const CEILING = {
-    "src/main.js": 1795, // +1 for a widget's way to Settings › Permissions, +4 for the shell's words in Vietnamese (src/i18n.js), +2 for a mini app's name in the UI's language; the dashboard: the page, its cards and the bridge to their pages; focus, the drags and the tabs are focus.js, card-drag.js and tabs.js, a frame's lifecycle frame-session.js
-    "src/settings.js": 1505, // +1 for the way to Settings › Permissions; the widget's drawer and the Settings window's shell; +4 for its words in Vietnamese (src/i18n.js)
+    "src/main.js": 1826, // +31 for the plugins' updates in the update bar (Show, a count beside Glyx's own); +1 for a widget's way to Settings › Permissions, +4 for the shell's words in Vietnamese (src/i18n.js), +2 for a mini app's name in the UI's language; the dashboard: the page, its cards and the bridge to their pages; focus, the drags and the tabs are focus.js, card-drag.js and tabs.js, a frame's lifecycle frame-session.js
+    "src/settings.js": 1518, // +13 for Remove asking in the drawer's footer, where More was clicked; +1 for the way to Settings › Permissions; the widget's drawer and the Settings window's shell; +4 for its words in Vietnamese (src/i18n.js)
+    "src/app-settings.js": 1539, // to split: +39 over 1500 for the plugins' updates in About & updates (their rows, Update, Check now for both); the Settings window: its pages, Save and the draft
     "sdk/glyx-sdk.js": 3658, // +121 for fitting a narrow frame: a block that spills while the page does not grow, the squeeze step, the check of what still spills (auditFit, the `overflow` message), rows that scroll across (.g-scroll-x) (docs/responsive.md §2); +81 for host.lan, the LAN's calls, pairing, messages, sharing by link, dropped files sent in pieces, and their one long poll (docs/lan-drop.md §6.7); +86 for host.ui, a screen's focus kept across a redraw, ARIA tabs and a live region (docs/sdk-kit.md §2); +40 for host.states.write, several states in one save (docs/sync.md §7.10); +30 for a state's `devices`, by "sync", `merge`, host.device and host.sync (docs/sync.md §11); one script on purpose: a plugin page loads it with one <script>; +100 for pets (docs/extension-kinds.md §4), +80 for visibility, the watchdog's pong and errors to the host, +20 for state loads retried while the data folder cannot be read, +240 for tables (docs/data-tables.md §8: rows checked and queried as the host does), +150 for their totals per group and host.format (docs/sdk-kit.md §1); the charts are a script of their own
     "src-tauri/src/overlay/mod.rs": 1750, // to split: the GDI drawing from the pill windows
   };

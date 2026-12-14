@@ -158,7 +158,7 @@ pub async fn check<R: Runtime>(app: &AppHandle<R>) -> Value {
     s
 }
 
-#[tauri::command]
+#[tauri::command(async)]
 pub fn plugin_updates(app: AppHandle) -> Value {
     snapshot(&app)
 }
