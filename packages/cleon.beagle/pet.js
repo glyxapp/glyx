@@ -20,7 +20,10 @@ if (GLYX) document.body.classList.add('glyx');
 // sheets/props in the widget: kebab-case WebP next to the page (video_build/sheets/b_walk.png -> sheets/b-walk.webp)
 const glyxAsset = s => s.split('?')[0].replace(/^video_build\//, '').replace(/_/g, '-').replace(/\.png$/, '.webp');
 // the widget's pup: about 86 % of the card's height standing, and never so big that it cannot turn round in the card's width
-function glyxScale() { return Math.max(0.12, Math.min(0.5, (floorY - 6) * 0.86 / 300, W / 760)); }
+// Size (its option): the factor on the largest it is drawn; the stage still bounds it (a small card, a low window).
+const SIZES = { small: 0.6, medium: 1, large: 1.4, huge: 1.8 }, PACES = { calm: 0.75, normal: 1, lively: 1.3 };
+let sizeK = 1;
+function glyxScale() { return Math.max(0.12, Math.min(0.5 * sizeK, (floorY - 6) * 0.86 / 300, W / 760)); }
 // a throw: on the page / desktop as it was; in a card about half its width away, and up to at most 3/4 of its height
 function throwVel(d) {
   if (!GLYX) return [d * rnd(520, 820), -rnd(650, 950)];
@@ -1234,7 +1237,14 @@ if (GLYX) {
   SND.on = false;
   const G = window.host;
   G.setHeader?.({ refresh: false });                                                     // nothing to load
-  G.widget({ render({ config }) { glyxCfg = { auto: !!config?.auto, sound: !!config?.sound }; glyxApply(); } });
+  G.widget({ render({ config }) {
+    glyxCfg = { auto: !!config?.auto, sound: !!config?.sound };
+    // Size and pace: drawn larger or smaller at once (resize lays the floor and the scale again), and faster or slower.
+    const k = SIZES[config?.size] || 1;
+    if (k !== sizeK) { sizeK = k; resize(); }
+    pet.speedMul = PACES[config?.speed] || 1;
+    glyxApply();
+  } });
   G.actions.on('ball', () => desktopMenu('ball'));
   G.actions.on('home', () => desktopMenu('home'));
   G.actions.on('sleep', () => desktopMenu('sleep'));

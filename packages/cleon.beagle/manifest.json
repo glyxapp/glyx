@@ -1,33 +1,137 @@
 {
   "id": "cleon.beagle",
   "name": "Beagle",
-  "version": "0.3.0",
+  "version": "0.3.1",
   "apiVersion": 3,
   "minGlyx": "1.1.0",
   "description": "A puppy that lives on your dashboard: pet it, lift it, throw it a ball, or let it play on its own and nap",
   "icon": "🐶",
   "contributes": {
-    "pets": [{ "id": "beagle", "name": "Beagle", "entry": "index.html", "preview": "preview.webp" }]
+    "pets": [
+      {
+        "id": "beagle",
+        "name": "Beagle",
+        "entry": "index.html",
+        "preview": "preview.webp"
+      }
+    ]
   },
-  "permissions": { "cursor": true },
+  "permissions": {
+    "cursor": true
+  },
   "config": {
+    "size": {
+      "type": "enum",
+      "values": [
+        "small",
+        "medium",
+        "large",
+        "huge"
+      ],
+      "default": "medium",
+      "quick": true,
+      "label": {
+        "en": "Size",
+        "vi": "Kích thước"
+      },
+      "labels": {
+        "small": {
+          "en": "Small",
+          "vi": "Nhỏ"
+        },
+        "medium": {
+          "en": "Medium",
+          "vi": "Vừa"
+        },
+        "large": {
+          "en": "Large",
+          "vi": "Lớn"
+        },
+        "huge": {
+          "en": "Huge",
+          "vi": "Rất lớn"
+        }
+      }
+    },
+    "speed": {
+      "type": "enum",
+      "values": [
+        "calm",
+        "normal",
+        "lively"
+      ],
+      "default": "normal",
+      "quick": true,
+      "label": {
+        "en": "Pace",
+        "vi": "Nhịp độ"
+      },
+      "description": {
+        "en": "How fast it moves and plays",
+        "vi": "Cún di chuyển và chơi nhanh hay chậm"
+      },
+      "labels": {
+        "calm": {
+          "en": "Calm",
+          "vi": "Thong thả"
+        },
+        "normal": {
+          "en": "Normal",
+          "vi": "Bình thường"
+        },
+        "lively": {
+          "en": "Lively",
+          "vi": "Hiếu động"
+        }
+      }
+    },
     "auto": {
       "type": "boolean",
       "default": true,
       "quick": true,
-      "label": { "en": "Plays on its own when left alone", "vi": "Tự chơi khi không ai để ý" }
+      "label": {
+        "en": "Plays on its own when left alone",
+        "vi": "Tự chơi khi không ai để ý"
+      }
     },
     "sound": {
       "type": "boolean",
       "default": false,
       "quick": true,
-      "label": { "en": "Sound", "vi": "Âm thanh" },
-      "description": { "en": "Barks, steps and snores; they start after your first click on the puppy", "vi": "Tiếng sủa, bước chân, ngáy; bắt đầu sau lần bấm đầu tiên vào cún" }
+      "label": {
+        "en": "Sound",
+        "vi": "Âm thanh"
+      },
+      "description": {
+        "en": "Barks, steps and snores; they start after your first click on the puppy",
+        "vi": "Tiếng sủa, bước chân, ngáy; bắt đầu sau lần bấm đầu tiên vào cún"
+      }
     }
   },
   "actions": {
-    "ball": { "kind": "button", "icon": "🎾", "label": { "en": "Throw the ball", "vi": "Ném bóng" } },
-    "home": { "kind": "button", "icon": "🐾", "label": { "en": "Sit", "vi": "Ngồi xuống" } },
-    "sleep": { "kind": "button", "icon": "💤", "label": { "en": "Go to sleep", "vi": "Đi ngủ" } }
+    "ball": {
+      "kind": "button",
+      "icon": "🎾",
+      "label": {
+        "en": "Throw the ball",
+        "vi": "Ném bóng"
+      }
+    },
+    "home": {
+      "kind": "button",
+      "icon": "🐾",
+      "label": {
+        "en": "Sit",
+        "vi": "Ngồi xuống"
+      }
+    },
+    "sleep": {
+      "kind": "button",
+      "icon": "💤",
+      "label": {
+        "en": "Go to sleep",
+        "vi": "Đi ngủ"
+      }
+    }
   }
 }
