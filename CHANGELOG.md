@@ -2,6 +2,31 @@
 
 All notable changes to Glyx. The release workflow publishes the section of a version as its release notes, so write each one for people installing Glyx.
 
+## [1.1.0] - 2026-12-14
+
+### Pets
+
+- The companion is now a **pet**. *Settings › Pet* shows your pets as a row of cards with a picture of each, so you pick one by how it looks; the arrow keys move between them. The Gallery's tab is *Pets*.
+- Beagle 0.3.0 is the first pet with a picture. It needs this Glyx; install it again from *Gallery › Pets*. Your choice of pet and its settings carry over.
+- The assistant has a place of its own, *Settings › Assistant*, as before; a package now brings a pet or an assistant, never both.
+- The experimental puppy that ran on the desktop outside Glyx is gone, with its tray item.
+- For plugin makers: `contributes.companions` with its `class` is replaced by `contributes.pets` (with an optional `preview` picture) and `contributes.assistants`; `host.companion` by `host.pet` and `host.assistant`. A package written for 1.0 needs these changes.
+
+### Also new
+
+- Widgets and mini apps you installed check for updates along with Glyx: *Settings › About & updates* lists each one with a newer version, with *Update*, and the dashboard's update bar says how many.
+- *Settings › Permissions*, a plugin's *Local network*: **Allowed devices**, every paired device or only those you tick. A device it may not reach is not there for it, and nothing from it reaches it.
+- *Settings › Sync*: *Use sync.glyx.org* types Glyx's own free server in, and *How to run your own* opens the guide to running one at home, reachable from the Internet without opening a port.
+- *Settings › Transparency*: **Card frames**, *Fade* (card borders, the window's edge and shadows fade with the window, so at low opacity only the content shows) or *Keep* (they stay as the skin draws them).
+- Claude mode takes its API key in a dialog, with where it goes chosen beside it.
+- Removing a widget asks in its panel's footer, where you clicked, not at the top of the panel.
+- Authenticator's rows show a copy mark, so it is clear a click copies the code.
+
+### Fixed
+
+- A page that fits the screen is laid out again when a notice appears above the dashboard, instead of its top row scrolling out of sight.
+- The title bar's buttons no longer move when you go between a mini app and the widgets.
+
 ## [1.0.4] - 2026-12-14
 
 - *Settings › Permissions* opens on an **Overview**: one table, a plugin a row and a kind of permission a column (local network, sending on the LAN, keyboard, what is playing, clipboard, commands), with a switch in each cell. A permission of several parts, such as each command a plugin may run, has one switch for them all, half on when only some are.

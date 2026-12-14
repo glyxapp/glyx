@@ -3,6 +3,7 @@
   "name": "Beagle",
   "version": "0.3.0",
   "apiVersion": 3,
+  "minGlyx": "1.1.0",
   "description": "A puppy that lives on your dashboard: pet it, lift it, throw it a ball, or let it play on its own and nap",
   "icon": "🐶",
   "contributes": {
