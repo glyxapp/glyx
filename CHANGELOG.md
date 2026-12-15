@@ -2,6 +2,14 @@
 
 All notable changes to Glyx. The release workflow publishes the section of a version as its release notes, so write each one for people installing Glyx.
 
+## [Unreleased]
+
+### Pets and mini apps
+
+- Beagle's ball and bone land with weight: when one hits the floor hard, the whole scene holds still for a split second as it thuds, the way a game makes a hit felt. It doesn't when Windows' *Animation effects* are off.
+- In Vocabulary's **Speed round**, the choices flash green or red as the next question comes up, so you see at once whether your answer was right. Not with *Calm effects* on, or when Windows asks for less motion.
+- These come with **Beagle 0.3.3** and **Vocabulary 0.12.1**: update them from *Settings › About & updates*, *Gallery › Pets* or *Gallery › Mini apps*.
+
 ## [1.2.3] - 2026-12-15
 
 - The title bar is tidier: **Edit layout**, keeping the window on top or pinned to the desktop, **light or dark**, and **Settings** are now in the **⋯** button at its right end. Each says what it will do: *Keep on top of other apps*, *Pin to desktop* or *Unpin from the desktop*, as the window is now; *Switch to light mode* or *Switch to dark mode*.
