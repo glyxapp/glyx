@@ -1097,17 +1097,21 @@ select.f-input.as-add-pick option{color:var(--text);background:var(--surface)}
 }
 /* Backups' tabs (data-backups.js), and their table: five backups a page, the pages under it. */
 .as-table{width:100%;border-collapse:collapse;font-size:12.5px;font-variant-numeric:tabular-nums}
-.as-table th{padding:8px 8px 6px 0;text-align:left;font-size:12px;font-weight:500;color:var(--dim);border-bottom:1px solid var(--border)}
-.as-table td{padding:6px 8px 6px 0;font-weight:400;color:var(--text);border-bottom:1px solid var(--border)}
-.as-table .num{text-align:right;padding-right:20px;white-space:nowrap}
-.as-table .act{width:1%;padding-right:0;text-align:right;white-space:nowrap}
+.as-table th{padding:8px 12px;text-align:left;font-size:11.5px;font-weight:600;letter-spacing:.02em;color:var(--dim);background:color-mix(in srgb,var(--text) 5%,transparent);border-bottom:1px solid var(--border)}
+.as-table td{padding:7px 12px;font-weight:400;color:var(--text);border-bottom:1px solid var(--border)}
+.as-table tbody tr:last-child td{border-bottom:0}
+.as-table .num{text-align:right;white-space:nowrap}
+.as-table .act{width:1%;text-align:right;white-space:nowrap}
 .as-table .as-note{color:var(--dim)}
 .as-table tbody tr:hover{background:var(--hover)}
-/* A list a page at a time (pager.js): how many a page, which page; the hairlines go on as between rows. */
-.as-row+.as-paged,.as-paged+.as-row{border-top:1px solid var(--border)}
-.as-paged:has(>.as-pager) .as-plist>.as-row:last-child{border-bottom:1px solid var(--border)}
-.as-table tbody tr:last-child td{border-bottom:1px solid var(--border)}
-.as-pager{display:flex;align-items:center;justify-content:flex-end;gap:6px;padding:8px 0 2px;font-size:12px;color:var(--dim);font-variant-numeric:tabular-nums}
+/* A list a page at a time (pager.js): a framed block of its own, apart from the group's name and
+   hint over it, with how many a page and which page in its footer. */
+.as-paged{margin:10px 0 12px;border:1px solid var(--border);border-radius:var(--ui-r,8px);background:color-mix(in srgb,var(--surface-2) 55%,transparent);overflow:hidden}
+.as-card>.as-paged:first-child{margin-top:12px}
+.as-card:has(>.as-paged:first-child){border-top:0}
+.as-paged .as-plist>.as-row{padding-left:12px;padding-right:12px}
+.as-paged .as-plist>.as-row.as-sub{padding-left:32px}
+.as-pager{display:flex;align-items:center;justify-content:flex-end;gap:6px;padding:7px 12px;font-size:12px;color:var(--dim);font-variant-numeric:tabular-nums;border-top:1px solid var(--border);background:color-mix(in srgb,var(--text) 3%,transparent)}
 .as-psize-label{display:flex;align-items:center;gap:6px;margin-right:auto}
 .as-card select.f-input.as-psize{width:auto;min-width:58px;height:26px;padding:0 24px 0 8px;background-position-x:calc(100% - 12px),calc(100% - 7px);font-size:12px}
 .as-pcount{margin-right:4px}
