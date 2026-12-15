@@ -82,3 +82,17 @@ export function markOverflow(card, m) {
   const where = Array.isArray(m.where) ? m.where.map(String).slice(0, 3).join("; ") : "";
   card.dataset.overflowAt = `${x ? `${x} px across` : ""}${x && y ? ", " : ""}${y ? `${y} px down` : ""}${where ? `: ${where}` : ""}`.slice(0, 300);
 }
+
+/**
+ * Keeps text block `el` at its present height while `on` (the lines that do not fit end in …,
+ * shell.css .held), and lets it go when not. For text swapped under the pointer: a block that grew
+ * or shrank moved what the pointer was on, which swapped the text back, and so on at every move.
+ */
+export function holdHeight(el, on) {
+  if (!on) return void (el.style.height = el.style.webkitLineClamp = "", el.classList.remove("held"));
+  if (el.classList.contains("held")) return;
+  const px = el.getBoundingClientRect().height;
+  el.style.height = `${px}px`;
+  el.style.webkitLineClamp = String(Math.max(1, Math.round(px / (parseFloat(getComputedStyle(el).lineHeight) || 17))));
+  el.classList.add("held");
+}

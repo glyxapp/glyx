@@ -9,7 +9,7 @@ import { chooseSize } from "./add-size.js";
 import { previewCard } from "./lab.js";
 import { bySize, CELLS, GAP, heightClass, layoutsOf, nearestShape, rowsPx, sizeLimits, tierOf, widgetCells, widgetRows, widthClass } from "./grid.js";
 import { hasWidget, loadCatalog, previewSrc, sourceLink, uninstallButton } from "./gallery.js";
-import { h, icon as svgIcon, trapFocus, categoryIcon } from "./dom.js";
+import { h, icon as svgIcon, trapFocus, categoryIcon, holdHeight } from "./dom.js";
 import { modal, ask } from "./dialog.js";
 import { read, commit, edit, takenIds } from "./config.js";
 import { appAt } from "./apps.js";
@@ -296,8 +296,8 @@ export function pickWidget(s, taken, onPick, where = "", env = null, initialQuer
     const made = new Map();
     let current;
     el.show = (setup) => {
-      const key = setup ? setups.indexOf(setup) + 1 : 0;
-      current = key;
+      const key = (current = setup ? setups.indexOf(setup) + 1 : 0);
+      holdHeight(desc, !!setup); // the chips stay under the pointer (they flickered)
       desc.replaceChildren(...mark(setup ? setup.description || e.m.description || "" : e.m.description || ""));
       if (setup) what.textContent = setup.item ? t("“{name}” from glyx.org", { name: setup.name }) : `“${setup.name}”`;
       else idle();

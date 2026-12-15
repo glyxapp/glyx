@@ -668,6 +668,8 @@ body.focus-bare .widget.focused>iframe{flex:1;height:auto!important;min-height:0
 .aw-card .gal-body{gap:5px;padding:10px 12px 12px}
 .aw-card .gal-body h3 small{font-weight:500}
 .aw-card .gal-body p{font-size:12px;line-height:1.4;min-height:2.8em}
+/* Text kept at its height while other text is swapped in (dom.js holdHeight): a chip's setup. */
+.held{display:-webkit-box;-webkit-box-orient:vertical;overflow:hidden;flex:none}
 /* The preview: the plugin running (scaled down, not clickable) or the gallery's screenshot. */
 .aw-pv{position:relative;flex:none;height:160px;background:var(--bg,var(--surface));border-bottom:1px solid var(--border);overflow:hidden}
 .aw-pv-in{position:absolute;inset:0;display:grid;place-items:center;pointer-events:none}
