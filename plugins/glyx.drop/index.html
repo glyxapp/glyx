@@ -75,6 +75,13 @@
   .file{display:flex;align-items:center;gap:10px;width:min(440px,82%);padding:9px 11px;margin:2px 0 6px;border:1px solid var(--border);border-radius:12px;background:var(--surface)}
   .file.out{align-self:flex-end}
   .file.bad .who small{color:var(--err)}
+  .file.has-pics{flex-wrap:wrap}
+  .pics{flex:1 0 100%;display:grid;gap:4px;grid-template-columns:repeat(2,1fr)}
+  .pics.n1{grid-template-columns:1fr}
+  .pic{display:block;padding:0;border:0;border-radius:8px;overflow:hidden;background:var(--surface-2);cursor:zoom-in}
+  .pic[hidden]{display:none}
+  .pic img{display:block;width:100%;max-height:260px;object-fit:cover}
+  .pics.n1 .pic img{object-fit:contain;max-height:320px}
   .fico{display:grid;place-items:center;width:32px;height:32px;border-radius:8px;background:var(--surface-2);color:var(--dim);flex:none}
   .fico svg{width:17px;height:17px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linejoin:round}
   .composer{flex:none;padding:10px 14px 12px;border-top:1px solid var(--border)}

@@ -10,7 +10,9 @@
 //! - **Asking**: an incoming file is put to the user in a dialog of Windows the host opens itself,
 //!   never a plugin's page, so no plugin can say yes for the user (§6.1).
 //!
-//! Settings live in this computer's prefs (`lanDrop`): `{ receive, name, folder, blocked }`.
+//! Settings live in this computer's prefs (`lanDrop`): `{ receive, name, folder, blocked, textsFrom,
+//! filesFrom }`, the last two the devices whose texts, or files, come in without asking, by the
+//! fingerprint their certificate proves.
 
 pub mod cert;
 pub mod chat;
@@ -30,7 +32,7 @@ use std::time::Duration;
 use serde_json::{json, Map, Value};
 use tauri::{AppHandle, Manager};
 
-use node::{Accepts, Ask, Asker, Config, Confirmer, News, Newsy, Node, PairAsk};
+use node::{Accepts, Answer, Ask, Asker, Config, Confirmer, News, Newsy, Node, PairAsk};
 
 const PREF: &str = "lanDrop";
 /// A page asked within this long: it is still open.
@@ -72,6 +74,10 @@ pub struct Settings {
     pub name: String,
     pub folder: Option<PathBuf>,
     pub blocked: Vec<String>,
+    /// Devices whose texts go in without asking (*Always from this device*), by fingerprint.
+    pub texts_from: Vec<String>,
+    /// Devices whose files come in without asking, the same way.
+    pub files_from: Vec<String>,
 }
 
 pub fn default_name() -> String {
@@ -86,15 +92,18 @@ pub fn settings(root: &Path) -> Settings {
         name: v.get("name").and_then(Value::as_str).map(|s| proto::clean_text(s, proto::MAX_ALIAS)).filter(|s| !s.is_empty()).unwrap_or_else(default_name),
         folder: v.get("folder").and_then(Value::as_str).filter(|s| !s.trim().is_empty()).map(PathBuf::from),
         blocked: v.get("blocked").and_then(Value::as_array).map(|a| a.iter().filter_map(Value::as_str).map(String::from).collect()).unwrap_or_default(),
+        texts_from: v.get("textsFrom").and_then(Value::as_array).map(|a| a.iter().filter_map(Value::as_str).map(String::from).collect()).unwrap_or_default(),
+        files_from: v.get("filesFrom").and_then(Value::as_array).map(|a| a.iter().filter_map(Value::as_str).map(String::from).collect()).unwrap_or_default(),
     }
 }
 
-/// Changes the keys of `patch` that are given (`receive`, `name`, `folder`, `blocked`).
+/// Changes the keys of `patch` that are given (`receive`, `name`, `folder`, `blocked`, `textsFrom`,
+/// `filesFrom`).
 pub fn set_settings(root: &Path, patch: &Map<String, Value>) {
     crate::prefs::update(root, |prefs| {
         let mut cur = prefs.get(PREF).and_then(Value::as_object).cloned().unwrap_or_default();
         for (k, v) in patch {
-            if matches!(k.as_str(), "receive" | "name" | "folder" | "blocked") {
+            if matches!(k.as_str(), "receive" | "name" | "folder" | "blocked" | "textsFrom" | "filesFrom") {
                 cur.insert(k.clone(), v.clone());
             }
         }
@@ -159,18 +168,26 @@ fn asker(app: AppHandle) -> Asker {
                 let from = ask.from.clone();
                 let shown: String = words.chars().take(600).collect();
                 let more = if words.chars().count() > 600 { "…" } else { "" };
-                let text = crate::lang::say("{from} on your local network sends you a text:", "{from} trong mạng nội bộ gửi cho bạn một tin nhắn:").replace("{from}", &from) + &format!("
+                let mut text = crate::lang::say("{from} on your local network sends you a text:", "{from} trong mạng nội bộ gửi cho bạn một tin nhắn:").replace("{from}", &from) + &format!("
 
 {shown}{more}");
-                app.dialog()
-                    .message(text)
-                    .title(crate::lang::say("Glyx: take this text?", "Glyx: nhận tin nhắn?"))
-                    .kind(MessageDialogKind::Info)
-                    .buttons(MessageDialogButtons::OkCancelCustom(crate::lang::say("Take", "Nhận").into(), crate::lang::say("Decline", "Từ chối").into()))
-                    .show(move |ok| {
+                let take = crate::lang::say("Take", "Nhận").to_string();
+                let decline = crate::lang::say("Decline", "Từ chối").to_string();
+                let title = crate::lang::say("Glyx: take this text?", "Glyx: nhận tin nhắn?");
+                // A device that proved who it is may be taken from without asking again.
+                let Some(fp) = ask.proven.clone() else {
+                    app.dialog().message(text).title(title).kind(MessageDialogKind::Info).buttons(MessageDialogButtons::OkCancelCustom(take, decline)).show(move |ok| {
                         let _ = tx.send(ok);
                     });
-                return rx.await.unwrap_or(false);
+                    return rx.await.unwrap_or(false).into();
+                };
+                text.push_str(crate::lang::say("\n\nAlways from this device: its texts go straight into the chat from now on. You can stop that in Settings › Local network.", "\n\nLuôn nhận từ máy này: từ nay tin nhắn của máy này vào thẳng khung chat. Tắt được trong Cài đặt › Mạng nội bộ."));
+                drop((tx, rx));
+                let answer = ask_three(&app, text, title, take, decline).await;
+                if answer == Answer::Always {
+                    remember(&app, "textsFrom", fp);
+                }
+                return answer;
             }
             let size = human(ask.total);
             let what = match ask.files.as_slice() {
@@ -191,17 +208,62 @@ fn asker(app: AppHandle) -> Asker {
                 }
             }
             text.push_str(crate::lang::say("\n\nFiles go to your Glyx downloads folder. Accept only from devices you know.", "\n\nTệp sẽ được lưu vào thư mục tải về của Glyx. Chỉ nhận từ máy bạn biết."));
-            app.dialog()
-                .message(text)
-                .title(crate::lang::say("Glyx: receive files?", "Glyx: nhận tệp?"))
-                .kind(MessageDialogKind::Info)
-                .buttons(MessageDialogButtons::OkCancelCustom(crate::lang::say("Accept", "Nhận").into(), crate::lang::say("Decline", "Từ chối").into()))
-                .show(move |ok| {
+            let title = crate::lang::say("Glyx: receive files?", "Glyx: nhận tệp?");
+            let accept = crate::lang::say("Accept", "Nhận").to_string();
+            let decline = crate::lang::say("Decline", "Từ chối").to_string();
+            // A device that proved who it is may be taken from without asking again.
+            let Some(fp) = ask.proven.clone() else {
+                app.dialog().message(text).title(title).kind(MessageDialogKind::Info).buttons(MessageDialogButtons::OkCancelCustom(accept, decline)).show(move |ok| {
                     let _ = tx.send(ok);
                 });
-            rx.await.unwrap_or(false)
+                return rx.await.unwrap_or(false).into();
+            };
+            drop((tx, rx));
+            text.push_str(crate::lang::say("\n\nAlways from this device: its files come in from now on without asking. You can stop that in Settings › Local network.", "\n\nLuôn nhận từ máy này: từ nay tệp của máy này được nhận luôn, không hỏi. Tắt được trong Cài đặt › Mạng nội bộ."));
+            let answer = ask_three(&app, text, title, accept, decline).await;
+            if answer == Answer::Always {
+                remember(&app, "filesFrom", fp);
+            }
+            answer
         })
     })
+}
+
+/// Glyx's dialog with `yes`, *Always from this device* and `no`, for a device that proved who it is.
+async fn ask_three(app: &AppHandle, text: String, title: &str, yes: String, no: String) -> Answer {
+    use tauri_plugin_dialog::{DialogExt as _, MessageDialogButtons, MessageDialogKind, MessageDialogResult as R};
+    let always = crate::lang::say("Always from this device", "Luôn nhận từ máy này").to_string();
+    let (y, a) = (yes.clone(), always.clone());
+    let (tx, rx) = tokio::sync::oneshot::channel();
+    app.dialog()
+        .message(text)
+        .title(title)
+        .kind(MessageDialogKind::Info)
+        .buttons(MessageDialogButtons::YesNoCancelCustom(yes, always, no))
+        .show_with_result(move |r| {
+            let answer = match r {
+                R::Yes => Answer::Yes,
+                R::No => Answer::Always,
+                R::Custom(s) if s == y => Answer::Yes,
+                R::Custom(s) if s == a => Answer::Always,
+                _ => Answer::No,
+            };
+            let _ = tx.send(answer);
+        });
+    rx.await.unwrap_or(Answer::No)
+}
+
+/// `fp` added to the list `key` of the settings (`textsFrom`, `filesFrom`).
+fn remember(app: &AppHandle, key: &str, fp: String) {
+    let root = app.state::<crate::state::AppState>().paths.data_root.clone();
+    let s = settings(&root);
+    let mut list = if key == "filesFrom" { s.files_from } else { s.texts_from };
+    if !list.iter().any(|f| f.eq_ignore_ascii_case(&fp)) {
+        list.push(fp);
+    }
+    let mut patch = Map::new();
+    patch.insert(key.into(), json!(list));
+    set_settings(&root, &patch);
 }
 
 /// The pairing code, put to the user in a dialog of Windows the host opens: a plugin's page
@@ -597,6 +659,8 @@ impl Lan {
         if let Some((node, k)) = running.as_ref() {
             if *k == key {
                 node.set_blocked(s.blocked.clone());
+                node.set_texts_from(s.texts_from.clone());
+                node.set_files_from(s.files_from.clone());
                 return Some(node.clone());
             }
         }
@@ -610,6 +674,8 @@ impl Lan {
         match Node::start(cfg).await {
             Ok(node) => {
                 node.set_blocked(s.blocked);
+                node.set_texts_from(s.texts_from);
+                node.set_files_from(s.files_from);
                 *self.why_not.lock().unwrap() = None;
                 log::info!("lan: running on {} (receiving: {})", key.bind, key.receive);
                 *running = Some((node.clone(), key));

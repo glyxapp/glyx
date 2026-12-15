@@ -219,6 +219,7 @@ fn main() {
             lan_cmd::lan_pick_folder,
             lan_cmd::lan_unpair,
             lan_cmd::lan_block,
+            lan_cmd::lan_ask_again,
             access_cmd::access_plugins,
             access_cmd::access_set_scope,
             access_cmd::access_set_devices,

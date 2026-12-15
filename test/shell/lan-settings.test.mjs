@@ -24,6 +24,7 @@ const SETTINGS = {
   devices: {
     paired: [{ id: "fpA", name: "LAPTOP-HOA", model: "Glyx", at: 1796800000000 }],
     blocked: [{ id: "bad", name: "Stranger" }],
+    withoutAsking: [{ id: "fpS", name: "Strong Peach", texts: true, files: true }, { id: "fpT", name: "Tablet", texts: true, files: false }],
     found: [{ id: "fpP", name: "Pixel 8", model: "Pixel 8", seen: 1796800000000 }],
     history: [{ name: "LAPTOP-HOA", at: 1796800000000, what: "group" }],
   },
@@ -52,7 +53,7 @@ const press = (root, label, near) => {
 test("the devices: paired, blocked, on the network now, and how each pairing came", async () => {
   const { root } = await page();
   const t = text(root);
-  for (const want of ["Paired computers", "LAPTOP-HOA", "Blocked", "Stranger", "On the network now", "Pixel 8", "Pairing history", "paired by your sync group"]) assert.ok(t.includes(want), want);
+  for (const want of ["Paired computers", "LAPTOP-HOA", "Blocked", "Stranger", "Without asking", "Strong Peach", "Its texts and files come in without asking.", "Tablet", "Its texts go straight into the chat; its files are asked about.", "On the network now", "Pixel 8", "Pairing history", "paired by your sync group"]) assert.ok(t.includes(want), want);
 });
 
 test("each button asks the host for what it says", async () => {
@@ -60,7 +61,8 @@ test("each button asks the host for what it says", async () => {
   press(root, "Unpair", "LAPTOP-HOA");
   press(root, "Unblock", "Stranger");
   press(root, "Block", "Pixel 8");
+  press(root, "Ask again", "Strong Peach");
   await tick();
-  const asked = calls.filter(([c]) => ["lan_unpair", "lan_block"].includes(c));
-  assert.deepEqual(asked, [["lan_unpair", { id: "fpA" }], ["lan_block", { id: "bad", on: false }], ["lan_block", { id: "fpP", on: true }]]);
+  const asked = calls.filter(([c]) => ["lan_unpair", "lan_block", "lan_ask_again"].includes(c));
+  assert.deepEqual(asked, [["lan_unpair", { id: "fpA" }], ["lan_block", { id: "bad", on: false }], ["lan_block", { id: "fpP", on: true }], ["lan_ask_again", { id: "fpS" }]]);
 });

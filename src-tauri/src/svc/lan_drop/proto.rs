@@ -81,6 +81,9 @@ impl Info {
         if !fp_ok || self.port == 0 {
             return None;
         }
+        // LocalSend writes the SHA-256 of its certificate in capitals, cert.rs `fingerprint` in small
+        // letters: one device, one key, so a certificate shown proves the fingerprint it names.
+        self.fingerprint.make_ascii_lowercase();
         self.version = clean_text(&self.version, 8);
         Some(self)
     }
@@ -293,6 +296,8 @@ mod tests {
         assert!(Info { protocol: "ftp".into(), ..i.clone() }.cleaned().is_none());
         assert!(Info { fingerprint: "../../x".into(), ..i.clone() }.cleaned().is_none());
         assert!(Info { fingerprint: "short".into(), ..i.clone() }.cleaned().is_none());
+        // As LocalSend writes it: the key of the device is the certificate's, in small letters.
+        assert_eq!(Info { fingerprint: "C245A2F5C14B35ED".into(), ..i.clone() }.cleaned().unwrap().fingerprint, "c245a2f5c14b35ed");
         assert_eq!(Info { alias: "x".repeat(200), ..i }.cleaned().unwrap().alias.len(), MAX_ALIAS);
     }
 

@@ -21,6 +21,12 @@ All notable changes to Glyx. The release workflow publishes the section of a ver
 
 - A table exported to CSV and imported again keeps its numbers. A number with three decimals came back a thousand times larger (1.125 as 1125), and a very small or very large one (1e-7) stopped the import.
 
+### Sync and LAN
+
+- *Send on LAN*: texts and files from your phone can come in without asking. When one comes, Glyx's question now has **Always from this device**: from then on, that phone's texts appear in the chat, or its files are saved, without asking, with a notification while Glyx is not in front. It is offered only to a device that proves who it is with its certificate, so another device cannot pass for it. *Settings › Local network* lists these devices under *Without asking*, with *Ask again*.
+- *Send on LAN*: pictures you receive show in the conversation; click one to open it.
+- *Send on LAN*: texts from a phone with LocalSend now land in that phone's conversation.
+
 ## [1.3.0] - 2026-12-15
 
 ### Widgets and apps

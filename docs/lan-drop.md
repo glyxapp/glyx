@@ -150,6 +150,7 @@ LocalSend v2 không có tin nhắn trong spec. Vì vậy:
 - **Giữa hai máy Glyx đã ghép đôi**: một route riêng của Glyx trên cùng server, `POST /api/glyx/v1/message`, thân `{ plugin, id, data, at }`, chỉ nhận từ fingerprint đã ghép đôi (máy lạ: `403`) và chỉ trao cho plugin cùng id ở máy này nếu nó có phạm vi `messages` với máy đó (§6.3; không thì `404`). Tin của `glyx.drop` là `{ text, replyTo? }`. Thân tối đa 64 KB. Đã nhận thì trả `204`; bên gửi đánh dấu *Đã tới*. Máy kia offline thì tin nằm chờ ở bên gửi và đi khi thấy lại máy đó (tối đa 7 ngày).
 - **Tới máy LocalSend**: gửi chữ như một file `text/plain` có `preview` là đoạn chữ, theo cách app LocalSend đang gửi chữ. *Cần kiểm với app LocalSend thật* trước khi chốt: spec không nói rõ, chỉ có trường `preview`.
 - **Nhận chữ từ LocalSend** (một file `text/plain` nhỏ có `preview`): hiện thành tin nhắn trong khung chat thay vì một file, sau khi người dùng đã đồng ý nhận như mọi file từ máy lạ.
+- **Luôn nhận từ máy này** (2026-12-15): khi máy gửi chữ trình chứng chỉ TLS đúng với fingerprint nó khai (`who` = `info.fingerprint`, node.rs), hộp thoại có thêm nút *Luôn nhận từ máy này*. Chọn nút đó thì fingerprint vào `lanDrop.textsFrom`, và từ đó chữ của máy ấy vào thẳng khung chat, không hỏi; khi không có cửa sổ Glyx nào ở trước thì thành thông báo Windows (`News::Message`). Máy không trình chứng chỉ, hay trình chứng chỉ khác với fingerprint nó khai, thì không được mời: fingerprint trong body ai cũng khai được. Tệp cũng vậy: hộp thoại nhận tệp có nút đó cho máy đã chứng minh, lưu vào `lanDrop.filesFrom`; tệp của máy ấy được nhận luôn, vẫn kiểm chỗ trống, kiểm sha256 và gắn Mark-of-the-Web, xong thì có thông báo như mọi lần nhận. Fingerprint được chuẩn hoá về chữ thường khi đọc (`Info::cleaned`): LocalSend viết bằng chữ hoa, chứng chỉ ra chữ thường. Settings › Mạng nội bộ có mục *Nhận không hỏi*, mỗi máy ghi là tin nhắn, tệp hay cả hai; nút *Hỏi lại* gỡ cả hai (`lan_ask_again`). Log ghi mỗi yêu cầu LAN, kèm *with a certificate* khi máy gửi trình chứng chỉ.
 
 Chữ không bao giờ được hiện như HTML: trang vẽ bằng `textContent`; link chỉ là link khi người dùng bấm, và mở bằng `host.openUrl`.
 
@@ -263,6 +264,7 @@ Kiểu đầy đủ ở `glyx-sdk.d.ts`; `supports("lan")`. Mọi lời gọi ki
 | `lan.stopReceiving()` | bất kỳ | Thôi nhận (`off`), vẫn gửi đi được; không hỏi. Cần cú bấm |
 | `lan.cancel(transferId)` | `files` | |
 | `lan.open(fileId, { reveal? })` | `files` | Mở file đã nhận, hay hiện trong Explorer; cần cú click |
+| `lan.preview(fileId)` | `files` | Ảnh đã nhận (JPEG, PNG, GIF, WebP, BMP theo byte đầu, tối đa 8 MB): `{ type, data }` base64 để làm địa chỉ `data:`; tệp khác thì `null`. Không có đường dẫn. `glyx.drop` hiện tối đa 4 ảnh trong khối tệp, bấm vào là mở |
 | `lan.on(event, cb)` | theo sự kiện | `peers`, `transfer` (tiến độ, xong, lỗi), `message` (`{ from, data, at }`), `received` (file) |
 
 Host **đẩy** sự kiện tới trang đang mở. Plugin không mở thì tin tới chờ ở host tối đa 7 ngày, 200 tin mỗi plugin, và trao khi trang mở lại.

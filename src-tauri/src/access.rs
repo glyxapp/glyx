@@ -208,7 +208,8 @@ impl Access {
     pub fn device_allowed(&self, plugin: &str, perm: &str, device: &str) -> bool {
         match self.grant(plugin, perm).devices {
             Devices::All(_) => true,
-            Devices::Only(list) => list.iter().any(|d| d == device),
+            // A LocalSend device chosen under an earlier Glyx is in capitals (proto.rs `cleaned`).
+            Devices::Only(list) => list.iter().any(|d| d.eq_ignore_ascii_case(device)),
         }
     }
 
@@ -238,7 +239,7 @@ impl Access {
         for perms in all.values_mut() {
             for g in perms.values_mut() {
                 if let Devices::Only(l) = &mut g.devices {
-                    l.retain(|d| d != device);
+                    l.retain(|d| !d.eq_ignore_ascii_case(device));
                 }
             }
         }

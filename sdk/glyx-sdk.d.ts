@@ -1252,6 +1252,12 @@ export interface GlyxHost {
     /** Opens a received file with its app, or shows it in Explorer. On a click. `files`. */
     open(fileId: string, opts?: { reveal?: boolean }): Promise<boolean>;
     /**
+     * A received picture to show (JPEG, PNG, GIF, WebP or BMP by its bytes, 8 MB at most): its
+     * type and bytes in base64, for `img.src = "data:" + type + ";base64," + data`; null for any
+     * other file. Never its path. `files`. `supports("lan.preview")`.
+     */
+    preview(fileId: string): Promise<{ type: string; data: string } | null>;
+    /**
      * Pairs with a Glyx computer found now: both users see a 6-digit code in Glyx's own dialog and
      * say it matches. `{ paired: false }` when this user did not; CONFLICT when the other did not.
      * On a click. `messages`.

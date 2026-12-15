@@ -27,9 +27,16 @@ fn lan_plugins(state: &AppState) -> Vec<Value> {
     list
 }
 
-/// The devices Settings shows by name: paired, blocked, found now, and the pairing history.
-/// Settings is the shell's, so it knows them by fingerprint (`id`); no plugin sees these.
-async fn lan_devices(root: &std::path::Path, blocked: &[String]) -> Value {
+/// The devices Settings shows by name: paired, blocked, those whose texts or files come in without
+/// asking, found now, and the pairing history. Settings is the shell's, so it knows them by
+/// fingerprint (`id`); no plugin sees these.
+async fn lan_devices(root: &std::path::Path, s: &lan_drop::Settings) -> Value {
+    let blocked = &s.blocked;
+    // Each device once, with what of it comes in without asking.
+    let mut quiet: Vec<String> = s.texts_from.iter().chain(&s.files_from).map(|f| f.to_ascii_lowercase()).collect();
+    quiet.sort();
+    quiet.dedup();
+    let has = |list: &[String], fp: &str| list.iter().any(|f| f.eq_ignore_ascii_case(fp));
     let chat = lan_drop::lan().chat(root);
     let paired = chat.paired();
     let history = chat.history();
@@ -39,15 +46,16 @@ async fn lan_devices(root: &std::path::Path, blocked: &[String]) -> Value {
     };
     // A blocked device's name: from the list found now, the paired, or the history.
     let name_of = |fp: &str| -> String {
-        found.iter().find(|p| p.info.fingerprint == fp).map(|p| p.info.alias.clone())
+        found.iter().find(|p| p.info.fingerprint.eq_ignore_ascii_case(fp)).map(|p| p.info.alias.clone())
             .or_else(|| paired.get(fp).map(|p| p.name.clone()))
-            .or_else(|| history.iter().find(|h| h.fp == fp).map(|h| h.name.clone()))
+            .or_else(|| history.iter().find(|h| h.fp.eq_ignore_ascii_case(fp)).map(|h| h.name.clone()))
             .unwrap_or_else(|| fp.chars().take(8).collect())
     };
     json!({
         "paired": paired.iter().map(|(fp, p)| json!({ "id": fp, "name": p.name, "model": p.model, "at": p.at })).collect::<Vec<_>>(),
         "blocked": blocked.iter().map(|fp| json!({ "id": fp, "name": name_of(fp) })).collect::<Vec<_>>(),
-        "found": found.iter().filter(|p| !blocked.contains(&p.info.fingerprint)).map(|p| json!({ "id": p.info.fingerprint, "name": p.info.alias, "model": p.info.device_model, "seen": p.seen })).collect::<Vec<_>>(),
+        "withoutAsking": quiet.iter().map(|fp| json!({ "id": fp, "name": name_of(fp), "texts": has(&s.texts_from, fp), "files": has(&s.files_from, fp) })).collect::<Vec<_>>(),
+        "found": found.iter().filter(|p| !blocked.iter().any(|b| b.eq_ignore_ascii_case(&p.info.fingerprint))).map(|p| json!({ "id": p.info.fingerprint, "name": p.info.alias, "model": p.info.device_model, "seen": p.seen })).collect::<Vec<_>>(),
         "history": history.iter().map(|h| json!({ "name": h.name, "at": h.at, "what": h.what })).collect::<Vec<_>>(),
     })
 }
@@ -58,7 +66,7 @@ pub async fn lan_settings(app: AppHandle) -> CallResult<Value> {
     let state = app.state::<AppState>();
     let root = state.paths.data_root.clone();
     let s = lan_drop::settings(&root);
-    let devices = lan_devices(&root, &s.blocked).await;
+    let devices = lan_devices(&root, &s).await;
     Ok(json!({
         "devices": devices,
         "receive": s.receive.as_str(),
@@ -125,6 +133,21 @@ pub async fn lan_block(app: AppHandle, id: String, on: bool) -> CallResult<Value
     lan_drop::set_settings(&root, &patch);
     lan_drop::applied(&app, &root).await;
     access::shared(&root).record(&Did { plugin: "*", perm: "lan", action: if on { "block" } else { "unblock" }, ..Default::default() });
+    lan_settings(app).await
+}
+
+/// `{ id }`: what a device sends is asked about again, texts and files (it was *Always from this
+/// device*). Turning it on is only the dialog's, when the device proved who it is.
+#[tauri::command]
+pub async fn lan_ask_again(app: AppHandle, id: String) -> CallResult<Value> {
+    let root = app.state::<AppState>().paths.data_root.clone();
+    let s = lan_drop::settings(&root);
+    let keep = |list: Vec<String>| -> Vec<String> { list.into_iter().filter(|f| !f.eq_ignore_ascii_case(&id)).collect() };
+    let mut patch = Map::new();
+    patch.insert("textsFrom".into(), json!(keep(s.texts_from)));
+    patch.insert("filesFrom".into(), json!(keep(s.files_from)));
+    lan_drop::set_settings(&root, &patch);
+    lan_drop::applied(&app, &root).await;
     lan_settings(app).await
 }
 

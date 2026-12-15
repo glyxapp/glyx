@@ -374,6 +374,8 @@ export function devHost(manifest, o = {}) {
     },
     "lan.shareStop": () => (needLan("files"), lanShare && !lanShare.ended ? ((lanShare.ended = "stopped"), true) : false),
     "lan.open": (a) => (needLan("files"), log("lan", `${a?.reveal ? "show" : "open"} ${a?.fileId}`), true),
+    // The picture received from the phone (r0): a 1×1 PNG; any other file is no picture.
+    "lan.preview": (a) => (needLan("files"), a?.fileId === "r0" ? { type: "image/png", data: "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==" } : null),
     "lan.wait": async (a) => {
       needLan();
       if (a?.after == null) return { seq: lanLog.length, events: [] };

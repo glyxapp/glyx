@@ -8,7 +8,7 @@ use std::sync::atomic::{AtomicUsize, Ordering};
 use std::sync::Arc;
 use std::time::Duration;
 
-use super::node::{Ask, Asker, Config, Confirmer, Node, PairAsk};
+use super::node::{Answer, Ask, Asker, Config, Confirmer, Node, PairAsk};
 
 const LOCAL: IpAddr = IpAddr::V4(Ipv4Addr::LOCALHOST);
 
@@ -41,7 +41,7 @@ fn matches(yes: bool) -> Confirmer {
 fn answer(yes: bool, asked: Arc<AtomicUsize>) -> Asker {
     Arc::new(move |_ask: Ask| {
         asked.fetch_add(1, Ordering::Relaxed);
-        Box::pin(async move { yes })
+        Box::pin(async move { Answer::from(yes) })
     })
 }
 
@@ -124,7 +124,7 @@ async fn a_send_still_going_when_the_node_stops_ends_as_cancelled() {
     let root = dir("stop");
     let a = node(&root, "A", true, Arc::default()).await;
     // B's user never answers: A's send waits on the question.
-    let b = node_asking(&root, "B", Arc::new(|_: Ask| Box::pin(std::future::pending::<bool>()))).await;
+    let b = node_asking(&root, "B", Arc::new(|_: Ask| Box::pin(std::future::pending::<Answer>()))).await;
     a.register_with(LOCAL, b.me.port, true).await.unwrap();
     let src = root.join("x.txt");
     std::fs::write(&src, b"hello").unwrap();
@@ -220,7 +220,7 @@ async fn a_second_sender_waits_its_turn_and_cancel_ends_it() {
     // B never answers: its user is thinking.
     let slow: Asker = Arc::new(|_ask: Ask| Box::pin(async {
         tokio::time::sleep(Duration::from_secs(30)).await;
-        true
+        Answer::Yes
     }));
     let a = node(&root, "A", true, Arc::default()).await;
     let b = Node::start(Config {
@@ -448,7 +448,7 @@ async fn text_goes_to_a_localsend_device_as_its_app_sends_it_and_comes_back_as_a
     let keep = asked.clone();
     let ask: Asker = Arc::new(move |a: Ask| {
         keep.lock().unwrap().push(a.text.clone());
-        Box::pin(async { true })
+        Box::pin(async { Answer::Yes })
     });
     let a = chatty(&root, "A", matches(true), every_app(), true).await;
     // B plays a LocalSend phone: not Glyx by its model, so A sends it text the LocalSend way.
@@ -620,5 +620,100 @@ async fn another_group_or_none_does_not_pair() {
     a.stop();
     b.stop();
     c.stop();
+    let _ = std::fs::remove_dir_all(&root);
+}
+
+/// A text from a device that proved who it is (the certificate it showed is the one it names):
+/// the user may say *Always from this device*; its next texts go in without asking, told as news,
+/// until Settings takes it off the list (Ask again).
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+async fn texts_from_a_proven_device_go_in_without_asking_once_the_user_says_always() {
+    let root = dir("always");
+    let asked = Arc::new(std::sync::Mutex::new(Vec::new()));
+    let keep = asked.clone();
+    let ask: Asker = Arc::new(move |a: Ask| {
+        let mut k = keep.lock().unwrap();
+        k.push((a.text.clone(), a.proven.clone()));
+        let answer = if k.len() == 1 { Answer::Always } else { Answer::Yes };
+        Box::pin(async move { answer })
+    });
+    let (news, told) = heard();
+    let a = chatty(&root, "A", matches(true), every_app(), true).await;
+    let b = Node::start(Config {
+        name: "Phone".into(),
+        state_dir: root.join("B").join("state"),
+        downloads: root.join("B").join("downloads"),
+        bind: LOCAL,
+        port: free_port(),
+        prefix: None,
+        receive: true,
+        multicast: false,
+        ask,
+        confirm: matches(true),
+        accepts: every_app(),
+        news,
+        group: Arc::new(|| None),
+        chat: super::chat::Chat::open(&root.join("B").join("state")),
+    })
+    .await
+    .unwrap();
+    a.register_with(LOCAL, b.me.port, true).await.unwrap();
+    let mut phone = a.peer(&b.me.fingerprint).unwrap().info;
+    phone.device_model = Some("Samsung".into());
+    a.add_peer_for_test(phone, LOCAL);
+    let say = |t: &'static str| a.message(&b.me.fingerprint, "glyx.drop", serde_json::json!({ "text": t }));
+    assert_eq!(say("first").await.unwrap().1, "delivered");
+    // A showed its certificate: B's user was offered Always, and said it.
+    assert_eq!(asked.lock().unwrap().as_slice(), [(Some("first".to_string()), Some(a.me.fingerprint.clone()))]);
+    assert!(told.lock().unwrap().is_empty(), "a text the user took in the dialog is not told again");
+    assert_eq!(say("second").await.unwrap().1, "delivered");
+    assert_eq!(asked.lock().unwrap().len(), 1, "not asked again");
+    assert!(matches!(told.lock().unwrap().as_slice(), [super::node::News::Message { text, .. }] if text == "second"), "told as news instead");
+    let got: Vec<String> = b.chat().take_in("glyx.drop").iter().map(|m| m.data["text"].as_str().unwrap_or_default().to_string()).collect();
+    assert_eq!(got, ["first", "second"]);
+    // Settings' Ask again: the next one is asked.
+    b.set_texts_from([]);
+    assert_eq!(say("third").await.unwrap().1, "delivered");
+    assert_eq!(asked.lock().unwrap().len(), 2);
+    a.stop();
+    b.stop();
+    let _ = std::fs::remove_dir_all(&root);
+}
+
+/// Files from a device that proved who it is: *Always from this device* lets its next ones in
+/// without asking, until Settings takes it off the list (Ask again). Texts stay asked about.
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+async fn files_from_a_proven_device_come_in_without_asking_once_the_user_says_always() {
+    let root = dir("always-files");
+    let asked = Arc::new(std::sync::Mutex::new(Vec::new()));
+    let keep = asked.clone();
+    let ask: Asker = Arc::new(move |a: Ask| {
+        let mut k = keep.lock().unwrap();
+        k.push((a.files.len(), a.text.is_some(), a.proven.clone()));
+        let answer = if k.len() == 1 { Answer::Always } else { Answer::Yes };
+        Box::pin(async move { answer })
+    });
+    let a = chatty(&root, "A", matches(true), every_app(), true).await;
+    let b = node_asking(&root, "B", ask).await;
+    a.register_with(LOCAL, b.me.port, true).await.unwrap();
+    let file = |n: &str| {
+        let p = root.join(n);
+        std::fs::write(&p, n.as_bytes()).unwrap();
+        vec![p]
+    };
+    let id = a.send(&b.me.fingerprint, file("one.txt")).unwrap();
+    assert_eq!(ended(&a, &id).await.state, "done");
+    assert_eq!(asked.lock().unwrap().as_slice(), [(1, false, Some(a.me.fingerprint.clone()))], "offered Always: A showed its certificate");
+    let id = a.send(&b.me.fingerprint, file("two.txt")).unwrap();
+    assert_eq!(ended(&a, &id).await.state, "done");
+    assert_eq!(asked.lock().unwrap().len(), 1, "not asked again");
+    assert!(root.join("B").join("downloads").join("two.txt").exists());
+    // Settings' Ask again: the next one is asked.
+    b.set_files_from([]);
+    let id = a.send(&b.me.fingerprint, file("three.txt")).unwrap();
+    assert_eq!(ended(&a, &id).await.state, "done");
+    assert_eq!(asked.lock().unwrap().len(), 2);
+    a.stop();
+    b.stop();
     let _ = std::fs::remove_dir_all(&root);
 }

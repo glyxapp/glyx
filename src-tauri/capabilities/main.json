@@ -64,6 +64,7 @@
     "allow-lan-pick-folder",
     "allow-lan-unpair",
     "allow-lan-block",
+    "allow-lan-ask-again",
     "allow-access-set-scope",
     "allow-access-set-devices",
     "allow-access-log",

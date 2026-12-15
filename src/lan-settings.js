@@ -99,7 +99,7 @@ export function lanPage(ctx) {
     ];
 
     // The devices: paired, blocked, found now; and when pairings were made and undone.
-    const d = s.devices || { paired: [], blocked: [], found: [], history: [] };
+    const d = { withoutAsking: [], ...(s.devices || { paired: [], blocked: [], found: [], history: [] }) };
     const act = (cmd, args) => async () => {
       try {
         await env.invoke(cmd, args);
@@ -124,6 +124,15 @@ export function lanPage(ctx) {
         ? d.blocked.map((p) => item(p.name, t("Nothing it sends is asked or taken."), btn(t("Unblock"), act("lan_block", { id: p.id, on: false })), { now: true }))
         : [h("div", { class: "as-row as-empty" }, t("No device is blocked."))]),
     ];
+    // Said in the dialog of a text or of files (Always from this device): only a device that proved who it is.
+    const QUIET = (p) => {
+      if (p.texts && p.files) return t("Its texts and files come in without asking.");
+      return p.files ? t("Its files come in without asking; its texts are asked about.") : t("Its texts go straight into the chat; its files are asked about.");
+    };
+    if (d.withoutAsking.length) {
+      devRows.push(h("div", { class: "as-row as-sub" }, h("div", { class: "as-text" }, h("div", { class: "as-label" }, t("Without asking")))),
+        ...d.withoutAsking.map((p) => item(p.name, QUIET(p), btn(t("Ask again"), act("lan_ask_again", { id: p.id })), { now: true })));
+    }
     if (d.found.length) {
       devRows.push(h("div", { class: "as-row as-sub" }, h("div", { class: "as-text" }, h("div", { class: "as-label" }, t("On the network now")))),
         ...d.found.map((p) => item(p.name, p.model || "", btn(t("Block"), act("lan_block", { id: p.id, on: true })), { now: true })));

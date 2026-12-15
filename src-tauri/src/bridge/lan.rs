@@ -494,6 +494,52 @@ pub async fn open(c: &Call<'_>, args: &Value) -> CallResult<Value> {
     Ok(json!(true))
 }
 
+/// The largest received picture `lan.preview` hands to a page.
+const PREVIEW_MAX: u64 = 8 << 20;
+
+/// The image type of a file by its first bytes, never its name: one a page can show.
+pub fn picture_type(head: &[u8]) -> Option<&'static str> {
+    match head {
+        [0xFF, 0xD8, 0xFF, ..] => Some("image/jpeg"),
+        [0x89, b'P', b'N', b'G', ..] => Some("image/png"),
+        [b'G', b'I', b'F', b'8', ..] => Some("image/gif"),
+        [b'R', b'I', b'F', b'F', _, _, _, _, b'W', b'E', b'B', b'P', ..] => Some("image/webp"),
+        [b'B', b'M', ..] => Some("image/bmp"),
+        _ => None,
+    }
+}
+
+/// `lan.preview`: `{ fileId }`, a received file that is a picture (JPEG, PNG, GIF, WebP or BMP by
+/// its bytes, 8 MB at most), to show in the conversation: `{ type, data }`, `data` its bytes in
+/// base64, for a `data:` address (the page's CSP lets one be an image). null for any other file.
+/// Never its path. `files`.
+pub async fn preview(c: &Call<'_>, args: &Value) -> CallResult<Value> {
+    let a = check(c, Some("files"), "preview")?;
+    no_preview(c)?;
+    let id = args.get("fileId").and_then(Value::as_str).ok_or_else(|| CallError::bad_args("fileId: from a transfer's files"))?;
+    let path = match lan_drop::lan().node().await {
+        Some(n) => n.received_path(id),
+        None => lan_drop::lan().chat(&c.state.paths.data_root).received_path(id),
+    };
+    let path = path.filter(|p| p.is_file()).ok_or_else(|| CallError::new(Code::NotFound, "that file is not there any more"))?;
+    let shown = blocking(move || {
+        use base64::Engine as _;
+        use std::io::Read as _;
+        let size = std::fs::metadata(&path).map(|m| m.len()).unwrap_or(u64::MAX);
+        if size > PREVIEW_MAX {
+            return Ok(None);
+        }
+        let mut bytes = Vec::with_capacity(size as usize);
+        std::fs::File::open(&path).and_then(|f| f.take(PREVIEW_MAX).read_to_end(&mut bytes)).or_internal()?;
+        Ok(picture_type(&bytes).map(|t| json!({ "type": t, "data": base64::engine::general_purpose::STANDARD.encode(&bytes) })))
+    })
+    .await?;
+    if shown.is_some() {
+        a.record(&Did { plugin: c.pid(), perm: "lan", action: "preview", ..Default::default() });
+    }
+    Ok(shown.unwrap_or(Value::Null))
+}
+
 /// `lan.wait`: `{ after }`, the events after that number (none given: the number now, at once), held up to WAIT_FOR when there are none
 /// yet (the SDK's `lan.on` asks again and again while the page runs). `{ seq, events }`: each
 /// `{ kind: "peers" }`, `{ kind: "transfer", id }` or `{ kind: "received", fileId }`, the ones
@@ -560,6 +606,20 @@ pub async fn wait(c: &Call<'_>, args: &Value) -> CallResult<Value> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_picture_is_known_by_its_bytes_not_its_name() {
+        assert_eq!(picture_type(&[0xFF, 0xD8, 0xFF, 0xE0, 0, 0x10]), Some("image/jpeg"));
+        assert_eq!(picture_type(b"\x89PNG\r\n\x1a\n"), Some("image/png"));
+        assert_eq!(picture_type(b"GIF89a"), Some("image/gif"));
+        assert_eq!(picture_type(b"RIFF\0\0\0\0WEBPVP8 "), Some("image/webp"));
+        assert_eq!(picture_type(b"BM\0\0"), Some("image/bmp"));
+        // A page or a program named .jpg is no picture; an iPhone's HEIC is not shown either.
+        assert_eq!(picture_type(b"<svg onload=x>"), None);
+        assert_eq!(picture_type(b"MZ\x90\0"), None);
+        assert_eq!(picture_type(b"\0\0\0\x18ftypheic"), None);
+        assert_eq!(picture_type(b""), None);
+    }
 
     #[test]
     fn a_device_has_another_id_for_each_plugin() {

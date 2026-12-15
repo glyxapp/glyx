@@ -35,7 +35,7 @@
   // The last weather told to the skin (host.ambient), and when a burst was last asked for.
   let lastAmbient = null;
   let lastBurst = 0;
-  const FEATURES = new Set(["pet", "emit", "share", "commands", "commands.run", "card", "size", "parts", "glance", "cache", "storage.widget", "tick", "locale", "actions", "panel", "config.patch", "items", "toast", "confirm", "clipboard", "drop", "presence", "measure", "state", "state.ops", "state.cas", "state.collection", "states.write", "widget", "source", "source.each", "source.shared", "sources", "hash", "source.host", "revive", "headless", "alarm", "state.atOf", "config.patch.list", "refreshed", "animate", "video", "packs", "actions.choose", "ambient", "celebrate", "app", "visibility", "disposers", "strings", "el", "db", "format", "lan", "lan.receive", "permissions"]);
+  const FEATURES = new Set(["pet", "emit", "share", "commands", "commands.run", "card", "size", "parts", "glance", "cache", "storage.widget", "tick", "locale", "actions", "panel", "config.patch", "items", "toast", "confirm", "clipboard", "drop", "presence", "measure", "state", "state.ops", "state.cas", "state.collection", "states.write", "widget", "source", "source.each", "source.shared", "sources", "hash", "source.host", "revive", "headless", "alarm", "state.atOf", "config.patch.list", "refreshed", "animate", "video", "packs", "actions.choose", "ambient", "celebrate", "app", "visibility", "disposers", "strings", "el", "db", "format", "lan", "lan.receive", "lan.preview", "permissions"]);
   let seq = 0;
   let running = false;
   let queued = null;
@@ -3296,6 +3296,7 @@
       transfers: () => call("lan.transfers", null),
       cancel: (id) => call("lan.cancel", { id: String(id) }),
       open: (fileId, { reveal = false } = {}) => call("lan.open", { fileId: String(fileId), reveal: reveal === true, gesture: navigator.userActivation?.isActive !== false }),
+      preview: (fileId) => call("lan.preview", { fileId: String(fileId) }),
       pair: (peer) => call("lan.pair", { peer: String(peer), gesture: navigator.userActivation?.isActive !== false }),
       unpair: (peer) => call("lan.unpair", { peer: String(peer), gesture: navigator.userActivation?.isActive !== false }),
       send: (peer, data) => call("lan.send", { peer: String(peer), data }),

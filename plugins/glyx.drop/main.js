@@ -380,6 +380,37 @@
     return T(t.state);
   }
 
+  // Received pictures shown in the conversation: asked of the host once each (host.lan.preview,
+  // by the file's bytes; never a path), kept as a data: address while the page lives.
+  const PICTURE = /\.(jpe?g|png|gif|webp|bmp)$/i;
+  const pics = new Map();
+  const picOf = (fileId) => {
+    if (!pics.has(fileId)) pics.set(fileId, host.lan.preview ? host.lan.preview(fileId).then((p) => (p ? `data:${p.type};base64,${p.data}` : null), () => null) : Promise.resolve(null));
+    return pics.get(fileId);
+  };
+  function pictures(files) {
+    const shown = files.filter((f) => f.fileId && PICTURE.test(f.name || "")).slice(0, 4);
+    if (!shown.length) return null;
+    const grid = el("div", `pics n${shown.length}`);
+    for (const f of shown) {
+      const b = el("button", "pic");
+      b.title = `${T("open")}: ${f.name}`;
+      b.hidden = true;
+      b.onclick = () => host.lan.open(f.fileId).catch(toast);
+      const img = el("img", "");
+      img.alt = f.name;
+      img.decoding = "async";
+      b.append(img);
+      grid.append(b);
+      picOf(f.fileId).then((src) => {
+        if (!src) return;
+        img.src = src;
+        b.hidden = false;
+      });
+    }
+    return grid;
+  }
+
   function fileBlock(i, where = "") {
     const t = i.live || { ...i, peerName: "" };
     const files = t.files || [];
@@ -412,6 +443,11 @@
       acts.append(c);
     }
     box.append(el("span", "fico", svg("file")), text, acts);
+    const pics = i.dir === "in" && t.state === "done" ? pictures(files) : null;
+    if (pics) {
+      box.classList.add("has-pics");
+      box.prepend(pics);
+    }
     return box;
   }
 

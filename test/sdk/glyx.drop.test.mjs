@@ -182,3 +182,17 @@ test("a permission is asked back only when the manifest declares it", async () =
   await assert.rejects(p.host.permissions.request("keys"), { code: "UNDECLARED" });
   assert.ok(p.host.supports("permissions") && p.host.supports("lan.receive"));
 });
+
+test("a picture received shows in the conversation, from the host's preview, and opens on a click", async () => {
+  const p = await mockHost(DIR, { mode: "panel", locale: "vi-VN" });
+  await p.settle();
+  // The phone's conversation (no paired computer yet, so it is picked first) holds IMG_2041.jpg.
+  await p.settle();
+  const shown = () => p.run(`[...document.querySelectorAll(".thread .pic")].map((b) => ({ hidden: b.hidden, src: b.querySelector("img").src.slice(0, 22), alt: b.querySelector("img").alt }))`);
+  assert.deepEqual(shown(), [{ hidden: false, src: "data:image/png;base64,", alt: "IMG_2041.jpg" }]);
+  p.run(`document.querySelector(".thread .pic").click()`);
+  await p.settle();
+  assert.ok(p.said.some(([k, w]) => k === "lan" && w === "open r0"), "opened with its app");
+  // Not a picture by the host's word: nothing shown, no address made up.
+  assert.equal(await p.host.lan.preview("nope"), null);
+});

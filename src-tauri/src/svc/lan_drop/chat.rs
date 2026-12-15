@@ -438,16 +438,29 @@ impl Node {
     }
 
     /// A LocalSend text (`proto::text_of`), put to the user like a file: kept as a message for
-    /// the built-in app when they take it. 204, as LocalSend's app answers a text.
-    pub(super) async fn text_in(&self, info: &Info, who: &str, text: String) -> Resp {
-        let ask = super::node::Ask { from: info.alias.clone(), model: info.device_model.clone(), files: Vec::new(), total: 0, text: Some(text.clone()) };
-        let yes = tokio::time::timeout(super::node::ASK_FOR, (self.cfg.ask)(ask)).await.unwrap_or(false);
-        if !yes {
-            return say(StatusCode::FORBIDDEN, "declined");
+    /// the built-in app when they take it. 204, as LocalSend's app answers a text. `proven`: the
+    /// device's fingerprint when the certificate it showed is the one it names. A proven device
+    /// the user said to take texts from (*Always from this device*, Settings › Local network) is
+    /// not asked: its text goes in, told as a notification while Glyx is not in front.
+    pub(super) async fn text_in(&self, info: &Info, who: &str, text: String, proven: Option<String>) -> Resp {
+        let quiet = proven.as_ref().is_some_and(|fp| self.st.lock().unwrap().texts_from.contains(fp));
+        if !quiet {
+            let ask = super::node::Ask { from: info.alias.clone(), model: info.device_model.clone(), files: Vec::new(), total: 0, text: Some(text.clone()), proven: proven.clone() };
+            let answer = tokio::time::timeout(super::node::ASK_FOR, (self.cfg.ask)(ask)).await.unwrap_or(super::node::Answer::No);
+            match (answer, proven) {
+                (super::node::Answer::No, _) => return say(StatusCode::FORBIDDEN, "declined"),
+                (super::node::Answer::Always, Some(fp)) => {
+                    self.st.lock().unwrap().texts_from.insert(fp);
+                }
+                _ => {}
+            }
         }
         let id = proto::random_hex(8);
-        if self.cfg.chat.push_in(InMsg { id: id.clone(), plugin: TEXT_PLUGIN.into(), from: who.to_string(), data: json!({ "text": text }), at: now_ms() }) {
+        if self.cfg.chat.push_in(InMsg { id: id.clone(), plugin: TEXT_PLUGIN.into(), from: who.to_string(), data: json!({ "text": text.clone() }), at: now_ms() }) {
             self.event_for("message", &id, Some(TEXT_PLUGIN), None);
+            if quiet {
+                (self.cfg.news)(super::node::News::Message { from: info.alias.clone(), text });
+            }
         }
         reply(StatusCode::NO_CONTENT, Value::Null)
     }

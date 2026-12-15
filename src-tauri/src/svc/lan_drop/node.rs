@@ -55,7 +55,7 @@ const MAX_TRANSFERS: usize = 200;
 /// in LocalSend), rather than make the user wait a minute before the other side is even asked.
 const HASH_UP_TO: u64 = 1 << 30;
 
-pub type Asker = Arc<dyn Fn(Ask) -> Pin<Box<dyn Future<Output = bool> + Send>> + Send + Sync>;
+pub type Asker = Arc<dyn Fn(Ask) -> Pin<Box<dyn Future<Output = Answer> + Send>> + Send + Sync>;
 /// The user compares a pairing code (chat.rs): whether they say it matches.
 pub type Confirmer = Arc<dyn Fn(PairAsk) -> Pin<Box<dyn Future<Output = bool> + Send>> + Send + Sync>;
 /// Whether a plugin of this id here takes messages (installed, the `messages` scope declared and on).
@@ -92,6 +92,31 @@ pub struct Ask {
     pub total: u64,
     /// A LocalSend text instead of files: its words.
     pub text: Option<String>,
+    /// The device's fingerprint when its certificate proved it: the user may then say to take
+    /// its texts (or its files) from now on without asking (`Answer::Always`). None: only yes or no.
+    pub proven: Option<String>,
+}
+
+/// What the user said to an `Ask`.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Answer {
+    No,
+    Yes,
+    /// Yes, and this device's texts (or files, as the ask was) from now on without asking (only
+    /// offered when `Ask::proven`).
+    Always,
+}
+
+impl From<bool> for Answer {
+    fn from(yes: bool) -> Self {
+        if yes { Answer::Yes } else { Answer::No }
+    }
+}
+
+impl Answer {
+    pub fn yes(self) -> bool {
+        self != Answer::No
+    }
 }
 
 pub struct Config {
@@ -205,6 +230,11 @@ pub(super) struct St {
     asks: VecDeque<u64>,
     asking: HashSet<IpAddr>,
     pub(super) blocked: HashSet<String>,
+    /// Devices whose texts go in without asking (Settings › Local network), by fingerprint: only
+    /// ever matched against the certificate a device showed.
+    pub(super) texts_from: HashSet<String>,
+    /// Devices whose files come in without asking, the same way.
+    pub(super) files_from: HashSet<String>,
     pub(super) pairing: HashMap<String, super::chat::PendingPair>,
     /// Devices tried for pairing by group, and when (once in a while each).
     pub(super) group_tried: HashMap<String, u64>,
@@ -339,8 +369,18 @@ impl Node {
         (st.events.iter().filter(|e| e.seq > seq).cloned().collect(), st.seq)
     }
 
+    /// Devices by fingerprint, in small letters as `Info::cleaned` makes them (a list saved by an
+    /// earlier Glyx may have LocalSend's capitals).
     pub fn set_blocked(&self, fps: impl IntoIterator<Item = String>) {
-        self.st.lock().unwrap().blocked = fps.into_iter().collect();
+        self.st.lock().unwrap().blocked = fps.into_iter().map(|f| f.to_ascii_lowercase()).collect();
+    }
+
+    pub fn set_texts_from(&self, fps: impl IntoIterator<Item = String>) {
+        self.st.lock().unwrap().texts_from = fps.into_iter().map(|f| f.to_ascii_lowercase()).collect();
+    }
+
+    pub fn set_files_from(&self, fps: impl IntoIterator<Item = String>) {
+        self.st.lock().unwrap().files_from = fps.into_iter().map(|f| f.to_ascii_lowercase()).collect();
     }
 
     pub(super) fn event(&self, st: &mut St, kind: &'static str, id: &str) {
@@ -454,7 +494,8 @@ impl Node {
                         let resp = node.route(req, addr, who.as_deref()).await;
                         // What came and how it was answered, never a body: why a device's send failed is in the log.
                         if path != proto::INFO {
-                            log::info!("lan: {method} {path} from {}: {}", addr.ip(), resp.status().as_u16());
+                            let shown = if who.is_some() { " with a certificate" } else { "" };
+                            log::info!("lan: {method} {path} from {}{shown}: {}", addr.ip(), resp.status().as_u16());
                         }
                         Ok::<_, Infallible>(resp)
                     }
@@ -533,11 +574,14 @@ impl Node {
             st.asking.insert(ip);
         }
         self.add_peer(peer.info.clone(), ip);
+        // The device is proven when the certificate it showed is the one it names: only then may the
+        // user let its texts or files in without asking (*Always from this device*).
+        let proven = who.is_some_and(|w| w.eq_ignore_ascii_case(&fp)).then(|| fp.clone());
         if let Some(text) = proto::text_of(&body) {
             // A text, not a file: asked, and kept as a message (chat.rs). Its sender is the
             // certificate it showed when it showed one.
             let from = who.unwrap_or(&fp).to_string();
-            let r = self.text_in(&peer.info, &from, text).await;
+            let r = self.text_in(&peer.info, &from, text, proven).await;
             self.st.lock().unwrap().asking.remove(&ip);
             return r;
         }
@@ -549,8 +593,17 @@ impl Node {
         }
         let files: Vec<TFile> = body.files.values().map(|f| TFile { id: f.id.clone(), name: store::clean_name(&f.file_name), size: f.size, done: 0, path: None, received_id: None }).collect();
         let (tid, _) = self.new_transfer(Dir::In, &peer, files.clone(), "asking");
-        let ask = Ask { from: peer.info.alias.clone(), model: peer.info.device_model.clone(), files: files.iter().map(|f| (f.name.clone(), f.size)).collect(), total, text: None };
-        let yes = tokio::time::timeout(ASK_FOR, (self.cfg.ask)(ask)).await.unwrap_or(false);
+        // A proven device the user said to take files from is not asked; the rest is as for any:
+        // the room checked above, each file whole by its sha256, marked as from elsewhere.
+        let quiet = proven.as_ref().is_some_and(|fp| self.st.lock().unwrap().files_from.contains(fp));
+        let yes = quiet || {
+            let ask = Ask { from: peer.info.alias.clone(), model: peer.info.device_model.clone(), files: files.iter().map(|f| (f.name.clone(), f.size)).collect(), total, text: None, proven: proven.clone() };
+            let answer = tokio::time::timeout(ASK_FOR, (self.cfg.ask)(ask)).await.unwrap_or(Answer::No);
+            if let (Answer::Always, Some(fp)) = (answer, &proven) {
+                self.st.lock().unwrap().files_from.insert(fp.clone());
+            }
+            answer.yes()
+        };
         self.st.lock().unwrap().asking.remove(&ip);
         if !yes {
             self.set_state(&tid, "declined", None);
