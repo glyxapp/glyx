@@ -1240,7 +1240,7 @@ test("new options while a load runs: its part goes, the new key loads, and the o
   await frames();
   assert.deepEqual(w.data, ["b"]);
   assert.ok(!p.calls.some((c) => c.method === "source.put" && c.args.lease === "La"), "the old load's data is not put");
-  assert.ok(renders.every((d) => d === null || d[0] === "b"));
+  assert.ok(renders.length > 0 && renders.every((d) => d === null || d[0] === "b"), "it rendered, and never the old feed");
   assert.notEqual(leave.args.key, p.calls.filter((c) => c.method === "source.claim").at(-1).args.key);
 });
 

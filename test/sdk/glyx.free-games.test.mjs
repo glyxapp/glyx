@@ -32,6 +32,7 @@ function load({ locale = "en" } = {}) {
 
 test("free games: the manifest asks only GamerPower, for data and its pictures", () => {
   assert.deepEqual(manifest.permissions, { net: ["www.gamerpower.com"], images: ["www.gamerpower.com"], label: true });
+  assert.ok(manifest.presets.some((p) => p.config.platforms.length), "some preset has platforms to check");
   for (const p of manifest.presets) for (const s of p.config.platforms) assert.ok(manifest.config.platforms.values.includes(s), s);
 });
 

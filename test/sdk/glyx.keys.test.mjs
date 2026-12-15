@@ -120,6 +120,8 @@ test("Typing: the calendar finds a day by its date when the host's day starts an
   assert.equal(cells.find((c) => c.key === key(100)).keys, 700);
   assert.equal(cells.find((c) => c.key === key(101)).keys, 500);
   // Weekday averages: whole days only; today's 9 999 is in no average.
+  assert.equal(st.weekdays.length, 7);
+  assert.ok(st.weekdays.some((x) => x.keys !== null), "some weekday has an average to check");
   assert.ok(st.weekdays.every((x) => (x.keys ?? 0) < 9999 / 10));
 });
 

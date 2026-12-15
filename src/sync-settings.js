@@ -222,8 +222,12 @@ export function syncPage(ctx) {
     const b = h("button", { class: `btn small ${kind}` }, label);
     b.addEventListener("click", async () => {
       b.disabled = true;
-      await run();
-      b.disabled = false;
+      // A run that throws must not leave the button off for good.
+      try {
+        await run();
+      } finally {
+        b.disabled = false;
+      }
     });
     return b;
   };

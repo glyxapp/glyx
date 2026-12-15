@@ -344,6 +344,7 @@ window.VocabPlay = (() => {
     // No question can be built any more (a pool that lost its words): the round ends here.
     if (!sp.q) return endSpeed(sp.round);
     paint();
+    Fx()?.flash($("panel").querySelector(".gm-opts"), right ? "--ok" : "--err");
     if (right && (sp.st.combo === 5 || sp.st.combo === 10)) {
       Fx()?.glow($("panel").querySelector(".gm-combo"), "--warn");
       sfx("combo");

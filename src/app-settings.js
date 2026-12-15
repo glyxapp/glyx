@@ -315,7 +315,8 @@ function panel(s, env, at = null) {
   function reopenBox() {
     const box = h("input", { type: "checkbox", class: "f-switch", disabled: true });
     env.invoke("screen_reopen", {}).then((on) => ((box.checked = on), (box.disabled = false)), () => {});
-    box.onchange = () => env.invoke("screen_reopen", { enable: box.checked }).catch((e) => env.notify(e?.message || String(e)));
+    // The switch moves at once; if the change fails it goes back to what is still in force.
+    box.onchange = () => env.invoke("screen_reopen", { enable: box.checked }).catch((e) => ((box.checked = !box.checked), env.notify(e?.message || String(e))));
     return box;
   }
 
@@ -549,6 +550,7 @@ function panel(s, env, at = null) {
       try {
         autoUpdateBox.checked = await env.invoke("update_auto_check", { enable: autoUpdateBox.checked });
       } catch (e) {
+        autoUpdateBox.checked = !autoUpdateBox.checked; // not changed: back to what is still in force
         env.notify(e?.message || String(e));
       }
       autoUpdateBox.disabled = false;

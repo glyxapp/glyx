@@ -167,9 +167,9 @@ test("Vocabulary quiz: Chinese at 12x8, the reading hidden until answered", asyn
   assert.ok(box.querySelector(".qz-w ruby"), "the word with its pinyin");
 });
 
-test("Vocabulary quiz: the manifest declares the variant, its preset and the widget's quiz state; 0.12.0", () => {
+test("Vocabulary quiz: the manifest declares the variant, its preset and the widget's quiz state; 0.12.1", () => {
   const m = JSON.parse(read(DIR + "manifest.json"));
-  assert.equal(m.version, "0.12.0");
+  assert.equal(m.version, "0.12.1");
   const q = m.variants.quiz;
   assert.deepEqual(q.label, { en: "Quick quiz", vi: "Đố nhanh" });
   assert.ok(q.description.en && q.description.vi);

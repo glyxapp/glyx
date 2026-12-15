@@ -478,6 +478,15 @@ function aimLook(M) {                                                           
   ang = Math.max(dirs[0].a, Math.min(dirs[dirs.length - 1].a, ang));
   pet.look = { a: ang, p: 0, v: 0, pv: 0 }; pet.lookBlend = null;
 }
+// Hitstop: a hard knock on the floor (a ball or a bone thrown or flung down) holds the whole scene still for a few frames while
+// the knock sounds, the way a game sells an impact; up to 60 ms, more the harder it lands. The letter is paper: no hold. Nothing
+// is held when the system asks for less motion. Only the frame loop holds: __pet.step (tests) runs straight through.
+const HITSTOP = { from: 900, max: 0.06 };
+let holdT = 0;
+function hitstop(speed) {
+  try { if (matchMedia('(prefers-reduced-motion: reduce)').matches) return; } catch (_) {}
+  holdT = Math.max(holdT, Math.min(HITSTOP.max, speed / 25000));
+}
 function updateToys(dt) {
   if (toys.bone && restingBone(toys.bone)) boneUnder(toys.bone, dt); else if (toys.bone) toys.bone.under = 0;
   for (const t of Object.values(toys)) {
@@ -487,6 +496,7 @@ function updateToys(dt) {
     if (t.owned) { const k = Math.min(1, dt * 8); t.x += (pet.x - t.x) * k; t.y += (floorY - r * 0.42 - t.y) * k; t.vx = t.vy = t.rot = 0; continue; }   // slides in under the chin of the lying pet (prep.py WITH uses the same spot)
     t.vy += GRAV * dt; t.x += t.vx * dt; t.y += t.vy * dt;
     if (t.y > floorY - r) { const hit = Math.abs(t.vy); if (hit > 90) knock(t.kind, Math.min(0.5, hit / 2000));
+      if (hit > HITSTOP.from && t.kind !== 'letter') hitstop(hit);
       t.y = floorY - r; t.vy = hit > 90 ? -t.vy * P.bounce : 0; t.vx -= t.vx * Math.min(1, P.fric * dt); }
     if (t.x < r) { t.x = r; t.vx = Math.abs(t.vx) * 0.6; } if (t.x > W - r) { t.x = W - r; t.vx = -Math.abs(t.vx) * 0.6; }
     const ground = t.y >= floorY - r - 1;
@@ -1327,7 +1337,7 @@ function loop(now) {
   if (GLYX && window.host?.visible === false) { paused = true; return; }                  // as a Glyx card, nothing is drawn while unseen
   const dt = Math.min(0.05, (now - last) / 1000); last = now;
   if (GLYX && (innerWidth !== W || innerHeight !== H)) resize();                          // the card was resized and the frame's resize event missed
-  if (S) update(dt);
+  if (S) { if (holdT > 0) holdT -= dt; else update(dt); }                                  // a hitstop holds the scene (above)
   if (SHELL && S) { const k = picSig(); if (k !== lastSig) { lastSig = k; draw(); } sendZones(now); glyxHit(); deskCursor(); } else draw();
   requestAnimationFrame(loop);
 }

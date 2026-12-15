@@ -99,6 +99,7 @@ test("Bing: eight days newest first, the caption and credit split from its copyr
 test("Bing: an edition that titles every picture Info has the caption as its title; nothing usable is an error", async () => {
   const { run } = load();
   const days = run("fromBing")(fixture("bing-vi-vn.json"));
+  assert.ok(days.length > 0, "the edition has pictures to check");
   assert.ok(days.every((d) => d.title !== "Info" && d.title && d.caption === "" && d.credit.startsWith("©")));
   assert.equal(days[0].title, "Flamingos in Ebro Delta Natural Park, Catalonia, Spain");
   assert.throws(() => run("fromBing")({ images: [] }), /Bing sent no picture/);

@@ -34,6 +34,7 @@ const plain = (v) => JSON.parse(JSON.stringify(v));
 
 test("football: the manifest reaches ESPN's API and its crests only", () => {
   assert.deepEqual(manifest.permissions, { net: ["site.api.espn.com"], images: ["a.espncdn.com"], notify: true, label: true });
+  assert.ok(manifest.presets.some((p) => p.config.teams.length), "some preset has teams to check");
   for (const p of manifest.presets) for (const t of p.config.teams) assert.ok(manifest.config.teams.item.league.values.includes(t.league), t.league);
 });
 

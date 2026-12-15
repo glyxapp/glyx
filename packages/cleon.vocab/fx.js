@@ -58,6 +58,22 @@ window.VocabFx = (() => {
     return n;
   }
 
+  /**
+   * An impact frame: `anchor`'s box lit in `color` (a theme variable's name) for two frames, then
+   * gone in 160 ms, so an answer that moves straight on is still seen to land, right or wrong.
+   */
+  function flash(anchor, color = "--ok") {
+    const n = over(anchor, "fx-flash");
+    if (!n) return null;
+    const a = anchor.getBoundingClientRect?.();
+    if (a) {
+      n.style.width = `${Math.round(a.width)}px`;
+      n.style.height = `${Math.round(a.height)}px`;
+    }
+    n.style.setProperty("--c", `var(${color})`);
+    return n;
+  }
+
   /** A 300 ms glow around `node`'s border in `color` (a theme variable's name). */
   function glow(node, color = "--ok") {
     if (calm() || !node) return;
@@ -90,5 +106,5 @@ window.VocabFx = (() => {
     node.style.setProperty("--fx-delay", `${-gone}ms`);
   }
 
-  return { calm, sync, float, burst, glow, countUp };
+  return { calm, sync, float, burst, flash, glow, countUp };
 })();

@@ -94,6 +94,7 @@ test("English feed: year, text, the subject page and its picture, newest first; 
 test("English feed: holidays have no year; an entry without pages links to the day's article", async () => {
   const { def } = load();
   const hol = await def.source.load({ config: { type: "holidays", language: "en" }, view: "11-09", fetchJson: fakeGet([[() => true, fixture("en-holidays-1109.json")]]).get });
+  assert.ok(hol.items.length > 0, "the feed has holidays to check");
   assert.ok(hol.items.every((i) => i.year === null));
   // "Christian feast day:\nBlessed …" is one line.
   assert.ok(hol.items.every((i) => !i.text.includes("\n")));

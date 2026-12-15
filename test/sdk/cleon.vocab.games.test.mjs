@@ -242,6 +242,8 @@ test("Vocabulary games: a Speed round leaves the review states as they were; day
   key(wrongDigit(p));
   assert.deepEqual(plain(run("VocabPlay.play.speed.st")), { score: 3, combo: 0, best: 3, n: 4, right: 3 });
   assert.ok(panel.querySelector(".gm-last.bad").textContent.includes("✗"));
+  // The miss lands though the next question is already up: an impact frame over the options (fx.js flash).
+  assert.equal(panel.querySelector(".fx-flash")?.style["--c"], "var(--err)");
   assert.deepEqual(writes, [], "nothing written mid-round");
   // 40 s later the clock is drawn from there.
   p.clock.now += 40000;

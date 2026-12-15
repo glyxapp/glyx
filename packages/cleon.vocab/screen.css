@@ -458,12 +458,14 @@ html:is([data-w=half],[data-w=full]):not([data-h=short]) .hm-sum .btn{font-size:
 html:is([data-w=half],[data-w=full]):not([data-h=short]) .hm-sum .hm-wpair{background:var(--surface)}
 
 /* ---- Effects (fx.js): over the screen, never in the way ---- */
-.fx-float,.fx-burst{position:absolute;z-index:6;pointer-events:none;transform:translate(-50%,-50%)}
+.fx-float,.fx-burst,.fx-flash{position:absolute;z-index:6;pointer-events:none;transform:translate(-50%,-50%)}
 .fx-float{font-size:12.5px;font-weight:700;color:var(--ok);white-space:nowrap;animation:fx-up .7s ease-out forwards}
 @keyframes fx-up{from{opacity:0;transform:translate(-50%,-30%)}20%{opacity:1}to{opacity:0;transform:translate(-50%,calc(-50% - 28px))}}
 .fx-burst{width:0;height:0}
 .fx-burst i{position:absolute;left:-3px;top:-3px;width:6px;height:6px;border-radius:50%;background:var(--c,var(--ok));animation:fx-burst .65s cubic-bezier(.15,.7,.3,1) forwards}
 @keyframes fx-burst{from{transform:rotate(var(--a)) translateX(0) scale(1);opacity:1}to{transform:rotate(var(--a)) translateX(var(--r)) scale(.4);opacity:0}}
+.fx-flash{border-radius:10px;background:color-mix(in srgb,var(--c,var(--ok)) 30%,transparent);animation:fx-flash .16s linear forwards}
+@keyframes fx-flash{0%,20%{opacity:1}to{opacity:0}}
 .fx-glow{animation:fx-glow .3s ease-out}
 @keyframes fx-glow{50%{box-shadow:0 0 0 3px color-mix(in srgb,var(--fx-glow,var(--ok)) 45%,transparent)}}
 .hm-dot.fx-pop{animation:fx-pop .4s .3s cubic-bezier(.3,1.6,.5,1) both}

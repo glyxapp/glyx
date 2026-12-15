@@ -1,7 +1,7 @@
 {
   "id": "cleon.beagle",
   "name": "Beagle",
-  "version": "0.3.2",
+  "version": "0.3.3",
   "apiVersion": 3,
   "minGlyx": "1.1.0",
   "description": "A puppy that lives on your dashboard: pet it, lift it, throw it a ball, or let it play on its own and nap",

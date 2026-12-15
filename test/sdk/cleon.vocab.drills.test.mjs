@@ -166,7 +166,7 @@ test("Vocabulary drills: a word twice in its sentence has no gap; kana decoys in
   const hira = levels.ja.find((x) => x.r === "ありがとう");
   for (let i = 0; i < 10; i++) {
     const t = Dr.tiles(hira, packs.ja, {}, levels.ja, Dr.rng(i), ctx("ja"));
-    assert.ok(t.tiles.every((x) => !KATA.test(x.t)), `${i}: ${t.tiles.map((x) => x.t)}`);
+    assert.ok(t.tiles.length > 0 && t.tiles.every((x) => !KATA.test(x.t)), `${i}: ${t.tiles.map((x) => x.t)}`);
   }
 });
 

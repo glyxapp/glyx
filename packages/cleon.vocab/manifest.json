@@ -1,7 +1,7 @@
 {
   "id": "cleon.vocab",
   "name": "Vocabulary",
-  "version": "0.12.0",
+  "version": "0.12.1",
   "apiVersion": 3,
   "description": "Words to learn by level in English (CEFR), Chinese (HSK) or Japanese (JLPT): how to say it, the meaning in your language and an example, and study sessions with spaced review and varied exercises: pick, listen, build, fill the gap; a daily goal, quests, streaks and badges; games: speed round and match pairs; Listen, words, meanings and examples read aloud hands-free; a word map of the level; difficult words; a quick quiz card. Keywords: vocab, flashcards, word of the day, quiz.",
   "icon": "📖",
