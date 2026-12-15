@@ -563,7 +563,7 @@ Chuột phải trong iframe ra menu của WebView2. Người dùng Windows quen 
 
 Cả cửa sổ không còn chỗ nào ra menu trình duyệt (Back, Reload, Save as, Print, Inspect), `src/context-menu.js`:
 - **Trong widget, ngoài mục**: SDK gửi `{ type: "cardMenu", x, y, copy }` (chỉ ở chế độ `card`, và chỉ khi trang chưa tự `preventDefault`); host mở menu của widget ngay chỗ bấm: *Copy* (chữ đang chọn trong trang) nếu có, mọi `actions`, Refresh, *Focus on this widget* (hoặc *Back to the dashboard*), Widget settings. Đó là menu ⋯ / nhấn giữ (`actions.js openMenu(true, at)`). Chuột phải lên header thẻ cũng ra menu này; thẻ không chạy được (cấu hình sai, thiếu tuỳ chọn) chỉ có Widget settings.
-- **Chỗ trống của dashboard, thanh tiêu đề**: menu trang: Add widget…, Edit layout, Refresh all, Settings (không có trong lúc Edit layout).
+- **Chỗ trống của dashboard, thanh tiêu đề**: menu trang: Add widget…, Edit layout, Refresh all, Settings (không có trong lúc Edit layout). Nút ⋯ cuối thanh tiêu đề (`watchMoreButton`) có Edit layout, chế độ cửa sổ (nằm trên, ghim xuống màn hình nền, bỏ ghim), sáng/tối, rồi Settings ở cuối sau một đường kẻ như menu trang; trong lúc Edit layout chỉ còn sáng/tối, ở khay hệ thống không có chế độ cửa sổ.
 - **Nút, hộp thoại, menu**: không gì cả. Tab, ô launcher, mục `data-item` giữ menu riêng.
 - **Ô nhập chữ, chữ đang chọn**: menu của WebView2, nhưng `src-tauri/src/webview_menu.rs` chỉ để lại Cut, Copy, Paste, Select all, Undo, Redo, sửa chính tả; ngoài đó nó không hiện gì. Áp cho mọi webview của app (cửa sổ chính, cửa sổ mini app, overlay), nên cả màn hình mini app, pet và assistant cũng vậy. Bản release tắt luôn phím trình duyệt (F5 / Ctrl+R tải lại app, Alt+← quay lại, Ctrl+P in, Ctrl+Shift+I DevTools); bản debug giữ phím và *Inspect*.
 

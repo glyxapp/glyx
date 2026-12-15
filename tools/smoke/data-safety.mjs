@@ -204,7 +204,7 @@ check(await until(async () => ((await shown()) || []).length === 2, 8000), "and 
 check((await invoke("data_restore_preview", { name: "20200101-000000.zz" })).error !== undefined, "a name that is no backup is refused");
 
 console.log("Settings › Data & backups shows it");
-await shell.run(`document.querySelector("#btnSettings")?.click()`);
+await shell.run(`document.querySelector("#btnMore")?.click(), document.querySelector('.act-menu [data-more="settings"]')?.click()`);
 await until(async () => (await shell.run(`!!document.querySelector('.as-link[data-for="data"]')`)) === true, 8000);
 await shell.run(`document.querySelector('.as-link[data-for="data"]')?.click()`);
 const labels = () => shell.run(`[...document.querySelectorAll(".appset .as-label, .appset .as-group > h4")].map((n) => n.textContent.trim())`);

@@ -194,7 +194,7 @@ for (const W of WIDTHS) {
   if (bar.off.length) report(`${W} title bar`, `buttons past the edge: ${bar.off.join(", ")}`);
   if (bar.tabs < 40) report(`${W} title bar`, `the page tabs have ${bar.tabs} px`);
   await shot(`shell-${W}`);
-  for (const [what, open] of [["Settings", `document.querySelector("#btnSettings")?.click()`], ["Add widget", `document.querySelector("#btnAdd")?.click()`],
+  for (const [what, open] of [["Settings", `document.querySelector("#btnMore")?.click(), document.querySelector('.act-menu [data-more="settings"]')?.click()`], ["Add widget", `document.querySelector("#btnAdd")?.click()`],
     ["Mini apps", `document.querySelector("#btnApps")?.click()`], ["Search", `document.querySelector("#btnSearch")?.click()`], ["Gallery", `dispatchEvent(new CustomEvent("glyx:gallery"))`]]) {
     await shell.run(open);
     await sleep(1500);

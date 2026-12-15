@@ -211,7 +211,7 @@ async function computer(name) {
 
 /** Opens Settings › Sync on `pc`, and with GLYX_SHOT saves a picture of it (scrolled to its end when `end`). */
 async function syncPage(pc, shot, end = false) {
-  if (!(await pc.shell.run(`!!document.querySelector('.as-link[data-for="sync"]')`))) await pc.shell.run(`document.querySelector("#btnSettings")?.click()`);
+  if (!(await pc.shell.run(`!!document.querySelector('.as-link[data-for="sync"]')`))) await pc.shell.run(`document.querySelector("#btnMore")?.click(), document.querySelector('.act-menu [data-more="settings"]')?.click()`);
   await until(async () => (await pc.shell.run(`!!document.querySelector('.as-link[data-for="sync"]')`)) === true, 8000);
   await pc.shell.run(`document.querySelector('.as-link[data-for="sync"]')?.click()`);
   await until(async () => (await pc.shell.run(`!!document.querySelector(".appset .sync-page .as-group")`)) === true, 15000);

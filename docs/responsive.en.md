@@ -25,7 +25,7 @@ Then the SDK **checks itself** (`auditFit`, 350 ms after the last fit): any text
 
 Decoration meant to reach past the edges (Media's blurred backdrop) is marked `data-bleed` or `aria-hidden="true"` so it is not counted.
 
-The shell: under 600 px the title bar leaves out the Glyx name by the logo and the buttons that have another way in (Refresh all is F5 and the palette, light or dark and Pin are in the palette and Settings, full screen is F11); the page tabs always keep room for about one tab, scroll with the wheel, and the open tab is always scrolled into sight.
+The shell: under 600 px the title bar leaves out the Glyx name by the logo and the buttons that have another way in (Refresh all is F5 and the palette, full screen is F11; Edit layout, Pin, light or dark and Settings are always in the ⋯ button); the page tabs always keep room for about one tab, scroll with the wheel, and the open tab is always scrolled into sight.
 
 ## 3. What a plugin has to do
 

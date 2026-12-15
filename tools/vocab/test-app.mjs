@@ -158,7 +158,7 @@ if (shots) {
 
 console.log("Settings");
 // Settings › Data lists the packs.
-await shell.run(`document.querySelector("#btnSettings").click()`);
+await shell.run(`document.querySelector("#btnMore")?.click(), document.querySelector('.act-menu [data-more="settings"]')?.click()`);
 await sleep(800);
 await shell.run(`[...document.querySelectorAll("button, a, [role=tab]")].find((b) => b.textContent.trim().startsWith("Data"))?.click()`);
 const listed = await until(async () => /Downloaded packs[\s\S]*Japanese[\s\S]*a widget uses it/.test((await shell.run("document.body.innerText")) || ""), 10000);

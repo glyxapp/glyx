@@ -106,7 +106,7 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
 .spacer{flex:1;align-self:stretch}
 .sync{display:flex;align-items:center;gap:6px;font-size:12px;color:var(--faint);white-space:nowrap}
 .ibtn{width:32px;height:32px;display:grid;place-items:center;border-radius:var(--ui-r,7px);color:var(--dim)}
-.ibtn:hover{background:var(--hover);color:var(--text)}
+.ibtn:hover,.ibtn[aria-expanded="true"]{background:var(--hover);color:var(--text)}
 .ibtn.on{color:var(--accent)}
 /* Refresh feedback (main.js manualRefresh): the ↻ turns while a refresh runs, then shows for a
    moment how it went. Shown while it does, also where header buttons show only on hover. */
@@ -197,20 +197,20 @@ body.mode-widget .titlebar{opacity:0;transition:opacity .2s;border-color:transpa
 body.mode-widget .window:hover .titlebar{opacity:1}
 body.mode-tray .dash{grid-template-columns:minmax(0,1fr)!important}
 /* Tabs stay, so other pages can still be reached from the tray popup; adding one waits for the full window. */
-body.mode-tray .tab-add,body.mode-tray #btnPin,body.mode-tray #btnFull{display:none}
+body.mode-tray .tab-add,body.mode-tray #btnFull{display:none}
 
 @media (max-width:760px){
   .dash{grid-template-columns:minmax(0,1fr)!important;padding:10px;gap:10px}
   .sync{display:none}
 }
 /* A narrow window (down to tauri.conf.json's 360 px): the title bar keeps the page's tabs and the
-   buttons with no other way in. Refresh all (F5), light or dark and Pin are in the palette
-   (Ctrl+K) and Settings, full screen is F11; the name next to the logo goes. */
+   buttons with no other way in. Refresh all is F5 and in the palette (Ctrl+K), full screen is
+   F11; the name next to the logo goes. */
 @media (max-width:600px){
   .titlebar{gap:4px;padding-left:10px}
   .brand{font-size:0;gap:0}
   .tabs{margin-left:4px}
-  #btnRefresh,#btnPin,#btnTheme,#btnFull{display:none}
+  #btnRefresh,#btnFull{display:none}
   .winctl{margin-left:0;padding-left:4px}
 }
 @media (prefers-reduced-motion:reduce){
@@ -736,11 +736,11 @@ button.link{padding:0;color:var(--accent);font-size:inherit;text-decoration:unde
 .editbar .ibtn:disabled{opacity:.35;cursor:default}
 .editbar .btn.on{background:var(--accent-soft);border-color:color-mix(in srgb,var(--accent) 55%,transparent);color:var(--accent)}
 .editbar .btn.on::before{content:"✓";margin-right:5px}
-body.editing :is(#btnSearch,#btnAssistant,#btnApps,#appTabs,#btnAdd,#btnRefresh,#btnPin,#btnLayout,#btnSettings,#sync){display:none}
-/* Refresh all, Add, Edit layout and the page's "Updated" are the page's: not over a mini app or the launcher.
+body.editing :is(#btnSearch,#btnAssistant,#btnApps,#appTabs,#btnAdd,#btnRefresh,#sync){display:none}
+/* Refresh all, Add and the page's "Updated" are the page's: not over a mini app or the launcher.
    They come first in the title bar's right-hand group (index.html), so the buttons after them
    stay put going between a mini app and the widgets. */
-.window:is(.screen-open,.apps-open) :is(#btnRefresh,#btnAdd,#btnLayout,#sync){display:none}
+.window:is(.screen-open,.apps-open) :is(#btnRefresh,#btnAdd,#sync){display:none}
 .dash.edit-dash{position:relative;grid-template-columns:var(--tracks)!important;overflow:auto}
 /* A column is a tinted band a little wider than its cards, so its edge shows beside them. */
 .col-add.show{opacity:1;width:100%}

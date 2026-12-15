@@ -2,9 +2,10 @@
 // a widget's (its actions, Refresh, Focus, Widget settings: actions.js openMenu, the same as its ⋯
 // and a long press), the page's on the dashboard's free space and the title bar (Add widget, Edit
 // layout, Refresh all, Settings), a tab's (tab-menu.js), an item's (item-menu.js), a launcher
-// tile's. Where text is typed or selected the webview's own stays, cut down to Cut, Copy and Paste
-// (webview_menu.rs); anywhere else a right-click shows nothing: never the browser's Back, Reload,
-// Save as, Print. One of these menus is open at a time, whichever module drew it (holdMenu), and
+// tile's; and the title bar's ⋯ (Edit layout, the window's mode, light or dark, Settings:
+// watchMoreButton). Where text is typed or selected the webview's own stays, cut down to Cut,
+// Copy and Paste (webview_menu.rs); anywhere else a right-click shows nothing: never the
+// browser's Back, Reload, Save as, Print. One of these menus is open at a time, whichever module drew it (holdMenu), and
 // all of them but the pet's are put up by `popMenu`: one copy of where a menu goes, its
 // keys, its focus and where the focus goes back.
 
@@ -58,6 +59,48 @@ export function watchRightClicks(env) {
         null, [t("Settings"), env.settings, "", "gear"],
       ], x, y, el);
     }
+  });
+}
+
+/**
+ * The rows of the title bar's ⋯, in this order: Edit layout, the window's mode and light or dark;
+ * then, under a line, Settings, last as in the page's menu. The mode and light or dark each say
+ * what they do now (the mode it goes to: on top, pinned to the desktop, back to normal; the look
+ * it switches to). A skin with one look says so, its row off. While the layout is edited only
+ * light or dark is there; in the tray popup, not the mode.
+ * `env`: { editing(), mode() ("normal", "top", "widget", "tray"), skin() ({ name, schemes }),
+ * dark(), settings(), editLayout(), cycleMode(), switchTheme() }.
+ */
+export function moreRows(env) {
+  const [editing, mode, skin, dark] = [env.editing(), env.mode(), env.skin(), env.dark()];
+  const one = skin.schemes.length < 2;
+  const only = skin.schemes[0] === "dark" ? t("{name} has only a dark look", { name: skin.name }) : t("{name} has only a light look", { name: skin.name });
+  const row = (name, run, ico, key, extra = {}) => menuItem(name, run, { icon: ico, "data-more": key, ...extra });
+  const pinned = mode === "top" || mode === "widget";
+  const modeName = { top: t("Pin to desktop"), widget: t("Unpin from the desktop") }[mode] || t("Keep on top of other apps");
+  return [
+    ...(editing ? [] : [row(t("Edit layout"), env.editLayout, "layout", "layout")]),
+    ...(editing || mode === "tray" ? [] : [row(modeName, env.cycleMode, pinned ? "pin" : "ontop", "mode")]),
+    row(one ? only : dark ? t("Switch to light mode") : t("Switch to dark mode"), env.switchTheme, dark ? "sun" : "moon", "theme", { disabled: one }),
+    ...(editing ? [] : [h("div", { class: "am-sep" }), row(t("Settings"), env.settings, "gear", "settings")]),
+  ];
+}
+
+/**
+ * Opens the menu of moreRows(env) under the title bar's ⋯ `btn` on its click. A press on `btn`
+ * while the menu is open closes it, as a press anywhere away from it (holdMenu); the click after
+ * that press does not open it again.
+ */
+export function watchMoreButton(btn, env) {
+  let close = null;
+  let shut = false;
+  // Seen before the menu's own listener, which is added each time it opens.
+  addEventListener("pointerdown", (e) => (shut = !!close && btn.contains(e.target)), true);
+  btn.addEventListener("click", (e) => {
+    // A click from the keyboard (detail 0) came with no press.
+    if (shut && e.detail) return void (shut = false);
+    btn.setAttribute("aria-expanded", "true");
+    close = popMenu(moreRows(env), { anchor: btn, align: "right", returnTo: btn, onClose: () => (btn.removeAttribute("aria-expanded"), (close = null)) });
   });
 }
 

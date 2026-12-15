@@ -159,6 +159,8 @@ const press = async (key, code = key, keyCode = 0) => {
 };
 const escape = () => press("Escape", "Escape", 27);
 const click = (selector) => shell.run(`(() => { const b = document.querySelector(${JSON.stringify(selector)}); if (!b) return false; b.click(); return true; })()`);
+/** A row of the title bar's ⋯ (context-menu.js moreRows): "layout", "mode", "theme" or "settings". */
+const more = (row) => shell.run(`(() => { document.querySelector("#btnMore")?.click(); const b = document.querySelector('.act-menu [data-more="${row}"]'); if (!b) return false; b.click(); return true; })()`);
 /** What a click on a title-bar button opened: a dialog, a drawer, a menu or a palette. */
 const overlay = () => shell.run(`(() => { const o = [...document.querySelectorAll("dialog[open], .modal, .drawer, .palette, .as, [role=dialog], [role=menu], .launcher, .gallery, #win.apps-open")].filter((n) => n.offsetParent !== null || getComputedStyle(n).position === "fixed"); return o.map((n) => n.className || n.tagName).join(" | "); })()`);
 
@@ -305,15 +307,21 @@ else {
   }
 }
 
-console.log("The theme button saves");
+console.log("The title bar's ⋯, and light or dark from it saves");
+await click("#btnMore");
+const moreRows = await shell.run(`[...document.querySelectorAll(".act-menu [data-more]")].map((b) => b.dataset.more).join(" ")`);
+check(moreRows === "layout mode theme settings", "⋯ has Edit layout, the mode, light or dark, Settings, in that order", moreRows);
+await shot(shell, "more-menu");
+await escape();
+check(await until(async () => !(await overlay()), 5000), "and closes with Esc", await overlay());
 const themeBefore = await shell.run(`document.documentElement.dataset.theme`);
-await click("#btnTheme");
+await more("theme");
 check(await until(async () => (await shell.run(`document.documentElement.dataset.theme`)) !== themeBefore, 5000), "the theme changes at once");
 check(await until(() => readConfig().theme && JSON.stringify(readConfig().theme) !== "{}", 8000), "and glyx.json says so", JSON.stringify(readConfig().theme));
 
 console.log("Screens open and close");
-for (const [button, name] of [["#btnSettings", "Settings"], ["#btnAdd", "Add widget"], ["#btnSearch", "the palette"], ["#btnApps", "Mini apps"]]) {
-  await click(button);
+for (const [open, name] of [[() => more("settings"), "Settings"], ...[["#btnAdd", "Add widget"], ["#btnSearch", "the palette"], ["#btnApps", "Mini apps"]].map(([b, n]) => [() => click(b), n])]) {
+  await open();
   const opened = await until(async () => Boolean(await overlay()), 8000);
   check(opened, `${name} opens`, await shell.run(`document.body.className + " / " + [...document.body.children].map((n) => n.tagName + "." + n.className).join(", ")`));
   await shot(shell, name.replace(/\W+/g, "-").toLowerCase());
@@ -322,7 +330,7 @@ for (const [button, name] of [["#btnSettings", "Settings"], ["#btnAdd", "Add wid
   if (await overlay()) await escape();
   check(await until(async () => !(await overlay()), 5000), `${name} closes with Esc`, await overlay());
 }
-await click("#btnLayout");
+await more("layout");
 check(await until(async () => (await shell.run(`document.body.classList.contains("editing")`)) === true, 8000), "Edit layout opens");
 await shot(shell, "edit-layout");
 // Nothing was changed, so Cancel leaves at once (a changed layout would ask first).
@@ -418,10 +426,10 @@ const screenUp = await until(async () => (await shell.run(`[...document.querySel
 check(screenUp, "Notes opens its screen", await shell.run(`[...document.querySelectorAll("iframe")].map((f) => new URL(f.src).pathname + " in " + (f.parentElement.className || f.parentElement.id)).join("; ")`));
 await shot(shell, "mini-app");
 check(await until(async () => (await shell.run(`document.querySelector("#appTabs")?.hidden === false && document.querySelectorAll("#appTabs button").length > 0`)) === true, 5000), "and a tab among the open mini apps");
-const shownIds = () => shell.run(`["btnAdd", "btnLayout", "sync"].filter((id) => document.getElementById(id)?.checkVisibility())`);
-check(((await shownIds()) || []).length === 0, "the title bar leaves out the page's Add, Edit layout and Updated over it", JSON.stringify(await shownIds()));
-// Edit layout from the palette over a mini app: the page it edits comes forward, not under the app.
-await click("#btnLayout");
+const shownIds = () => shell.run(`["btnAdd", "sync"].filter((id) => document.getElementById(id)?.checkVisibility())`);
+check(((await shownIds()) || []).length === 0, "the title bar leaves out the page's Add and Updated over it", JSON.stringify(await shownIds()));
+// Edit layout from ⋯ over a mini app: the page it edits comes forward, not under the app.
+await more("layout");
 check(await until(async () => (await shell.run(`document.body.classList.contains("editing") && !document.getElementById("win").classList.contains("screen-open")`)) === true, 8000),
   "Edit layout from it brings the page forward", await shell.run(`document.body.className + " / " + document.getElementById("win").className`));
 await shell.run(`[...document.querySelectorAll("button")].find((b) => b.textContent.trim() === "Cancel")?.click()`);
@@ -532,7 +540,7 @@ else {
 
 console.log("Widget lab");
 // Settings › Diagnostics › Widget lab: the plugin at every size it declares, each a lab instance.
-await click("#btnSettings");
+await more("settings");
 await until(async () => Boolean(await overlay()), 8000);
 await click('.as-link[data-for="diagnostics"]');
 const labButton = await until(async () => (await shell.run(`(() => { const b = [...document.querySelectorAll(".appset .as-row")].find((r) => r.querySelector(".as-label")?.textContent.trim() === "Widget lab")?.querySelector("button"); if (!b) return false; b.click(); return true; })()`)) === true, 8000);

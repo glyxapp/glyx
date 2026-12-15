@@ -852,8 +852,8 @@ pub fn window_action(app: AppHandle, action: String) -> Result<String, String> {
             w.set_fullscreen(on).map_err(|e| e.to_string())?;
             return Ok(if on { "on" } else { "off" }.to_string());
         }
-        // The title bar's pin button: normal -> top -> widget -> normal. Only the running app
-        // changes; the shell saves the mode to glyx.yml.
+        // The window's mode in the title bar's ⋯: normal -> top -> widget -> normal. Only the
+        // running app changes; the shell saves the mode to glyx.yml.
         "cycle-mode" => {
             let state = app.state::<AppState>();
             let mode = {

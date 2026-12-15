@@ -14,7 +14,7 @@ import { frameSession, hostSettle } from "./frame-session.js";
 import { headlessWanted, sameFrame, reviveLater } from "./headless.js";
 import { parking } from "./parked.js";
 import { openItemMenu } from "./item-menu.js";
-import { watchRightClicks, cardMenuAt } from "./context-menu.js";
+import { watchRightClicks, watchMoreButton, cardMenuAt } from "./context-menu.js";
 import { initVideo, videoCall, dropVideo, videoSight } from "./video.js";
 import { DEFAULT_SKIN, togglePreset, schemeOf, hostPreset, skinOf, todOf, flavorOf, syncWordOf, clockLineOf, addUserSkins, ensureSkinCss, paintAccent } from "./themes/index.js";
 import { initEffects, skinDeco, setAmbient, weatherSource, skinWeather, burst, showWallpaper, currentWallpaper, placeGlass, pillLens, onSeenChange } from "./themes/effects.js";
@@ -187,19 +187,6 @@ function applyTheme() {
   paintAccent(root, look.accent, true);
   document.body.classList.toggle("mode-widget", win.mode === "widget");
   document.body.classList.toggle("mode-tray", win.mode === "tray");
-  // One button cycles normal -> on top -> pinned to desktop; it shows the current mode.
-  const pin = $("#btnPin");
-  pin.classList.toggle("on", win.mode === "top" || win.mode === "widget");
-  pin.querySelector("use").setAttribute("href", win.mode === "top" ? "#ontop" : "#pin");
-  pin.title = { top: t("Kept on top of other apps. Click to pin to the desktop instead"), widget: t("Pinned to the desktop. Click to unpin") }[win.mode]
-    || t("Click to keep on top of other apps");
-  // The button shows the mode it switches to: a sun in dark mode, a moon in light mode.
-  // A skin with one scheme has nothing to switch to.
-  const themeBtn = $("#btnTheme");
-  themeBtn.querySelector("use").setAttribute("href", dark ? "#sun" : "#moon");
-  themeBtn.disabled = skin.schemes.length < 2;
-  const only = skin.schemes[0] === "dark" ? t("{name} has only a dark look", { name: skin.name }) : t("{name} has only a light look", { name: skin.name });
-  themeBtn.title = themeBtn.disabled ? only : dark ? t("Switch to light mode") : t("Switch to dark mode");
   for (const w of [...byId.values(), ...headless.values()]) if (w.ready) tellTheme(w);
   // The line of a card in alert is the skin's (themes/index.js flavor).
   for (const w of byId.values()) if (w.el.dataset.alert) alarmLine(w);
@@ -1541,7 +1528,7 @@ watchRightClicks({
   widgetSettings: (id) => openWidgetSettings(id, settingsEnv),
   pageOff: isEditing,
   addWidget: () => openAddWidget(dash.pageIndex, settingsEnv),
-  editLayout: () => $("#btnLayout").click(),
+  editLayout: () => editLayout(),
   refreshAll: () => refreshAllNow(),
   settings: () => openAppSettings(appSettingsEnv),
 });
@@ -1605,7 +1592,8 @@ function labVars(theme, fontSize) {
   probe.remove();
   return { ...vars, ...skinFields(skin, scheme), density: "comfortable", glass: "", scale: SCALE[fontSize] || 1 };
 }
-$("#btnLayout").onclick = async () => {
+/** Edit layout, from the title bar's ⋯ and the page's right-click menu. */
+async function editLayout() {
   if (isEditing()) return;
   // The page it edits shows (a mini app or the launcher steps aside, as the palette's Edit layout
   // can come from there); smart layout needs what each widget's content needs, measured on it.
@@ -1632,7 +1620,7 @@ $("#btnLayout").onclick = async () => {
     // Widgets removed there get the drawer's Undo, all of them at once.
     undoRemove: (text, list) => settingsEnv.undoRemove(text, list),
   });
-};
+}
 const appSettingsEnv = {
   invoke,
   listen,
@@ -1662,7 +1650,6 @@ const appSettingsEnv = {
   /** Clears the shown page's own skin so it follows the app skin again (setPageSkin), written at once. */
   clearPageSkin: () => setPageSkin(dash.pageIndex, null),
 };
-$("#btnSettings").onclick = () => openAppSettings(appSettingsEnv);
 watchFocusDrag();
 // What the modules split from main.js ask of it (dash-state.js board).
 Object.assign(board, { relayout, tellContext, applyLook, applyTheme, showPage, smartPage, toggleFullscreen, preview: settingsEnv.preview });
@@ -1682,7 +1669,7 @@ const ext = extensionsHost({
   addWidget: (q) => openAddWidget(dash.pageIndex, settingsEnv, q),
   settings: () => openAppSettings(appSettingsEnv),
   gallery: (tab) => openGallery(tab || "templates"),
-  theme: () => $("#btnTheme").click(),
+  theme: () => switchTheme(),
   refresh: () => refreshAllNow(),
   notify: (m) => settingsEnv.notify(m),
   confirm: (w, q, ok) => calls.confirmOnce(w, q, ok),
@@ -1728,17 +1715,23 @@ $("#btnClose").onclick = () => invoke("window_action", { action: "hide" });
 function saveApp(path, value) {
   return edit(settingsEnv, () => [{ op: "set", path, value }]);
 }
-// The mode is written to glyx.yml too, or the next config reload (any saved setting) would unpin.
-$("#btnPin").onclick = async () => {
+/**
+ * The window's mode one step on: normal -> on top -> pinned to the desktop -> normal. Written to
+ * glyx.yml too, or the next config reload (any saved setting) would unpin.
+ */
+async function cycleMode() {
   dash.layout.window.mode = await invoke("window_action", { action: "cycle-mode" });
   // The host put back the backdrop of the app's skin; the one of the page shown goes back on.
   dash.appliedBackdrop = null;
   applyTheme();
   saveApp("/window/mode", dash.layout.window.mode);
-};
-/** "Same as Windows" or "By time of day" the title bar's button left (togglePreset). */
+}
+/** "Same as Windows" or "By time of day" that switching light or dark left (togglePreset). */
 let toggledFrom = null;
-$("#btnTheme").onclick = () => {
+/** Light or dark, from the title bar's ⋯ and the palette. */
+function switchTheme() {
+  // A skin with one scheme has nothing to switch to (its row in the ⋯ menu is off, and says so).
+  if (skinOf(root.dataset.skin).schemes.length < 2) return;
   const dark = matchMedia("(prefers-color-scheme: dark)").matches;
   // A moment that sets light or dark: changed until it ends, nothing written (docs/moments.md §5).
   const held = holdPreset(dash.layout.moments, heldPreset, root.dataset.theme, root.dataset.skin, dark);
@@ -1746,7 +1739,12 @@ $("#btnTheme").onclick = () => {
   [dash.layout.theme.preset, toggledFrom] = togglePreset(dash.layout.theme.preset, root.dataset.theme, toggledFrom, dash.layout.theme.skin || DEFAULT_SKIN, dark);
   applyTheme();
   saveApp("/theme/preset", dash.layout.theme.preset);
-};
+}
+// The title bar's ⋯ (context-menu.js): Edit layout, the window's mode, light or dark, Settings.
+watchMoreButton($("#btnMore"), {
+  editing: isEditing, mode: () => dash.layout.window.mode, skin: () => skinOf(root.dataset.skin), dark: () => root.dataset.theme === "dark",
+  settings: () => openAppSettings(appSettingsEnv), editLayout, cycleMode, switchTheme,
+});
 document.addEventListener("keydown", (e) => {
   // Esc leaves Focus, unless a drawer or dialog over it takes the key.
   if (e.key === "Escape" && inFocus() && !e.defaultPrevented && !document.querySelector(".scrim")) leaveFocus();

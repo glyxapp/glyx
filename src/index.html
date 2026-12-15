@@ -157,17 +157,15 @@
     <nav class="tabs app-tabs" id="appTabs" aria-label="Mini apps open" data-t hidden></nav>
     <div class="spacer" data-tauri-drag-region></div>
     <div class="sync" id="sync" data-tauri-drag-region></div>
-    <!-- The page's own buttons (Refresh all, Add, Edit layout) come first: hidden over a mini app, they take nothing from under the others. -->
+    <!-- The page's own buttons (Refresh all, Add) come first: hidden over a mini app, they take nothing from under the others. -->
     <button class="ibtn" id="btnRefresh" data-t title="Refresh all (F5)"><svg class="i"><use href="#refresh"/></svg></button>
     <button class="ibtn" id="btnAdd" data-t title="Add a widget to this page" aria-label="Add a widget to this page"><svg class="i"><use href="#plus"/></svg></button>
-    <button class="ibtn" id="btnLayout" data-t title="Edit layout" aria-label="Edit layout"><svg class="i"><use href="#layout"/></svg></button>
     <button class="ibtn" id="btnSearch" data-t title="Search and commands (Ctrl+K)" aria-label="Search and commands (Ctrl+K)" aria-keyshortcuts="Control+K"><svg class="i"><use href="#search"/></svg></button>
     <!-- The assistant's drawer (assistant.js), shown while there is one (docs/assistant.md §4). -->
     <button class="ibtn" id="btnAssistant" data-t title="Assistant (Ctrl+J)" aria-label="Assistant (Ctrl+J)" aria-keyshortcuts="Control+J" aria-pressed="false" hidden><svg class="i"><use href="#spark"/></svg></button>
     <button class="ibtn" id="btnApps" data-t title="Mini apps" aria-label="Mini apps"><svg class="i"><use href="#grid"/></svg></button>
-    <button class="ibtn" id="btnSettings" data-t title="Settings" aria-label="Settings"><svg class="i"><use href="#gear"/></svg></button>
-    <button class="ibtn" id="btnPin" data-t title="Pin to desktop"><svg class="i"><use href="#pin"/></svg></button>
-    <button class="ibtn" id="btnTheme" data-t title="Switch to light mode"><svg class="i"><use href="#sun"/></svg></button>
+    <!-- Edit layout, the window's mode, light or dark, Settings (context-menu.js watchMoreButton). -->
+    <button class="ibtn" id="btnMore" data-t title="More" aria-label="More" aria-haspopup="menu"><svg class="i"><use href="#more"/></svg></button>
     <div class="winctl">
       <button class="ibtn" id="btnFull" data-t title="Full screen (F11)"><svg class="i"><use href="#expand"/></svg></button>
       <button class="ibtn" id="btnMin" data-t title="Minimize" aria-label="Minimize"><svg class="i"><use href="#min"/></svg></button>

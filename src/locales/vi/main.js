@@ -1,12 +1,5 @@
 export default {
   "Go back": "Quay lại",
-  "Kept on top of other apps. Click to pin to the desktop instead": "Đang nằm trên các ứng dụng khác. Bấm để ghim xuống màn hình nền",
-  "Pinned to the desktop. Click to unpin": "Đang ghim xuống màn hình nền. Bấm để bỏ ghim",
-  "Click to keep on top of other apps": "Bấm để luôn nằm trên các ứng dụng khác",
-  "{name} has only a dark look": "{name} chỉ có giao diện tối",
-  "{name} has only a light look": "{name} chỉ có giao diện sáng",
-  "Switch to light mode": "Chuyển sang chế độ sáng",
-  "Switch to dark mode": "Chuyển sang chế độ tối",
   "A widget is busy and every widget is waiting for it. If it does not pass, reload widgets one at a time or restart Glyx.":
     "Một widget đang bận và mọi widget phải chờ nó. Nếu không tự hết, hãy tải lại từng widget hoặc khởi động lại Glyx.",
   "The data folder {path} is not available. Glyx runs read-only: nothing widgets save is kept.":

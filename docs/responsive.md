@@ -25,7 +25,7 @@ Sau đó SDK **tự kiểm** (`auditFit`, 350 ms sau lần fit cuối): chữ ha
 
 Trang trí cố ý tràn mép (nền mờ của Media) gắn `data-bleed` hoặc `aria-hidden="true"` để không bị tính.
 
-Shell: dưới 600 px thanh tiêu đề bỏ chữ Glyx cạnh logo và các nút có đường khác (Refresh all là F5 và palette, sáng/tối và Ghim ở palette và Settings, toàn màn hình là F11); tab trang luôn giữ chỗ cho khoảng một tab, cuộn bằng bánh xe, tab đang mở luôn được cuộn vào tầm nhìn.
+Shell: dưới 600 px thanh tiêu đề bỏ chữ Glyx cạnh logo và các nút có đường khác (Refresh all là F5 và palette, toàn màn hình là F11; Edit layout, Ghim, sáng/tối và Settings luôn ở trong nút ⋯); tab trang luôn giữ chỗ cho khoảng một tab, cuộn bằng bánh xe, tab đang mở luôn được cuộn vào tầm nhìn.
 
 ## 3. Plugin phải làm gì
 

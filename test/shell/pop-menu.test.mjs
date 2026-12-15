@@ -1,7 +1,7 @@
 // node --test test/shell/pop-menu.test.mjs
 // The one popup menu of the main window (context-menu.js popMenu): where it goes, the row in
-// focus, its keys, how it closes and where the focus goes back; and the four menus drawn with it
-// (a widget's ⋯ and right-click, the page's, an item's, a tab's).
+// focus, its keys, how it closes and where the focus goes back; and the menus drawn with it (a
+// widget's ⋯ and right-click, the page's, an item's, a tab's, the title bar's ⋯).
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
@@ -11,7 +11,7 @@ import { fakeDom } from "../support/dom.mjs";
 const dom = fakeDom({ width: 800, height: 600, layout: (n) => (n.classList.contains("act-menu") ? { width: 200, height: 120 } : null) });
 dom.install();
 const { document, window, el } = dom;
-const { popMenu, menuItem, menuPlace, showMenu, closeMenu } = await import("../../src/context-menu.js");
+const { popMenu, menuItem, menuPlace, showMenu, closeMenu, moreRows, watchMoreButton } = await import("../../src/context-menu.js");
 const { openItemMenu } = await import("../../src/item-menu.js");
 const tick = () => new Promise((r) => setTimeout(r, 0));
 const menus = () => document.body.querySelectorAll(".act-menu");
@@ -129,4 +129,53 @@ test("a widget's ⋯ menu, an item's, a tab's and the page's are all popMenu's; 
     if (p === "context-menu.js") continue;
     assert.doesNotMatch(src, /addEventListener\("(pointerdown|keydown|blur)"|menuKeys\(|menu\.offset|document\.body\.append/, `${p} draws and places no menu itself`);
   }
+});
+
+/** What the title bar's ⋯ is told (main.js), with `o` over it; `ran`, the rows chosen. */
+const moreEnv = (ran, o = {}) => ({
+  editing: () => false, mode: () => "normal", skin: () => ({ name: "Nebula", schemes: ["dark", "light"] }), dark: () => true,
+  settings: () => ran.push("settings"), editLayout: () => ran.push("layout"), cycleMode: () => ran.push("mode"), switchTheme: () => ran.push("theme"), ...o,
+});
+const rowNames = (rows) => rows.map((r) => (r.classList.contains("am-sep") ? "—" : r.textContent));
+
+test("the title bar's ⋯: Edit layout, the mode, light or dark, each saying what it does now; Settings last", () => {
+  const rows = moreRows(moreEnv([]));
+  assert.deepEqual(rowNames(rows), ["Edit layout", "Keep on top of other apps", "Switch to light mode", "—", "Settings"]);
+  assert.deepEqual(rows.filter((r) => r.dataset.more).map((r) => r.dataset.more), ["layout", "mode", "theme", "settings"]);
+  assert.equal(rowNames(moreRows(moreEnv([], { mode: () => "top", dark: () => false })))[1], "Pin to desktop");
+  assert.equal(rowNames(moreRows(moreEnv([], { mode: () => "top", dark: () => false })))[2], "Switch to dark mode");
+  assert.equal(rowNames(moreRows(moreEnv([], { mode: () => "widget" })))[1], "Unpin from the desktop");
+  // The tray popup has no mode to change; the layout editor leaves light or dark alone.
+  assert.deepEqual(rowNames(moreRows(moreEnv([], { mode: () => "tray" }))), ["Edit layout", "Switch to light mode", "—", "Settings"]);
+  assert.deepEqual(rowNames(moreRows(moreEnv([], { editing: () => true }))), ["Switch to light mode"]);
+  // A skin with one look says so, its row off.
+  const [only] = moreRows(moreEnv([], { editing: () => true, skin: () => ({ name: "Neon", schemes: ["dark"] }) }));
+  assert.equal(only.textContent, "Neon has only a dark look");
+  assert.ok(only.disabled);
+});
+
+test("⋯ opens under itself; a press on it while open closes the menu and the click after does not open it again", async () => {
+  const ran = [];
+  const btn = el("button", { "aria-haspopup": "menu", box: { left: 700, top: 6, width: 32, height: 32 } });
+  document.body.append(btn);
+  const before = window.own.length;
+  watchMoreButton(btn, moreEnv(ran));
+  btn.click();
+  assert.equal(menus().length, 1);
+  assert.equal(btn.getAttribute("aria-expanded"), "true");
+  assert.deepEqual(placeOf(menus()[0]), [532, 42], "under it, its right edge at the button's");
+  await tick();
+  window.fire("pointerdown", { target: btn });
+  assert.equal(menus().length, 0, "a press away from the menu, on ⋯ too, closes it");
+  assert.equal(btn.getAttribute("aria-expanded"), null);
+  btn.fire("click", { target: btn, detail: 1 });
+  assert.equal(menus().length, 0, "the click of that press does not open it again");
+  window.fire("pointerdown", { target: btn });
+  btn.fire("click", { target: btn, detail: 1 });
+  assert.equal(menus().length, 1, "the next one does");
+  menus()[0].querySelector('[data-more="layout"]').click();
+  assert.deepEqual(ran, ["layout"]);
+  assert.equal(menus().length, 0);
+  for (const [type, fn] of window.own.slice(before)) window.removeEventListener(type, fn);
+  btn.remove();
 });
