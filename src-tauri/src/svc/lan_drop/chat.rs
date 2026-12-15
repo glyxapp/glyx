@@ -87,7 +87,7 @@ pub struct Received {
     pub at: u64,
 }
 
-/// A pairing made or undone, for Settings › Local network.
+/// A pairing made or undone, for Settings › Permissions › Local network.
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct PairEvent {
     pub fp: String,

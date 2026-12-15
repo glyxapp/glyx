@@ -174,7 +174,7 @@ Cho người không cài gì: người dùng chọn file, Glyx mở phiên downl
 | Ghép đôi, gỡ ghép đôi, chặn máy | Nghe sự kiện: máy đến, máy đi, tiến độ, tin tới, file đã nhận |
 | Quyền của từng plugin, nhật ký truy cập (§6.4, §6.5) | |
 
-Không có lời gọi nào để plugin bật nghe, đổi chỗ lưu, ghép đôi hay đồng ý nhận file. Những việc đó nằm trong Settings › Mạng nội bộ (§6.6) và trong hộp thoại của shell. Plugin chỉ **xin** được (2026-12-15): `lan.askReceive()` từ một cú bấm mở hộp thoại của Glyx (*Khi app đang mở* / *Luôn luôn* / *Không*), và chỉ câu trả lời của người dùng bật nghe. `glyx.drop` có nút *Cho máy khác gửi tới…* cạnh dòng trạng thái, thành *Dừng nhận* khi đang nhận. Quyền đã bị tắt thì xin lại bằng `host.permissions.request` (DESIGN.md §4.3).
+Không có lời gọi nào để plugin bật nghe, đổi chỗ lưu, ghép đôi hay đồng ý nhận file. Những việc đó nằm trong Settings › Quyền › Mạng nội bộ (§6.6) và trong hộp thoại của shell. Plugin chỉ **xin** được (2026-12-15): `lan.askReceive()` từ một cú bấm mở hộp thoại của Glyx (*Khi app đang mở* / *Luôn luôn* / *Không*), và chỉ câu trả lời của người dùng bật nghe. `glyx.drop` có nút *Cho máy khác gửi tới…* cạnh dòng trạng thái, thành *Dừng nhận* khi đang nhận. Quyền đã bị tắt thì xin lại bằng `host.permissions.request` (DESIGN.md §4.3).
 
 ### 6.2 Phạm vi quyền (`permissions.lan`)
 
@@ -230,13 +230,15 @@ Mỗi việc một plugin làm qua `lan` được ghi lại, để người dùn
 
 Settings có một nhóm **Quyền** riêng trong danh sách bên trái (`src/access-settings.js`), cùng dữ liệu (`access_cmd.rs`):
 
-- **Mạng nội bộ** (§6.6), thêm phần *Thiết bị theo địa chỉ*: công tắc `net.lan` của từng plugin.
+- **Mạng nội bộ** (§6.6), thêm phần *Thiết bị trong mạng* (trước 2026-12-15 là *Thiết bị theo địa chỉ*): công tắc `net.lan` của từng plugin.
 - **Bàn phím** (`keys`), **Nội dung đang phát** (`media`), **Bộ nhớ tạm** (`clipboard`), **Lệnh** (`commands`, từng lệnh một công tắc): mỗi trang liệt kê plugin xin quyền đó, công tắc của từng plugin, và hoạt động của loại quyền đó.
 - **Theo plugin**: chọn một plugin, thấy mọi quyền của nó: những quyền tắt được (công tắc), những quyền đi kèm plugin (chỉ gỡ plugin mới bỏ được: `storage`, các host trong `net`, `notify`…), và hoạt động riêng của nó, có *Xoá nhật ký*. Trang cài đặt của widget có nút *Tắt bớt…* mở thẳng tới đây.
 
 Tắt một quyền thì lời gọi sau trả `REVOKED` và được ghi vào nhật ký; tắt `keys` của plugin cuối cùng còn đếm phím thì Glyx thôi nghe bàn phím. *Máy được phép* nằm trong chi tiết plugin của bảng Tổng quan, với plugin xin `lan`: *Mọi máy*, hay *Chỉ các máy được chọn* (bắt đầu với các máy đã ghép đôi). Máy không được phép thì không có trong `peers()`, không gửi hay nhắn tới được, lượt truyền và tệp nhận từ nó không hiện, và tin từ nó bị bỏ, có ghi nhật ký. Huỷ ghép đôi hay chặn một máy thì nó rời mọi danh sách.
 
-### 6.6 Settings › Mạng nội bộ
+### 6.6 Settings › Quyền › Mạng nội bộ
+
+Một tab của Settings › Quyền từ 2026-12-15 (docs/settings.md §7.2), trước đó là một trang riêng.
 
 Phần của shell, plugin không vẽ được:
 

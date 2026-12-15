@@ -174,7 +174,7 @@ Changed from the first draft (2026-12-09): this is a **public SDK API**, not onl
 | Pairing, unpairing, blocking | Hear events: a device comes or goes, progress, a message, a file received |
 | Each plugin's grants, the access log (§6.4, §6.5) | |
 
-No call lets a plugin turn listening on, change the folder, pair or accept a file. Those live in Settings › Local network (§6.6) and in the shell's dialogs. A plugin can only **ask** (2026-12-15): `lan.askReceive()` from a click opens Glyx's dialog (*While the app is open* / *Always* / *Not now*), and only the user's answer turns listening on. `glyx.drop` has a *Let others send…* button beside its status line, *Stop receiving* while it receives. A permission the user turned off is asked back with `host.permissions.request` (DESIGN.md §4.3).
+No call lets a plugin turn listening on, change the folder, pair or accept a file. Those live in Settings › Permissions › Local network (§6.6) and in the shell's dialogs. A plugin can only **ask** (2026-12-15): `lan.askReceive()` from a click opens Glyx's dialog (*While the app is open* / *Always* / *Not now*), and only the user's answer turns listening on. `glyx.drop` has a *Let others send…* button beside its status line, *Stop receiving* while it receives. A permission the user turned off is asked back with `host.permissions.request` (DESIGN.md §4.3).
 
 ### 6.2 Scopes (`permissions.lan`)
 
@@ -230,13 +230,15 @@ Each thing a plugin does through `lan` is recorded, so the user can see which pl
 
 Settings has a **Permissions** group of its own in the list on the left (`src/access-settings.js`), on the same data (`access_cmd.rs`):
 
-- **Local network** (§6.6), with a *Devices by address* part added: each plugin's `net.lan` switch.
+- **Local network** (§6.6), with a *Devices on the network* part added (*Devices by address* until 2026-12-15): each plugin's `net.lan` switch.
 - **Keyboard** (`keys`), **What is playing** (`media`), **Clipboard** (`clipboard`), **Commands** (`commands`, a switch per command): each page lists the plugins that ask for it, a switch for each, and that kind's activity.
 - **By plugin**: pick a plugin and see all it may do: what can be turned off (switches), what goes with the plugin (only uninstalling takes it back: `storage`, the hosts in `net`, `notify`…), and its own activity, with *Clear log*. A widget's settings have a *Turn some off…* button that opens it there.
 
 Turning one off makes the next call return `REVOKED`, logged; turning off `keys` for the last plugin that counts keys stops Glyx listening to the keyboard. *Allowed devices* is in a plugin's detail under the Overview table, for one that asks for `lan`: *Every device*, or *Only the devices ticked* (starting with the paired ones). A device it may not reach is not in its `peers()`, cannot be sent or messaged, its transfers and received files do not show, and its messages are dropped, logged. Unpairing or blocking a device takes it out of every list.
 
-### 6.6 Settings › Local network
+### 6.6 Settings › Permissions › Local network
+
+A tab of Settings › Permissions since 2026-12-15 (docs/settings.md §7.2), a page of its own before.
 
 The shell's, which no plugin draws:
 

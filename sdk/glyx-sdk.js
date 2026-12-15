@@ -3284,7 +3284,7 @@
      * Send on the LAN (docs/lan-drop.md §6; permission "lan": ["peers", "messages", "files"]).
      * Devices are ids made for this plugin; files to send are picked by the user in Windows'
      * picker, never named by the page; the user accepts what comes in, in the host's own dialog.
-     * Every call is in the access log (Settings › Local network), and a scope the user turned
+     * Every call is in the access log (Settings › Permissions › Local network), and a scope the user turned
      * off answers REVOKED.
      */
     lan: Object.freeze({

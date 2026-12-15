@@ -891,7 +891,7 @@ export interface GlyxHost {
      */
     on(id: string, cb: (args: { text: string }) => CommandResult | Promise<CommandResult>): () => void;
     /**
-     * Runs command `id` of another package, one `permissions.commands` names ("<plugin>/<id>").
+     * Runs command `id` of another plugin, one `permissions.commands` names ("<plugin>/<id>").
      * Without a click or key in a page someone sees, the user is asked first (CANCELLED when they
      * say no; BUSY while another question of this widget waits). Resolves the widget that ran it,
      * `sent: true` when it did not answer in time; rejects NOT_INSTALLED, NO_CARD, BLOCKED,
@@ -1280,7 +1280,7 @@ export interface GlyxHost {
     /**
      * Asks that others on this network can send here: Glyx asks its user in its own dialog (while
      * an app of the local network is open, always, or not), and only that answer turns receiving
-     * on, as Settings › Local network would. Resolves with what it is now; asks nothing when it is
+     * on, as Settings › Permissions › Local network would. Resolves with what it is now; asks nothing when it is
      * already on. On a click (NO_GESTURE otherwise); OFFLINE on a network Windows calls Public.
      * Any scope. `supports("lan.receive")`.
      */

@@ -67,7 +67,7 @@ fn no_preview(c: &Call<'_>) -> CallResult<()> {
 
 async fn node(c: &Call<'_>) -> CallResult<Arc<Node>> {
     lan_drop::lan().touch(c.app, &c.state.paths.data_root).await.ok_or_else(|| {
-        CallError::new(Code::Offline, "not on a private network now (Settings › Local network says why)")
+        CallError::new(Code::Offline, "not on a private network now (Settings › Permissions › Local network says why)")
     })
 }
 
@@ -149,7 +149,7 @@ pub async fn status(c: &Call<'_>) -> CallResult<Value> {
 /// `lan.askReceive`: on a click (frame-calls.js), Glyx asks its user in its own dialog whether
 /// others on this network may send to this computer: while a page of the local network is open
 /// (`open`), always (`always`), or not. `{ receive }`, what it is now: the page never sets it, the
-/// user's answer does, as Settings › Local network would. Asked only while it is off; OFFLINE on a
+/// user's answer does, as Settings › Permissions › Local network would. Asked only while it is off; OFFLINE on a
 /// network Windows calls Public, where nothing is received whatever is chosen. Any scope (§6.1).
 pub async fn ask_receive(c: &Call<'_>) -> CallResult<Value> {
     let a = check(c, None, "askReceive")?;

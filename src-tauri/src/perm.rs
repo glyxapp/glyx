@@ -41,7 +41,7 @@ pub fn revocable_label(perm: &str, scope: &str) -> String {
         ("clipboard", _) => say("Put text on the clipboard", "Chép chữ vào bộ nhớ tạm").into(),
         ("media", _) => say("See what is playing in any app, and play, pause or skip it", "Xem nội dung đang phát trong mọi app, và phát, dừng hay chuyển bài").into(),
         ("keys", _) => say("Count the keys you press and words you type in any app (not which keys)", "Đếm số phím bạn bấm và số từ bạn gõ trong mọi app (không biết là phím nào)").into(),
-        ("commands", entry) => say("Run the command {entry} of another package", "Chạy lệnh {entry} của gói khác").replace("{entry}", entry),
+        ("commands", entry) => say("Run the command {entry} of another plugin", "Chạy lệnh {entry} của plugin khác").replace("{entry}", entry),
         (perm, scope) => format!("{perm} {scope}"),
     }
 }

@@ -199,7 +199,7 @@ mod tests {
         assert_eq!(step(&a, "acme.x", "keys", WHOLE, &whole, false, false), Step::Ask(whole.clone()));
         assert!(lately(Some(1_000), 1_000 + NO_AGAIN_MS - 1) && !lately(Some(1_000), 1_000 + NO_AGAIN_MS) && !lately(None, 0));
         assert_eq!(step(&a, "acme.x", "keys", WHOLE, &whole, false, true), Step::RefusedLately);
-                // A lan scope brings peers, which it needs, when that is off too.
+        // A lan scope brings peers, which it needs, when that is off too.
         let lan = scopes(&["peers", "files"]);
         a.set_scope("acme.x", "lan", "peers", false);
         a.set_scope("acme.x", "lan", "files", false);

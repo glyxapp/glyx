@@ -353,8 +353,8 @@ pub async fn ask_receive(app: &AppHandle, plugin: &str, me: &str) -> Option<Rece
     let always = crate::lang::say("Always", "Luôn luôn").to_string();
     let no = crate::lang::say("Not now", "Không").to_string();
     let text = crate::lang::say(
-        "{plugin} asks that devices on your local network can send files and messages to {me}.\n\nWhile the app is open: only while an app of the local network is open.\nAlways: also while Glyx is in the tray.\n\nThe first time, Windows asks whether Glyx may take connections: allow it on the networks you use here. You can change this in Settings › Local network.",
-        "{plugin} xin cho các máy trong mạng nội bộ gửi tệp và tin nhắn tới {me}.\n\nKhi app đang mở: chỉ nhận trong lúc một app mạng nội bộ đang mở.\nLuôn luôn: nhận cả khi Glyx ẩn xuống khay.\n\nLần đầu, Windows sẽ hỏi có cho Glyx nhận kết nối không: hãy cho phép trên các mạng bạn dùng ở đây. Đổi lại được trong Cài đặt › Mạng nội bộ.",
+        "{plugin} asks that devices on your local network can send files and messages to {me}.\n\nWhile the app is open: only while an app of the local network is open.\nAlways: also while Glyx is in the tray.\n\nThe first time, Windows asks whether Glyx may take connections: allow it on the networks you use here. You can change this in Settings › Permissions › Local network.",
+        "{plugin} xin cho các máy trong mạng nội bộ gửi tệp và tin nhắn tới {me}.\n\nKhi app đang mở: chỉ nhận trong lúc một app mạng nội bộ đang mở.\nLuôn luôn: nhận cả khi Glyx ẩn xuống khay.\n\nLần đầu, Windows sẽ hỏi có cho Glyx nhận kết nối không: hãy cho phép trên các mạng bạn dùng ở đây. Đổi lại được trong Cài đặt › Quyền › Mạng nội bộ.",
     )
     .replace("{plugin}", plugin)
     .replace("{me}", me);

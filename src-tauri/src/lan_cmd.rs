@@ -1,4 +1,4 @@
-//! What Settings › Local network asks of the host (docs/lan-drop.md §6.5, §6.6): the shell's own
+//! What Settings › Permissions › Local network asks of the host (docs/lan-drop.md §6.5, §6.6): the shell's own
 //! controls of sending on the LAN, which no plugin reaches. When it receives, its name and folder;
 //! each plugin's `lan` scopes, which the user turns on and off; the access log.
 
@@ -91,7 +91,7 @@ pub async fn lan_settings_set(app: AppHandle, patch: Map<String, Value>) -> Call
     lan_settings(app).await
 }
 
-/// `{ id }`: this computer forgets a paired device (Settings › Local network).
+/// `{ id }`: this computer forgets a paired device (Settings › Permissions › Local network).
 #[tauri::command]
 pub async fn lan_unpair(app: AppHandle, id: String) -> CallResult<Value> {
     let root = app.state::<AppState>().paths.data_root.clone();

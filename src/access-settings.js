@@ -2,7 +2,7 @@
 // each (permissionsPage): Overview (accessPage), first: every plugin and kind in one table; Local
 // network (lan-settings.js, with net.lan's part from here); and one per kind of permission the
 // user may take back (permPage: Keyboard, What is playing, Clipboard, Commands). What the user can take back after installing it (perm.rs REVOCABLE: lan scope by scope,
-// net.lan, clipboard, media, keys, and each command of another package), each a switch that
+// net.lan, clipboard, media, keys, and each command of another plugin), each a switch that
 // applies at once (access_cmd.rs); what goes with the plugin itself, in words, as the install
 // dialog said it; and what it did, from the access log. The shell's, which no plugin draws.
 // `ctx`: { s, env, group, item, pick: { id } }, `pick` the plugin shown, kept across build().
