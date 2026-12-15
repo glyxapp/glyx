@@ -10,11 +10,16 @@ All notable changes to Glyx. The release workflow publishes the section of a ver
 - The buttons that show only when you point at something (a card's title bar, a tab's ✕, a mini app's ⋯) stay a moment after the mouse leaves, so they no longer blink as you cross a gap. An app tab no longer shrinks when its ✕ hides, so the tabs after it stay where they were.
 - In *Add widget*, moving from one setup to the next no longer flashes the plain widget in between.
 - Clicking a card's bottom edge, or the edges in *Edit layout*, no longer resizes it by accident: a small shake while clicking, or the first click of the double-click that goes back to *Auto*, used to make the card *Fixed* at its height and save it. An edge now moves once you pull it a few pixels.
+- Trying options in a widget's drawer no longer holds up the other cards while the passwords and keys saved for that widget are read.
 
 ### Settings
 
 - *Reopen mini app windows* (*General*) and *Check automatically* (*About & updates*) go back to how they were if the change could not be made, instead of showing a setting that is not in force.
 - A button on the *Sync* page no longer stays greyed out after its action fails.
+
+### Sync and LAN
+
+- Computers in the same sync group, which pair with each other on the local network on their own, could rarely get stuck doing so while a sync was under way: syncing and *Send on LAN* then stopped until Glyx was restarted. They no longer wait on each other.
 
 ### Pets and mini apps
 
