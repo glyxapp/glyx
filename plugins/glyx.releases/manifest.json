@@ -3,7 +3,7 @@
   "name": { "en": "Releases", "vi": "Bản phát hành" },
   "version": "0.2.0",
   "apiVersion": 2,
-  "description": "Latest releases of GitHub repositories, newest first; new ones stay marked until you open them",
+  "description": { "en": "Latest releases of GitHub repositories, newest first; new ones stay marked until you open them", "vi": "Các bản phát hành mới nhất của những repository GitHub, mới nhất trước; bản mới được đánh dấu đến khi bạn mở" },
   "icon": "tag",
   "category": "news",
   "permissions": {

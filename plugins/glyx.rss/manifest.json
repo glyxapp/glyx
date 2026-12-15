@@ -3,7 +3,7 @@
   "name": "RSS",
   "version": "0.5.0",
   "apiVersion": 2,
-  "description": "Merge RSS, Atom and JSON feeds into one list",
+  "description": { "en": "Merge RSS, Atom and JSON feeds into one list", "vi": "Gộp các feed RSS, Atom và JSON thành một danh sách" },
   "icon": "rss",
   "category": "news",
   "permissions": {

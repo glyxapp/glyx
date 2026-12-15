@@ -3,7 +3,7 @@
   "name": { "en": "Monitor", "vi": "Giám sát" },
   "version": "0.4.0",
   "apiVersion": 2,
-  "description": "Uptime, latency and recent history of HTTP endpoints, including servers on your local network",
+  "description": { "en": "Uptime, latency and recent history of HTTP endpoints, including servers on your local network", "vi": "Thời gian hoạt động, độ trễ và lịch sử gần đây của các endpoint HTTP, kể cả máy chủ trong mạng nội bộ của bạn" },
   "icon": "pulse",
   "category": "system",
   "permissions": {

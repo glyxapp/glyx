@@ -3,7 +3,7 @@
   "name": { "en": "Clock", "vi": "Đồng hồ" },
   "version": "0.3.0",
   "apiVersion": 2,
-  "description": "Local time, week number and other time zones with their offset",
+  "description": { "en": "Local time, week number and other time zones with their offset", "vi": "Giờ địa phương, số tuần và các múi giờ khác kèm độ lệch" },
   "icon": "clock",
   "category": "time",
   "permissions": {},

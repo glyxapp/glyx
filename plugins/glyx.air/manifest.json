@@ -3,7 +3,7 @@
   "name": { "en": "Air quality", "vi": "Chất lượng không khí" },
   "version": "0.1.0",
   "apiVersion": 2,
-  "description": "Air quality index (AQI) now and for the next hours, with PM2.5, PM10 and other pollutants and what to do about it, from Open-Meteo (no API key)",
+  "description": { "en": "Air quality index (AQI) now and for the next hours, with PM2.5, PM10 and other pollutants and what to do about it, from Open-Meteo (no API key)", "vi": "Chỉ số chất lượng không khí (AQI) bây giờ và trong các giờ tới, kèm PM2.5, PM10, các chất ô nhiễm khác và nên làm gì, từ Open-Meteo (không cần API key)" },
   "icon": "wind",
   "category": "data",
   "permissions": {

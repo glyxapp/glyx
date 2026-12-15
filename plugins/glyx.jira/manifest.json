@@ -3,7 +3,7 @@
   "name": "Jira",
   "version": "0.1.0",
   "apiVersion": 2,
-  "description": "Jira Cloud issues assigned to you, or any JQL search, by status, with priority and due dates, with your email and an API token",
+  "description": { "en": "Jira Cloud issues assigned to you, or any JQL search, by status, with priority and due dates, with your email and an API token", "vi": "Issue trên Jira Cloud được giao cho bạn, hoặc kết quả của bất kỳ truy vấn JQL nào, theo trạng thái, có độ ưu tiên và hạn chót, bằng email và API token của bạn" },
   "icon": "tag",
   "category": "productivity",
   "share": { "summary": { "en": "Your open issues", "vi": "Các issue đang mở của bạn" } },

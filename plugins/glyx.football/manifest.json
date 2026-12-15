@@ -3,7 +3,7 @@
   "name": { "en": "Football", "vi": "Bóng đá" },
   "version": "0.1.0",
   "apiVersion": 2,
-  "description": "Your teams' next match with its kick-off in your time and how long until it, their last result, and today's matches of the leagues you pick with live scores: Premier League, La Liga, Champions League, World Cup, and Vietnam in the ASEAN Championship and Asian qualifiers, from ESPN (no API key). Reminds you before kick-off",
+  "description": { "en": "Your teams' next match with its kick-off in your time and how long until it, their last result, and today's matches of the leagues you pick with live scores: Premier League, La Liga, Champions League, World Cup, and Vietnam in the ASEAN Championship and Asian qualifiers, from ESPN (no API key). Reminds you before kick-off", "vi": "Trận tới của các đội bạn theo dõi, giờ bóng lăn theo giờ của bạn và còn bao lâu nữa, kết quả trận gần nhất, cùng các trận hôm nay của những giải bạn chọn với tỷ số trực tiếp: Ngoại hạng Anh, La Liga, Champions League, World Cup, và Việt Nam ở ASEAN Championship và vòng loại châu Á, từ ESPN (không cần API key). Nhắc bạn trước giờ bóng lăn" },
   "icon": "sparkle",
   "category": "fun",
   "share": { "summary": { "en": "Football", "vi": "Bóng đá" } },

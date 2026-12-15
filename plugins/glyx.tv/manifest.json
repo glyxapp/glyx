@@ -3,7 +3,7 @@
   "name": "TV",
   "version": "0.3.2",
   "apiVersion": 2,
-  "description": "A TV for your YouTube channels, in the look you like: old sets, a modern screen or a starship's viewscreen",
+  "description": { "en": "A TV for your YouTube channels, in the look you like: old sets, a modern screen or a starship's viewscreen", "vi": "Một chiếc TV cho các kênh YouTube của bạn, theo kiểu bạn thích: TV đời cũ, màn hình hiện đại hay màn hình chỉ huy của phi thuyền" },
   "icon": "tv",
   "category": "fun",
   "permissions": {

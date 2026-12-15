@@ -3,7 +3,7 @@
   "name": "Hacker News",
   "version": "0.4.0",
   "apiVersion": 2,
-  "description": "Top, new, best, Ask, Show and job stories from Hacker News",
+  "description": { "en": "Top, new, best, Ask, Show and job stories from Hacker News", "vi": "Bài nổi bật, mới, hay nhất, Ask, Show và tin tuyển dụng từ Hacker News" },
   "icon": "flame",
   "category": "news",
   "permissions": { "net": ["hacker-news.firebaseio.com"], "storage": true },

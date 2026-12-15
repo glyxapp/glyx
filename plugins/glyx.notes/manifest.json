@@ -3,7 +3,7 @@
   "name": { "en": "Notes", "vi": "Ghi chú" },
   "version": "0.8.0",
   "apiVersion": 3,
-  "description": "Notes kept on this computer, saved as you type: a card for the pinned or latest one, a screen to write in, and from any app (Ctrl+Shift+G) note: to add a line to the Inbox, today: for the day's note; a task line sent to To-do, a dated line to the Lunar calendar (Ctrl+Shift+T, Ctrl+Shift+L); any note added to the dashboard as a card of its own; the notes you mark read by the Assistant, when you allow it in Settings › Assistant",
+  "description": { "en": "Notes kept on this computer, saved as you type: a card for the pinned or latest one, a screen to write in, and from any app (Ctrl+Shift+G) note: to add a line to the Inbox, today: for the day's note; a task line sent to To-do, a dated line to the Lunar calendar (Ctrl+Shift+T, Ctrl+Shift+L); any note added to the dashboard as a card of its own; the notes you mark read by the Assistant, when you allow it in Settings › Assistant", "vi": "Ghi chú lưu trên máy này, tự lưu khi bạn gõ: một thẻ cho ghi chú được ghim hoặc mới nhất, một màn hình để viết, và từ bất kỳ ứng dụng nào (Ctrl+Shift+G) gõ note: để thêm một dòng vào Ghi nhanh, today: cho ghi chú trong ngày; dòng việc gửi sang Việc cần làm, dòng có ngày gửi sang Lịch âm (Ctrl+Shift+T, Ctrl+Shift+L); ghi chú nào cũng đưa được lên dashboard thành một thẻ riêng; Trợ lý đọc được những ghi chú bạn đánh dấu, khi bạn cho phép ở Cài đặt › Trợ lý" },
   "icon": "note",
   "category": "productivity",
   "contributes": {

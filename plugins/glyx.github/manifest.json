@@ -3,7 +3,7 @@
   "name": "GitHub",
   "version": "0.1.0",
   "apiVersion": 2,
-  "description": "Pull requests waiting for your review, your own with their checks and reviews, and issues assigned to you, with a personal access token",
+  "description": { "en": "Pull requests waiting for your review, your own with their checks and reviews, and issues assigned to you, with a personal access token", "vi": "Pull request đang chờ bạn review, pull request của bạn cùng check và review của chúng, và các issue giao cho bạn, bằng personal access token" },
   "icon": "git",
   "category": "productivity",
   "share": { "summary": { "en": "Your pull requests, issues or CI", "vi": "Pull request, issue hoặc CI của bạn" } },

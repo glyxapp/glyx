@@ -3,7 +3,7 @@
   "name": "Sentry",
   "version": "0.1.0",
   "apiVersion": 2,
-  "description": "Unresolved Sentry issues of your organization or the projects you pick: the ones seen most in the last day or week, how many events and users, which are new, on sentry.io or your own Sentry, with an auth token",
+  "description": { "en": "Unresolved Sentry issues of your organization or the projects you pick: the ones seen most in the last day or week, how many events and users, which are new, on sentry.io or your own Sentry, with an auth token", "vi": "Các issue Sentry chưa xử lý của tổ chức bạn hoặc các project bạn chọn: những issue gặp nhiều nhất trong ngày hay tuần qua, bao nhiêu event và người dùng, issue nào mới, trên sentry.io hay Sentry của riêng bạn, bằng auth token" },
   "icon": "pulse",
   "category": "productivity",
   "share": { "summary": { "en": "Sentry issues", "vi": "Lỗi trên Sentry" } },

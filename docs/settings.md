@@ -516,7 +516,7 @@ Thiết kế ban đầu (phác thảo trên và bảng dưới); những gì đ�
   - Tiếng Việt gọi desktop là *màn hình nền*; *dashboard* giữ nguyên.
   - Bảng *Permissions › Overview*: cột `net.lan` là *Devices on the network* (*Thiết bị trong mạng*, cũng là tên phần đó ở tab Local network), cột `lan` là *Send and receive on LAN* (*Gửi và nhận trong LAN*), không phải tên plugin Send on LAN; cột cuối và dòng dưới bảng là *Built in* (*Quyền cố định*): quyền đi kèm plugin, chỉ gỡ plugin mới bỏ được.
   - Tên nhóm trong drawer và nhóm option của plugin viết hoa chữ đầu như App settings, không viết HOA; mọi chỗ gấp/mở (`<details>`: About › Installed, Only on this computer, More sizes) dùng mũi tên của nhóm gấp (`.as-chev`), không dùng tam giác của trình duyệt.
-  - Tên plugin theo ngôn ngữ: `name` (và `description`) trong manifest nhận `{ en, vi }` như tên preset, nên plugin có sẵn có tên tiếng Việt: *Nghỉ giải lao*, *Ghi chú*, *Gửi trong LAN*, *Lịch âm* (trùng tên mini app của nó). Tên riêng giữ nguyên (GitHub, Jira, RSS, TV, Authenticator). Mô tả của plugin có sẵn vẫn là tiếng Anh.
+  - Tên plugin theo ngôn ngữ: `name` (và `description`) trong manifest nhận `{ en, vi }` như tên preset, nên plugin có sẵn có tên tiếng Việt: *Nghỉ giải lao*, *Ghi chú*, *Gửi trong LAN*, *Lịch âm* (trùng tên mini app của nó). Tên riêng giữ nguyên (GitHub, Jira, RSS, TV, Authenticator). Mô tả của plugin có sẵn cũng có bản tiếng Việt.
 - Chưa làm: phím tắt, ngôn ngữ, density/radius toàn app, Privacy. Import/Export hiện chỉ cho dữ liệu widget (gói `.glyx.json`); xuất riêng glyx.yml và *Copy share link* chưa có.
 
 ### 7.3 Widget settings

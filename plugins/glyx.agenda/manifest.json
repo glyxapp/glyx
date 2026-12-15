@@ -3,7 +3,7 @@
   "name": { "en": "Agenda", "vi": "Lịch họp" },
   "version": "0.1.0",
   "apiVersion": 2,
-  "description": "Your meetings from calendar subscription links (iCal / ICS) such as Google Calendar's secret address or Outlook's published calendar, with a countdown, a Join button for Teams, Meet, Zoom and Webex, and reminders (no sign-in)",
+  "description": { "en": "Your meetings from calendar subscription links (iCal / ICS) such as Google Calendar's secret address or Outlook's published calendar, with a countdown, a Join button for Teams, Meet, Zoom and Webex, and reminders (no sign-in)", "vi": "Các cuộc họp của bạn từ link đăng ký lịch (iCal / ICS) như địa chỉ bí mật của Google Calendar hay lịch đã công bố của Outlook, có đếm ngược, nút Vào cuộc họp cho Teams, Meet, Zoom và Webex, và lời nhắc (không cần đăng nhập)" },
   "icon": "calendar",
   "category": "productivity",
   "share": { "summary": { "en": "What is on now or next", "vi": "Việc đang diễn ra hoặc sắp tới" } },

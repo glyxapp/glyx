@@ -3,7 +3,7 @@
   "name": { "en": "System", "vi": "Hệ thống" },
   "version": "0.3.0",
   "apiVersion": 2,
-  "description": "CPU, memory and disk usage with recent history",
+  "description": { "en": "CPU, memory and disk usage with recent history", "vi": "Mức dùng CPU, bộ nhớ và ổ đĩa kèm lịch sử gần đây" },
   "icon": "cpu",
   "category": "system",
   "permissions": {

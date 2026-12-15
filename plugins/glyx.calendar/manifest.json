@@ -3,7 +3,7 @@
   "name": { "en": "Calendar", "vi": "Lịch âm" },
   "version": "0.5.0",
   "apiVersion": 3,
-  "description": "Month view with lunar dates, week numbers and a countdown to your own dates",
+  "description": { "en": "Month view with lunar dates, week numbers and a countdown to your own dates", "vi": "Lịch tháng có ngày âm lịch, số tuần và đếm ngược đến những ngày của riêng bạn" },
   "icon": "calendar",
   "category": "time",
   "contributes": {

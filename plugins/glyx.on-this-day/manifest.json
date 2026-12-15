@@ -3,7 +3,7 @@
   "name": { "en": "On this day", "vi": "Ngày này năm xưa" },
   "version": "0.1.0",
   "apiVersion": 2,
-  "description": "What happened on today's date in history, from Wikipedia: selected events, events, births, deaths or holidays, in English or Vietnamese, with a picture of each (no API key)",
+  "description": { "en": "What happened on today's date in history, from Wikipedia: selected events, events, births, deaths or holidays, in English or Vietnamese, with a picture of each (no API key)", "vi": "Ngày này trong lịch sử đã xảy ra những gì, từ Wikipedia: sự kiện chọn lọc, sự kiện, ngày sinh, ngày mất hay ngày lễ, bằng tiếng Anh hoặc tiếng Việt, mỗi mục kèm một tấm ảnh (không cần API key)" },
   "icon": "calendar",
   "category": "fun",
   "permissions": {

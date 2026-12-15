@@ -3,7 +3,7 @@
   "name": { "en": "API cost", "vi": "Chi phí API" },
   "version": "0.1.0",
   "apiVersion": 2,
-  "description": "What your organization spent on the Claude API and the OpenAI API this month, against your budget, day by day for 30 days and by model, from their cost APIs with an admin key of each (Anthropic's data lags a few hours)",
+  "description": { "en": "What your organization spent on the Claude API and the OpenAI API this month, against your budget, day by day for 30 days and by model, from their cost APIs with an admin key of each (Anthropic's data lags a few hours)", "vi": "Tổ chức của bạn đã chi bao nhiêu cho Claude API và OpenAI API tháng này, so với ngân sách, theo từng ngày trong 30 ngày và theo mô hình, lấy từ API chi phí của mỗi bên bằng admin key (số liệu của Anthropic trễ vài giờ)" },
   "icon": "chart",
   "category": "system",
   "share": { "summary": { "en": "API spend this month", "vi": "Chi phí API tháng này" } },

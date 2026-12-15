@@ -3,7 +3,7 @@
   "name": { "en": "Breaks", "vi": "Nghỉ giải lao" },
   "version": "0.1.0",
   "apiVersion": 2,
-  "description": "Reminds you to stand up after a long stretch at the keyboard, and to rest your eyes. A pause without typing counts as a break. Reads only how many keys are pressed, never which",
+  "description": { "en": "Reminds you to stand up after a long stretch at the keyboard, and to rest your eyes. A pause without typing counts as a break. Reads only how many keys are pressed, never which", "vi": "Nhắc bạn đứng dậy sau một hồi lâu bên bàn phím, và cho mắt nghỉ. Ngừng gõ một lúc cũng tính là đã nghỉ. Chỉ đọc số phím được nhấn, không bao giờ biết phím nào" },
   "icon": "hourglass",
   "category": "productivity",
   "permissions": {

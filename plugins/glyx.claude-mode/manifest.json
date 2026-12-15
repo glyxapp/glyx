@@ -3,7 +3,7 @@
   "name": { "en": "Claude mode", "vi": "Chế độ Claude" },
   "version": "0.1.0",
   "apiVersion": 3,
-  "description": "Whether Claude Code bills your subscription or an API key, switched in one click. Claude Code uses ANTHROPIC_API_KEY whenever it finds one, even while you are signed in with a plan; this puts the key in Claude Code's settings.json or your Windows variables, or takes it out. The key is kept in Windows Credential Manager while it is off.",
+  "description": { "en": "Whether Claude Code bills your subscription or an API key, switched in one click. Claude Code uses ANTHROPIC_API_KEY whenever it finds one, even while you are signed in with a plan; this puts the key in Claude Code's settings.json or your Windows variables, or takes it out. The key is kept in Windows Credential Manager while it is off.", "vi": "Claude Code đang tính tiền vào gói đăng ký hay vào API key, đổi bằng một cú bấm. Claude Code dùng ANTHROPIC_API_KEY mỗi khi tìm thấy, kể cả khi bạn đang đăng nhập bằng một gói; widget này đặt key vào settings.json của Claude Code hay biến môi trường của Windows, hoặc gỡ nó ra. Khi tắt, key được giữ trong Windows Credential Manager." },
   "icon": "sparkle",
   "category": "system",
   "contributes": {

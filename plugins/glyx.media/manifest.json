@@ -3,7 +3,7 @@
   "name": { "en": "Now playing", "vi": "Đang phát" },
   "version": "0.1.0",
   "apiVersion": 2,
-  "description": "What is playing in any app (Spotify, a browser, Media Player…) with its cover and progress, and buttons to play, pause and skip",
+  "description": { "en": "What is playing in any app (Spotify, a browser, Media Player…) with its cover and progress, and buttons to play, pause and skip", "vi": "Thứ đang phát ở bất kỳ ứng dụng nào (Spotify, trình duyệt, Media Player…) kèm ảnh bìa và tiến độ, và nút phát, tạm dừng, chuyển bài" },
   "icon": "music",
   "category": "fun",
   "permissions": {

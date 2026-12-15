@@ -3,7 +3,7 @@
   "name": { "en": "Gold prices", "vi": "Giá vàng" },
   "version": "0.1.0",
   "apiVersion": 2,
-  "description": "Vietnamese gold prices (SJC, DOJI, PNJ, Bảo Tín) to buy and sell, with the change today and a 30-day chart, plus world gold, from vang.today (no API key)",
+  "description": { "en": "Vietnamese gold prices (SJC, DOJI, PNJ, Bảo Tín) to buy and sell, with the change today and a 30-day chart, plus world gold, from vang.today (no API key)", "vi": "Giá vàng trong nước (SJC, DOJI, PNJ, Bảo Tín) mua vào và bán ra, kèm thay đổi trong ngày và biểu đồ 30 ngày, cùng giá vàng thế giới, từ vang.today (không cần API key)" },
   "icon": "coin",
   "category": "data",
   "share": { "summary": { "en": "Gold prices", "vi": "Giá vàng" } },

@@ -3,7 +3,7 @@
   "name": "Linear",
   "version": "0.1.0",
   "apiVersion": 2,
-  "description": "Linear issues assigned to you that are not done yet, by state, most urgent first, with due dates, cycle and project, with a personal API key",
+  "description": { "en": "Linear issues assigned to you that are not done yet, by state, most urgent first, with due dates, cycle and project, with a personal API key", "vi": "Issue trên Linear được giao cho bạn mà chưa xong, theo trạng thái, gấp nhất trước, có hạn chót, cycle và project, bằng personal API key" },
   "icon": "checklist",
   "category": "productivity",
   "share": { "summary": { "en": "Your open issues", "vi": "Các issue đang mở của bạn" } },

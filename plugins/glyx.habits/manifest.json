@@ -3,7 +3,7 @@
   "name": { "en": "Habits", "vi": "Thói quen" },
   "version": "0.1.0",
   "apiVersion": 2,
-  "description": "Daily habits to tick off, every day or a few times a week, with streaks, this week's progress and a heatmap of the last weeks. Kept on this computer and in its backups",
+  "description": { "en": "Daily habits to tick off, every day or a few times a week, with streaks, this week's progress and a heatmap of the last weeks. Kept on this computer and in its backups", "vi": "Những thói quen hằng ngày để đánh dấu, mỗi ngày hoặc vài lần một tuần, có chuỗi ngày liên tiếp, tiến độ tuần này và bản đồ nhiệt các tuần qua. Lưu trên máy này và trong các bản sao lưu của nó" },
   "icon": "flame",
   "category": "productivity",
   "share": { "summary": { "en": "Today's habits and streaks", "vi": "Thói quen hôm nay và chuỗi ngày" } },

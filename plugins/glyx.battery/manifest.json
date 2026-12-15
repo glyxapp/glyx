@@ -3,7 +3,7 @@
   "name": { "en": "Battery", "vi": "Pin" },
   "version": "0.1.0",
   "apiVersion": 2,
-  "description": "The laptop's battery: how full it is, charging or not, the time left and the last half hour, with a notice when it runs low",
+  "description": { "en": "The laptop's battery: how full it is, charging or not, the time left and the last half hour, with a notice when it runs low", "vi": "Pin của laptop: còn bao nhiêu, có đang sạc không, thời gian còn lại và nửa giờ vừa qua, có thông báo khi pin yếu" },
   "icon": "battery",
   "category": "system",
   "permissions": {

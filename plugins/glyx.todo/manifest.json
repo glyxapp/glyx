@@ -3,7 +3,7 @@
   "name": { "en": "To-do", "vi": "Việc cần làm" },
   "version": "0.2.1",
   "apiVersion": 3,
-  "description": "A small checklist kept on this computer",
+  "description": { "en": "A small checklist kept on this computer", "vi": "Một danh sách việc nhỏ lưu trên máy này" },
   "icon": "checklist",
   "category": "productivity",
 
