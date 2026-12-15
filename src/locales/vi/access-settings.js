@@ -43,6 +43,7 @@ export default {
   "The last 30 days, kept on this computer: what was done and what was refused. Never what was read or sent.":
     "30 ngày qua, lưu trên máy này: những gì đã làm và những gì bị từ chối. Không bao giờ có nội dung đã đọc hay đã gửi.",
   "Overview": "Tổng quan",
+  "Open its tab": "Mở tab của nó",
   "Does not ask": "Không xin",
   "{on} of {n} on; pick the plugin to turn each one": "Bật {on}/{n}; chọn plugin để bật, tắt từng phần",
   "Comes with it": "Đi kèm",

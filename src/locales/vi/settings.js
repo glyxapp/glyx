@@ -87,7 +87,7 @@ export default {
   "The tray icon shows {name} now; it holds one value, so switching one on here replaces it.":
     "Biểu tượng ở khay hệ thống đang hiện {name}; nó chỉ chứa một giá trị, nên bật một giá trị ở đây sẽ thay thế nó.",
   "The tray icon holds one value; a widget can have several pills.": "Biểu tượng ở khay hệ thống chỉ chứa một giá trị; một widget có thể có nhiều pill.",
-  "Pill order, detail and style are in Settings › Pills.": "Thứ tự, mức chi tiết và kiểu dáng của pill nằm ở Cài đặt › Pill.",
+  "Pill order, detail and style are in Settings › Tray & pills.": "Thứ tự, mức chi tiết và kiểu dáng của pill nằm ở Cài đặt › Khay & pill.",
   "Connect to:": "Kết nối tới:",
   "Reach devices on your local network": "Truy cập thiết bị trong mạng nội bộ của bạn",
   "Show images from any website": "Hiện ảnh từ bất kỳ trang web nào",

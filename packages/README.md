@@ -14,7 +14,7 @@ written alongside the app.
 | `cleon.uptime` | A plugin with a service (§5): checks an address in the background, Up or Down in a pill, a notification when it changes | An example of a service, for the gallery |
 
 To try one in a dev build, copy its folder to `%APPDATA%\Glyx\plugins\` (or zip it and use
-*Gallery › Import a file…*), then pick it in *Settings › Pet* (a pet) or turn it on in *Settings › Plugins* (a service), or choose it in *Settings › Appearance › Skin* (a skin).
+*Gallery › Import a file…*), then pick it in *Settings › Pet* (a pet) or turn it on in *Settings › Services & commands* (a service), or choose it in *Settings › Appearance › Skin* (a skin).
 
 `cleon.beagle`'s `pet.css`, `pet.js`, `sprites.js`, `sounds.js`, `sheets/` and `props/` are made
 by the Beage Pet research repo (`research/glyx/stage_glyx.py`): restage there, do not edit them

@@ -1,8 +1,9 @@
-// Settings › Plugins (docs/extension-kinds.md §5): what packages bring that has no screen of its
-// own. Services (they run in the background, with no card) can be turned on, set up and turned
-// off; commands are listed with how to reach them, and the commands of others each package may
-// run (permissions.commands). A page of app-settings.js (its `ctx`: { s, env,
-// build, group, item, browse, draft, secrets }), saved with its own Apply button, at once.
+// Settings › Services & commands (docs/extension-kinds.md §5): what plugins bring that has no
+// screen of its own. Services (they run in the background, with no card) can be turned on, set up
+// and turned off; commands are listed with how to reach them. Which plugin may run another's
+// commands (permissions.commands) is Settings › Permissions › Commands', a line here leads there.
+// A page of app-settings.js (its `ctx`: { s, env, build, group, item, browse, permissions(tab),
+// draft, secrets }), saved with its own Apply button, at once.
 
 import { h } from "./dom.js";
 import { renderForm } from "./form.js";
@@ -40,20 +41,20 @@ export function pluginsPage(ctx) {
       }
       out.push(group(null, null, ...rows));
     }
-    out.unshift(h("p", { class: "as-hint" },
-      t("Services run in the background while Glyx is open: they can show a pill or the tray icon (Settings › Tray icon, Pills), send notifications, and tell the pet what happened. They have no card.")));
+    out.unshift(h("h4", { class: "as-part" }, t("Services")), h("p", { class: "as-hint" },
+      t("Services run in the background while Glyx is open: they can show a pill or the tray icon (Settings › Tray & pills), send notifications, and tell the pet what happened. They have no card.")));
     out.push(h("div", { class: "as-apply as-apply-end" }, status, apply));
   }
   // Plugins come from the Gallery's own tab (gallery.js TABS), installed like any package.
-  if (ctx.browse) out.push(group(null, null, item(t("Find more plugins"), t("In the Gallery: services and commands from glyx.org and the catalogs you added."), ctx.browse("plugins", t("Open Gallery")))));
+  if (ctx.browse) out.push(group(null, null, item(t("Find more services and commands"), t("In the Gallery: from glyx.org and the catalogs you added."), ctx.browse("plugins", t("Open Gallery")))));
   out.push(group(t("Commands"), t("In the command palette: Ctrl+K in Glyx, or Ctrl+Shift+G from any app. A command runs in a widget of its package: its card on one of your pages, or a mini app's own."),
     ...(commands.length
       ? commands.map(({ m, c }) => item(text(c.label) || c.id, text(m.name), h("span", { class: "as-value" }, c.input ? t("asks for text") : "")))
       : [h("div", { class: "as-row as-empty" }, t("No package brings a command yet."))])));
-  const users = plugins.filter(([, m]) => m.permissions?.commands?.length);
-  if (users.length) {
-    out.push(group(t("Commands of other packages"), t("What each package may run of the others, with text it gives them. Glyx asks you first when it was not your click or key."),
-      ...users.map(([, m]) => item(text(m.name), t("Can use: {list}", { list: m.permissions.commands.map((e) => commandName(s.plugins, e)).join(", ") })))));
+  // Which may run another's: a switch each, in Permissions › Commands, not listed twice.
+  if (ctx.permissions && plugins.some(([, m]) => m.permissions?.commands?.length)) {
+    out.push(group(null, null, item(t("Commands of other plugins"), t("Which plugin may run another's commands, with text it gives them: a switch each, in Permissions."),
+      h("button", { class: "btn small", onclick: () => ctx.permissions("commands") }, t("Open Permissions")))));
   }
   return out;
 }

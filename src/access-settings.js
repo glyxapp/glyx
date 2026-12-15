@@ -1,7 +1,7 @@
-// Settings › Permissions (docs/lan-drop.md §6.3 to §6.5), a group of pages in Settings' list:
-// Local network (lan-settings.js, with net.lan's part from here), one page per kind of
-// permission the user may take back (permPage: Keyboard, What is playing, Clipboard, Commands),
-// and Overview (accessPage), first: every plugin and kind in one table. What the user can take back after installing it (perm.rs REVOCABLE: lan scope by scope,
+// Settings › Permissions (docs/lan-drop.md §6.3 to §6.5), one page of Settings' list with a tab
+// each (permissionsPage): Overview (accessPage), first: every plugin and kind in one table; Local
+// network (lan-settings.js, with net.lan's part from here); and one per kind of permission the
+// user may take back (permPage: Keyboard, What is playing, Clipboard, Commands). What the user can take back after installing it (perm.rs REVOCABLE: lan scope by scope,
 // net.lan, clipboard, media, keys, and each command of another package), each a switch that
 // applies at once (access_cmd.rs); what goes with the plugin itself, in words, as the install
 // dialog said it; and what it did, from the access log. The shell's, which no plugin draws.
@@ -166,20 +166,28 @@ export function permPage(ctx, perm, withIntro = true) {
   return [body];
 }
 
+/** The tabs of Settings › Permissions: [id, name]. Their ids were pages of their own once, and
+ *  still open their tab (app-settings.js `go`). */
+export const PERMISSION_TABS = [
+  ["overview", () => t("Overview")],
+  ["lan", () => t("Local network")],
+  ...["keys", "media", "clipboard", "commands"].map((k) => [k, () => KINDS[k]()[0]]),
+];
+
 /**
- * The pages of Settings' Permissions group, as app-settings.js lists its sections: [id, label,
- * page, group]. `ctx`: { s, env, group, item, pick: { id }, go(id) }.
+ * Settings › Permissions, one page: a tab each for the overview, Local network and each kind
+ * the user may take back. `ctx`: { s, env, group, item, pick: { id }, tab: { id }, go(id) },
+ * `tab` the one open, kept across build() as `pick` is.
  */
-export function permissionSections(ctx) {
-  const open = (plugin) => ((ctx.pick.id = plugin), ctx.go("access"));
-  const c = { ...ctx, open };
-  const cap = t("Permissions");
-  return [
-    ["access", t("Overview"), () => accessPage(c), cap],
-    ["lan", t("Local network"), () => [...lanPage(c), ...permPage(c, "net.lan", false)], cap],
-    ...["keys", "media", "clipboard", "commands"].map((k) => [k, KINDS[k]()[0], () => permPage(c, k), cap]),
-    
-  ];
+export function permissionsPage(ctx) {
+  const at = PERMISSION_TABS.some(([k]) => k === ctx.tab.id) ? ctx.tab.id : "overview";
+  const to = (k) => ((ctx.tab.id = k), ctx.go("access"));
+  // A plugin's own permissions are under the overview's table.
+  const c = { ...ctx, open: (plugin) => ((ctx.pick.id = plugin), to("overview")), to };
+  const tabs = h("div", { class: "f-seg as-tabs", role: "radiogroup", "aria-label": t("Permissions") },
+    ...PERMISSION_TABS.map(([k, name]) => h("button", { type: "button", role: "radio", "aria-checked": String(k === at), "data-tab": k, onclick: () => to(k) }, name())));
+  const body = at === "overview" ? accessPage(c) : at === "lan" ? [...lanPage(c), ...permPage(c, "net.lan", false)] : permPage(c, at);
+  return [h("div", { class: "as-tabbar as-page-tabs" }, tabs), ...body];
 }
 
 /** What goes with the plugin, in words: the permissions it keeps until it is removed. */
@@ -229,7 +237,7 @@ const COLUMNS = [
  * `ctx`: { s, env, group, item, pick: { id } }.
  */
 export function accessPage(ctx) {
-  const { s, env, group, item, pick } = ctx;
+  const { s, env, group, item, pick, to } = ctx;
   const root = h("div", { class: "access-page" }, h("div", { class: "as-row as-empty" }, t("Loading…")));
   const said = (e) => env.notify(e?.message || String(e));
   let everyone = false;
@@ -299,7 +307,10 @@ export function accessPage(ctx) {
       return h("tr", { class: p.id === id ? "sel" : "" }, h("td", {}, name), ...COLUMNS.map(([perm]) => cell(p, perm)), h("td", { class: n ? "" : "pt-none" }, n ? String(n) : "—"));
     };
     const table = h("div", { class: "pt-wrap" }, h("table", { class: "perm-table" },
-      h("thead", {}, h("tr", {}, h("th", {}, t("Plugin")), ...COLUMNS.map(([, label]) => h("th", {}, label())),
+      // A column's name opens its tab, where each plugin's switch has its words and its log.
+      h("thead", {}, h("tr", {}, h("th", {}, t("Plugin")), ...COLUMNS.map(([perm, label]) => h("th", {}, to
+        ? h("button", { type: "button", class: "pt-col", title: t("Open its tab"), onclick: () => to(perm === "net.lan" ? "lan" : perm) }, label())
+        : label())),
         h("th", { title: t("Agreed to when it was installed. To take these back, uninstall the plugin.") }, t("Comes with it")))),
       h("tbody", {}, ...rows.map(tr))));
     const more = rest ? h("button", { class: "btn small" }, everyone ? t("Only plugins with switches") : t("Show {n} more, with only what comes with them", { n: rest })) : "";

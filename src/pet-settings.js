@@ -87,7 +87,7 @@ function slotPage(ctx, slot) {
     // Each mini app that shares, as its own instance (`@app:<plugin>`, bridge.rs app_cards): one
     // that shares full texts (share.text, Notes) says so, and its cards on the pages are not listed.
     for (const [pid, am] of Object.entries(s.plugins || {})) {
-      // Named as the app is everywhere else (the launcher, the palette, Settings › Plugins): Lịch
+      // Named as the app is everywhere else (the launcher, the palette, Settings › Services & commands): Lịch
       // âm, not its package's name.
       const app = am?.share && (am.contributes?.apps || []).find((a) => a && a.widget != null && a.screen?.entry);
       if (!app) continue;

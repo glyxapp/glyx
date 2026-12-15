@@ -1,4 +1,4 @@
-// Settings › Local network (docs/lan-drop.md §6.5, §6.6): the shell's own controls of sending on
+// Settings › Permissions › Local network (docs/lan-drop.md §6.5, §6.6): the shell's own controls of sending on
 // the LAN, which no plugin draws or reaches. Whether others may send here, this computer's name,
 // where files go; each plugin's `lan` scopes, which the user turns on and off one by one; and the
 // access log: which plugin did what, with which device, when (never what was in it). Every change

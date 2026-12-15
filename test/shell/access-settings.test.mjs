@@ -9,7 +9,7 @@ import { fakeDom } from "../support/dom.mjs";
 const dom = fakeDom();
 dom.install();
 const { document, el } = dom;
-const { accessPage, permPage, permissionSections, fixedPermissions } = await import("../../src/access-settings.js");
+const { accessPage, permPage, permissionsPage, PERMISSION_TABS, fixedPermissions } = await import("../../src/access-settings.js");
 
 const tick = () => new Promise((r) => setImmediate(r));
 const group = (title, note, ...rows) => el("div", { class: "as-group" }, el("h4", {}, title ?? ""), note ? el("p", { class: "as-hint" }, note) : "", el("div", { class: "as-card" }, ...rows));
@@ -116,12 +116,37 @@ test("a page per kind: every plugin asking for it, one switch each, and that kin
   assert.deepEqual(opened, ["acme.box"]);
 });
 
-test("Settings' Permissions group: the overview, Local network, then a page per kind", () => {
-  const pick = { id: null };
+test("Settings › Permissions is one page: a tab for the overview, Local network, then one per kind", async () => {
+  assert.deepEqual(PERMISSION_TABS.map(([id]) => id), ["overview", "lan", "keys", "media", "clipboard", "commands"]);
+  const env = { invoke: async (cmd) => (cmd === "access_log" ? [] : cmd === "access_plugins" ? ACCESS : true), notify: () => {} };
   const went = [];
-  const list = permissionSections({ s, env: {}, group, item, pick, go: (id) => went.push(id) });
-  assert.deepEqual(list.map(([id]) => id), ["access", "lan", "keys", "media", "clipboard", "commands"]);
-  assert.ok(list.every(([, , , cap]) => cap === "Permissions"));
+  const tab = { id: "clipboard" };
+  const ctx = { s, env, group, item, pick: { id: null }, tab, go: (id) => went.push([id, tab.id]) };
+  document.body.replaceChildren(...permissionsPage(ctx));
+  for (let i = 0; i < 4; i++) await tick();
+  const tabs = document.body.querySelectorAll(".as-tabs [role=radio]");
+  assert.deepEqual(tabs.map((b) => b.textContent), ["Overview", "Local network", "Keyboard", "What is playing", "Clipboard", "Commands"]);
+  assert.deepEqual(tabs.filter((b) => b.getAttribute("aria-checked") === "true").map((b) => b.dataset.tab), ["clipboard"]);
+  assert.ok(document.body.textContent.includes("Box") && !document.body.querySelector("table"), "the tab open is Clipboard's, not the table");
+  // A tab opens the page at that tab.
+  tabs.find((b) => b.dataset.tab === "keys").click();
+  assert.deepEqual(went.pop(), ["access", "keys"]);
+  // The overview: a column's name opens its tab; net.lan's is Local network's.
+  tab.id = "overview";
+  document.body.replaceChildren(...permissionsPage(ctx));
+  for (let i = 0; i < 4; i++) await tick();
+  const col = (name) => document.body.querySelectorAll("th .pt-col").find((b) => b.textContent === name);
+  col("Clipboard").click();
+  assert.deepEqual(went.pop(), ["access", "clipboard"]);
+  col("Local network").click();
+  assert.deepEqual(went.pop(), ["access", "lan"]);
+  // A plugin's own permissions are the overview's, under its table.
+  tab.id = "commands";
+  document.body.replaceChildren(...permissionsPage(ctx));
+  for (let i = 0; i < 4; i++) await tick();
+  document.body.querySelectorAll("button").find((b) => b.textContent === "All its permissions…").click();
+  assert.deepEqual(went.pop(), ["access", "overview"]);
+  assert.equal(ctx.pick.id, "acme.box");
 });
 
 test("Allowed devices: every device, or only those ticked, by the host's ids", async () => {

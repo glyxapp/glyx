@@ -1,8 +1,8 @@
-// Settings › Tray icon and Settings › Pills (DESIGN.md §13): the value in the tray icon, and the
-// floating pills and how they look. Pages of app-settings.js (their `ctx`: { draft, orig, sources,
+// Settings › Tray & pills (DESIGN.md §13): the value in the tray icon, and the floating pills and
+// how they look. A page of app-settings.js (its `ctx`: { draft, orig, sources,
 // build, previewLabel, keyOf, pickSource, sourceOptions, invoke, group, item, seg, select, slider,
 // toggle }), saved with the panel's Save; every change shows on the real tray icon and pills at
-// once (previewLabel). Each page opens with a picture drawn from what the tray and the pills show
+// once (previewLabel). Each part opens with a picture drawn from what the tray and the pills show
 // now (settings/mod.rs label_shown), asked again every few seconds while it is on screen.
 
 import { h } from "./dom.js";
@@ -66,7 +66,17 @@ function afterPreview(ctx, draw) {
   ctx.previewLabel().then(ask, ask);
 }
 
-export function trayPage(ctx) {
+/**
+ * Settings › Tray & pills: the value in the tray icon, then the pills, each part under its name.
+ * The parts' ids (`as-part-tray`, `as-part-pills`) are where Settings opens for the pages they
+ * were once (app-settings.js `go`).
+ */
+export function labelPage(ctx) {
+  return [h("h4", { class: "as-part", id: "as-part-tray" }, t("Tray icon")), ...trayPage(ctx),
+    h("h4", { class: "as-part", id: "as-part-pills" }, t("Pills")), ...pillsPage(ctx)];
+}
+
+function trayPage(ctx) {
   const { draft, orig, sources, keyOf, pickSource, sourceOptions, group, item, select } = ctx;
   const box = h("div", { class: "tp-pv" });
   const draw = () => trayPicture(box, ctx);
@@ -127,7 +137,7 @@ function trayPicture(box, ctx) {
       h("p", { class: "tp-live" }, t("The real tray icon changes as you pick. Save keeps it, Cancel puts back what was there."))));
 }
 
-export function pillsPage(ctx) {
+function pillsPage(ctx) {
   const { draft, sources, build, keyOf, pickSource, sourceOptions, group, item, seg, select, slider, toggle } = ctx;
   const ov = draft.label.overlay;
   const out = [];

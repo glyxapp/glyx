@@ -632,7 +632,7 @@ function drawer(id, s, env) {
       panes.push(["look", t("Appearance"), appearance()], ["layout", t("Layout"), layoutSection()]);
       if (canLabel) {
         pillsPane = h("div", {}, pillsSection());
-        panes.push(["pills", t("Pills"), pillsPane]);
+        panes.push(["pills", t("Tray & pills"), pillsPane]);
       }
       panes.push(["about", t("About"), aboutPane()]);
     }
@@ -732,7 +732,7 @@ function drawer(id, s, env) {
       h("p", { class: "f-desc pl-foot" }, other
         ? t("The tray icon shows {name} now; it holds one value, so switching one on here replaces it.", { name: otherName })
         : t("The tray icon holds one value; a widget can have several pills.")),
-      h("p", { class: "f-desc" }, t("Pill order, detail and style are in Settings › Pills.")));
+      h("p", { class: "f-desc" }, t("Pill order, detail and style are in Settings › Tray & pills.")));
   }
 
   function drawPills() {

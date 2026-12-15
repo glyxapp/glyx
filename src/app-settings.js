@@ -6,13 +6,13 @@
 import { ACCENTS, labelSources } from "./settings.js";
 import { petPage, assistantPage, petOps, petKeys, petKeysPending } from "./pet-settings.js";
 import { pluginsPage } from "./plugins-settings.js";
-import { permissionSections } from "./access-settings.js";
+import { permissionsPage, PERMISSION_TABS } from "./access-settings.js";
 import { dataPage } from "./data-settings.js";
 import { syncPage } from "./sync-settings.js";
 import { SKINS, DEFAULT_SKIN, skinOf } from "./themes/index.js";
 import { sortMoments, minuteOf, daysOf } from "./moments.js";
 import { momentsPage } from "./moments-settings.js";
-import { trayPage, pillsPage } from "./tray-settings.js";
+import { labelPage } from "./tray-settings.js";
 import { transparencyGroup } from "./transparency-settings.js";
 import { palette, accentOf, loadImage } from "./themes/wallpaper.js";
 import { read, commit } from "./config.js";
@@ -30,7 +30,13 @@ const OVERLAY = { corner: "bottom-right", opacity: 0.92, hideFullscreen: true, h
 const FROM_NOTES = { show: "full", hide: "compact", hover: "hover" };
 let open = null;
 // The pages where nothing waits for Save: what is changed there is written at once (the footer).
-const AT_ONCE = new Set(["plugins", "access", "lan", "keys", "media", "clipboard", "commands", "gallery", "diagnostics", "data", "sync", "about"]);
+const AT_ONCE = new Set(["gallery", "plugins", "access", "diagnostics", "data", "sync", "about"]);
+// Pages that are a part of another now: the old id opens the page it is in, at its part or tab, so
+// a link to it (a card, a notice, a widget's drawer) still lands where it meant.
+const MOVED = {
+  pills: { page: "tray", part: "pills" },
+  ...Object.fromEntries(PERMISSION_TABS.filter(([k]) => k !== "overview").map(([k]) => [k, { page: "access", tab: k }])),
+};
 
 /**
  * @param {{ invoke: Function, listen: Function, notify(m: string): void,
@@ -100,12 +106,14 @@ function panel(s, env, at = null) {
   const petCtx = { s, env, build: () => build(), group, item, draft: null, secrets: {}, openGallery: (tab) => (cancel(), dispatchEvent(new CustomEvent("glyx:gallery", { detail: { tab } }))) };
   const assistantCtx = { s, env, build: () => build(), group, item, draft: null, secrets: {} };
   const slots = [petCtx, assistantCtx];
-  // Settings › Tray icon and Pills (tray-settings.js).
+  // Settings › Tray & pills (tray-settings.js).
   const labelCtx = { draft, orig, sources, build: () => build(), previewLabel: () => previewLabel(), keyOf, pickSource, sourceOptions,
     invoke: (cmd, args) => env.invoke(cmd, args), group, item, seg, select, slider, toggle };
-  const pluginsCtx = { s, env, build: () => build(), group, item, browse: (tab, label) => browse(tab, label), draft: null, secrets: {} };
-  // Settings › Permissions › By plugin (access-settings.js): the plugin it shows.
+  const pluginsCtx = { s, env, build: () => build(), group, item, browse: (tab, label) => browse(tab, label), draft: null, secrets: {},
+    permissions: (tab) => go(tab) };
+  // Settings › Permissions (access-settings.js): the plugin its overview shows, and its tab open.
   const accessPick = { id: null };
+  const accessTab = { id: "overview" };
   // Settings › Diagnostics (diagnostics-settings.js); `reopen` reads glyx.yml again after a repair.
   const diagCtx = { s, env, group, item, go: (id) => go(id), cancel: () => cancel(), build: () => build(), nav: () => nav, dirty: () => !btnSave.disabled,
     reopen: () => (cancel(), openAppSettings(env, { page: "diagnostics" })) };
@@ -114,23 +122,24 @@ function panel(s, env, at = null) {
   let catalogState = {};
 
   const root = document.getElementById("win");
-  // [id, label, page, nav group]
+  // [id, label, page, nav group]: what is yours to set; what you add to Glyx and what it may
+  // do; keeping it well.
+  const PERSONAL = t("Personal"), EXTEND = t("Extend"), MAINTENANCE = t("Maintenance");
   const sections = [
-    ["general", t("General"), general, t("Preferences")],
-    ["appearance", t("Appearance"), appearance, t("Preferences")],
-    ["moments", t("Moments"), () => momentsPage({ draft, cfg, build, group, select }), t("Preferences")],
-    ["tray", t("Tray icon"), () => trayPage(labelCtx), t("Preferences")],
-    ["pills", t("Pills"), () => pillsPage(labelCtx), t("Preferences")],
-    ["pet", t("Pet"), () => petPage(petCtx), t("Preferences")],
-    ["assistant", t("Assistant"), () => assistantPage(assistantCtx), t("Preferences")],
-    ["plugins", t("Plugins"), () => pluginsPage(pluginsCtx), t("Preferences")],
-    ...permissionSections({ s, env, group, item, pick: accessPick, go: (id) => go(id) }),
-    ["gallery", t("Gallery"), gallery, t("Get more")],
-    ["diagnostics", t("Diagnostics"), () => diagnosticsPage(diagCtx), t("Maintenance")],
+    ["general", t("General"), general, PERSONAL],
+    ["appearance", t("Appearance"), appearance, PERSONAL],
+    ["moments", t("Moments"), () => momentsPage({ draft, cfg, build, group, select }), PERSONAL],
+    ["tray", t("Tray & pills"), () => labelPage(labelCtx), PERSONAL],
+    ["pet", t("Pet"), () => petPage(petCtx), PERSONAL],
+    ["assistant", t("Assistant"), () => assistantPage(assistantCtx), PERSONAL],
+    ["gallery", t("Gallery"), gallery, EXTEND],
+    ["plugins", t("Services & commands"), () => pluginsPage(pluginsCtx), EXTEND],
+    ["access", t("Permissions"), () => permissionsPage({ s, env, group, item, pick: accessPick, tab: accessTab, go: (id) => go(id) }), EXTEND],
+    ["diagnostics", t("Diagnostics"), () => diagnosticsPage(diagCtx), MAINTENANCE],
     ["data", t("Data & backups"), () => dataPage({ s, env, group, item, build: () => build(), close: () => close(), cancel: () => cancel(),
-      unsaved: () => ops().length > 0, go: (id) => go(id), shown: shownData, focus: focusData }), t("Maintenance")],
-    ["sync", t("Sync"), () => syncPage({ env, group, item }), t("Maintenance")],
-    ["about", t("About & updates"), about, t("Maintenance")],
+      unsaved: () => ops().length > 0, go: (id) => go(id), shown: shownData, focus: focusData }), MAINTENANCE],
+    ["sync", t("Sync"), () => syncPage({ env, group, item }), MAINTENANCE],
+    ["about", t("About & updates"), about, MAINTENANCE],
   ];
   let page = sections[0][0];
   let query = "";
@@ -198,16 +207,19 @@ function panel(s, env, at = null) {
 
   /** Goes to `at.page`; on Data & backups, opens the row of `at.plugin` once the list is read. */
   function show(at) {
-    if (at.page === "access") return go(((accessPick.id = at.plugin ?? accessPick.id), "access"));
+    if (at.page === "access") return go(((accessPick.id = at.plugin ?? accessPick.id), (accessTab.id = "overview"), "access"));
     if (at.plugin) {
       shownData.add(at.plugin);
       focusData.plugin = at.plugin;
     }
-    if (sections.some(([id]) => id === at.page)) go(at.page);
+    if (sections.some(([id]) => id === at.page) || MOVED[at.page]) go(at.page);
     else if (at.plugin) go("data");
   }
 
   function go(id) {
+    const moved = MOVED[id];
+    if (moved?.tab) accessTab.id = moved.tab;
+    if (moved) id = moved.page;
     page = id;
     query = search.value = "";
     for (const b of links()) b.toggleAttribute("aria-current", b.dataset.for === id);
@@ -217,6 +229,7 @@ function panel(s, env, at = null) {
     build();
     dirty();
     content.scrollTop = 0;
+    if (moved?.part) content.querySelector(`#as-part-${moved.part}`)?.scrollIntoView({ block: "start" });
   }
 
   function build() {
@@ -247,7 +260,13 @@ function panel(s, env, at = null) {
       if (shown) (any = true), g.classList.remove("as-shut");
       else g.remove();
     }
-    for (const hint of section.querySelectorAll(":scope > :is(.as-hint, .tp-pv)")) hint.remove();
+    for (const hint of section.querySelectorAll(":scope > :is(.as-hint, .tp-pv, .as-page-tabs)")) hint.remove();
+    // A part's name stays only over a group of it that is left.
+    for (const part of section.querySelectorAll(":scope > .as-part")) {
+      let n = part.nextElementSibling;
+      while (n && !n.matches(".as-part, .as-group")) n = n.nextElementSibling;
+      if (!n?.matches(".as-group")) part.remove();
+    }
     return any ? section : null;
   }
 
@@ -258,7 +277,7 @@ function panel(s, env, at = null) {
     // the footer says so there rather than speak of a Save they have nothing for.
     status.textContent = n ? t("Unsaved changes")
       : query || !AT_ONCE.has(page) ? t("Theme, transparency, tray and pills preview right away. Nothing is written to glyx.yml until you Save.")
-        : page === "plugins" ? t("A service on this page is saved with its own Apply button.")
+        : page === "plugins" && Object.values(s.plugins || {}).some((m) => m.contributes?.services?.length) ? t("A service on this page is saved with its own Apply button.")
           : t("What you change on this page is saved at once, without Save.");
     status.classList.toggle("as-dirty", !!n);
   }
