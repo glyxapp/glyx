@@ -44,10 +44,10 @@ export function desktopSurface(card, deps, onFrame) {
     box: () => ({ left: 0, top: 0, width: size[0], height: size[1] }),
     seen: () => true,
     reset: () => down({ type: "reset" }),
-    /** `items`: [label, action] or null for a line. */
+    /** `items`: [label, action, checked] (checked: a toggle's, else undefined) or null for a line. */
     menu: (items, x, y) => {
       picks = items.map((it) => it?.[1]);
-      down({ type: "menu", items: items.map((it) => (it ? { label: it[0] } : null)), x, y });
+      down({ type: "menu", items: items.map((it) => (it ? { label: it[0], checked: it[2] } : null)), x, y });
     },
     // Off the desktop at once: the window hides the page, which still answers its last calls.
     hide: () => {

@@ -74,6 +74,11 @@ pub async fn pet_window(app: AppHandle, open: bool) -> Result<(), String> {
         format!("Cannot open the pet's window: {e}")
     })?;
     let _ = w.set_ignore_cursor_events(true);
+    if crate::state::offscreen() {
+        // tao opens a window asked for beyond every screen where Windows puts a new one (on the
+        // screen, over the user's windows): moved there once it is open, as the main window is.
+        let _ = w.set_position(tauri::PhysicalPosition::new(crate::window::OFFSCREEN.0, crate::window::OFFSCREEN.1));
+    }
     let gen = GEN.fetch_add(1, Ordering::SeqCst) + 1;
     let spawned = std::thread::Builder::new().name("glyx-pet-cursor".into()).spawn(move || follow(app, gen));
     if let Err(e) = spawned {

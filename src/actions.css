@@ -93,6 +93,10 @@
 .cmenu button{text-align:left;padding:6px 10px;border-radius:6px;font-size:13px}
 .cmenu button:hover,.cmenu button:focus-visible{background:var(--hover)}
 .cmenu hr{border:0;border-top:1px solid var(--border);margin:4px 2px}
+/* A toggle of the pet's menu (pet.js menu): its check at the right, as the pet's window draws it (pet.html). */
+.cmenu button[aria-checked]{display:flex;gap:12px}
+.cmenu button[aria-checked]::after{content:"";margin-left:auto;width:12px;flex:none;text-align:center;color:var(--accent)}
+.cmenu button[aria-checked="true"]::after{content:"✓"}
 /* Settings › Pet (pet-settings.js): its own Apply, and its options form across the row. */
 .as-apply{display:flex;align-items:center;gap:10px}
 .as-apply-end{justify-content:flex-end;margin-top:14px}

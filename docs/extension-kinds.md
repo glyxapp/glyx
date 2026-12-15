@@ -176,7 +176,7 @@ Cửa sổ cho chuột xuyên qua xuống desktop (`set_ignore_cursor_events`) �
 
 - **Settings › Pet** (nhóm *Preferences*; giao diện tiếng Việt là "Thú cưng"): chọn pet trong một album, một hàng thẻ cuộn ngang: *None* đứng đầu, rồi mỗi pet đã cài với ảnh xem trước (hoặc icon của nó), và *More in the Gallery* mở Gallery › Pets. Hàng thẻ là một nhóm radio: phím mũi tên để đi, thẻ đang chọn được nhấn. *None* ẩn pet đang có và giữ option của nó (`hidden`). Khi đã chọn một pet: công tắc *Only inside Glyx's window* (`frameOnly`), rồi option của pet. Lưu bằng nút Save của Settings (`src/pet-settings.js` `petPage`).
 - **Gallery › Pets**: tab riêng, tách khỏi widget và plugin. Catalog không có danh sách riêng: tab lấy từ `sources`, lọc theo `kinds` của từng mục (`pet`, §8 bước 7).
-- Chuột phải lên pet: các `actions` của nó (Ném bóng, Đi ngủ…), *Hide the pet*, *Pet settings…* (`src/pet.js`).
+- Chuột phải lên pet: các `actions` của nó (Ném bóng, Đi ngủ…), *Hide the pet*, *Pet settings…* (`src/pet.js`). `button` được gửi tới trang (`host.actions.on`); `toggle` gắn với một tùy chọn (`config`) có dấu ✓ theo tùy chọn đó và lưu vào đó như của widget, rồi trang vẽ lại theo nó (*Tự chơi khi rảnh*, *Âm thanh* của Beagle). Trang tự giữ chuột phải thì không có menu này, nên hãy để host làm.
 - `glyx.yml` có `pet: { plugin, config?, share?, hidden?, frameOnly? }` (`config.rs` `SlotCfg`, cùng kiểu với `assistant:`; `plugin` là gói mang pet). Glyx đọc `companion:` của file cũ thành `pet:` và bỏ `where:` của nó (`config.rs` `legacy_pet`); file được ghi như thế ở lần Save sau. Template không mang pet (import chỉ dùng trang và giao diện của nó, `import/mod.rs` `prepare_pages`); gói `.glyx.json` mang cả glyx.yml thì có.
 
 ### 4.4 SDK
@@ -184,7 +184,7 @@ Cửa sổ cho chuột xuyên qua xuống desktop (`set_ignore_cursor_events`) �
 Pet dùng cùng `host.*` với widget (`host.mode` là `"pet"`), thêm `host.pet` (`sdk/glyx-sdk.d.ts`, `supports("pet")`):
 
 - `host.pet.stage` → `{ width, height, floor }`: cỡ sân khấu tính bằng px (vùng làm việc của màn hình trên desktop, vùng dashboard khi `frameOnly`), `floor` là mép dưới.
-- `host.pet.hit(rects)`: các vùng `[{ x, y, w, h }]` nhận chuột; ngoài các vùng đó, chuột xuyên qua. `null`: chỗ nào có hình thì nhận (cần quyền `cursor`, host hỏi trang từng điểm).
+- `host.pet.hit(rects)`: các vùng `[{ x, y, w, h }]` nhận chuột; ngoài các vùng đó, chuột xuyên qua. Vùng dời khỏi chỗ con trỏ đang đứng yên thì chuột xuyên qua ngay. `null`: chỗ nào có hình thì nhận (cần quyền `cursor`, host hỏi trang từng điểm). Phần tử phủ kín trang là sân khấu, không phải pet: ở đó chỉ pixel không trong suốt của canvas mới nhận chuột, còn canvas trang không đọc được thì không nhận. Hình vẽ lên canvas làm nó không đọc được, kể cả hình của chính package (origin của frame là opaque), nên pet vẽ hình lên một canvas phủ cả sân khấu phải tự khai vùng, như Beagle.
 - `host.pet.onCursor(cb)`: vị trí con trỏ `{ x, y }` trên sân khấu. Chỉ có khi được quyền `cursor`, và chỉ lúc pet đang hiện. Hộp thoại cài ghi rõ quyền này.
 - `host.pet.onEvent(cb)`: sự kiện chung `{ name, from }` do widget phát (`host.emit`, mục 5, `events`) hay host phát (`alert` khi một thẻ chuyển sang lỗi). Ví dụ `timer.done` thì Beagle sủa. Sự kiện không kèm dữ liệu, nên pet không biết nội dung widget.
 - `host.pet.save(patch)`: lưu option của chính pet, như `config.patch` của widget.

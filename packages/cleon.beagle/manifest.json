@@ -1,7 +1,7 @@
 {
   "id": "cleon.beagle",
   "name": "Beagle",
-  "version": "0.3.1",
+  "version": "0.3.2",
   "apiVersion": 3,
   "minGlyx": "1.1.0",
   "description": "A puppy that lives on your dashboard: pet it, lift it, throw it a ball, or let it play on its own and nap",
@@ -131,6 +131,32 @@
       "label": {
         "en": "Go to sleep",
         "vi": "Đi ngủ"
+      }
+    },
+    "auto": {
+      "kind": "toggle",
+      "config": "auto",
+      "icon": "🎈",
+      "label": {
+        "en": "Play on its own",
+        "vi": "Tự chơi khi rảnh"
+      }
+    },
+    "sound": {
+      "kind": "toggle",
+      "config": "sound",
+      "icon": "🔊",
+      "label": {
+        "en": "Sound",
+        "vi": "Âm thanh"
+      }
+    },
+    "letter": {
+      "kind": "button",
+      "icon": "✉️",
+      "label": {
+        "en": "Try: a letter",
+        "vi": "Thử: gửi một lá thư"
       }
     }
   }

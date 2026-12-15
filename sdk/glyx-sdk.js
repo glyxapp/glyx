@@ -28,6 +28,7 @@
   let hitRects = null;
   let pressing = false;
   let hitOn = false;
+  let petAt = null; // where the pointer was last over a pet's page, [x, y]: a probe, or a move while the page has it
   // What this SDK can do, for host.supports(): plugins check before using a newer feature.
   // The last presence sent (host.setPresence), so repeating it sends nothing.
   let lastPresence = null;
@@ -2799,9 +2800,8 @@
         for (const cb of panelHandlers) cb(m.data);
       });
     } else if (m.event === "probe") {
-      // The host asks whether the pointer at (x, y) is over the pet (pet.js): it
-      // then lets the pointer through to this page, else to the dashboard under it.
-      hitOn = overPet(Number(m.data?.x), Number(m.data?.y));
+      // The host asks whether the pointer at (x, y) is over the pet (pet.js): then this page has it, else what is under the pet.
+      hitOn = overPet(...(petAt = [Number(m.data?.x), Number(m.data?.y)]));
       post({ type: "hit", hit: hitOn, seq: m.data?.seq });
       for (const cb of cursorHandlers) cb({ x: Number(m.data?.x), y: Number(m.data?.y) });
     } else if (m.event === "cursor") {
@@ -2836,26 +2836,26 @@
   });
 
   /**
-   * Whether (x, y) of a pet's page is something to touch: in one of its hit areas, or,
-   * without them, an element other than the page itself, and on a canvas a pixel that is not
-   * clear. Everywhere else the pointer goes to the dashboard under the pet.
+   * Whether (x, y) of a pet's page is something to touch: in one of its hit areas, or, without them, an element other than the page
+   * itself, and on a canvas a pixel that is not clear. Everywhere else the pointer goes to what is under the pet (the dashboard, the desktop).
+   * What covers the whole page is the stage, not the pet: only a canvas's pixels count there, and one that cannot be read as clear
+   * (pictures taint it, the package's own too in the sandboxed frame): taken as the pet, it held the pointer over the whole screen.
    */
   function overPet(x, y) {
     if (!Number.isFinite(x) || !Number.isFinite(y)) return false;
     if (hitRects) return hitRects.some((r) => x >= r.x && x <= r.x + r.w && y >= r.y && y <= r.y + r.h);
     const el = document.elementFromPoint(x, y);
     if (!el || el === document.documentElement || el === document.body) return false;
-    if (el instanceof HTMLCanvasElement) {
-      try {
-        const r = el.getBoundingClientRect();
-        const px = Math.floor(((x - r.left) * el.width) / r.width);
-        const py = Math.floor(((y - r.top) * el.height) / r.height);
-        return el.getContext("2d").getImageData(px, py, 1, 1).data[3] > 16;
-      } catch {
-        return true;
-      }
+    const r = el.getBoundingClientRect();
+    const stage = r.left <= 1 && r.top <= 1 && r.right >= innerWidth - 1 && r.bottom >= innerHeight - 1;
+    if (!(el instanceof HTMLCanvasElement)) return !stage;
+    try {
+      const px = Math.floor(((x - r.left) * el.width) / r.width);
+      const py = Math.floor(((y - r.top) * el.height) / r.height);
+      return el.getContext("2d").getImageData(px, py, 1, 1).data[3] > 16;
+    } catch {
+      return !stage;
     }
-    return true;
   }
 
   // While the pointer is over the pet, this page has it: once it leaves what is drawn (and
@@ -2873,7 +2873,7 @@
     addEventListener("pointerover", () => (hitOn = true), true);
     addEventListener("pointermove", (e) => {
       for (const cb of cursorHandlers) cb({ x: e.clientX, y: e.clientY });
-      if (overPet(e.clientX, e.clientY)) hitOn = true;
+      if (overPet(...(petAt = [e.clientX, e.clientY]))) hitOn = true;
       else if (!pressing && hitOn) post({ type: "hit", hit: (hitOn = false) });
     }, true);
     addEventListener("pointerleave", () => !pressing && hitOn && post({ type: "hit", hit: (hitOn = false) }));
@@ -3086,8 +3086,9 @@
        */
       hit: (rects) => {
         hitRects = Array.isArray(rects) ? rects.map((r) => ({ x: +r.x, y: +r.y, w: +r.w, h: +r.h })) : null;
-        // A pet without "cursor" is never asked: the host tests these areas itself.
+        // A pet without "cursor" is never asked: the host tests these areas itself. Moved from under a pointer that rests (no move says so), they let it through.
         post({ type: "rects", rects: hitRects || [] });
+        if (hitOn && !pressing && petAt && !overPet(...petAt)) post({ type: "hit", hit: (hitOn = false) });
       },
       /** Hears the pointer over the dashboard, { x, y } in page px (permission "cursor"). */
       onCursor: (cb) => sub(cursorHandlers, cb),

@@ -909,6 +909,13 @@ export interface GlyxHost {
   /** A pet's own: its stage, the pointer, events and its options. @experimental */
   readonly pet: {
     readonly stage: { width: number; height: number; floor: number };
+    /**
+     * The areas that take the pointer, in page px; everywhere else it goes through. null: what
+     * is drawn (the `cursor` permission), where what covers the whole page counts only by a
+     * canvas's pixels that are not clear, and a canvas that cannot be read (pictures taint it,
+     * the package's own too) by none: a pet drawing pictures on a canvas over its stage declares
+     * its areas.
+     */
     hit(rects: { x: number; y: number; w: number; h: number }[] | null): void;
     /** The pointer over the dashboard, in page px (the `cursor` permission). */
     onCursor(cb: (p: { x: number; y: number }) => void): () => void;

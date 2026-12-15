@@ -320,14 +320,27 @@ export function petHost(deps) {
     };
   }
 
+  /** Saves the pet's option `key` as `value`, picked in its menu (a toggle bound to it), as a widget's action saves one. */
+  const saveOption = (key, value) => deps.edit(deps.settingsEnv(), (s) => {
+    const c = s.config?.pet;
+    return c ? [{ op: "set", path: "/pet/config", value: { ...(c.config || {}), [key]: value } }] : [];
+  }, { quick: true });
+
   /**
    * Its right-click menu at (x, y) on surface `at`: its actions, then Hide and Settings. Drawn
-   * in the main window over the stage, or by the pet's window on the desktop (`at.menu`).
+   * in the main window over the stage, or by the pet's window on the desktop (`at.menu`). Each
+   * item is [label, run, checked]: a toggle bound to an option (`config`) is checked as the
+   * option is (layout_get's actionValues) and saves it; other actions go to the page.
    */
   function menu(card, x, y, at, send) {
     const acts = Object.entries(card.actions || {}).filter(([, a]) => a && (a.kind === "button" || a.kind === "toggle"));
     const items = [
-      ...acts.map(([id, a]) => [`${a.icon ? `${a.icon} ` : ""}${deps.text(a.label) || id}`, () => send(id)]),
+      ...acts.map(([id, a]) => {
+        const label = `${a.icon ? `${a.icon} ` : ""}${deps.text(a.label) || id}`;
+        if (a.kind !== "toggle" || typeof a.config !== "string") return [label, () => send(id)];
+        const on = !!(card.actionValues?.[id] ?? a.default ?? false);
+        return [label, () => saveOption(a.config, !on), on];
+      }),
       ...(acts.length ? [null] : []),
       [t("Hide the pet"), () => deps.edit(deps.settingsEnv(), (s) => (s.config?.pet ? [{ op: "set", path: "/pet/hidden", value: true }] : []))],
       // From the desktop, Glyx's window comes forward first (it may be in the tray).
@@ -335,7 +348,10 @@ export function petHost(deps) {
     ];
     if (at.menu) return at.menu(items, x, y);
     const r0 = at.box();
-    const item = ([label, fn]) => h("button", { type: "button", role: "menuitem", onclick: () => { close(); fn(); } }, label);
+    const item = ([label, fn, on]) => {
+      const check = on == null ? { role: "menuitem" } : { role: "menuitemcheckbox", "aria-checked": String(on) };
+      return h("button", { type: "button", ...check, onclick: () => { close(); fn(); } }, label);
+    };
     const box = h("div", { class: "cmenu", role: "menu" }, ...items.map((it) => (it ? item(it) : h("hr"))));
     document.getElementById("win").append(box);
     const r = box.getBoundingClientRect();

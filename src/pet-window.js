@@ -30,11 +30,13 @@ const up = (d) => emitTo("main", "glyx:pet", { ...d, size: [innerWidth, innerHei
 addEventListener("error", (e) => up({ type: "log", message: `error: ${e.message} (${e.filename}:${e.lineno})` }));
 
 /** Lets the pointer through to the desktop (`on`), or takes it. */
-function letThrough(on) {
-  if (on === through) return;
+function letThrough(on, force = false) {
+  if (on === through && !force) return;
   through = on;
   invoke("pet_through", { on }).catch(() => {});
 }
+// The window keeps what a page before this one left it at (this page loaded again): through.
+letThrough(true, true);
 
 function load(d) {
   cursor = !!d.cursor;
@@ -68,7 +70,9 @@ function openMenu(items, x, y) {
     if (!it) return void box.append(document.createElement("hr"));
     const b = document.createElement("button");
     b.type = "button";
-    b.setAttribute("role", "menuitem");
+    // A toggle: checked or not, as the option it is bound to.
+    b.setAttribute("role", typeof it.checked === "boolean" ? "menuitemcheckbox" : "menuitem");
+    if (typeof it.checked === "boolean") b.setAttribute("aria-checked", String(it.checked));
     b.textContent = String(it.label || "");
     b.onclick = () => (closeMenu(), up({ type: "pick", i }));
     box.append(b);

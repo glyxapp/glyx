@@ -238,6 +238,8 @@ fn slot_card(rt: &crate::state::Runtime, base: &str, c: Option<&crate::config::S
         // Tells the page to read its options again when they changed (pet.js mountPet).
         "configRev": config_rev(&inst.config, inst.refresh),
         "actions": p.manifest.shell_actions(),
+        // A toggle bound to an option shows it checked or not in the pet's menu (pet.js menu).
+        "actionValues": action_values(&p.manifest, inst),
         "cursor": p.manifest.permissions.cursor,
         "share": p.manifest.permissions.share,
         // The widgets the user lets it read (Settings › Assistant), when it may read any.

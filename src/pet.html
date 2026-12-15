@@ -13,6 +13,10 @@
   .cmenu button { display: block; width: 100%; padding: 6px 10px; border: 0; border-radius: 5px; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; }
   .cmenu button:hover { background: var(--accent-soft, rgb(120 140 255 / .18)); }
   .cmenu hr { border: 0; border-top: 1px solid var(--line, #2c3240); margin: 4px 2px; }
+  /* A toggle: its check at the right, in the accent (as .cmenu in actions.css). */
+  .cmenu button[aria-checked] { display: flex; gap: 12px; }
+  .cmenu button[aria-checked]::after { content: ""; margin-left: auto; width: 12px; flex: none; text-align: center; color: var(--accent, #7c8cff); }
+  .cmenu button[aria-checked="true"]::after { content: "✓"; }
 </style>
 </head>
 <body>

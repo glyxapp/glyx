@@ -47,8 +47,10 @@ const $state = document.getElementById('state'), $info = document.getElementById
 let W = 0, H = 0, DPR = 1, floorY = 0;
 function resize() {
   DPR = devicePixelRatio || 1; W = innerWidth; H = innerHeight; cv.width = W * DPR; cv.height = H * DPR; lastSig = '';   // a resized canvas is blank
+  // Glyx: on the stage's floor, its bottom edge, as on the desktop: the taskbar's top edge from Glyx's pet window (5 % of the
+  // stage above it, as in a card, left the pup some 50 px over the taskbar), the window's bottom edge inside Glyx's window
   floorY = DESKTOP ? Math.min(H, (screen.availTop || 0) + screen.availHeight - (window.screenY || 0)) - 2   // desktop: on top of the taskbar
-    : GLYX ? H - Math.max(4, Math.round(H * 0.05)) : H - 140;                              // widget: the card's bottom
+    : GLYX ? H - 2 : H - 140;
   if (GLYX) pet.scale = glyxScale();
   if (pet.x < 60 || pet.x > W - 60) pet.x = W * (DESKTOP ? 0.82 : GLYX ? 0.5 : 0.55);
   if (!pet.carry) pet.y = floorY;
@@ -1185,10 +1187,9 @@ function menuPick(id) {
   if (GLYX && (id === 'auto' || id === 'sound')) return glyxToggle(id);                  // an option of the widget: saved, the title row's toggle follows
   desktopMenu(id);
 }
-if (SHELL) {
-  addEventListener('contextmenu', e => { e.preventDefault(); if (S && (hit(e.clientX, e.clientY) || hitToy(e.clientX, e.clientY))) openMenu(e.clientX, e.clientY); });
-  addEventListener('keydown', e => { if (e.key === 'Escape') closeMenu(); });
-}
+// In Glyx the right-click is the host's: its menu has the pup's actions (the manifest's), Hide the pet and Pet settings…
+if (DESKTOP) addEventListener('contextmenu', e => { e.preventDefault(); if (S && (hit(e.clientX, e.clientY) || hitToy(e.clientX, e.clientY))) openMenu(e.clientX, e.clientY); });
+if (SHELL) addEventListener('keydown', e => { if (e.key === 'Escape') closeMenu(); });
 function setHit(on) { if (on === hitOn || !SHELL) return; hitOn = on; if (DESKTOP) window.__TAURI__.core.invoke('set_hit', { hit: on }).catch(() => {}); }   // widget: only the cursor's look
 function desktopMenu(id) {
   if (!S || pet.leaving) return;
@@ -1249,6 +1250,10 @@ if (GLYX) {
   G.actions.on('home', () => desktopMenu('home'));
   G.actions.on('sleep', () => desktopMenu('sleep'));
   G.actions.on('letter', () => desktopMenu('test'));
+  // The toggles of its menu are its options auto and sound (manifest actions): Glyx saves them and renders again; an older
+  // Glyx, whose menu has no checks, sends the action instead, with no value, so the option is turned over from here.
+  G.actions.on('auto', v => v === undefined && glyxToggle('auto'));
+  G.actions.on('sound', v => v === undefined && glyxToggle('sound'));
   addEventListener('pointerdown', e => { if (pmenu && !hitMenu(e.clientX, e.clientY)) closeMenu(); });   // a press elsewhere closes the menu
   G.onTick('second', () => {                                                             // left alone a while: plays on its own again (paused unseen)
     if (!S || !glyxCfg.auto || pet.auto || press || pet.carry || pet.petting || note || pmenu || pet.queue.length) return;
@@ -1256,6 +1261,20 @@ if (GLYX) {
   });
   // nobody sees the card (window in the tray, card parked or under another): loop() stops; seen again, it goes on from now
   G.onVisibility?.(seen => { if (seen && paused) { paused = false; last = performance.now(); requestAnimationFrame(loop); } });
+  G.pet?.hit?.([]);                                                                      // nothing takes the pointer until the pup is drawn
+}
+// Glyx: where the pup, its toys and the note are (host.pet.hit), for the host to take the pointer there and let it through to
+// the desktop or the dashboard everywhere else. The canvas covers the whole stage and the sheets taint it, so the host cannot
+// tell the pup's pixels from the clear ones: taken as the pup everywhere, it held the pointer over the whole screen.
+let hitSent = '';
+function glyxHit() {
+  if (!GLYX || !S) return;
+  const s = pet.scale, [cw, ch] = S.canvas, z = [[pet.x - cw * s * 0.38, pet.y - ch * s * 0.9, cw * s * 0.76, ch * s * 0.9 + 10]];   // as hit()
+  for (const t of Object.values(toys)) if (!t.owned && !t.mouth) { const r = toyR(t) * 1.6; z.push([t.x - r, t.y - r, 2 * r, 2 * r]); }   // as hitToy()
+  if (noteRect) z.push(noteRect);
+  const rects = z.map(([x, y, w, h]) => ({ x: Math.floor(x), y: Math.floor(y), w: Math.ceil(w) + 1, h: Math.ceil(h) + 1 }));
+  const sig = JSON.stringify(rects);
+  if (sig !== hitSent) { hitSent = sig; window.host.pet?.hit?.(rects); }
 }
 // idle cursor feed (desktop/src-tauri/src/cursor.rs): the shell sends the cursor only while awake, and wakes when it comes inside one
 // of these circles: round the pup at the distance it starts to look (DESK_NEAR), round toys lying about, round the note bubble.
@@ -1309,7 +1328,7 @@ function loop(now) {
   const dt = Math.min(0.05, (now - last) / 1000); last = now;
   if (GLYX && (innerWidth !== W || innerHeight !== H)) resize();                          // the card was resized and the frame's resize event missed
   if (S) update(dt);
-  if (SHELL && S) { const k = picSig(); if (k !== lastSig) { lastSig = k; draw(); } sendZones(now); deskCursor(); } else draw();
+  if (SHELL && S) { const k = picSig(); if (k !== lastSig) { lastSig = k; draw(); } sendZones(now); glyxHit(); deskCursor(); } else draw();
   requestAnimationFrame(loop);
 }
 // deterministic stepping for tests (the browser pane throttles rAF while hidden)
