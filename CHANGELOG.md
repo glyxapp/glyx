@@ -2,6 +2,20 @@
 
 All notable changes to Glyx. The release workflow publishes the section of a version as its release notes, so write each one for people installing Glyx.
 
+## [1.2.2] - 2026-12-15
+
+### Pets
+
+- With the pet on the desktop you can click everywhere again. It takes the mouse only where it is drawn; it could hold it over the whole screen, Glyx's window included, so nothing could be clicked until Glyx was closed.
+- The pet's right-click menu has **Hide the pet** and **Pet settings…** again, beside its own actions. Beagle's *Play on its own* and *Sound* are there with a check mark, and so is *Try: a letter*.
+- Beagle stands on the taskbar instead of floating above it (inside Glyx's window, on the window's bottom edge).
+- These come with **Beagle 0.3.2**: update it from *Settings › About & updates* or *Gallery › Pets*. Until it is updated, Beagle lets your clicks through but cannot be touched.
+
+### For pet makers
+
+- On a pet's page, an element that covers the whole page is the stage, not the pet, and takes no clicks; on a canvas there, only pixels the page can read and that are not clear do. Pictures drawn on a canvas make it unreadable, so a pet drawn from pictures says where it is with `host.pet.hit`.
+- A `toggle` action bound to an option (`config`) shows its check mark in the pet's menu and saves the option there.
+
 ## [1.2.1] - 2026-12-15
 
 *Settings › Diagnostics* now fixes what it reports, not only lists it:
