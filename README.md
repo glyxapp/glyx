@@ -247,7 +247,7 @@ host.onRefresh(async () => {
 });
 ```
 
-The SDK gives you `host.fetch`, `host.storage`, `host.system`, `host.openUrl`, `host.notify`, status badges and theme variables, plus title-row actions, item menus, toasts, panels, a start-up cache and a summary for the tray and pills (`host.glance`). A page lays itself out for its size with the classes the SDK sets on `<html>` and the parts it marks (`data-part`, `data-fit`). Types are in [`sdk/glyx-sdk.d.ts`](sdk/glyx-sdk.d.ts), the built-in widgets in [`plugins/`](plugins/) are good examples to copy, and *Settings › Diagnostics › Widget lab* shows a widget at every size it declares.
+The SDK gives you `host.fetch`, `host.storage`, `host.system`, `host.openUrl`, `host.notify`, status badges and theme variables, plus title-row actions, item menus, toasts, panels, a start-up cache and a summary for the tray and pills (`host.glance`). A page lays itself out for its size with the classes the SDK sets on `<html>` and the parts it marks (`data-part`, `data-fit`). Types are in [`sdk/glyx-sdk.d.ts`](sdk/glyx-sdk.d.ts), the built-in widgets in [`plugins/`](plugins/) are good examples to copy, and *Settings › About & updates › Developer mode* turns on the Widget lab, which shows a widget at every size it declares, and DevTools (F12) in Glyx's windows.
 
 A widget that shows a number or a list from a JSON API needs no page at all: give the manifest `"kind": "data"`, a `source` URL and what to show. [`plugins/glyx.rates`](plugins/glyx.rates/manifest.json) is a complete example, and [docs/widget-architecture.md §13.20](docs/widget-architecture.en.md) lists every field (Vietnamese).
 

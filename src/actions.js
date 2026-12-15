@@ -12,6 +12,11 @@ import { h } from "./dom.js";
 import { menuItem, popMenu } from "./context-menu.js";
 import { t } from "./i18n.js";
 
+/** Developer mode (developer.rs): the ⋯ menu has Open in Widget lab (main.js `glyx:lab`). */
+let developerMode = false;
+globalThis.__TAURI__?.core.invoke("developer_mode", {}).then((on) => (developerMode = !!on), () => {});
+globalThis.__TAURI__?.event.listen("glyx:developer", (e) => (developerMode = !!e.payload));
+
 /**
  * Draws the actions of widget `w` (w.cfg.actions, w.cfg.actionValues) in its title row.
  * `env`: { send(id, value), saveConfig(key, value), saveVariant(value), patchOption(key, value),
@@ -143,7 +148,8 @@ export function mountActions(w, env) {
   }
 
   /**
-   * The ⋯ menu: the actions that did not fit (all of them: `all`), Refresh, Widget settings. `at`
+   * The ⋯ menu: the actions that did not fit (all of them: `all`), Refresh, Widget settings, and
+   * in Developer mode Open in Widget lab. `at`
    * { x, y, copy }: the widget's right-click menu, at that point of the window, with Copy first
    * for `copy` (the text selected in its page) and Focus.
    */
@@ -171,6 +177,7 @@ export function mountActions(w, env) {
     const focus = at && env.focus?.();
     if (focus) items.push(item(focus[0], focus[1]));
     items.push(item(t("Widget settings"), env.settings, { icon: "gear" }));
+    if (developerMode) items.push(item(t("Open in Widget lab"), () => dispatchEvent(new CustomEvent("glyx:lab", { detail: { plugin: w.cfg.plugin } }))));
     // At the right-click's point, else under the ⋯ button (the card when it is hidden), its
     // right edge at theirs. Any other menu of the window closes first, with its listeners
     // (context-menu.js popMenu). Closed from the keyboard: the focus goes back to the ⋯ button

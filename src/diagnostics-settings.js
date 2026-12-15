@@ -8,8 +8,6 @@ import { ask, toast } from "./dialog.js";
 import { h } from "./dom.js";
 import { t } from "./i18n.js";
 
-const LAB = t("A widget at every size it declares, side by side, in a 1282 or 1920 px window, any text size and theme, with live, slow or failing data. Reloads when you come back from your editor.");
-
 /** What Diagnostics lists, for the badge beside it in the Settings list. */
 export function issueCount(s) {
   const i = s.issues || {};
@@ -59,14 +57,8 @@ export function diagnosticsPage(ctx) {
     rows.push(issue("warn", t("{name} wants the data of {from}", a), t("{name} says it used to be {from}, which is not installed. Allow it to copy what {from} kept on this computer?", a),
       h("button", { class: "btn small", onclick: () => adopt(ctx, a) }, t("Allow"))));
   }
-  const lab = h("button", { class: "btn small", onclick: () => {
-    cancel();
-    dispatchEvent(new CustomEvent("glyx:lab"));
-  } }, t("Open"));
   return [
     group(null, null, ...(rows.length ? rows : [issue("ok", t("No problems found"), t("glyx.yml loads cleanly and every widget can run."))])),
-    group(t("For widget makers"), null,
-      item(t("Widget lab"), LAB, lab)),
   ];
 }
 

@@ -539,12 +539,17 @@ else {
 }
 
 console.log("Widget lab");
-// Settings › Diagnostics › Widget lab: the plugin at every size it declares, each a lab instance.
+// Settings › About & updates › Developer mode shows the Widget lab: the plugin at every size it
+// declares, each a lab instance. Off, nothing for widget makers shows.
 await more("settings");
 await until(async () => Boolean(await overlay()), 8000);
-await click('.as-link[data-for="diagnostics"]');
-const labButton = await until(async () => (await shell.run(`(() => { const b = [...document.querySelectorAll(".appset .as-row")].find((r) => r.querySelector(".as-label")?.textContent.trim() === "Widget lab")?.querySelector("button"); if (!b) return false; b.click(); return true; })()`)) === true, 8000);
-check(labButton, "Settings › Diagnostics has the Widget lab");
+await click('.as-link[data-for="about"]');
+const rowOf = (label) => `[...document.querySelectorAll(".appset .as-row")].find((r) => r.querySelector(".as-label")?.firstChild?.textContent.trim() === ${JSON.stringify(label)})`;
+check(await until(async () => (await shell.run(`(() => { const b = ${rowOf("Developer mode")}?.querySelector("input"); return !!b && !b.disabled && !b.checked; })()`)) === true, 8000), "Settings › About & updates has Developer mode, off");
+check(await shell.run(`${rowOf("Widget lab")}?.hidden === true`), "and no Widget lab while it is off");
+await shell.run(`${rowOf("Developer mode")}.querySelector("input").click()`);
+const labButton = await until(async () => (await shell.run(`(() => { const r = ${rowOf("Widget lab")}; if (!r || r.hidden) return false; r.querySelector("button").click(); return true; })()`)) === true, 8000);
+check(labButton, "Developer mode on shows the Widget lab");
 check(await until(async () => (await shell.run(`!!document.querySelector('.lab[role="dialog"]')`)) === true, 8000), "which opens");
 check(await until(async () => (await shell.run(`document.querySelectorAll('.lab .lab-card[data-status="ok"] iframe').length`)) > 0, 20000), "its cards run the widget",
   String(await shell.run(`[...document.querySelectorAll(".lab .lab-card")].map((c) => c.dataset.status).join(",")`)));

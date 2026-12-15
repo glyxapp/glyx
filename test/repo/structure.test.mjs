@@ -260,6 +260,7 @@ test("a static is for what the process has one of, and each is named here", () =
   const STATICS = {
     "app_launch.rs": { PENDING: "the app asked for on the command line", SHELL_UP: "whether the one main window's page is up", VIEW: "the view asked for on the command line", REMOVED: "shortcuts being removed, one run at a time" },
     "bridge.rs": { NONE_SAVED: "a constant null to borrow" },
+    "developer.rs": { ON: "Developer mode, one switch of the computer's that every webview reads" },
     "device_options.rs": { WRITE: "one write of device-config.json at a time" },
     "label.rs": { BRAND: "the mark of the one tray icon and main window" },
     "locations.rs": { CONFIG_HELD: "folders being moved, by path", READ_ONLY: "folders that take no writes, by path" },

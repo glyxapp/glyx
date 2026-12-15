@@ -40,7 +40,7 @@ The shell: under 600 px the title bar leaves out the Glyx name by the logo and t
 
 ## 4. Checking
 
-- **Widget lab** (Settings › Diagnostics): pick a width of 960, 1282 or 1920; a size that spills gets a dashed edge in the warning colour, a ⚠ on its caption, and a tooltip saying by how many px and at which element.
+- **Widget lab** (Settings › About & updates › Developer mode): pick a width of 960, 1282 or 1920; a size that spills gets a dashed edge in the warning colour, a ⚠ on its caption, and a tooltip saying by how many px and at which element.
 - **tools/responsive/check.mjs**: every widget at every shape, the shell and each mini app's screen, in windows from 1920 to 420 px, on a debug build run off screen with a temp config folder. It prints each spill, `--shots` keeps screenshots, `--json` the results; exit code 0 when nothing spills. Run it before a release and after adding or changing a widget's layout.
 
 ```

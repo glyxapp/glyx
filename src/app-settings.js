@@ -24,6 +24,7 @@ import { loadCatalog, resetCatalog } from "./gallery.js";
 import { h, trapFocus } from "./dom.js";
 import { t } from "./i18n.js";
 import { updateErrorText } from "./status-text.js";
+import { developerGroup } from "./developer-settings.js";
 // A table from Settings › Data (docs/data-tables.md §9): its module loads when one is opened.
 const openTable = (env, x, e, title) => import("./table-editor.js").then((m) => m.openTable(env, { plugin: x.plugin, key: e.storageKey, title }));
 
@@ -1066,6 +1067,7 @@ function panel(s, env, at = null) {
         // glyx.org/feedback/ in the browser (feedback.rs): an anonymous form, email or GitHub.
         item(t("Feedback"), t("A bug, an idea or a question. No account needed, and you can stay anonymous."),
           h("button", { class: "btn small", onclick: () => env.invoke("feedback_open").catch((e) => env.notify(e?.message || String(e))) }, t("Send feedback")))),
+      developerGroup({ env, group, item, cancel: () => cancel() }),
     ];
   }
 

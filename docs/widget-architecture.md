@@ -505,7 +505,7 @@ Còn **[đề xuất]**: trạng thái `"empty"` kèm hành động và khung x�
 5. Hành động khai báo trong `manifest.actions`, không tự vẽ toolbar. Lựa chọn nào người dùng mong còn sau khi mở lại thì gắn `config:` / `variant:`.
 6. Thứ cần nhiều chỗ hơn khung (tìm, chi tiết, xem tất cả) đi vào panel. Cỡ nhỏ nhất bấm vào thì mở panel.
 7. Vẽ từ dữ liệu đã có trong `onSize`; chỉ gọi mạng trong `onRefresh`.
-8. Thử ở mọi dạng trong `shapes`, ở 1282 và 1920 px, với dữ liệu rỗng, lỗi, và dài (tên rất dài, 0 mục, 100 mục): **Widget lab** (Settings › Diagnostics › Widget lab, mục 13.13) làm việc này.
+8. Thử ở mọi dạng trong `shapes`, ở 1282 và 1920 px, với dữ liệu rỗng, lỗi, và dài (tên rất dài, 0 mục, 100 mục): **Widget lab** (bật *Developer mode* ở Settings › About & updates, rồi *Widget lab* ở đó hay *Open in Widget lab* trong menu của widget; mục 13.13) làm việc này.
 
 ## 12. Thứ tự làm (bản đầu; bản sau phản biện ở 13.9)
 
@@ -743,7 +743,7 @@ Kết quả: sáu mục vào đợt này, bốn mục còn lại đều có lý 
 
 ### 13.13 Bước 5 đã làm
 
-**Widget lab** (`src/lab.js`, mở từ Settings › Diagnostics › *For widget makers*, hoặc sự kiện `glyx:lab` với `{ plugin }`): lớp phủ như Gallery, hiện một plugin ở mọi dạng của variant đang chọn, cạnh nhau.
+**Widget lab** (`src/lab.js`, khi *Developer mode* bật (`developer.rs`, trong prefs của máy này): mở từ Settings › About & updates › *For widget makers*, từ *Open in Widget lab* trong menu ⋯ và menu chuột phải của widget, hoặc sự kiện `glyx:lab` với `{ plugin }`): lớp phủ như Gallery, hiện một plugin ở mọi dạng của variant đang chọn, cạnh nhau.
 
 - **Dạng:** `size.shapes` của variant; plugin chưa khai báo thì mọi dạng bậc trong `min` / `max` của nó (và lab nói rõ điều đó).
 - **Mỗi dạng là một iframe thật** của plugin, nhận `context` như trên dashboard: ô, hàng, px của thẻ ở cửa sổ **1282 hoặc 1920**, `fixed`, `locale`; header ẩn ở cỡ nhỏ, header chung hàng (`inline`) như dashboard.

@@ -505,7 +505,7 @@ Still **[proposed]**: the `"empty"` state with an action and a default skeleton;
 5. Actions are declared in `manifest.actions`; do not draw your own toolbar. A choice the user expects to stay after reopening gets `config:` / `variant:`.
 6. What needs more room than the frame (search, detail, see all) goes into the panel. A click at the smallest size opens the panel.
 7. Draw from the data already there in `onSize`; only touch the network in `onRefresh`.
-8. Test at every shape in `shapes`, at 1282 and 1920 px, with empty, failing and long data (very long names, 0 items, 100 items): the **Widget lab** (Settings › Diagnostics › Widget lab, section 13.13) does this.
+8. Test at every shape in `shapes`, at 1282 and 1920 px, with empty, failing and long data (very long names, 0 items, 100 items): the **Widget lab** (turn on *Developer mode* in Settings › About & updates, then *Widget lab* there or *Open in Widget lab* in a widget's menu; section 13.13) does this.
 
 ## 12. Order of work (first draft; the version after the review is in 13.9)
 
@@ -743,7 +743,7 @@ Result: six items go into this batch; the four left each have a concrete reason 
 
 ### 13.13 Step 5 done
 
-**Widget lab** (`src/lab.js`, opened from Settings › Diagnostics › *For widget makers*, or the `glyx:lab` event with `{ plugin }`): an overlay like the Gallery, showing one plugin at every shape of the selected variant, side by side.
+**Widget lab** (`src/lab.js`, while *Developer mode* is on (`developer.rs`, in this computer's prefs): opened from Settings › About & updates › *For widget makers*, from *Open in Widget lab* in a widget's ⋯ and right-click menus, or the `glyx:lab` event with `{ plugin }`): an overlay like the Gallery, showing one plugin at every shape of the selected variant, side by side.
 
 - **Shapes:** the variant's `size.shapes`; for a plugin that has not declared them, every tier shape within its `min` / `max` (and the lab says so).
 - **Each shape is a real iframe** of the plugin, getting `context` as on the dashboard: cells, rows, the card's px in a **1282 or 1920** window, `fixed`, `locale`; the header hidden at small sizes, the header on the same row (`inline`) as on the dashboard.

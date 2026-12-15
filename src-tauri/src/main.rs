@@ -7,6 +7,7 @@ mod backup;
 mod bridge;
 mod catalog;
 mod config;
+mod developer;
 mod device_options;
 mod error;
 mod feedback;
@@ -138,6 +139,8 @@ fn main() {
         .register_asynchronous_uri_scheme_protocol("plugin", protocol::handle)
         .setup(|app| {
             let state = state::AppState::init(app.handle())?;
+            // Before the first webview, which asks whether it may open DevTools (webview_menu.rs).
+            developer::load(&state.paths.data_root);
             let prefs = state.paths.data_dir.join("overlay.json");
             // The network watch, when it ran before and was not turned off (docs/network-app.md §3).
             svc::netwatch::resume(state.paths.data_root.clone());
@@ -270,6 +273,7 @@ fn main() {
             sync_cmd::sync_collection,
             sync_cmd::sync_outside,
             device_options::device_options_set,
+            developer::developer_mode,
             sync_cmd::sync_board,
             sync_cmd::sync_board_back,
             sync_cmd::sync_outside_set,

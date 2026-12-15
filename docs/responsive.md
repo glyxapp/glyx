@@ -40,7 +40,7 @@ Shell: dưới 600 px thanh tiêu đề bỏ chữ Glyx cạnh logo và các nú
 
 ## 4. Kiểm tra
 
-- **Widget lab** (Settings › Diagnostics): chọn độ rộng 960, 1282 hoặc 1920; cỡ nào tràn có viền đứt màu cảnh báo, dấu ⚠ ở chú thích, và tooltip nói tràn bao nhiêu px và ở phần tử nào.
+- **Widget lab** (Settings › About & updates › Developer mode): chọn độ rộng 960, 1282 hoặc 1920; cỡ nào tràn có viền đứt màu cảnh báo, dấu ⚠ ở chú thích, và tooltip nói tràn bao nhiêu px và ở phần tử nào.
 - **tools/responsive/check.mjs**: mọi widget ở mọi shape, shell và từng màn hình mini app, ở các cửa sổ 1920 → 420 px, trên bản debug chạy ngoài màn hình với thư mục config tạm. In từng chỗ tràn, `--shots` lưu ảnh, `--json` lưu kết quả; mã thoát 0 khi không có gì tràn. Chạy trước khi phát hành và sau khi thêm hay đổi bố cục một widget.
 
 ```

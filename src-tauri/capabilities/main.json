@@ -88,6 +88,7 @@
     "allow-sync-collections",
     "allow-sync-collection",
     "allow-sync-outside",
+    "allow-developer-mode",
     "allow-device-options-set",
     "allow-sync-board",
     "allow-sync-board-back",

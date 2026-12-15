@@ -8,4 +8,5 @@ export default {
   "Next ›": "Tiếp ›",
   "Refresh": "Làm mới",
   "Widget settings": "Cài đặt widget",
+  "Open in Widget lab": "Mở trong Phòng thử widget",
 };

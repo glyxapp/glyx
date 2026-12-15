@@ -137,6 +137,9 @@ export default {
   "glyx.yml loads cleanly and every widget can run.": "glyx.yml tải không lỗi và mọi widget đều chạy được.",
   "For widget makers": "Dành cho người làm widget",
   "Widget lab": "Phòng thử widget",
+  "Developer mode": "Chế độ nhà phát triển",
+  "Shows the Widget lab, here and in a widget's menu, and lets every Glyx window open DevTools (F12, Ctrl+Shift+I). Only on this computer.":
+    "Hiện Phòng thử widget, ở đây và trong menu của widget, và cho mọi cửa sổ Glyx mở DevTools (F12, Ctrl+Shift+I). Chỉ trên máy này.",
   "A widget at every size it declares, side by side, in a 1282 or 1920 px window, any text size and theme, with live, slow or failing data. Reloads when you come back from your editor.":
     "Một widget ở mọi kích thước nó khai báo, đặt cạnh nhau, trong cửa sổ 1282 hoặc 1920 px, với cỡ chữ và chủ đề bất kỳ, dữ liệu thật, chậm hoặc lỗi. Tự tải lại khi bạn quay về từ trình soạn thảo.",
   "{name} had nothing new to take from {from}.": "{name} không có gì mới để lấy từ {from}.",

@@ -1499,7 +1499,7 @@ function pluginUpdatesBar(p) {
 
 // Settings › Gallery (app-settings.js) and the widget picker (settings.js) ask for the gallery with this event.
 addEventListener("glyx:gallery", (e) => openGallery(e.detail?.tab, e.detail));
-// Settings › Diagnostics opens the Widget lab with this one.
+// Settings › About & updates and a widget's menu open the Widget lab with this one (Developer mode).
 addEventListener("glyx:lab", (e) => labJs().then((m) => m.openLab({ vars: labVars, locale: LOCALE, timeZone: TIME_ZONE }, e.detail?.plugin)));
 
 /**
