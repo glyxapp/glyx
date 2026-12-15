@@ -4,7 +4,7 @@
 // Out of main.js: the places and stacks are dash-state.js's, and laying the page out, a card's
 // look and Smart layout are asked of the dashboard (`board`).
 
-import { CELLS, GAP, NEAT_COLS, ROW, effectiveRows, rowsPx, snapCols, snapRows, tierOf } from "./grid.js";
+import { CELLS, GAP, NEAT_COLS, ROW, effectiveRows, rowsPx, snapCols, snapRows, tierLabel } from "./grid.js";
 import { placeAll, rowsOf, settleAround, snapLeft } from "./smart-layout.js";
 import { h } from "./dom.js";
 import { edit } from "./config.js";
@@ -142,7 +142,7 @@ export function dragToResize(w, grip) {
       snap.style.gridRow = `${/^\d+/.exec(w.el.style.gridRow)?.[0] ?? 1} / span ${rows}`;
       snap.classList.toggle("fit", fit);
       const off = lim.shapes.length > 0 && !lim.shapes.some(([a, b]) => a === c && b === rows);
-      snap.firstChild.textContent = `${c}×${rows} · ${fit ? t("fits its content") : off ? t("no layout for this size") : tierOf(c, rows)}`;
+      snap.firstChild.textContent = `${c}×${rows} · ${fit ? t("fits its content") : off ? t("no layout for this size") : tierLabel(c, rows)}`;
     };
     showSnap();
     async function preview() {

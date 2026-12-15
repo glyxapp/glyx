@@ -3,6 +3,8 @@
 // and rows tall, at a place on its page's grid. Shared by the dashboard (main.js), the layout
 // editor and Smart layout.
 
+import { t } from "./i18n.js";
+
 export const CELLS = 24;
 /** Height of a row in a 1282 px window, the window the sizes are drawn for; never less. */
 const BASE_ROW = 29;
@@ -76,6 +78,12 @@ export function tierOf(cols, rows) {
   const w = ["mini", "narrow", "half", "full"].indexOf(widthClass(cols));
   const h = ["line", "short", "tall", "screen"].indexOf(heightClass(rows));
   return TIERS[w + h];
+}
+
+/** The tier of `cols` x `rows` as the user reads it, in this computer's language (tierOf is the key). */
+export function tierLabel(cols, rows) {
+  const names = { mini: t("mini"), tiny: t("tiny"), small: t("small"), medium: t("medium"), large: t("large"), huge: t("huge"), gigantic: t("gigantic") };
+  return names[tierOf(cols, rows)];
 }
 
 /**

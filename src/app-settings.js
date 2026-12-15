@@ -29,6 +29,8 @@ const OVERLAY = { corner: "bottom-right", opacity: 0.92, hideFullscreen: true, h
 // Pill detail levels of older files: `notes` maps onto label.overlay.detail (tray-settings.js).
 const FROM_NOTES = { show: "full", hide: "compact", hover: "hover" };
 let open = null;
+// The pages where nothing waits for Save: what is changed there is written at once (the footer).
+const AT_ONCE = new Set(["plugins", "access", "lan", "keys", "media", "clipboard", "commands", "gallery", "diagnostics", "data", "sync", "about"]);
 
 /**
  * @param {{ invoke: Function, listen: Function, notify(m: string): void,
@@ -138,6 +140,7 @@ function panel(s, env, at = null) {
     query = search.value.trim().toLowerCase();
     for (const b of links()) b.toggleAttribute("aria-current", !query && b.dataset.for === page);
     build();
+    dirty();
     content.scrollTop = 0;
   };
   const navItems = [h("label", { class: "as-search" }, pageIcon("search"), search)];
@@ -212,6 +215,7 @@ function panel(s, env, at = null) {
     picker.replaceChildren(pageIcon(id), h("span", { class: "as-pick-name" }, label), h("span", { class: "as-chev", "aria-hidden": "true" }));
     picker.setAttribute("aria-label", t("Settings page: {name}", { name: label }));
     build();
+    dirty();
     content.scrollTop = 0;
   }
 
@@ -250,7 +254,12 @@ function panel(s, env, at = null) {
   function dirty() {
     const n = ops().length + (slots.some(petKeysPending) ? 1 : 0);
     btnSave.disabled = !n;
-    status.textContent = n ? t("Unsaved changes") : t("Theme, transparency, tray and pills preview right away. Nothing is written to glyx.yml until you Save.");
+    // What waits for Save is on the Preferences pages; the others change things at once, and
+    // the footer says so there rather than speak of a Save they have nothing for.
+    status.textContent = n ? t("Unsaved changes")
+      : query || !AT_ONCE.has(page) ? t("Theme, transparency, tray and pills preview right away. Nothing is written to glyx.yml until you Save.")
+        : page === "plugins" ? t("A service on this page is saved with its own Apply button.")
+          : t("What you change on this page is saved at once, without Save.");
     status.classList.toggle("as-dirty", !!n);
   }
 
@@ -279,7 +288,7 @@ function panel(s, env, at = null) {
         ], draft.window.mode, (v) => { draft.window.mode = v; }))),
       group(t("Startup"), null,
         item(t("Start with Windows"), t("It belongs to this computer, so it is not stored in glyx.yml."), autostartBox, { now: true }),
-        item(t("Reopen mini app windows"), t("When Glyx starts, mini apps that were open in their own windows open again where they were."), reopenBox())),
+        item(t("Reopen mini app windows"), t("When Glyx starts, mini apps that were open in their own windows open again where they were."), reopenBox(), { now: true })),
     ];
   }
 
@@ -532,7 +541,7 @@ function panel(s, env, at = null) {
       : t("Nothing installed.");
     return [
       group(t("Updates"), null, updateBox, pluginUpdateBox,
-        item(t("Check automatically"), t("Glyx, and the widgets and mini apps you installed: when Glyx starts and every few hours. Nothing is installed until you click Update."), autoUpdateBox)),
+        item(t("Check automatically"), t("Glyx, and the widgets and mini apps you installed: when Glyx starts and every few hours. Nothing is installed until you click Update."), autoUpdateBox, { now: true })),
       group(t("About"), null,
         item(t("Config file"), h("div", { class: "as-desc" }, h("code", { class: "as-path" }, s.path)), h("span", { class: "as-value" }, s.format.toUpperCase())),
         item(t("Installed"), installed),

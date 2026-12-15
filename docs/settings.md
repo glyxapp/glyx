@@ -505,9 +505,10 @@ Thiết kế ban đầu (phác thảo trên và bảng dưới); những gì đ�
 | Gallery › Catalogs | glyx.org (cố định) và các catalog thêm trên máy này: tên, URL, *Signed* / *Not signed* / lỗi đọc, *Remove*; *Add catalog…* (URL, public key nếu là catalog có ký). Ghi ngay, không đợi *Save* ([catalogs.md](catalogs.md)) | `state/prefs.json` (`catalogs`) |
 | About & updates | Phiên bản, *Check now*, *Update & restart* có thanh tiến trình, *Check automatically* ([updates.md](updates.md)); bản cập nhật của widget và mini app đã cài ([catalogs.md §8](catalogs.md)); đường dẫn, định dạng, plugin đã cài; *For widget makers*: công tắc *Developer mode* (Widget lab ở đây và trong menu của widget, DevTools ở mọi cửa sổ: `developer.rs`), và *Widget lab* khi công tắc bật | `state/prefs.json` (`autoUpdateCheck`, `developer`) |
 
-- Theme và opacity hiện ngay khi chọn; *Cancel* trả về như cũ. Mọi thứ khác chỉ ghi khi bấm *Save*; *Save* chỉ bật khi có thay đổi, chân panel báo *Unsaved changes*. Chỉ phần nào thật sự đổi mới được ghi, nên giá trị mặc định không bị ghi thừa vào file.
+- Theme và opacity hiện ngay khi chọn; *Cancel* trả về như cũ. Mọi thứ khác của các trang nhóm *Preferences* chỉ ghi khi bấm *Save*; *Save* chỉ bật khi có thay đổi, chân panel báo *Unsaved changes*. Chỉ phần nào thật sự đổi mới được ghi, nên giá trị mặc định không bị ghi thừa vào file.
+- Thứ ghi ngay, không đợi *Save* (thường là của riêng máy này: Start with Windows, Reopen mini app windows, wallpaper, Check automatically, Developer mode, Back up your data with the config, các công tắc quyền và LAN) mang nhãn *Applies now*. Ở các trang không có gì đợi *Save* (Permissions, Gallery, Diagnostics, Data & backups, Sync, About & updates; Plugins có nút *Apply* riêng), chân panel nói vậy thay cho câu về *Save* (`app-settings.js` `AT_ONCE`).
 - Nguồn nhãn lấy từ `manifest.labels` (§4.3) của các widget có quyền `label`. Nguồn viết theo plugin id (`glyx.weather`) vẫn được hiểu và giữ nguyên chữ nếu không đổi. Chọn một widget chưa có `id` trong file thì `id` của nó được ghi kèm.
-- Thứ tự trang ở thanh trái (`src/app-settings.js` `sections`): General, Appearance, Moments, Tray icon, Pills, Pet, Assistant, Plugins (nhóm *Preferences*); Gallery (*Get more*); Diagnostics, Data & backups, About & updates (*Maintenance*).
+- Thứ tự trang ở thanh trái (`src/app-settings.js` `sections`): General, Appearance, Moments, Tray icon, Pills, Pet, Assistant, Plugins (nhóm *Preferences*); Overview, Local network, Keyboard, What is playing, Clipboard, Commands (*Permissions*, `src/access-settings.js`); Gallery (*Get more*); Diagnostics, Data & backups, Sync, About & updates (*Maintenance*).
 - Chưa làm: phím tắt, ngôn ngữ, density/radius toàn app, Privacy. Import/Export hiện chỉ cho dữ liệu widget (gói `.glyx.json`); xuất riêng glyx.yml và *Copy share link* chưa có.
 
 ### 7.3 Widget settings
@@ -529,7 +530,7 @@ Thiết kế ban đầu (phác thảo trên và bảng dưới); những gì đ�
                                │ UPDATES                             │
                                │ Refresh every            [15m    ]  │
                                ├─────────────────────────────────────┤
-                               │ [More ▾]              [Cancel][Save]│
+                               │ [Actions ▾]           [Cancel][Save]│
                                └─────────────────────────────────────┘
 
   Appearance: DISPLAY (thẻ variant) · CARD: Accent (màu app, 6 màu, tuỳ chọn),
@@ -541,7 +542,7 @@ Thiết kế ban đầu (phác thảo trên và bảng dưới); những gì đ�
               trên dashboard và phần nội dung hiện được), rồi các ô cỡ, cao theo bố cục của widget.
   Pills:      chỉ khi plugin có quyền label: mỗi kênh một dòng, công tắc Tray | Pill
   About:      mô tả, plugin + phiên bản, plugin id, widget id, nguồn dữ liệu (credit), mọi quyền bằng lời (domain đi theo config nháp)
-  More ▾:     Duplicate · Move to page › <các trang khác> · Turn off / Turn on · Remove
+  Actions ▾:  Duplicate · Move to page › <các trang khác> · Turn off / Turn on · Remove
 ```
 
 - **Size:** ba bố cục chính của plugin (*Standard*, *Medium*, *Minimal*; manifest `size.layouts`, [widget-sizes.md](widget-sizes.md) §3.6) đứng đầu, các cỡ khác gom trong *More sizes*. Mỗi cỡ là một ô có widget chạy thật ở cỡ đó, thu nhỏ vừa khít ô; các cỡ cùng chiều cao nằm chung một hàng và cùng tỉ lệ thu nhỏ, nên bề ngang so được với nhau. Chọn một cỡ là widget thành *Fixed*, và dashboard hiện ngay chỗ mới: các widget khác dời ít nhất có thể theo Smart layout, so với lúc mở drawer (chỉ đổi khi phải nhường chỗ). Chỗ mới được ghi khi bấm *Save*; *Cancel* trả về như cũ.
@@ -557,7 +558,7 @@ Thiết kế ban đầu (phác thảo trên và bảng dưới); những gì đ�
   Còn option phải sửa (khoảng refresh sai) thì *Save* không đóng drawer mà chỉ ra chỗ sai. Mở settings của widget khác khi đang có thay đổi thì thay đổi được lưu trước. Trước đây chân drawer là *Revert* / *Done* và mọi cách đóng đều lưu: vừa mở chưa làm gì đã có *Revert*, còn ✕ lại lưu, ngược với App settings và Edit layout.
 - **Pills (Show outside the dashboard):** từ `manifest.labels` (kể cả kênh sinh từ config, đi theo config nháp), mỗi kênh một dòng với công tắc *Tray* và *Pill*. Bật/tắt hiện ngay qua `settings_preview_label`, *Cancel* trả lại; *Save* thì ghi `label.tray` / `label.pills`, đồng thời ghi `id` cho widget nếu chưa có. Tray chỉ giữ một giá trị nên bật ở đây thì thay nguồn cũ (tab ghi rõ đang là gì). Thứ tự, mức chi tiết và kiểu pill vẫn ở App settings › Tray & pills.
 - **Permissions:** chỉ đọc. Với `net: ["$config.feeds"]` thì liệt kê domain tính từ config nháp, để user thấy thêm feed mới là cho widget gọi thêm domain đó.
-- **More:** menu mở lên trên nút, gom các việc với cả widget. Mỗi việc lưu luôn thay đổi đang có trong drawer rồi đóng drawer.
+- **Actions:** menu mở lên trên nút, gom các việc với cả widget. Mỗi việc lưu luôn thay đổi đang có trong drawer rồi đóng drawer.
   - *Duplicate:* chèn bản sao (có thay đổi nháp, `id` mới `<plugin>-<n>`, bỏ `stack`/`hidden`/`y`) ngay sau widget trong danh sách, sau các widget cùng stack; bản sao vào chỗ đầu tiên vừa, rồi settings của nó mở ra. Secret không chép được (Settings không đọc lại được), nên báo user nhập lại.
   - *Move to page:* chuyển widget xuống cuối danh sách của trang kia bằng patch `move`, bỏ `y` để nó vào chỗ đầu tiên vừa. Ghi `id` nếu chưa có để tray, pills và secret vẫn tìm thấy nó; rời stack (stack còn một widget thì bỏ tên).
   - *Turn off / Turn on:* ghi hoặc xoá `hidden: true` (§3.2). Widget tắt không dựng iframe, không refresh, không tính vào quyền `keys`; dashboard bỏ qua nó. Edit layout vẫn vẽ nó, mờ, viền đứt, nhãn *Off* và nút *Turn on*.

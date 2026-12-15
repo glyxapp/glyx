@@ -15,7 +15,7 @@
 // list (or ↥) leaves it.
 
 import { pickWidget } from "./settings.js";
-import { CELLS, NEAT_COLS, ROW, TIER_ROWS, fitRow, rowsFor, rowsPx, sizeLimits, snapCols, snapRows, tierOf, widgetCells, widgetRows } from "./grid.js";
+import { CELLS, NEAT_COLS, ROW, TIER_ROWS, fitRow, rowsFor, rowsPx, sizeLimits, snapCols, snapRows, tierLabel, widgetCells, widgetRows } from "./grid.js";
 import { smartLayout, tierLayout, placeAll, report, settleAround, snapLeft, fillGaps, fitOf as contentFit } from "./smart-layout.js";
 import { read, commit } from "./config.js";
 import { ask } from "./dialog.js";
@@ -391,7 +391,7 @@ function editor(s, env) {
     const showInfo = () => {
       const dims = [cellsOf(w), cardRows(page, w)];
       // The size it has on the grid and its tier (docs/widget-sizes.md), in cells of 24.
-      size.textContent = `${dims.join("×")} ${tierOf(...dims)}`;
+      size.textContent = `${dims.join("×")} ${tierLabel(...dims)}`;
       info.textContent = [stacked ? t("{n} widgets take turns here", { n: members.length }) : widgetRows(w) ? t("{n} rows", { n: widgetRows(w) }) : t("fits content"),
         stacked ? "" : t("{min} to {max}", { min: lim.min.join("×"), max: lim.max.join("×") })].filter(Boolean).join(" · ");
     };
@@ -452,7 +452,7 @@ function editor(s, env) {
       snapBox ??= el.appendChild(h("div", { class: "e-snap", "aria-hidden": "true" }, h("span", { class: "w-slot-size" })));
       Object.assign(snapBox.style, { width: `${wPx}px`, height: `${hPx}px` });
       const off = lim.shapes.length > 0 && !lim.shapes.some(([a, b]) => a === c && b === r);
-      snapBox.firstChild.textContent = `${c}×${r} · ${off ? t("no layout for this size") : tierOf(c, r)}`;
+      snapBox.firstChild.textContent = `${c}×${r} · ${off ? t("no layout for this size") : tierLabel(c, r)}`;
     };
     const dropSnap = () => (snapBox?.remove(), (snapBox = null));
 

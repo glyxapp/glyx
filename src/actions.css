@@ -116,7 +116,7 @@
 .pet-name{width:100%;font-size:12.5px;font-weight:500;text-align:center;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .pet-card.on .pet-name{color:var(--accent)}
 .pet-more{border-style:dashed;color:var(--dim)}
-.pet-more .pet-name{font-weight:400}
+.pet-more .pet-name{font-weight:400;white-space:normal;line-height:1.25}
 
 /* The command palette (palette.js): a search box near the top, its commands under it. */
 .pl-scrim{position:absolute;inset:0;z-index:60;background:rgba(0,0,0,.25)}

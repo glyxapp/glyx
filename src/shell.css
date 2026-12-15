@@ -369,7 +369,7 @@ select.f-input:disabled{opacity:.5;cursor:default}
 .f-shapes>button[aria-checked="true"]{border-color:var(--accent);box-shadow:0 0 0 1px var(--accent);color:var(--accent)}
 .f-shapes>button.now:not([aria-checked="true"]){border-style:dashed;border-color:color-mix(in srgb,var(--accent) 60%,var(--border))}
 /* The size or layout it has on the dashboard now, whether picked here or by Smart layout. */
-.f-shapes>button.now .f-shape-t::after{content:"Now";margin-left:6px;padding:0 5px;border-radius:4px;font-size:11px;font-weight:600;background:var(--accent-soft);color:var(--accent)}
+.f-shapes>button.now .f-shape-t::after{content:attr(data-now);margin-left:6px;padding:0 5px;border-radius:4px;font-size:11px;font-weight:600;background:var(--accent-soft);color:var(--accent)}
 .f-shape-pv{flex:none;display:flex;overflow:hidden;border-radius:6px;background:color-mix(in srgb,var(--bg,#0f121a) 55%,transparent);pointer-events:none}
 .f-shape-in{flex:none;overflow:hidden;border-radius:6px}
 .f-shape-t b{color:var(--text);font-weight:600}

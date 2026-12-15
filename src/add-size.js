@@ -4,7 +4,7 @@
 // first is the plugin's own default, or the tallest that fits what is left of the page's 16-row
 // screen.
 
-import { bySize, CELLS, GAP, layoutsOf, sizeLimits, tierOf } from "./grid.js";
+import { bySize, CELLS, GAP, layoutsOf, sizeLimits, tierLabel } from "./grid.js";
 import { previewCard } from "./lab.js";
 import { h, trapFocus } from "./dom.js";
 import { t } from "./i18n.js";
@@ -29,7 +29,7 @@ export async function chooseSize(widget, s, pi, env) {
   const named = layoutsOf(manifest, variant);
   const nameOf = (cols, rows) => NAMES[named.find((l) => l.cols === cols && l.rows === rows)?.name] || "";
   const choices = shapes.filter(fitsLimits).sort(bySize)
-    .map(([cols, rows]) => ({ cols, rows, tier: tierOf(cols, rows), name: nameOf(cols, rows) }));
+    .map(([cols, rows]) => ({ cols, rows, tier: tierLabel(cols, rows), name: nameOf(cols, rows) }));
   const defaultCols = Number(/^(\d+)x/.exec(manifest?.size?.default || "")?.[1]) || 6;
   if (choices.length < 2) return { ...widget, cols: choices[0]?.cols ?? defaultCols };
 

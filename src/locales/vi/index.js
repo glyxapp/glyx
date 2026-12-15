@@ -26,6 +26,7 @@ import extensions from "./extensions.js";
 import focus from "./focus.js";
 import frameCalls from "./frame-calls.js";
 import gallery from "./gallery.js";
+import grid from "./grid.js";
 import importDrop from "./import-drop.js";
 import importUi from "./import-ui.js";
 import indexHtml from "./index-html.js";
@@ -93,6 +94,7 @@ export default Object.assign(
   focus,
   frameCalls,
   gallery,
+  grid,
   importDrop,
   importUi,
   indexHtml,

@@ -505,9 +505,10 @@ The initial design (the sketch above and the table below); what was actually bui
 | Gallery › Catalogs | glyx.org (fixed) and the catalogs added on this computer: name, URL, *Signed* / *Not signed* / read error, *Remove*; *Add catalog…* (URL, public key for a signed catalog). Written at once, without waiting for *Save* ([catalogs.md](catalogs.en.md)) | `state/prefs.json` (`catalogs`) |
 | About & updates | Version, *Check now*, *Update & restart* with a progress bar, *Check automatically* ([updates.md](updates.en.md)); updates for the widgets and mini apps installed ([catalogs.md §8](catalogs.en.md)); paths, formats, installed plugins; *For widget makers*: the *Developer mode* switch (the Widget lab here and in a widget's menu, DevTools in every window: `developer.rs`), and *Widget lab* while it is on | `state/prefs.json` (`autoUpdateCheck`, `developer`) |
 
-- Theme and opacity show as soon as they are chosen; *Cancel* restores them. Everything else is written only on *Save*; *Save* is enabled only when something changed, and the panel footer says *Unsaved changes*. Only the parts that really changed are written, so default values are not written into the file needlessly.
+- Theme and opacity show as soon as they are chosen; *Cancel* restores them. Everything else on the *Preferences* pages is written only on *Save*; *Save* is enabled only when something changed, and the panel footer says *Unsaved changes*. Only the parts that really changed are written, so default values are not written into the file needlessly.
+- What is written at once, without *Save* (mostly this computer's own: Start with Windows, Reopen mini app windows, the wallpaper, Check automatically, Developer mode, Back up your data with the config, the permission and LAN switches), carries the *Applies now* tag. On the pages where nothing waits for *Save* (Permissions, Gallery, Diagnostics, Data & backups, Sync, About & updates; Plugins has its own *Apply* button), the footer says so instead of speaking of *Save* (`app-settings.js` `AT_ONCE`).
 - Label sources come from `manifest.labels` (§4.3) of widgets with the `label` permission. Sources written as a plugin id (`glyx.weather`) are still understood and kept verbatim if unchanged. Choosing a widget with no `id` in the file writes its `id` along with it.
-- The order of pages in the left bar (`src/app-settings.js` `sections`): General, Appearance, Moments, Tray icon, Pills, Pet, Assistant, Plugins (the *Preferences* group); Gallery (*Get more*); Diagnostics, Data & backups, About & updates (*Maintenance*).
+- The order of pages in the left bar (`src/app-settings.js` `sections`): General, Appearance, Moments, Tray icon, Pills, Pet, Assistant, Plugins (the *Preferences* group); Overview, Local network, Keyboard, What is playing, Clipboard, Commands (*Permissions*, `src/access-settings.js`); Gallery (*Get more*); Diagnostics, Data & backups, Sync, About & updates (*Maintenance*).
 - Not done: shortcuts, language, app-wide density/radius, Privacy. Import/Export is only for widget data now (`.glyx.json` bundles); exporting glyx.yml on its own and *Copy share link* are not there yet.
 
 ### 7.3 Widget settings
@@ -529,7 +530,7 @@ The initial design (the sketch above and the table below); what was actually bui
                                │ UPDATES                             │
                                │ Refresh every            [15m    ]  │
                                ├─────────────────────────────────────┤
-                               │ [More ▾]              [Cancel][Save]│
+                               │ [Actions ▾]           [Cancel][Save]│
                                └─────────────────────────────────────┘
 
   Appearance: DISPLAY (variant cards) · CARD: Accent (app colour, 6 colours, custom),
@@ -541,7 +542,7 @@ The initial design (the sketch above and the table below); what was actually bui
               on the dashboard and how much content shows), then the size tiles, as tall as the widget's layout.
   Pills:      only when the plugin has the label permission: one line per channel, Tray | Pill switches
   About:      description, plugin + version, plugin id, widget id, data sources (credit), every permission in words (domains follow the draft config)
-  More ▾:     Duplicate · Move to page › <other pages> · Turn off / Turn on · Remove
+  Actions ▾:  Duplicate · Move to page › <other pages> · Turn off / Turn on · Remove
 ```
 
 - **Size:** the plugin's three main layouts (*Standard*, *Medium*, *Minimal*; manifest `size.layouts`, [widget-sizes.md](widget-sizes.en.md) §3.6) come first, the other sizes grouped under *More sizes*. Each size is a tile with the widget really running at that size, scaled down to fit the tile; sizes of the same height share a row and the same scale, so their widths can be compared. Choosing a size makes the widget *Fixed*, and the dashboard shows the new place at once: other widgets move as little as possible by Smart layout, compared with when the drawer opened (changing only when they must make room). The new place is written on *Save*; *Cancel* restores it.
@@ -557,7 +558,7 @@ The initial design (the sketch above and the table below); what was actually bui
   If an option still needs fixing (a wrong refresh interval), *Save* does not close the drawer but points to the error. Opening another widget's settings while there are changes saves them first. The drawer footer used to be *Revert* / *Done* and every way of closing saved: *Revert* was there right after opening with nothing done, and ✕ saved, the opposite of App settings and Edit layout.
 - **Pills (Show outside the dashboard):** from `manifest.labels` (including channels generated from config, following the draft config), one line per channel with *Tray* and *Pill* switches. Turning on/off shows at once through `settings_preview_label`, and *Cancel* restores; *Save* writes `label.tray` / `label.pills`, and also writes the widget's `id` if it has none. The tray holds only one value, so turning it on here replaces the old source (the tab says what it currently is). Order, detail level and pill style stay in App settings › Tray & pills.
 - **Permissions:** read-only. With `net: ["$config.feeds"]` it lists the domains computed from the draft config, so the user sees that adding a new feed lets the widget call that extra domain.
-- **More:** a menu opening above the button, grouping actions on the whole widget. Each action saves the changes pending in the drawer, then closes the drawer.
+- **Actions:** a menu opening above the button, grouping actions on the whole widget. Each action saves the changes pending in the drawer, then closes the drawer.
   - *Duplicate:* inserts a copy (with the draft changes, a new `id` `<plugin>-<n>`, without `stack`/`hidden`/`y`) right after the widget in the list, after the widgets of the same stack; the copy takes the first place that fits, then its settings open. Secrets cannot be copied (Settings cannot read them back), so the user is told to enter them again.
   - *Move to page:* moves the widget to the end of the other page's list with a `move` patch, dropping `y` so it takes the first place that fits. Writes `id` if missing so that the tray, pills and secrets still find it; leaves the stack (a stack left with one widget loses its name).
   - *Turn off / Turn on:* writes or removes `hidden: true` (§3.2). A turned-off widget builds no iframe, does not refresh, and does not count toward the `keys` permission; the dashboard skips it. Edit layout still draws it, faded, with a dashed border, an *Off* label and a *Turn on* button.

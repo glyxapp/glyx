@@ -56,7 +56,7 @@ export default {
   "Sections": "Các mục",
   "Save the changes and close (Ctrl+S)": "Lưu thay đổi và đóng (Ctrl+S)",
   "Save": "Lưu",
-  "More": "Tuỳ chọn khác",
+  "Actions": "Thao tác",
   "Close without saving (Esc)": "Đóng không lưu (Esc)",
   "Cancel": "Huỷ",
   "This widget is off: it stays in glyx.yml with its settings, but does not run or show on the dashboard.":

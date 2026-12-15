@@ -30,6 +30,8 @@ export default {
   "Cancel": "Huỷ",
   "No settings match “{query}”.": "Không có cài đặt nào khớp với “{query}”.",
   "Unsaved changes": "Có thay đổi chưa lưu",
+  "A service on this page is saved with its own Apply button.": "Dịch vụ ở trang này được lưu bằng nút Áp dụng của riêng nó.",
+  "What you change on this page is saved at once, without Save.": "Những gì bạn đổi ở trang này được lưu ngay, không cần bấm Lưu.",
   "Theme, transparency, tray and pills preview right away. Nothing is written to glyx.yml until you Save.":
     "Chủ đề, độ trong suốt, khay hệ thống và pill được xem trước ngay. Chưa có gì được ghi vào glyx.yml cho tới khi bạn bấm Lưu.",
   "Window": "Cửa sổ",

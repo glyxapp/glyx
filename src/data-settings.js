@@ -52,7 +52,7 @@ export function dataPage(ctx) {
     // Read with the list, as storage_info measures every folder first.
     const backupBox = h("input", { type: "checkbox", class: "f-switch", disabled: true });
     const backupRow = item(t("Back up your data with the config"),
-      t("Your tasks, known words and saved stories go into the backups beside glyx.yml, so Restore can bring them back too."), backupBox);
+      t("Your tasks, known words and saved stories go into the backups beside glyx.yml, so Restore can bring them back too."), backupBox, { now: true });
     // This computer's data backups (Clean up), once storage_info has counted them.
     let ownBackups = null;
     env.invoke("data_backup", { on: null }).then((on) => {

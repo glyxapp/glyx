@@ -7,7 +7,7 @@ import { keptHere, onlyHere } from "./device-options.js";
 import { equal, text, allText } from "./text.js";
 import { chooseSize } from "./add-size.js";
 import { previewCard } from "./lab.js";
-import { bySize, CELLS, GAP, heightClass, layoutsOf, nearestShape, rowsPx, sizeLimits, tierOf, widgetCells, widgetRows, widthClass } from "./grid.js";
+import { bySize, CELLS, GAP, heightClass, layoutsOf, nearestShape, rowsPx, sizeLimits, tierLabel, widgetCells, widgetRows, widthClass } from "./grid.js";
 import { hasWidget, loadCatalog, previewSrc, sourceLink, uninstallButton } from "./gallery.js";
 import { h, icon as svgIcon, trapFocus, categoryIcon, holdHeight } from "./dom.js";
 import { modal, ask } from "./dialog.js";
@@ -587,7 +587,7 @@ function drawer(id, s, env) {
   const btnSave = h("button", { class: "btn primary", title: t("Save the changes and close (Ctrl+S)"), disabled: true, onclick: () => save() }, t("Save"));
   // What else can be done with the widget: copy it, move it to another page, turn it off, remove it.
   const btnMore = h("button", { type: "button", class: "btn d-more", "aria-haspopup": "menu", "aria-expanded": "false", onclick: () => (menu ? closeMenu() : openMenu()) },
-    t("More"), svgIcon("down"));
+    t("Actions"), svgIcon("down"));
   let menu = null;
   const footer = h("footer", { class: "d-foot" },
     btnMore,
@@ -927,7 +927,7 @@ function drawer(id, s, env) {
       const b = h("button", { type: "button", role: "radio", "aria-checked": "false", "data-cells": w, "data-rows": hh, "data-k": k,
         title: t("{w} of 24 cells across × {h} rows", { w, h: hh }), style: `width:${Math.max(box[0] + 12, 86)}px` },
         h("div", { class: "f-shape-pv", style: `width:${box[0]}px;height:${box[1]}px` }),
-        h("span", { class: "f-shape-t" }, name ? h("b", {}, name) : "", name ? ` ${w}×${hh}` : h("b", {}, `${w}×${hh}`), name ? "" : ` ${tierOf(w, hh)}`));
+        h("span", { class: "f-shape-t", "data-now": t("Now") }, name ? h("b", {}, name) : "", name ? ` ${w}×${hh}` : h("b", {}, `${w}×${hh}`), name ? "" : ` ${tierLabel(w, hh)}`));
       b.onclick = () => {
         draft.cols = w;
         draft.rows = hh;
@@ -965,7 +965,7 @@ function drawer(id, s, env) {
         .sort((a, b) => off(a) - off(b))[0];
       for (const b of all) b.classList.toggle("now", b === now);
       if (now && rest.contains(now)) more.open = true;
-      nowLine.replaceChildren(`${t("Now")} `, h("b", {}, `${at.w}×${at.h}`), ` ${tierOf(at.w, at.h)}, ${draft.fixed ? t("fixed") : t("sized by Smart layout")}.`);
+      nowLine.replaceChildren(`${t("Now")} `, h("b", {}, `${at.w}×${at.h}`), ` ${tierLabel(at.w, at.h)}, ${draft.fixed ? t("fixed") : t("sized by Smart layout")}.`);
       const info = (await env.contentOf?.([env.cfgOf?.(id) || { id }]))?.get(id);
       if (!info || closed) return;
       const pr = info.profile(at.w);
@@ -1264,7 +1264,7 @@ function drawer(id, s, env) {
     const item = (label, fn, hint = "", cls = "") => h("button", {
       type: "button", role: "menuitem", class: `d-mi${cls ? ` ${cls}` : ""}`, onclick: () => (closeMenu(), fn()),
     }, h("span", {}, label), hint ? h("small", {}, hint) : "");
-    menu = h("div", { class: "d-menu", role: "menu", "aria-label": t("More") },
+    menu = h("div", { class: "d-menu", role: "menu", "aria-label": t("Actions") },
       item(t("Duplicate"), duplicate, t("A copy below it, with these settings")),
       ...(pages.length ? [h("div", { class: "d-mlabel" }, t("Move to page")),
         ...pages.map(([pi, p]) => item(p.name || t("Page {n}", { n: pi + 1 }), () => moveTo(pi), "", "d-mi-page"))] : []),
