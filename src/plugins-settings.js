@@ -33,7 +33,7 @@ export function pluginsPage(ctx) {
         else if (had) had.hidden = true;
         ctx.build();
       };
-      const rows = [item(text(m.contributes.services[0].name) || text(m.name), text(m.description) || t("Runs in the background, with no card."), box)];
+      const rows = [item(text(m.contributes.services[0].name) || text(m.name), text(m.summary) || text(m.description) || t("Runs in the background, with no card."), box)];
       if (on && Object.keys(m.config || {}).length) {
         const id = `@svc:${pid}`;
         const secrets = { saved: s.secrets?.[id] || [], pending: (ctx.secrets[id] ??= {}), change: (k, v) => (ctx.secrets[id][k] = v) };

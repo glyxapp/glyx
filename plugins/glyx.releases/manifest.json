@@ -4,6 +4,7 @@
   "version": "0.2.0",
   "apiVersion": 2,
   "description": { "en": "Latest releases of GitHub repositories, newest first; new ones stay marked until you open them", "vi": "Các bản phát hành mới nhất của những repository GitHub, mới nhất trước; bản mới được đánh dấu đến khi bạn mở" },
+  "summary": { "en": "New releases of the GitHub repositories you follow", "vi": "Bản phát hành mới của các repository GitHub bạn theo dõi" },
   "icon": "tag",
   "category": "news",
   "permissions": {

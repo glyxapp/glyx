@@ -4,6 +4,7 @@
   "version": "0.4.0",
   "apiVersion": 3,
   "description": { "en": "Answers your questions in a drawer beside the dashboard (✦ or Ctrl+J), with your own Anthropic or OpenAI key, about your dashboard and the notes you mark too if you let it", "vi": "Trả lời câu hỏi của bạn trong ngăn bên cạnh dashboard (✦ hoặc Ctrl+J), bằng API key Anthropic hay OpenAI của chính bạn, về dashboard của bạn, và cả những ghi chú bạn đánh dấu nếu bạn cho phép" },
+  "summary": { "en": "Ask about your dashboard and notes, with your own Anthropic or OpenAI key", "vi": "Hỏi về dashboard và ghi chú của bạn, bằng key Anthropic hay OpenAI của bạn" },
   "icon": "✦",
   "contributes": {
     "assistants": [{ "id": "assistant", "name": "Assistant", "entry": "index.html" }]

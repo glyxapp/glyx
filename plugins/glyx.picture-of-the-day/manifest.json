@@ -4,6 +4,7 @@
   "version": "0.1.0",
   "apiVersion": 2,
   "description": { "en": "A photo a day filling the card, from Bing, NASA's Astronomy Picture of the Day or Wikimedia Commons, with its title and credit; go back through the days before (no API key)", "vi": "Mỗi ngày một tấm ảnh phủ kín thẻ, từ Bing, Astronomy Picture of the Day của NASA hoặc Wikimedia Commons, kèm tên ảnh và tác giả; xem lại được những ngày trước (không cần API key)" },
+  "summary": { "en": "A photo a day from Bing, NASA or Wikimedia Commons", "vi": "Mỗi ngày một tấm ảnh từ Bing, NASA hoặc Wikimedia Commons" },
   "icon": "sparkle",
   "category": "fun",
   "permissions": {

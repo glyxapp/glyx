@@ -4,6 +4,7 @@
   "version": "0.1.0",
   "apiVersion": 2,
   "description": { "en": "Entities of your Home Assistant on the local network (sensors, lights, switches, fans, helpers) with their state, and a tap to turn lights, switches, fans and toggles on or off, with a long-lived access token", "vi": "Các entity của Home Assistant trong mạng nội bộ (cảm biến, đèn, công tắc, quạt, helper) cùng trạng thái của chúng, chạm một cái để bật tắt đèn, công tắc, quạt và toggle, bằng long-lived access token" },
+  "summary": { "en": "Your Home Assistant's sensors and switches, a tap to turn things on or off", "vi": "Cảm biến, công tắc của Home Assistant, chạm để bật tắt" },
   "icon": "network",
   "category": "system",
   "permissions": {

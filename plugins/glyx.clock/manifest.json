@@ -4,6 +4,7 @@
   "version": "0.3.0",
   "apiVersion": 2,
   "description": { "en": "Local time, week number and other time zones with their offset", "vi": "Giờ địa phương, số tuần và các múi giờ khác kèm độ lệch" },
+  "summary": { "en": "Local time, week number and other time zones", "vi": "Giờ địa phương, số tuần và các múi giờ khác" },
   "icon": "clock",
   "category": "time",
   "permissions": {},

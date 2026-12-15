@@ -4,6 +4,7 @@
   "version": "0.1.0",
   "apiVersion": 2,
   "description": { "en": "Days, or hours and minutes, to the dates you care about: an exam, Tết, a death anniversary by the lunar calendar, payday, the end of the work day. Repeats every year, lunar year, month, week or day, and reminds you days before", "vi": "Số ngày, hoặc giờ và phút, đến những ngày bạn quan tâm: kỳ thi, Tết, ngày giỗ theo âm lịch, ngày lĩnh lương, giờ tan làm. Lặp lại hằng năm, hằng năm âm lịch, hằng tháng, tuần hay ngày, và nhắc bạn trước vài ngày" },
+  "summary": { "en": "Days left to the dates you care about, lunar ones too, with reminders", "vi": "Còn bao nhiêu ngày đến những ngày bạn quan tâm, cả ngày âm lịch, có nhắc" },
   "icon": "hourglass",
   "category": "time",
   "share": { "summary": { "en": "Countdowns", "vi": "Đếm ngược" } },

@@ -4,6 +4,7 @@
   "version": "0.1.0",
   "apiVersion": 2,
   "description": { "en": "Whether the cloud services you depend on (Claude, OpenAI, GitHub, Cloudflare, Vercel, npm…) are up, with their open incidents and maintenance, from their public status pages; notifies when a new incident opens", "vi": "Các dịch vụ đám mây bạn dựa vào (Claude, OpenAI, GitHub, Cloudflare, Vercel, npm…) có đang chạy không, kèm sự cố và lịch bảo trì đang mở, từ trang trạng thái công khai của chúng; báo khi có sự cố mới" },
+  "summary": { "en": "Whether the cloud services you rely on are up, and their incidents", "vi": "Các dịch vụ đám mây bạn dựa vào có đang chạy không, kèm sự cố" },
   "icon": "pulse",
   "category": "system",
   "share": { "summary": { "en": "Whether your services are up", "vi": "Các dịch vụ của bạn có đang hoạt động không" } },

@@ -78,6 +78,12 @@ pub struct Manifest {
     pub api_version: u32,
     #[serde(default, deserialize_with = "read_description")]
     pub description: Text,
+    /// What it is in one short line (at most SUMMARY_MAX characters in each language), where a
+    /// card has room for one: Add widget, the Gallery, Mini apps, Services & commands. Text or
+    /// one per language; `description` is the whole of it, in the widget's About. Without it a
+    /// card shows `description`, cut to a few lines.
+    #[serde(default, skip_serializing_if = "Option::is_none", deserialize_with = "read_summary")]
+    pub summary: Option<Text>,
     /// How "Add widget" shows the plugin (docs/settings.md §7.4): a built-in icon name or an
     /// emoji, and one of its categories. Either may be left out.
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -230,7 +236,7 @@ impl Manifest {
     pub fn for_shell(&self) -> Value {
         let mut v = serde_json::to_value(self).unwrap_or(Value::Null);
         if let Some(o) = v.as_object_mut() {
-            o.insert("texts".into(), serde_json::json!({ "name": self.name.raw(), "description": self.description.raw() }));
+            o.insert("texts".into(), serde_json::json!({ "name": self.name.raw(), "description": self.description.raw(), "summary": self.summary.as_ref().map(Text::raw) }));
         }
         v
     }
@@ -898,6 +904,9 @@ impl Manifest {
         for key in self.permissions.unknown.keys() {
             out.push(format!("permissions.{key}: unknown permission, not granted (a typo, or a permission of a newer Glyx?)"));
         }
+        if let Some(long) = self.summary.iter().flat_map(Text::all).find(|s| s.chars().count() > SUMMARY_MAX) {
+            out.push(format!("summary: at most {SUMMARY_MAX} characters in each language (one has {}); a card cuts the rest, and description says all of it", long.chars().count()));
+        }
         if let Some(m) = self.min_glyx.as_deref().filter(|m| !is_version(m.trim())) {
             out.push(format!("minGlyx: \"{m}\" is not a version such as \"1.2.0\""));
         }
@@ -1106,6 +1115,14 @@ impl Text {
         }
     }
 
+    /// Each language's text (one, for a plain string).
+    pub fn all(&self) -> Vec<&str> {
+        match self {
+            Text::One(s) => vec![s.as_str()],
+            Text::Per(m) => m.values().map(String::as_str).collect(),
+        }
+    }
+
     /// As the manifest wrote it, for the shell to search in every language.
     pub fn raw(&self) -> Value {
         match self {
@@ -1160,6 +1177,13 @@ fn read_name<'de, D: serde::Deserializer<'de>>(d: D) -> Result<Text, D::Error> {
 fn read_description<'de, D: serde::Deserializer<'de>>(d: D) -> Result<Text, D::Error> {
     Text::read(d, "description")
 }
+
+fn read_summary<'de, D: serde::Deserializer<'de>>(d: D) -> Result<Option<Text>, D::Error> {
+    Text::read(d, "summary").map(Some)
+}
+
+/// The longest `summary`, in characters of each language: two lines of a card at most.
+pub const SUMMARY_MAX: usize = 90;
 
 /// Text the shell shows: a string, or one per language (`{ "en": "Today", "vi": "Hôm nay" }`),
 /// which the shell picks from by the system language (`text()` in src/form.js).
@@ -1497,6 +1521,14 @@ mod tests {
         assert!(fr.is_err(), "a description of null is not text");
         let fr = serde_json::from_value::<Manifest>(serde_json::json!({ "id": "cleon.x", "name": { "fr": "Carnet" }, "version": "1", "apiVersion": 3 })).unwrap();
         assert_eq!((fr.name.pick(true), fr.description.pick(true)), ("Carnet", ""));
+        // A summary is the same kind of text, in a card's room.
+        let short = |summary: Value| serde_json::from_value::<Manifest>(serde_json::json!({ "id": "cleon.x", "name": "X", "summary": summary, "version": "1", "apiVersion": 3 }));
+        let s = short(serde_json::json!({ "en": "Quick notes", "vi": "Ghi nhanh" })).unwrap();
+        assert_eq!((s.summary.as_ref().unwrap().pick(true), s.for_shell()["texts"]["summary"]["en"].clone()), ("Ghi nhanh", serde_json::json!("Quick notes")));
+        assert!(s.check_extras().is_empty() && m.summary.is_none() && m.for_shell()["texts"]["summary"].is_null());
+        let long = short(serde_json::json!({ "en": "Short", "vi": "x".repeat(SUMMARY_MAX + 1) })).unwrap();
+        assert!(long.check_extras().iter().any(|w| w.starts_with("summary: at most 90")), "{:?}", long.check_extras());
+        assert!(short(serde_json::json!(["Notes"])).unwrap_err().to_string().starts_with("summary:"));
         let one = read(serde_json::json!("Notes"), serde_json::json!("Quick notes")).unwrap();
         assert_eq!((one.name.pick(true), one.for_shell()["texts"]["name"].clone()), ("Notes", serde_json::json!("Notes")));
         // Anything else refuses the manifest, saying which key.

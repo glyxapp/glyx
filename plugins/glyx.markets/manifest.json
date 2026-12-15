@@ -4,6 +4,7 @@
   "version": "0.2.0",
   "apiVersion": 2,
   "description": { "en": "Stocks, indices, currencies and crypto with a price chart, from Yahoo Finance, plus Vietnamese stocks from DNSE (no API key)", "vi": "Cổ phiếu, chỉ số, tiền tệ và tiền mã hoá kèm biểu đồ giá, từ Yahoo Finance, cùng cổ phiếu Việt Nam từ DNSE (không cần API key)" },
+  "summary": { "en": "Stocks, indices, currencies and crypto with a price chart", "vi": "Cổ phiếu, chỉ số, tiền tệ và tiền mã hoá kèm biểu đồ giá" },
   "icon": "chart",
   "category": "data",
   "share": { "summary": { "en": "Prices of the symbols you follow", "vi": "Giá các mã bạn theo dõi" } },

@@ -4,6 +4,7 @@
   "version": "0.1.0",
   "apiVersion": 2,
   "description": { "en": "Merge requests waiting for your review, your own with their pipeline and approvals, and issues assigned to you, on gitlab.com or your own instance, with a personal access token", "vi": "Merge request đang chờ bạn review, merge request của bạn cùng pipeline và lượt duyệt, và các issue giao cho bạn, trên gitlab.com hay máy chủ GitLab của riêng bạn, bằng personal access token" },
+  "summary": { "en": "Merge requests waiting for your review, yours, and issues assigned to you", "vi": "Merge request chờ bạn review, của bạn, và issue giao cho bạn" },
   "icon": "git",
   "category": "productivity",
   "share": { "summary": { "en": "Your merge requests, issues or pipelines", "vi": "Merge request, issue hoặc pipeline của bạn" } },

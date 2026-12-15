@@ -79,14 +79,14 @@ export function loadCatalog() {
 }
 
 /**
- * A catalog entry's name, description and plugin's name may be { en, vi }, as a manifest's name
+ * A catalog entry's name, summary, description and plugin's name may be { en, vi }, as a manifest's name
  * may be (docs/widget-architecture.md §13.25): each is put in the system's language, every language
  * kept in `find` for search, so "notes" finds Ghi chú. Changes `c` and gives it back.
  */
 export function localize(c) {
   for (const list of Object.values(c || {})) {
     for (const i of Array.isArray(list) ? list : []) {
-      const keys = ["name", "description", "pluginName"].filter((k) => i?.[k] && typeof i[k] === "object");
+      const keys = ["name", "summary", "description", "pluginName"].filter((k) => i?.[k] && typeof i[k] === "object");
       if (!keys.length) continue;
       i.find = keys.map((k) => allText(i[k])).join(" ");
       for (const k of keys) i[k] = text(i[k]);
@@ -284,7 +284,7 @@ export async function openGallery(tab = "templates", { query = "", tag = null } 
   function matches(i) {
     if (!state.query) return true;
     const from = i.catalog?.official ? "" : i.catalog?.name;
-    return [i.name, i.description, i.pluginName, i.find, i.id, from, ...(i.widgets || []), ...(i.tags || [])].join(" ").toLowerCase().includes(state.query);
+    return [i.name, i.summary, i.description, i.pluginName, i.find, i.id, from, ...(i.widgets || []), ...(i.tags || [])].join(" ").toLowerCase().includes(state.query);
   }
 
   /** The catalogs that were read, when there is more than glyx.org's. */
@@ -452,7 +452,7 @@ export async function openGallery(tab = "templates", { query = "", tag = null } 
       preview(item),
       h("div", { class: "gal-body" },
         h("h3", {}, item.name, item.version ? h("small", {}, item.version) : item.pluginName ? h("small", {}, item.pluginName) : ""),
-        h("p", {}, item.description),
+        h("p", { title: item.summary ? item.description : null }, item.summary || item.description),
         // An added catalog's entry says whose it is (docs/catalogs.md §7).
         item.catalog && !item.catalog.official ? h("div", { class: "gal-from" }, item.catalog.signed ? t("from {name}", item.catalog) : t("from {name} · not signed", item.catalog)) : "",
         meta(item),

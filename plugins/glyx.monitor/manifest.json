@@ -4,6 +4,7 @@
   "version": "0.4.0",
   "apiVersion": 2,
   "description": { "en": "Uptime, latency and recent history of HTTP endpoints, including servers on your local network", "vi": "Thời gian hoạt động, độ trễ và lịch sử gần đây của các endpoint HTTP, kể cả máy chủ trong mạng nội bộ của bạn" },
+  "summary": { "en": "Uptime and latency of your HTTP endpoints, local servers too", "vi": "Tình trạng và độ trễ của các endpoint HTTP, cả máy chủ trong mạng nội bộ" },
   "icon": "pulse",
   "category": "system",
   "permissions": {

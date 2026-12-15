@@ -4,6 +4,7 @@
   "version": "0.8.0",
   "apiVersion": 2,
   "description": { "en": "Claude Code quota (weekly, and 5-hour on plans that have one), and tokens used today", "vi": "Hạn mức của Claude Code (hằng tuần, và 5 giờ với gói có hạn mức này), và số token đã dùng hôm nay" },
+  "summary": { "en": "Claude Code's weekly and 5-hour quota, and today's tokens", "vi": "Hạn mức hằng tuần và 5 giờ của Claude Code, và token hôm nay" },
   "icon": "sparkle",
   "category": "system",
   "permissions": {

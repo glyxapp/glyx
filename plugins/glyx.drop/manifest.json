@@ -4,6 +4,7 @@
   "version": "0.1.0",
   "apiVersion": 3,
   "description": { "en": "Chat and send files with the computers and phones on your network, straight from device to device, with no server and no account. Two computers with Glyx pair by comparing a 6-digit code, then message each other. Works with LocalSend on Android, iPhone, Mac and Linux: they see this PC, send files and text to it, and get yours. You pick every file in Windows' own window, and Glyx asks you before each file or text that comes in. Settings › Permissions › Local network shows everything it did.", "vi": "Nhắn tin và gửi file với máy tính và điện thoại trong mạng của bạn, đi thẳng từ máy này sang máy kia, không cần máy chủ hay tài khoản. Hai máy tính có Glyx ghép đôi bằng cách so một mã 6 chữ số, rồi nhắn cho nhau. Dùng được với LocalSend trên Android, iPhone, Mac và Linux: chúng thấy máy này, gửi file và chữ tới đây, và nhận file của bạn. Bạn chọn từng file trong cửa sổ của chính Windows, và Glyx hỏi bạn trước mỗi file hay đoạn chữ gửi đến. Cài đặt › Quyền › Mạng nội bộ cho thấy mọi việc nó đã làm." },
+  "summary": { "en": "Chat and send files to devices on your network, no server or account", "vi": "Nhắn tin và gửi file với máy trong mạng, không cần máy chủ hay tài khoản" },
   "icon": "send",
   "category": "productivity",
   "contributes": {

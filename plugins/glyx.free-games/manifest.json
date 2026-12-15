@@ -4,6 +4,7 @@
   "version": "0.1.0",
   "apiVersion": 2,
   "description": { "en": "Games you can keep for free right now on Epic Games Store, Steam, GOG and other stores, with what they usually cost and when the offer ends, from GamerPower (no API key)", "vi": "Những game bạn nhận miễn phí và giữ luôn được ngay lúc này trên Epic Games Store, Steam, GOG và các cửa hàng khác, kèm giá thường ngày và khi nào ưu đãi kết thúc, từ GamerPower (không cần API key)" },
+  "summary": { "en": "Games free to keep right now on Epic, Steam, GOG and more", "vi": "Game đang miễn phí để giữ luôn trên Epic, Steam, GOG và nơi khác" },
   "icon": "sparkle",
   "category": "fun",
   "share": {

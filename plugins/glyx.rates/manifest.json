@@ -4,6 +4,7 @@
   "version": "0.2.0",
   "apiVersion": 2,
   "description": { "en": "What one currency is worth in others, every 6 hours from open.er-api.com (ExchangeRate-API). Declared in its manifest alone, as an example of a data widget", "vi": "Một đồng tiền đổi được bao nhiêu đồng tiền khác, cập nhật 6 giờ một lần từ open.er-api.com (ExchangeRate-API). Chỉ khai trong manifest, làm ví dụ cho một widget dữ liệu" },
+  "summary": { "en": "What one currency is worth in others, every 6 hours", "vi": "Một đồng tiền đổi được bao nhiêu đồng khác, 6 giờ cập nhật một lần" },
   "icon": "chart",
   "category": "data",
   "kind": "data",

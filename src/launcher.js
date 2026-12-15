@@ -135,7 +135,7 @@ export async function openLauncher(env) {
     const dots = h("button", { class: "ibtn lnv-more", title: t("More"), "aria-label": t("More for {name}", { name }), "aria-haspopup": "menu",
       onclick: (e) => { e.stopPropagation(); const r = dots.getBoundingClientRect(); showMenu(items(), r.right, r.bottom + 4, dots, { rightAlign: true, cls: "lnv-menu" }); } }, "⋯");
     // Only its icon and name show; what it is and where it is are in the tooltip.
-    const tip = [name, text(m.description), where].filter(Boolean).join("\n");
+    const tip = [name, text(m.summary) || text(m.description), where].filter(Boolean).join("\n");
     // A button to assistive tech (Enter and Space open it), off when it cannot open.
     const el = h("article", { class: `lnv-tile${usable ? "" : " off"}${running ? " running" : ""}${tone === "warn" ? " warn" : ""}`, tabindex: "0", role: "button",
       "aria-disabled": usable ? null : "true", "aria-label": `${name}, ${where}`, title: tip },

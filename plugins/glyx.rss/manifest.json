@@ -4,6 +4,7 @@
   "version": "0.5.0",
   "apiVersion": 2,
   "description": { "en": "Merge RSS, Atom and JSON feeds into one list", "vi": "Gộp các feed RSS, Atom và JSON thành một danh sách" },
+  "summary": { "en": "RSS, Atom and JSON feeds merged into one list", "vi": "Gộp feed RSS, Atom và JSON thành một danh sách" },
   "icon": "rss",
   "category": "news",
   "permissions": {

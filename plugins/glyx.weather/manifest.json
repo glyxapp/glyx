@@ -4,6 +4,7 @@
   "version": "0.3.0",
   "apiVersion": 2,
   "description": { "en": "Current conditions, the next 12 hours and a 7-day forecast from Open-Meteo (no API key)", "vi": "Thời tiết hiện tại, 12 giờ tới và dự báo 7 ngày từ Open-Meteo (không cần API key)" },
+  "summary": { "en": "Weather now, the next 12 hours and 7 days ahead", "vi": "Thời tiết bây giờ, 12 giờ tới và 7 ngày tới" },
   "icon": "cloud-sun",
   "category": "data",
   "share": { "summary": { "en": "The weather now", "vi": "Thời tiết hiện tại" } },

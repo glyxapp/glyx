@@ -4,6 +4,7 @@
   "version": "0.1.0",
   "apiVersion": 2,
   "description": { "en": "What is playing in any app (Spotify, a browser, Media Player…) with its cover and progress, and buttons to play, pause and skip", "vi": "Thứ đang phát ở bất kỳ ứng dụng nào (Spotify, trình duyệt, Media Player…) kèm ảnh bìa và tiến độ, và nút phát, tạm dừng, chuyển bài" },
+  "summary": { "en": "What is playing in any app, with play, pause and skip", "vi": "Đang phát gì ở mọi ứng dụng, có nút phát, dừng, chuyển bài" },
   "icon": "music",
   "category": "fun",
   "permissions": {

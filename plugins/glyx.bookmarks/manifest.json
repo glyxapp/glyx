@@ -4,6 +4,7 @@
   "version": "0.1.1",
   "apiVersion": 2,
   "description": { "en": "Your links in groups, as a list or a grid of tiles", "vi": "Các liên kết của bạn theo nhóm, dạng danh sách hoặc lưới ô" },
+  "summary": { "en": "Your links in groups, as a list or tiles", "vi": "Các liên kết của bạn theo nhóm, dạng danh sách hoặc ô" },
   "icon": "bookmark",
   "category": "productivity",
   "permissions": {},

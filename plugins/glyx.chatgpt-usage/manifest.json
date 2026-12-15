@@ -4,6 +4,7 @@
   "version": "0.7.0",
   "apiVersion": 2,
   "description": { "en": "ChatGPT (Codex) 5-hour and weekly quota, and tokens used today", "vi": "Hạn mức 5 giờ và hằng tuần của ChatGPT (Codex), và số token đã dùng hôm nay" },
+  "summary": { "en": "ChatGPT (Codex) 5-hour and weekly quota, and today's tokens", "vi": "Hạn mức 5 giờ và hằng tuần của ChatGPT (Codex), và token hôm nay" },
   "icon": "chat",
   "category": "system",
   "permissions": {

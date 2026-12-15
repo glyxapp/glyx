@@ -4,6 +4,7 @@
   "version": "0.1.0",
   "apiVersion": 2,
   "description": { "en": "When the TLS certificates of your sites and your domains themselves run out, from certificate transparency logs (Cert Spotter, crt.sh) and the registries' RDAP, with no key and nothing installed on the servers; reminds you weeks before", "vi": "Khi nào chứng chỉ TLS của các trang web và chính tên miền của bạn hết hạn, từ nhật ký certificate transparency (Cert Spotter, crt.sh) và RDAP của nhà đăng ký, không cần key và không cài gì lên máy chủ; nhắc bạn trước nhiều tuần" },
+  "summary": { "en": "When your sites' certificates and your domains run out, weeks ahead", "vi": "Chứng chỉ TLS và tên miền của bạn khi nào hết hạn, báo trước nhiều tuần" },
   "icon": "pulse",
   "category": "productivity",
   "share": { "summary": { "en": "Certificates and domains running out", "vi": "Chứng chỉ và tên miền sắp hết hạn" } },

@@ -4,6 +4,7 @@
   "version": "0.1.0",
   "apiVersion": 2,
   "description": { "en": "A number, a chart and a list from any JSON or CSV link: a Google Sheet published as CSV, your shop's or team's API, a server's status endpoint. Pick what to show by its path or column; no code", "vi": "Một con số, một biểu đồ và một danh sách từ bất kỳ link JSON hay CSV nào: Google Sheet công bố dạng CSV, API của cửa hàng hay nhóm của bạn, endpoint trạng thái của một máy chủ. Chọn thứ cần hiện theo đường dẫn hay cột; không cần viết code" },
+  "summary": { "en": "A number, a chart and a list from any JSON or CSV link, no code", "vi": "Một con số, biểu đồ và danh sách từ link JSON hay CSV, không cần code" },
   "icon": "chart",
   "category": "data",
   "share": { "summary": { "en": "Data", "vi": "Số liệu" } },

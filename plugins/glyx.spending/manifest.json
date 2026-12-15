@@ -4,6 +4,7 @@
   "version": "0.1.0",
   "apiVersion": 3,
   "description": { "en": "What you spend, typed the way you say it (35k phở, 1,2tr tiền điện, +15tr lương): this month against your budget, today, by category and the latest entries. Kept on this computer, no bank connected", "vi": "Bạn tiêu gì, gõ đúng như cách bạn nói (35k phở, 1,2tr tiền điện, +15tr lương): tháng này so với ngân sách, hôm nay, theo danh mục và các khoản mới nhất. Lưu trên máy này, không kết nối ngân hàng" },
+  "summary": { "en": "What you spend, typed as you say it (35k phở), against your budget", "vi": "Chi tiêu gõ như cách bạn nói (35k phở), so với ngân sách" },
   "icon": "coin",
   "category": "productivity",
   "share": { "summary": { "en": "Spent this month and by category", "vi": "Đã chi trong tháng và theo nhóm" } },

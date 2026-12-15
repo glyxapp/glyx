@@ -4,6 +4,7 @@
   "version": "0.6.0",
   "apiVersion": 2,
   "description": { "en": "Key count and word count: how many keys you press and words you type in any app, by hour and by day. Only counts are kept, never which keys", "vi": "Đếm phím và đếm từ: bạn nhấn bao nhiêu phím và gõ bao nhiêu từ ở mọi ứng dụng, theo giờ và theo ngày. Chỉ giữ con số, không bao giờ giữ phím nào" },
+  "summary": { "en": "How many keys you press and words you type, by hour and day", "vi": "Bạn nhấn bao nhiêu phím, gõ bao nhiêu từ, theo giờ và ngày" },
   "icon": "keyboard",
   "category": "system",
   "permissions": {

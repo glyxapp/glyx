@@ -4,6 +4,7 @@
   "version": "0.3.1",
   "apiVersion": 3,
   "description": { "en": "Pomodoro, kitchen timer and stopwatch that keep running across restarts", "vi": "Pomodoro, hẹn giờ nấu ăn và đồng hồ bấm giờ, vẫn chạy tiếp qua những lần khởi động lại" },
+  "summary": { "en": "Pomodoro, kitchen timer and stopwatch", "vi": "Pomodoro, hẹn giờ nấu ăn và đồng hồ bấm giờ" },
   "icon": "hourglass",
   "category": "time",
   "contributes": { "widgets": [{ "id": "card" }], "commands": [{ "id": "start", "label": { "en": "Start the timer", "vi": "Bắt đầu hẹn giờ" }, "input": { "placeholder": { "en": "Minutes, or empty for as it is set", "vi": "Số phút, hoặc để trống theo cài đặt" }, "optional": true } }] },

@@ -4,6 +4,7 @@
   "version": "0.1.0",
   "apiVersion": 2,
   "description": { "en": "Vietcombank's exchange rates for the currencies you pick: cash buy, transfer buy and sell, in đồng, with the change since the day before and the time of the bank's list (no API key)", "vi": "Tỷ giá Vietcombank của các ngoại tệ bạn chọn: mua tiền mặt, mua chuyển khoản và bán, tính bằng đồng, kèm thay đổi so với hôm trước và giờ niêm yết của ngân hàng (không cần API key)" },
+  "summary": { "en": "Vietcombank's buy and sell rates for the currencies you pick", "vi": "Tỷ giá mua, bán của Vietcombank cho các ngoại tệ bạn chọn" },
   "icon": "coin",
   "category": "data",
   "permissions": {

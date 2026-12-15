@@ -4,6 +4,7 @@
   "version": "0.5.0",
   "apiVersion": 3,
   "description": { "en": "Download and upload speed now. As an app: when the Internet went down and where (router, provider or international), what is slow and why, Wi-Fi or cable, a speed test on demand, the devices on the network you are on, at home or at work, and the ports this PC listens on, openable in a browser or on a phone by QR code. Type port 3000 in the command palette to see which program holds it. In the background Glyx checks three servers a minute (about 30 KB an hour) and keeps 30 days on this PC.", "vi": "Tốc độ tải xuống và tải lên lúc này. Dạng app: Internet rớt lúc nào và ở đâu (router, nhà mạng hay quốc tế), cái gì chậm và vì sao, Wi-Fi hay cáp, đo tốc độ khi bạn muốn, các thiết bị trong mạng bạn đang dùng, ở nhà hay ở công ty, và các cổng máy này đang nghe, mở được trong trình duyệt hay trên điện thoại bằng mã QR. Gõ port 3000 trong bảng lệnh để xem chương trình nào đang giữ cổng đó. Ở chế độ nền, Glyx kiểm tra ba máy chủ mỗi phút (khoảng 30 KB một giờ) và giữ 30 ngày trên máy này." },
+  "summary": { "en": "Network speed, when and why the Internet went down, devices and open ports", "vi": "Tốc độ mạng, mạng rớt lúc nào và vì sao, thiết bị và cổng đang mở" },
   "icon": "network",
   "category": "system",
   "contributes": {

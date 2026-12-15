@@ -212,6 +212,7 @@ Giới hạn kích thước: gói tải về tối đa 12 MB, sau giải nén t�
 
 - `id` có dạng reverse-DNS, chỉ gồm `[a-z0-9.-]`. Prefix `glyx.` được dành riêng cho plugin chính thức.
 - `name` và `description` là chuỗi hoặc mỗi ngôn ngữ một chuỗi (`{ "en": "Notes", "vi": "Ghi chú" }`): Glyx hiện theo ngôn ngữ của Windows, không có thì tiếng Anh, và tìm theo mọi ngôn ngữ ([widget-architecture.md](widget-architecture.md) §13.25).
+- `summary` (tuỳ chọn, cùng dạng): một câu ngắn, tối đa 90 ký tự mỗi ngôn ngữ, cho chỗ thẻ chỉ đủ một câu (Add widget, Gallery, Mini apps, Services & commands); `description` là bản đầy đủ, ở mục Giới thiệu của widget và khi trỏ vào thẻ. Không có thì thẻ hiện `description`, cắt còn 3 dòng; dài quá thì host báo tác giả.
 - `apiVersion` phải nằm trong tập host hỗ trợ; nếu không, plugin bị đánh dấu *incompatible* và không được nạp. Host hiện nói API 3: bản 3 thêm `contributes`, những gì gói mang tới ngoài widget (mini app, pet, assistant, plugin), xem [extension-kinds.md](extension-kinds.md) §2.2 và §8.
 - Kiểu dữ liệu trong `config`: `string | number | boolean | enum | string[] | url | secret`. Schema này dùng cho hai việc: validate `glyx.yml` và tự sinh form trong Settings.
 - Giá trị kiểu `secret` không bao giờ được ghi vào YAML. Host lưu chúng trong **Windows Credential Manager**, YAML không giữ gì; hoặc YAML ghi `${env:NAME}` để lấy từ biến môi trường. Chi tiết ở [settings.md §6](settings.md).

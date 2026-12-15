@@ -117,7 +117,7 @@ export function pickWidget(s, taken, onPick, where = "", env = null, initialQuer
   // Only packages with a widget: a pet or a plugin is not put on a page (docs/extension-kinds.md §2).
   const entries = Object.entries(s.plugins)
     .filter(([, m]) => hasWidget(m.kinds))
-    .map(([pid, m]) => ({ pid, m, find: [allText(m.texts?.name), allText(m.texts?.description)].join(" "), cat: CATEGORIES.some(([k]) => k === m.category) ? m.category : "other", installed: true, setups: (m.presets || []).map(own) }));
+    .map(([pid, m]) => ({ pid, m, find: [allText(m.texts?.name), allText(m.texts?.summary), allText(m.texts?.description)].join(" "), cat: CATEGORIES.some(([k]) => k === m.category) ? m.category : "other", installed: true, setups: (m.presets || []).map(own) }));
   let canInstall = false;
   /** gallery_installed's plugins: { version, builtin, used } by id. */
   let have = {};
@@ -206,7 +206,7 @@ export function pickWidget(s, taken, onPick, where = "", env = null, initialQuer
       if (!e) {
         const source = sources.find((x) => x.id === item.plugin) || null;
         const tag = (item.tags || []).find((g) => TAG_CATEGORY[g]);
-        e = { pid: item.plugin, m: { name: item.pluginName || source?.name || item.plugin, description: source?.description || "" }, find: [item.find, source?.find].filter(Boolean).join(" "),
+        e = { pid: item.plugin, m: { name: item.pluginName || source?.name || item.plugin, summary: source?.summary, description: source?.description || "" }, find: [item.find, source?.find].filter(Boolean).join(" "),
           cat: tag ? TAG_CATEGORY[tag] : "other", installed: false, setups: [], source };
         entries.push(e);
       }
@@ -271,7 +271,7 @@ export function pickWidget(s, taken, onPick, where = "", env = null, initialQuer
     const setups = setupsOf(e);
     const ours = setups.filter((x) => x.item).length;
     const stage = h("div", { class: "aw-pv" });
-    const desc = h("p", {}, ...mark(e.m.description || ""));
+    const desc = h("p", { title: e.m.summary || e.m.description?.length > 140 ? e.m.description : null }, ...mark(e.m.summary || e.m.description || "")); // the whole of it on hover
     const what = h("span", { class: "aw-what" });
     const err = h("span", { class: "aw-err" });
     const fromText = !e.installed
@@ -298,7 +298,7 @@ export function pickWidget(s, taken, onPick, where = "", env = null, initialQuer
     el.show = (setup) => {
       const key = (current = setup ? setups.indexOf(setup) + 1 : 0);
       holdHeight(desc, !!setup); // the chips stay under the pointer (they flickered)
-      desc.replaceChildren(...mark(setup ? setup.description || e.m.description || "" : e.m.description || ""));
+      desc.replaceChildren(...mark(setup ? setup.description || e.m.summary || e.m.description || "" : e.m.summary || e.m.description || ""));
       if (setup) what.textContent = setup.item ? t("“{name}” from glyx.org", { name: setup.name }) : `“${setup.name}”`;
       else idle();
       for (const [k, v] of made) v.hidden = k !== key;
