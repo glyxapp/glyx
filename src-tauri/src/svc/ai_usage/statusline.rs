@@ -81,8 +81,31 @@ pub(crate) fn write_settings(path: &Path, settings: &Map<String, Value>) -> Resu
     std::fs::rename(&tmp, path).map_err(io)
 }
 
-/// Points Claude Code's statusline at Glyx. A full copy of the settings and any
-/// statusline being replaced are saved in `backup_dir` first.
+/// The copy of the settings kept in the backup folder: all of them but `env`, where an API key
+/// may be (Claude mode puts `ANTHROPIC_API_KEY` there, claude_auth.rs). That folder is with
+/// glyx.yml, which the user may keep in a synced or shared place, and nothing takes the copy
+/// away when the key goes.
+fn write_copy(backup: &Path, settings: &Map<String, Value>) -> Result<(), String> {
+    let mut copy = settings.clone();
+    copy.remove("env");
+    let mut text = serde_json::to_string_pretty(&copy).map_err(|e| e.to_string())?;
+    text.push('\n');
+    std::fs::write(backup, text).map_err(|e| format!("Backup failed: {e}"))
+}
+
+/// A copy made by a Glyx that kept `env` in it loses it now. As well as it can: a copy that
+/// cannot be read or written stays as it is.
+fn scrub_copy(backup: &Path) {
+    let Ok(text) = std::fs::read_to_string(backup) else { return };
+    if let Ok(Value::Object(copy)) = serde_json::from_str::<Value>(&text) {
+        if copy.contains_key("env") {
+            let _ = write_copy(backup, &copy);
+        }
+    }
+}
+
+/// Points Claude Code's statusline at Glyx. A copy of the settings (without their `env`:
+/// `write_copy`) and any statusline being replaced are saved in `backup_dir` first.
 pub fn enable(settings_file: &Path, command: &str, backup_dir: &Path) -> Result<(), String> {
     let mut settings = read_settings(settings_file)?;
     std::fs::create_dir_all(backup_dir).map_err(|e| e.to_string())?;
@@ -91,7 +114,9 @@ pub fn enable(settings_file: &Path, command: &str, backup_dir: &Path) -> Result<
     let backup = backup_dir.join(BACKUP_FILE);
     let already = settings.get("statusLine").is_some_and(is_ours);
     if settings_file.exists() && (!already || !backup.exists()) {
-        std::fs::copy(settings_file, &backup).map_err(|e| format!("Backup failed: {e}"))?;
+        write_copy(&backup, &settings)?;
+    } else {
+        scrub_copy(&backup);
     }
     if let Some(prev) = settings.get("statusLine").filter(|sl| !is_ours(sl)) {
         let text = serde_json::to_string_pretty(prev).map_err(|e| e.to_string())?;
@@ -103,6 +128,7 @@ pub fn enable(settings_file: &Path, command: &str, backup_dir: &Path) -> Result<
 
 /// Removes the Glyx statusline and restores the one it replaced, if any.
 pub fn disable(settings_file: &Path, backup_dir: &Path) -> Result<(), String> {
+    scrub_copy(&backup_dir.join(BACKUP_FILE));
     let mut settings = read_settings(settings_file)?;
     if !settings.get("statusLine").is_some_and(is_ours) {
         return Ok(());
@@ -225,7 +251,8 @@ mod tests {
         enable(&settings, "glyx --claude-statusline", &backup).unwrap();
         // A second enable (a new path to glyx.exe) leaves the copy from before Glyx's line.
         enable(&settings, "\"C:/Glyx/glyx.exe\" --claude-statusline", &backup).unwrap();
-        assert_eq!(std::fs::read_to_string(backup.join(BACKUP_FILE)).unwrap(), mine);
+        let copy = |backup: &Path| serde_json::from_str::<Value>(&std::fs::read_to_string(backup.join(BACKUP_FILE)).unwrap()).unwrap();
+        assert_eq!(copy(&backup), serde_json::from_str::<Value>(mine).unwrap());
         // With no copy there, one is made all the same.
         std::fs::remove_file(backup.join(BACKUP_FILE)).unwrap();
         enable(&settings, "glyx --claude-statusline", &backup).unwrap();
@@ -234,7 +261,38 @@ mod tests {
         disable(&settings, &backup).unwrap();
         std::fs::write(&settings, r#"{ "model": "opus" }"#).unwrap();
         enable(&settings, "glyx --claude-statusline", &backup).unwrap();
-        assert_eq!(std::fs::read_to_string(backup.join(BACKUP_FILE)).unwrap(), r#"{ "model": "opus" }"#);
+        assert_eq!(copy(&backup), json!({ "model": "opus" }));
+    }
+
+    #[test]
+    fn the_copy_of_the_settings_never_holds_their_env() {
+        let dir = temp_dir("env");
+        let settings = dir.join("settings.json");
+        let backup = dir.join("backup");
+        let copy = || std::fs::read_to_string(backup.join(BACKUP_FILE)).unwrap();
+        // An API key where Claude mode puts it (claude_auth.rs), and a setting beside it.
+        std::fs::write(&settings, r#"{ "env": { "ANTHROPIC_API_KEY": "sk-ant-secret" }, "model": "opus" }"#).unwrap();
+        enable(&settings, "glyx --claude-statusline", &backup).unwrap();
+        assert!(!copy().contains("sk-ant-secret") && !copy().contains("env"), "{}", copy());
+        assert_eq!(serde_json::from_str::<Value>(&copy()).unwrap(), json!({ "model": "opus" }));
+        // The settings themselves keep it: only the copy goes without.
+        assert!(std::fs::read_to_string(&settings).unwrap().contains("sk-ant-secret"));
+
+        // A copy an earlier Glyx made with the key in it loses it at the next switch, either way.
+        let old = r#"{ "env": { "ANTHROPIC_API_KEY": "sk-ant-old" }, "theme": "dark" }"#;
+        std::fs::write(backup.join(BACKUP_FILE), old).unwrap();
+        enable(&settings, "glyx --claude-statusline", &backup).unwrap();
+        assert_eq!(serde_json::from_str::<Value>(&copy()).unwrap(), json!({ "theme": "dark" }), "kept, as the copy from before Glyx's line, without its env");
+        std::fs::write(backup.join(BACKUP_FILE), old).unwrap();
+        disable(&settings, &backup).unwrap();
+        assert!(!copy().contains("sk-ant-old"));
+        // One that is not JSON is left as it is, while Glyx's line is on.
+        enable(&settings, "glyx --claude-statusline", &backup).unwrap();
+        std::fs::write(backup.join(BACKUP_FILE), "not json").unwrap();
+        enable(&settings, "glyx --claude-statusline", &backup).unwrap();
+        assert_eq!(copy(), "not json");
+        disable(&settings, &backup).unwrap();
+        assert_eq!(copy(), "not json");
     }
 
     #[test]

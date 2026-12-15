@@ -170,7 +170,9 @@ function editor(s, env) {
   document.body.classList.add("editing");
   dash.classList.add("masonry", "edit-dash");
   document.addEventListener("keydown", onKey, true);
-  addEventListener("resize", place);
+  // Not `place` itself: it would be handed the event as its `trial` places.
+  const onResize = () => place();
+  addEventListener("resize", onResize);
 
   /** Geometry from the last place(): a cell's width, a step across and down, the grid's origin. */
   let geo = { cell: 0, step: 0, left: 0, top: 0 };
@@ -1013,7 +1015,7 @@ function editor(s, env) {
     dash.remove();
     realDash.hidden = false;
     document.removeEventListener("keydown", onKey, true);
-    removeEventListener("resize", place);
+    removeEventListener("resize", onResize);
     session = null;
     env.done(saved, current);
   }

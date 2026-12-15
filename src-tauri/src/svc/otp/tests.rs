@@ -63,6 +63,11 @@ fn base32_reads_secrets_as_people_paste_them() {
     for bad in ["", "GEZ1", "GEZDG!", "A"] {
         assert!(base32_decode(bad).is_none(), "{bad}");
     }
+    // A letter of another alphabet is no base32 letter, whatever its low byte is: Ł (U+0141) is
+    // not A, ĳ (U+0133) not 3, 䅁 (U+4141) not A. Taken for one, the key kept was a wrong one.
+    for bad in ["GEZDGNBVGY3TQOJŁ", "ŁŁŁŁŁŁŁŁ", "GEZDGNBVGY3TQOJĳ", "䅁䅁䅁䅁䅁䅁䅁䅁"] {
+        assert!(base32_decode(bad).is_none(), "{bad}");
+    }
     for n in 0..40u8 {
         let bytes: Vec<u8> = (0..n).map(|i| i.wrapping_mul(37)).collect();
         if !bytes.is_empty() {

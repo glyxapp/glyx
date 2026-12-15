@@ -7,6 +7,19 @@ All notable changes to Glyx. The release workflow publishes the section of a ver
 ### Widgets and apps
 
 - **Git, a new mini app.** Your repositories without opening an IDE: add a folder, and the card shows its branch, what waits to be pushed or pulled, and the files you changed. Open it to review a change line by line (inline or side by side), stage a file or a single hunk, commit, switch and create branches, fetch, pull and push, read the history with its graph, compare two branches the way a pull request shows them, and keep stashes. It runs the Git already installed on your PC, only in the folders you add, and does nothing you did not click: no fetch on its own, nothing in the background.
+- *Authenticator*: a secret with a letter that is not base32 (a letter of another alphabet that looks like one, say) is refused. It used to be taken, and the account then showed wrong codes.
+- A mini app shown in Glyx says what went wrong when it reports an error; the line was shown empty. One opened from the launcher while its card is on another page now closes when you press Esc in it.
+- Installing a widget from a file or a link: a package can no longer carry a second file that Windows takes for its `manifest.json` (a short name such as `MANIFE~1.JSO`) and so be installed with other permissions than the ones the dialog showed. Such a package is refused.
+- *Claude usage*: the copy of Claude Code's settings that Glyx keeps when it sets the status line no longer holds their `env`, where an API key may be. A copy made before loses it the next time the status line is turned on or off.
+
+### Dashboard
+
+- In *Edit layout*, resizing or maximizing the window no longer stops with *Something went wrong*; the cards follow the new width.
+- A click on a card's bottom edge that does not move it no longer saves the card as *Fixed*. 1.3.0 stopped the edge from moving on a click, but an *Auto* card was still saved as *Fixed*. A right click on the edge does nothing.
+
+### Settings
+
+- A table exported to CSV and imported again keeps its numbers. A number with three decimals came back a thousand times larger (1.125 as 1125), and a very small or very large one (1e-7) stopped the import.
 
 ## [1.3.0] - 2026-12-15
 

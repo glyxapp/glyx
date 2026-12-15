@@ -654,8 +654,11 @@ pub(crate) fn is_local_host(host: Option<Host<&str>>) -> bool {
 
 /// Refuses names Windows would write somewhere other than where they say: two names that are
 /// one file on NTFS (`manifest.json` and `MANIFEST.JSON`, or `manifest.json.`, whose trailing
-/// dot Windows drops), a stream (`manifest.json::$DATA`), or a device (`con.js`). Otherwise a
-/// package could have one manifest checked and shown in the dialog and another written over it.
+/// dot Windows drops), a stream (`manifest.json::$DATA`), a device (`con.js`), or a name of the
+/// kind NTFS gives a long one as its short name (`MANIFE~1.JSO` opens `manifest.json` where 8.3
+/// names are kept, as on the system drive). Otherwise a package could have one manifest checked
+/// and shown in the dialog and another written over it. `install_dir` also writes no file over
+/// another, whatever names turn out to be one.
 pub(crate) fn same_on_disk(files: &[(PathBuf, Vec<u8>)]) -> Result<(), String> {
     const DEVICES: [&str; 4] = ["con", "prn", "aux", "nul"];
     let mut seen = HashSet::new();
@@ -667,7 +670,9 @@ pub(crate) fn same_on_disk(files: &[(PathBuf, Vec<u8>)]) -> Result<(), String> {
             let device = DEVICES.contains(&stem.as_str())
                 || (stem.len() == 4 && (stem.starts_with("com") || stem.starts_with("lpt")) && stem.as_bytes()[3].is_ascii_digit());
             let bad_char = name.chars().any(|ch| ch.is_control() || matches!(ch, ':' | '<' | '>' | '"' | '|' | '?' | '*'));
-            if name.ends_with(['.', ' ']) || bad_char || device {
+            // `~` then a digit, as in a short name: which long name it stands for is the disk's to say.
+            let short = name.as_bytes().windows(2).any(|w| w[0] == b'~' && w[1].is_ascii_digit());
+            if name.ends_with(['.', ' ']) || bad_char || device || short {
                 return Err(format!("The package contains a name Windows cannot keep as it is: {}", path.display()));
             }
             key.push(name.to_lowercase());
@@ -1227,7 +1232,18 @@ pub(crate) fn install_dir(root: &Path, id: &str, files: &[(PathBuf, Vec<u8>)]) -
         if let Some(dir) = target.parent() {
             std::fs::create_dir_all(dir).map_err(io)?;
         }
-        std::fs::write(&target, data).map_err(io)?;
+        // Each file is new in a folder that is new: a name that opens one written before it (two
+        // names the disk takes for one file in a way same_on_disk does not know) stops the
+        // install here, with nothing of it in place.
+        let written = std::fs::OpenOptions::new().write(true).create_new(true).open(&target).and_then(|mut f| std::io::Write::write_all(&mut f, data));
+        if let Err(e) = written {
+            let _ = std::fs::remove_dir_all(&tmp);
+            return Err(if e.kind() == std::io::ErrorKind::AlreadyExists {
+                format!("Cannot install {id}: the package contains two files that would be the same file on this disk: {}", rel.display())
+            } else {
+                io(e)
+            });
+        }
     }
     // The old version is moved aside, not deleted, until the new one is in place: if a step
     // fails (a file held open by antivirus, say), the old version is put back.

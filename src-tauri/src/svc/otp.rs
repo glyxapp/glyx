@@ -89,6 +89,10 @@ pub fn base32_decode(s: &str) -> Option<Vec<u8>> {
         if c.is_whitespace() || c == '-' || c == '=' {
             continue;
         }
+        // Not a letter of another alphabet cut down to a byte: `Ł` (U+0141) would read as `A`.
+        if !c.is_ascii() {
+            return None;
+        }
         let v = B32.iter().position(|&b| b == c.to_ascii_uppercase() as u8)? as u32;
         count += 1;
         buf = (buf << 5) | v;

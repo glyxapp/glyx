@@ -101,6 +101,7 @@ export function fakeDom({ width = 1000, height = 700, layout = null } = {}) {
     get disabled() { return this.attrs.has("disabled"); }
     set disabled(on) { on ? this.attrs.set("disabled", "") : this.attrs.delete("disabled"); }
     get children() { return this.childNodes.filter((c) => c instanceof Node); }
+    get firstChild() { return this.childNodes[0] ?? null; }
     get childElementCount() { return this.children.length; }
     get isConnected() { return this === document.body || !!this.parentNode?.isConnected; }
     get textContent() { return this.childNodes.map((c) => (c instanceof Node ? c.textContent : String(c))).join(""); }

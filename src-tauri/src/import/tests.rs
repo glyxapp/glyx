@@ -89,7 +89,15 @@
         for device in ["con.js", "img/nul", "lpt1.txt", "aux.min.js"] {
             assert!(unpack(&zip_of(&[("manifest.json", MANIFEST), ("index.html", ""), (device, "")])).is_err(), "{device}");
         }
+        // The short name NTFS gives manifest.json where it keeps 8.3 names (the system drive):
+        // written after it, it was written over it. No name of that kind is taken.
+        for other in ["MANIFE~1.JSO", "manife~1.jso", "img/INDEX~2.HTM", "a~1"] {
+            let err = unpack(&zip_of(&[("manifest.json", MANIFEST), ("index.html", ""), (other, &wide)])).unwrap_err();
+            assert!(err.contains("Windows"), "{other}: {err}");
+        }
         // Names that only look alike are fine.
+        assert!(unpack(&zip_of(&[("manifest.json", MANIFEST), ("index.html", ""), ("a~b.js", ""), ("notes~.txt", ""), ("~1.js", "")])).is_err(), "~1.js is of that kind too");
+        assert!(unpack(&zip_of(&[("manifest.json", MANIFEST), ("index.html", ""), ("a~b.js", ""), ("notes~.txt", "")])).is_ok());
         assert!(unpack(&zip_of(&[("manifest.json", MANIFEST), ("index.html", ""), ("console.js", ""), ("com.js", ""), ("a/b.js", ""), ("a.b/c.js", "")])).is_ok());
 
         // install_dir checks too, for the packs that come through it.
@@ -97,6 +105,17 @@
         let files = vec![(PathBuf::from("manifest.json"), b"{}".to_vec()), (PathBuf::from("MANIFEST.json"), b"[]".to_vec())];
         assert!(install_dir(&dir, "cleon.x", &files).unwrap_err().contains("same file"));
         assert!(!dir.join("cleon.x").exists());
+        // It writes each file as a new one (never over one it wrote, should two names be one file
+        // in a way same_on_disk does not know); a package of distinct names installs as before.
+        let files = vec![(PathBuf::from("manifest.json"), b"{}".to_vec()), (PathBuf::from("index.html"), b"new".to_vec())];
+        install_dir(&dir, "cleon.x", &files).unwrap();
+        assert_eq!(std::fs::read(dir.join("cleon.x/index.html")).unwrap(), b"new");
+        // A second install replaces the first, file by file anew.
+        let files = vec![(PathBuf::from("manifest.json"), b"{\"v\":2}".to_vec())];
+        install_dir(&dir, "cleon.x", &files).unwrap();
+        assert_eq!(std::fs::read(dir.join("cleon.x/manifest.json")).unwrap(), b"{\"v\":2}");
+        assert!(!dir.join("cleon.x/index.html").exists());
+        assert!(!dir.join(".cleon.x.installing").exists() && !dir.join(".cleon.x.old").exists());
         let _ = std::fs::remove_dir_all(&dir);
     }
 

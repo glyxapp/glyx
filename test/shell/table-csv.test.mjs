@@ -41,6 +41,29 @@ test("csv: a semicolon file from Excel, headers by label in Vietnamese, Vietname
   assert.equal(r.added, 2);
 });
 
+test("csv: a table exported and imported again is the table it was, numbers with three decimals and tiny or huge ones too", () => {
+  const rows = [
+    { id: "a", symbol: "FPT", qty: 1.125 },
+    { id: "b", symbol: "VNM", qty: 12.345 },
+    { id: "c", symbol: "HPG", qty: 95000 },
+    { id: "d", symbol: "SSI", qty: 1e-7 },
+    { id: "e", symbol: "MWG", qty: 1e21 },
+    { id: "f", symbol: "VIC", qty: -2.5 },
+  ];
+  const back = rowsFromCsv(FIELDS, toCsv(FIELDS, rows), { have: new Set(rows.map((r) => r.id)) });
+  assert.deepEqual(back.problems, []);
+  assert.deepEqual(back.rows, rows);
+  // Read so only in a file of that form (cells between commas, the id first). Typed by hand with
+  // no id, or saved by Excel where the decimal mark is a comma, 95.000 is ninety-five thousand.
+  assert.equal(rowsFromCsv(FIELDS, "symbol,qty\nFPT,95.000\n").rows[0].qty, 95000);
+  assert.equal(rowsFromCsv(FIELDS, "id;symbol;qty\na;FPT;95.000\n").rows[0].qty, 95000);
+  // What the export never writes is still read as people write it there.
+  assert.equal(rowsFromCsv(FIELDS, 'id,symbol,qty\na,FPT,"1,234.5"\n').rows[0].qty, 1234.5);
+  assert.equal(parseNumber("1.125", true), 1.125);
+  assert.equal(parseNumber("1.125"), 1125);
+  assert.equal(parseNumber("1e-7"), null);
+});
+
 test("csv: what is wrong is said by line, and an unknown column is left out", () => {
   const csv = "symbol,qty,date,colour\nFPT,abc,2026-02-30,red\n,5,,\nVNM,1,,blue\n";
   const r = rowsFromCsv(FIELDS, csv);

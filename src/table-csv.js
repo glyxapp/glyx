@@ -24,13 +24,17 @@ export function toCsv(fields, rows) {
   return `﻿${lines.join("\r\n")}\r\n`;
 }
 
+/** The separator the header uses outside quotes: ";" when it has more of them than of ",". */
+function separatorOf(input) {
+  const first = String(input).replace(/^﻿/, "").split(/\r?\n/, 1)[0] || "";
+  const outside = first.replace(/"[^"]*"/g, "");
+  return (outside.match(/;/g) || []).length > (outside.match(/,/g) || []).length ? ";" : ",";
+}
+
 /** The records of a CSV text: cells as text, the separator found from the first line. */
 export function parseCsv(input) {
   const src = String(input).replace(/^﻿/, "");
-  const first = src.split(/\r?\n/, 1)[0] || "";
-  // The separator the header uses outside quotes: ";" when it has more of them than of ",".
-  const outside = first.replace(/"[^"]*"/g, "");
-  const sep = (outside.match(/;/g) || []).length > (outside.match(/,/g) || []).length ? ";" : ",";
+  const sep = separatorOf(src);
   const out = [];
   let row = [];
   let cur = "";
@@ -63,10 +67,18 @@ export function parseCsv(input) {
   return out.filter((r) => r.some((c) => c.trim() !== ""));
 }
 
-/** A number as people write it: 1.234,5 · 1,234.5 · 95.000 · 0,5 · 1 234. Null when it is none. */
-export function parseNumber(s) {
+/**
+ * A number as people write it: 1.234,5 · 1,234.5 · 95.000 · 0,5 · 1 234. Null when it is none.
+ * `plain`: the file is one toCsv wrote (or one kept in its form), where a number is written as
+ * JavaScript writes it: a lone "." is the decimal point (1.125 is not 1125) and 1e-7 is a number.
+ */
+export function parseNumber(s, plain = false) {
   let w = String(s).trim().replace(/[\s ]/g, "");
   if (!w) return null;
+  if (plain && /^[-+]?(\d+\.?\d*|\.\d+)(e[-+]?\d+)?$/i.test(w)) {
+    const n = Number(w);
+    return Number.isFinite(n) ? n : null;
+  }
   const neg = /^[-−]/.test(w);
   w = w.replace(/^[-−+]/, "");
   if (!/^[\d.,]+$/.test(w) || !/\d/.test(w)) return null;
@@ -105,7 +117,7 @@ const TRUE = new Set(["true", "1", "yes", "y", "có", "co", "x", "✓"]);
 const FALSE = new Set(["false", "0", "no", "n", "không", "khong"]);
 
 /** One cell as the field's type: { value } or { error }. An empty cell is no value. */
-function convert(spec, raw, lang) {
+function convert(spec, raw, lang, plain = false) {
   const s = String(raw).trim();
   if (!s) return { value: undefined };
   const labelled = (v) => {
@@ -117,7 +129,7 @@ function convert(spec, raw, lang) {
   };
   switch (spec.type) {
     case "number": {
-      const n = parseNumber(s);
+      const n = parseNumber(s, plain);
       return n == null ? { error: t("\"{value}\" is not a number", { value: s }) } : { value: n };
     }
     case "boolean": {
@@ -162,6 +174,9 @@ export function rowsFromCsv(fields, input, { have = new Set(), newId, lang = "en
     if (fold(h) === "id") return "id";
     return names.find((n) => fold(n) === fold(h)) ?? names.find((n) => ["en", "vi", lang].some((l) => fold(text(fields[n].label, l)) === fold(h))) ?? null;
   });
+  // A file as toCsv writes it: cells between commas, the id first. Its numbers are read as it
+  // writes them, so a table exported and imported again is the table it was.
+  const plain = separatorOf(input) === "," && colOf[0] === "id";
   const ignored = head.filter((h, i) => colOf[i] === null && h);
   if (!colOf.some((c) => c && c !== "id")) problems.push({ line: 1, message: t("No column is a field of this table ({fields}).", { fields: names.join(", ") }) });
   const rows = [];
@@ -180,7 +195,7 @@ export function rowsFromCsv(fields, input, { have = new Set(), newId, lang = "en
         id = raw.trim() || null;
         return;
       }
-      const { value, error } = convert(fields[f], raw, lang);
+      const { value, error } = convert(fields[f], raw, lang, plain);
       if (error) {
         problems.push({ line, message: `${text(fields[f].label, lang) || f}: ${error}` });
         wrong.add(f);

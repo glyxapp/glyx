@@ -1576,7 +1576,7 @@ const panelEnv = {
   live,
   // An item menu of the page (panel, screen on the dashboard), drawn over its frame `el`.
   itemMenu: (w, m, el, send) => openItemMenu(live(w), m, el, itemEnv(live(w), send)),
-  result: (w, data) => post(live(w), { event: "panelResult", data }),
+  result: (w, data) => live(w).iframe && post(live(w), { event: "panelResult", data }), // none: a screen with no card here (openApp)
   // The panel's error line, worded as the card's: a full store names the widget (§5.3.7).
   errorText: (w, message, code) => (FULL.has(code) ? fullText(live(w), code, message) : message || t("Error")),
   openData: (w) => openDataSettings(w.cfg.plugin),

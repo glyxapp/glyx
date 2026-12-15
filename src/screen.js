@@ -342,7 +342,7 @@ function pageTransport(s, app, onFrame, close, env) {
       const error = m.status === "error";
       const code = typeof m.code === "string" ? m.code : null;
       err.hidden = !error;
-      err.textContent = error ? (env.errorText?.(w, m.message && String(m.message), code) ?? String(m.message || t("Error"))) : "";
+      err.textContent = error ? (env.errorText?.(s.w, m.message && String(m.message), code) ?? String(m.message || t("Error"))) : "";
     },
     event: () => {},
     // Hidden, not removed: a frame out of the document has no page to hear or answer.

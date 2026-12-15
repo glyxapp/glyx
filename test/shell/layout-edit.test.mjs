@@ -48,3 +48,13 @@ test("a page moved keeps its widgets' way back; one of a page removed with it ha
   pages.splice(0, 1);
   assert.deepEqual(removedWidgets(original, startIds, pages), []);
 });
+
+test("a window resize lays the editor out again, and its event is not taken for the places being tried", async () => {
+  // place(trial) takes the places a drag is trying; handed to the window as its listener, it took
+  // the resize event for them and threw on the first card.
+  const { readFileSync } = await import("node:fs");
+  const src = readFileSync(new URL("../../src/layout-edit.js", import.meta.url), "utf8");
+  assert.doesNotMatch(src, /EventListener\("resize", place\)/);
+  assert.match(src, /const onResize = \(\) => place\(\);\s+addEventListener\("resize", onResize\);/);
+  assert.match(src, /removeEventListener\("resize", onResize\);/);
+});

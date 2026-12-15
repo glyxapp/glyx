@@ -85,6 +85,8 @@ export function placeOps(s, pi, places, extra = {}, mode = undefined, stacked = 
  */
 export function dragToResize(w, grip) {
   grip.addEventListener("pointerdown", (e) => {
+    // The main button only: a right click on the edge is no pull.
+    if (e.button !== 0) return;
     e.preventDefault();
     grip.setPointerCapture(e.pointerId);
     const startY = e.clientY;
@@ -232,7 +234,9 @@ export function dragToResize(w, grip) {
     on("lostpointercapture", cancel);
     on("pointerup", async () => {
       const was = lookOf({ ...w, draft: null });
-      const same = rows === startRows && cols === startCols && was.pinned;
+      // Never pulled (a click, the first of a double-click): nothing is to change, also for a card
+      // that is Auto, which a pull let go at the rows it had makes Fixed.
+      const same = !pulled || (rows === startRows && cols === startCols && was.pinned);
       if (!end(same ? startH : rowsPx(rows), same ? startW : colsPx(cols))) return;
       if (fit) {
         w.draft = null;
