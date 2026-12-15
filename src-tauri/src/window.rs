@@ -392,10 +392,17 @@ pub fn apply_backdrop<R: Runtime>(w: &WebviewWindow<R>, backdrop: &str, preset: 
 /// every screen, whatever their layout.
 pub const OFFSCREEN: (i32, i32) = (-20000, -20000);
 
+/// Moves a window beyond every screen (`GLYX_OFFSCREEN`). One built there is not: tao opens a
+/// window asked for beyond every screen where Windows puts a new one, on the screen over the
+/// user's windows, so it is moved once it is open (pet_window.rs, screen.rs).
+pub fn move_offscreen<R: Runtime>(w: &WebviewWindow<R>) {
+    let _ = w.set_position(tauri::PhysicalPosition::new(OFFSCREEN.0, OFFSCREEN.1));
+}
+
 /// Shows a window beyond every screen without taking the focus from the app in front
 /// (`GLYX_OFFSCREEN`): a window shown the usual way comes to the front with the focus.
 pub fn show_offscreen<R: Runtime>(w: &WebviewWindow<R>) {
-    let _ = w.set_position(tauri::PhysicalPosition::new(OFFSCREEN.0, OFFSCREEN.1));
+    move_offscreen(w);
     #[cfg(windows)]
     if let Ok(hwnd) = w.hwnd() {
         use windows::Win32::{Foundation::HWND, UI::WindowsAndMessaging::{ShowWindow, SW_SHOWNOACTIVATE}};

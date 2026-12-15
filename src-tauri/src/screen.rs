@@ -322,9 +322,9 @@ pub async fn screen_window(app: AppHandle, label: String, title: String, plugin:
         b = b.additional_browser_args(&args);
     }
     if crate::state::offscreen() {
-        // Dev builds driven by a tool: beyond every screen, and the user's app keeps the focus.
-        let (x, y) = crate::window::OFFSCREEN;
-        b = b.position(f64::from(x), f64::from(y)).focused(false);
+        // Dev builds driven by a tool: the user's app keeps the focus, and the window is moved
+        // beyond every screen once open (window.rs move_offscreen).
+        b = b.focused(false);
     } else if let Some([x, y, w, h]) = kept_place(&app, &plugin) {
         b = b.position(x, y).inner_size(w, h);
     }
@@ -347,6 +347,9 @@ pub async fn screen_window(app: AppHandle, label: String, title: String, plugin:
         unmark(&CLOSING, &label);
         log::info!("screen {label}: closed while it opened");
         return Err("The screen was closed while its window opened.".into());
+    }
+    if crate::state::offscreen() {
+        crate::window::move_offscreen(&w);
     }
     note_open(&app, &plugin, Some(&widget));
     let handle = app.clone();
