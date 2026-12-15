@@ -207,15 +207,20 @@ console.log("Settings › Data & backups shows it");
 await shell.run(`document.querySelector("#btnMore")?.click(), document.querySelector('.act-menu [data-more="settings"]')?.click()`);
 await until(async () => (await shell.run(`!!document.querySelector('.as-link[data-for="data"]')`)) === true, 8000);
 await shell.run(`document.querySelector('.as-link[data-for="data"]')?.click()`);
-const labels = () => shell.run(`[...document.querySelectorAll(".appset .as-label, .appset .as-group > h4")].map((n) => n.textContent.trim())`);
-const want = ["Data health", "Saving", "Data backups", "Second copy", "Sealed data", "Recovery key", "Authenticator accounts"];
+const labels = () => shell.run(`[...document.querySelectorAll(".appset .as-label, .appset .as-group > h4, .appset .dv-name")].map((n) => n.textContent.trim())`);
+const want = ["Where your things are", "All is well", "glyx.yml", "Data backups", "Second copy", "Backups", "Sealed data", "Recovery key",
+  "Authenticator accounts"];
 check(await until(async () => {
   const have = (await labels()) || [];
   return want.every((w) => have.includes(w));
 }, 15000), "its groups and rows are there", await labels());
-const saving = await shell.run(`[...document.querySelectorAll(".appset .as-row")].find((r) => r.querySelector(".as-label")?.textContent.trim() === "Saving")?.querySelector(".as-desc")?.textContent`);
-check(saving === "Every change is on the disk.", "Saving says every change is on the disk", saving);
-const rows = await shell.run(`[...document.querySelectorAll(".appset .as-row")].filter((r) => r.querySelector("button")?.textContent.trim() === "Restore").length`);
+const well = await shell.run(`[...document.querySelectorAll(".appset .as-row")].find((r) => r.querySelector(".as-label")?.textContent.trim() === "All is well")?.querySelector(".as-desc")?.textContent`);
+check(/^Every change is on the disk, and the newest data backup was made /.test(well || ""), "the map says every change is on the disk and backed up", well);
+const dots = await shell.run(`Object.fromEntries([...document.querySelectorAll(".appset .dv-node")].map((n) => [n.dataset.k, n.classList[1]]))`);
+check(dots?.data === "ok" && dots?.bk === "ok" && dots?.mir === "ok" && dots?.sync === "off", "its boxes: data and its backups fine, the second copy set, sync off", dots);
+const opened = await shell.run(`(document.querySelector('.appset .dv-node[data-k="data"]').click(), document.querySelector(".appset .dv-detail .as-label")?.textContent.trim())`);
+check(opened === "Data folder", "a box opens its folder under the map", opened);
+const rows = await shell.run(`[...document.querySelectorAll(".appset .as-table tbody tr")].filter((r) => r.querySelector("button")?.textContent.trim() === "Restore").length`);
 check(rows >= 1, "a data backup has a Restore button", rows);
 const key = (await invoke("seal_status")).ok;
 check(key && key.key === false && key.minPass === 8, "nothing is sealed yet: no data key was made", key);

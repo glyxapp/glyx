@@ -20,6 +20,7 @@ export default {
   "Sync": "Đồng bộ",
   "About & updates": "Giới thiệu & cập nhật",
   "Search": "Tìm kiếm",
+  "Settings page: {name}": "Trang cài đặt: {name}",
   "Search settings": "Tìm trong cài đặt",
   "Settings sections": "Các mục cài đặt",
   "Save": "Lưu",
@@ -146,23 +147,13 @@ export default {
   "{name} took 1 part of {from}'s data.": "{name} đã lấy 1 phần dữ liệu của {from}.",
   "{name} took {n} parts of {from}'s data.": "{name} đã lấy {n} phần dữ liệu của {from}.",
   "{took} It keeps its own {left}; {from}'s file stays with what differs (data/{from}.json).": "{took} Nó giữ {left} của riêng nó; tệp của {from} vẫn giữ những phần khác biệt (data/{from}.json).",
-  "Folders": "Thư mục",
-  "Glyx keeps its settings and this computer's data apart, so each can live where you want.": "Glyx để cài đặt và dữ liệu của máy này riêng biệt, để mỗi thứ có thể nằm ở nơi bạn muốn.",
-  "What widgets keep on this computer. Your own data stays until you delete it; caches download again when needed.":
-    "Những gì widget lưu trên máy này. Dữ liệu của bạn vẫn còn cho tới khi bạn xoá; bộ nhớ đệm sẽ tải lại khi cần.",
   "Widget data": "Dữ liệu widget",
-  "What widgets keep on this computer. Your own data stays until you delete it, and is backed up with glyx.yml; caches download again when needed.":
-    "Những gì widget lưu trên máy này. Dữ liệu của bạn vẫn còn cho tới khi bạn xoá, và được sao lưu cùng glyx.yml; bộ nhớ đệm sẽ tải lại khi cần.",
   "Clean up": "Dọn dẹp",
   "Frees space Glyx can do without. Nothing here touches glyx.yml.": "Giải phóng dung lượng mà Glyx không cần đến. Không mục nào ở đây động tới glyx.yml.",
   "Config backups": "Bản sao lưu cấu hình",
   "One is made every time Glyx writes glyx.yml. Restoring replaces glyx.yml, and backs up the current file first.":
     "Mỗi lần Glyx ghi glyx.yml sẽ tạo một bản. Khôi phục sẽ thay glyx.yml, sau khi sao lưu tệp hiện tại.",
   "Back up your data with the config": "Sao lưu dữ liệu của bạn cùng cấu hình",
-  ["Your tasks, known words and saved stories go into the backups beside glyx.yml, so Restore can bring them back too. The config folder may be synced to other computers; turning this "
-    + "off asks whether to delete the ones already there."]:
-    "Công việc, từ đã thuộc và truyện đã lưu của bạn được đưa vào bản sao lưu cạnh glyx.yml, để Khôi phục cũng mang chúng về được. Thư mục cấu hình có thể được đồng bộ sang máy khác; "
-    + "khi tắt mục này, Glyx sẽ hỏi có xoá các bản đã có ở đó không.",
   "Also delete the 1 data backup this computer already made ({size})?": "Xoá luôn bản sao lưu dữ liệu mà máy này đã tạo ({size})?",
   "Also delete the {n} data backups this computer already made ({size})?": "Xoá luôn {n} bản sao lưu dữ liệu mà máy này đã tạo ({size})?",
   "It stays in the config folder beside glyx.yml, which may be synced to other computers, until you delete it (Clean up). Without it, Restore cannot bring back this computer's data.":
@@ -180,10 +171,7 @@ export default {
   "What widgets store, pill positions and this computer's preferences. Best kept on this computer.": "Những gì widget lưu, vị trí các pill và tuỳ chọn của máy này. Nên để trên chính máy này.",
   "Config file": "Tệp cấu hình",
   "Open file": "Mở tệp",
-  "Open folder": "Mở thư mục",
   "Downloaded packs": "Gói dữ liệu đã tải",
-  "Data a widget downloads only once you use it, such as the words of a language you learn. A pack a widget uses stays; the others can go, and download again when chosen.":
-    "Dữ liệu mà widget chỉ tải về khi bạn dùng, như từ vựng của ngôn ngữ bạn học. Gói dữ liệu mà widget đang dùng sẽ được giữ; các gói khác có thể gỡ, và sẽ tải lại khi được chọn.",
   "{size} on this computer · a widget uses it": "{size} trên máy này · có widget đang dùng",
   "{size} on this computer": "{size} trên máy này",
   "A new version downloads when a widget needs it; the one here is used until then": "Phiên bản mới sẽ tải về khi widget cần; cho tới lúc đó vẫn dùng bản hiện có",
@@ -196,7 +184,6 @@ export default {
   "Download": "Tải về",
   "Download again": "Tải lại",
   "{size} · not used by this version of Glyx": "{size} · phiên bản Glyx này không dùng",
-  "No widget has packs to download.": "Không widget nào có gói dữ liệu để tải.",
   "{size} in 1 file": "{size} trong 1 tệp",
   "{size} in {n} files": "{size} trong {n} tệp",
   "default location": "vị trí mặc định",
@@ -229,9 +216,6 @@ export default {
   "{dir} already has Glyx data, maybe from another computer. Use it as it is? Your current data files stay where they are.":
     "{dir} đã có dữ liệu Glyx, có thể từ máy khác. Dùng nguyên như vậy? Các tệp dữ liệu hiện tại của bạn vẫn ở chỗ cũ.",
   "Use it & restart": "Dùng nó & khởi động lại",
-  "Move your data": "Chuyển dữ liệu của bạn",
-  "Export saves what you made in widgets, with glyx.yml, to a file. Import merges such a file into what is here; it never deletes anything.":
-    "Xuất sẽ lưu những gì bạn tạo trong widget, cùng glyx.yml, vào một tệp. Nhập sẽ gộp tệp đó vào dữ liệu ở đây; không bao giờ xoá gì.",
   "Export…": "Xuất…",
   "Import…": "Nhập…",
   "your data": "dữ liệu của bạn",
@@ -252,7 +236,6 @@ export default {
   "Cannot save widget data": "Không lưu được dữ liệu widget",
   "No widget has stored anything yet.": "Chưa widget nào lưu gì.",
   "Cache of every widget": "Bộ nhớ đệm của mọi widget",
-  "{size} · What widgets keep to show at once while they load. It downloads again when needed.": "{size} · Những gì widget giữ để hiện ngay trong lúc tải. Sẽ tải lại khi cần.",
   "Clear all": "Xoá hết",
   "Clear the cache of every widget? Your data stays; widgets show their content again once it has loaded.":
     "Xoá bộ nhớ đệm của mọi widget? Dữ liệu của bạn vẫn còn; widget sẽ hiện lại nội dung khi đã tải xong.",
@@ -263,7 +246,6 @@ export default {
   "{name} of {plugin}": "{name} của {plugin}",
   "Its rows, to change or save as CSV (docs/data-tables.md §9)": "Các hàng của nó, để sửa hoặc lưu thành CSV (docs/data-tables.md §9)",
   "Open…": "Mở…",
-  "Save this row to a file another computer can import": "Lưu hàng này vào tệp mà máy khác có thể nhập",
   "Merge…": "Gộp…",
   "Delete…": "Xoá…",
   "Delete {what}? This cannot be undone, except by restoring a backup.": "Xoá {what}? Không thể hoàn tác, trừ khi khôi phục bản sao lưu.",
@@ -294,14 +276,12 @@ export default {
   "Delete everything {name} stored? This cannot be undone, except by restoring a backup.": "Xoá mọi thứ {name} đã lưu? Không thể hoàn tác, trừ khi khôi phục bản sao lưu.",
   "Clears all {name} stored, your data included.": "Xoá mọi thứ {name} đã lưu, kể cả dữ liệu của bạn.",
   "The widget is no longer installed.": "Widget này không còn được cài.",
-  "Save your data of it to a file another computer can import, then delete everything it stored": "Lưu dữ liệu của bạn trong widget này vào tệp mà máy khác có thể nhập, rồi xoá mọi thứ nó đã lưu",
   "Export, then delete…": "Xuất rồi xoá…",
   "1 widget": "1 widget",
   "{n} widgets": "{n} widget",
   "No card; opens from Mini apps": "Không có thẻ; mở từ Mini app",
   "Not on your dashboard": "Không có trên dashboard của bạn",
   "Not installed": "Chưa cài",
-  "cache {size}": "bộ nhớ đệm {size}",
   "Hide": "Ẩn",
   "Show": "Hiện",
   "your data of {name}": "dữ liệu của bạn trong {name}",
@@ -318,16 +298,11 @@ export default {
   "Delete the 1 removed widget and what it stored for good?": "Xoá vĩnh viễn widget đã gỡ và những gì nó đã lưu?",
   "Delete the {n} removed widgets and what they stored for good?": "Xoá vĩnh viễn {n} widget đã gỡ và những gì chúng đã lưu?",
   "Another widget is \"{id}\" now. Put this one back as \"{asId}\"?": "Hiện đã có widget khác mang id \"{id}\". Đưa widget này trở lại với id \"{asId}\"?",
-  "1 file · {size}.": "1 tệp · {size}.",
-  "{n} files · {size}.": "{n} tệp · {size}.",
   "Old config backups": "Bản sao lưu cấu hình cũ",
-  "The newest backup is kept.": "Bản sao lưu mới nhất được giữ lại.",
-  "Only the newest backup is left.": "Chỉ còn bản sao lưu mới nhất.",
   "Delete 1 old config backup? The newest one is kept.": "Xoá 1 bản sao lưu cấu hình cũ? Bản mới nhất được giữ lại.",
   "Delete {n} old config backups? The newest one is kept.": "Xoá {n} bản sao lưu cấu hình cũ? Bản mới nhất được giữ lại.",
   "Data backups from this computer": "Bản sao lưu dữ liệu của máy này",
   "In the config folder beside glyx.yml, so Restore can bring your data back too.": "Nằm trong thư mục cấu hình cạnh glyx.yml, để Khôi phục cũng mang lại được dữ liệu của bạn.",
-  "None. Other computers sharing the config folder keep theirs.": "Không có. Các máy khác dùng chung thư mục cấu hình giữ bản của riêng chúng.",
   "Delete the 1 data backup this computer made?": "Xoá bản sao lưu dữ liệu mà máy này đã tạo?",
   "Delete the {n} data backups this computer made?": "Xoá {n} bản sao lưu dữ liệu mà máy này đã tạo?",
   "Restoring an older config then brings back none of this computer's data. Other computers' stay.":
@@ -341,11 +316,9 @@ export default {
     "Nếu một máy khác vẫn dùng chung thư mục cấu hình, khi đó khôi phục cấu hình cũ ở máy đó sẽ chỉ mang lại glyx.yml. Bản của máy này vẫn giữ.",
   "Old Claude Code status files": "Tệp trạng thái Claude Code cũ",
   "{n} from sessions idle for a day · {size}": "{n} tệp từ các phiên không hoạt động đã một ngày · {size}",
-  "None. Each Claude Code session leaves a small file here.": "Không có. Mỗi phiên Claude Code để lại một tệp nhỏ ở đây.",
   "Delete status files of Claude Code sessions idle for a day? Current quota numbers are kept.":
     "Xoá tệp trạng thái của các phiên Claude Code không hoạt động đã một ngày? Số liệu hạn mức hiện tại vẫn được giữ.",
   "Web cache": "Bộ nhớ đệm web",
-  "{size} · Pages, images and scripts widgets downloaded. They download again when needed.": "{size} · Trang, hình ảnh và script mà widget đã tải. Chúng sẽ tải lại khi cần.",
   "Clear the web cache? Widgets load a little slower the first time afterwards.": "Xoá bộ nhớ đệm web? Lần đầu sau đó widget sẽ tải chậm hơn một chút.",
   "Updates": "Cập nhật",
   "Check automatically": "Tự động kiểm tra",
@@ -378,9 +351,6 @@ export default {
   "{n} parts need a newer version of the widget and are left out.": "{n} phần cần phiên bản widget mới hơn nên bị bỏ qua.",
   "Your data from then cannot be restored: its backup is missing or damaged.": "Không thể khôi phục dữ liệu của bạn từ thời điểm đó: bản sao lưu bị thiếu hoặc hỏng.",
   "Some of it cannot come back: {warnings}": "Một phần không thể lấy lại: {warnings}",
-  "This computer kept no data backup from then; the one offered was made {when} by another install of Glyx: an earlier one on this computer, or another computer sharing the config folder.":
-    "Máy này không giữ bản sao lưu dữ liệu nào từ thời điểm đó; bản được đề xuất đã được tạo {when} bởi một bản cài Glyx khác: một bản cài trước đây trên máy này, hoặc một máy khác dùng "
-    + "chung thư mục cấu hình.",
   "With that data, it brings back {adds}.": "Cùng dữ liệu đó, nó mang lại {adds}.",
   "With your data, it brings back {adds}.": "Cùng dữ liệu của bạn, nó mang lại {adds}.",
   "That data was backed up with it.": "Dữ liệu đó đã được sao lưu cùng bản này.",

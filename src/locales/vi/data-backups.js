@@ -1,8 +1,4 @@
 export default {
-  "Your own data (tasks, notes, rows) as it was.": "Dữ liệu của chính bạn (việc cần làm, ghi chú, các dòng của bảng) như lúc đó.",
-  "One is made each day it changed, with a config backup, and before Glyx deletes or merges any of it.":
-    "Mỗi ngày dữ liệu thay đổi có một bản, cùng bản sao lưu cấu hình, và một bản trước khi Glyx xoá hay gộp bất kỳ phần nào của nó.",
-  "Restoring one merges it into your data as it is now: nothing you made since is lost.": "Khôi phục một bản là gộp nó vào dữ liệu hiện tại: không mất gì bạn tạo từ lúc đó.",
   "Data backups": "Bản sao lưu dữ liệu",
   "Change…": "Đổi…",
   "Choose a folder…": "Chọn thư mục…",
@@ -21,7 +17,6 @@ export default {
   "damaged": "bị hỏng",
   "{n} kept, the newest made {when}": "Đang giữ {n} bản, bản mới nhất tạo {when}",
   "None yet.": "Chưa có.",
-  "This computer's data": "Dữ liệu của máy này",
   "Restore": "Khôi phục",
   "At the sync place": "Ở nơi đồng bộ",
   "A copy of each computer's newest data backup, sent once a day, sealed: 7 days, 4 weeks and 6 months of each are kept.":
@@ -43,8 +38,6 @@ export default {
   "Nothing you made since is lost, and your data as it is now is backed up first.": "Không mất gì bạn tạo từ lúc đó, và dữ liệu hiện tại được sao lưu trước.",
   "Your data of {when} was restored, but not all of it: {list}": "Đã khôi phục dữ liệu lúc {when}, nhưng chưa đầy đủ: {list}",
   "Your data of {when} was restored.": "Đã khôi phục dữ liệu lúc {when}.",
-  "Data health": "Tình trạng dữ liệu",
-  "Whether what widgets keep is saved, can be read, and is backed up.": "Dữ liệu widget giữ đã được lưu chưa, đọc được không, và đã được sao lưu chưa.",
   "{list} and {n} more": "{list} và {n} mục nữa",
   "Check now": "Kiểm tra ngay",
   "Checking…": "Đang kiểm tra…",
@@ -61,7 +54,6 @@ export default {
   "{n} files were set aside in the data folder, unread or unmerged: {list}.": "{n} file bị để riêng trong thư mục dữ liệu, vì không đọc được hoặc không gộp được: {list}.",
   "What they held is not in your data; a data backup from before may have it.": "Nội dung của chúng không có trong dữ liệu của bạn; một bản sao lưu dữ liệu từ trước có thể có.",
   "{read} all of it reads.": "{read} tất cả đều đọc được.",
-  "Nothing was set aside as damaged.": "Không có gì bị để riêng vì hỏng.",
   "{n} cannot be restored (damaged, or built on one that is).": "{n} bản không khôi phục được (bị hỏng, hoặc dựa trên một bản bị hỏng).",
   "Turned off: your data is only in the data folder.": "Đang tắt: dữ liệu của bạn chỉ nằm trong thư mục dữ liệu.",
   "None yet: the first is made once you have data of your own.": "Chưa có: bản đầu tiên được tạo khi bạn có dữ liệu riêng.",
@@ -76,4 +68,16 @@ export default {
   "Saving": "Lưu dữ liệu",
   "Data files": "File dữ liệu",
   "Sync": "Đồng bộ",
+  "Backups": "Bản sao lưu",
+  "Config": "Cấu hình",
+  "Your tasks, notes and rows as they were. Restoring one merges it in: nothing made since is lost.":
+    "Công việc, ghi chú và các dòng của bạn như lúc đó. Khôi phục một bản là gộp nó vào: không mất gì đã tạo từ lúc đó.",
+  "A copy at every save of glyx.yml. Restoring one replaces it; the file as it is now is backed up first.":
+    "Một bản mỗi lần glyx.yml được lưu. Khôi phục một bản sẽ thay tệp này; tệp hiện tại được sao lưu trước.",
+  "Each computer's newest data backup, sealed, sent once a day: there when this computer's disk is not.":
+    "Bản sao lưu dữ liệu mới nhất của mỗi máy, đã niêm, gửi mỗi ngày một lần: vẫn còn khi ổ đĩa của máy này không còn.",
+  "Made": "Thời điểm",
+  "Newer": "Mới hơn",
+  "Older": "Cũ hơn",
+  "{from}–{to} of {n}": "{from}–{to} trong {n}",
 };

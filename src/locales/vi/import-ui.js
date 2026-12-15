@@ -13,7 +13,7 @@ export default {
   "Adds this page beside yours:": "Thêm trang này bên cạnh các trang của bạn:",
   "Adds these {n} pages beside yours:": "Thêm {n} trang này bên cạnh các trang của bạn:",
   "Also use its look": "Dùng cả giao diện của mẫu",
-  "Your pages and widgets stay as they are. glyx.yml is backed up first; Settings › Data & backups › Config backups brings it back.":
+  "Your pages and widgets stay as they are. glyx.yml is backed up first; Settings › Data & backups › Backups › Config brings it back.":
     "Các trang và widget của bạn vẫn giữ nguyên. glyx.yml được sao lưu trước; Cài đặt › Dữ liệu & sao lưu khôi phục lại được.",
   "Add pages": "Thêm trang",
   "Added {name}.": "Đã thêm {name}.",

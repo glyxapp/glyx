@@ -17,9 +17,9 @@ export default {
   "The config folder {path} is not available, so the default folder is used until it is back.":
     "Thư mục cấu hình {path} hiện không truy cập được, nên Glyx dùng thư mục mặc định cho tới khi nó trở lại.",
   ["The data folder {path} is not available, so Glyx runs read-only and keeps nothing widgets save. "
-    + "Retry once it is back, or use the default folder (Settings › Data & backups › Folders)."]:
+    + "Retry once it is back, or use the default folder (Settings › Data & backups)."]:
     "Thư mục dữ liệu {path} không truy cập được, nên Glyx chạy ở chế độ chỉ đọc và không giữ lại gì widget lưu. "
-    + "Hãy thử lại khi nó trở lại, hoặc dùng thư mục mặc định (Cài đặt › Dữ liệu & sao lưu › Thư mục).",
+    + "Hãy thử lại khi nó trở lại, hoặc dùng thư mục mặc định (Cài đặt › Dữ liệu & sao lưu).",
   "Settings are not saved: Glyx cannot read location.json, so it does not know which glyx.yml is yours. {why}":
     "Cài đặt không được lưu: Glyx không đọc được location.json, nên không biết glyx.yml nào là của bạn. {why}",
   "{e}. Glyx shows the default folder {path} read-only until it can be read; fix or remove the file, then restart Glyx.":
@@ -102,9 +102,9 @@ export default {
     + "Save the file, then open it from Settings › Data & backups › Import…."]:
     "Đây là file dữ liệu Glyx, mà Glyx không nhập từ một liên kết. Hãy lưu file, rồi mở nó từ Cài đặt › Dữ liệu & sao lưu › Nhập….",
   ["This is a backup of your widget data, made with a config backup. "
-    + "Restore that config backup in Settings › Data & backups › Config backups, and choose Config and data."]:
+    + "Restore that config backup in Settings › Data & backups › Backups › Config, and choose Config and data."]:
     "Đây là bản sao lưu dữ liệu widget của bạn, tạo cùng một bản sao lưu cấu hình. "
-    + "Hãy khôi phục bản sao lưu cấu hình đó ở Cài đặt › Dữ liệu & sao lưu › Bản sao lưu cấu hình, và chọn Cấu hình và dữ liệu.",
+    + "Hãy khôi phục bản sao lưu cấu hình đó ở Cài đặt › Dữ liệu & sao lưu › Bản sao lưu › Cấu hình, và chọn Cấu hình và dữ liệu.",
   "This is a file of your Glyx data; import it from Settings › Data & backups › Import….":
     "Đây là file dữ liệu Glyx của bạn; hãy nhập nó từ Cài đặt › Dữ liệu & sao lưu › Nhập….",
   "This file is in a format Glyx does not know (\"{f}\"). Update Glyx to import it.":

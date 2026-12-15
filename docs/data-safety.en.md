@@ -50,15 +50,20 @@ Each snapshot carries `sum`: the SHA-256 of `data` as written. After writing, th
 
 *Data backups › Second copy › Choose a folder…* (`backupMirror` in this computer's `state\prefs.json`): every time a backup is written or cleaned up, the folder `<chosen place>\Glyx backup\` is brought to exactly what `backup\` has (config backups, data snapshots), together with the current `glyx.yml`. Only files with names Glyx itself gives (`glyx-<stamp>.<ext>`, `<stamp>.<computer>.json`) are written or deleted there; the user's files in the same folder are not touched. It runs on its own thread, so saving Settings does not wait for the other drive. A folder that cannot be written is refused right when it is chosen; a later failed copy shows in Settings.
 
-## 3. Data health (`health.rs`, `src/data-backups.js`)
+## 3. Data health (`health.rs`, `src/data-overview.js`)
 
-The first group of *Settings › Data & backups*, three lines:
+The top of *Settings › Data & backups*, *Where your things are*: a map of boxes joined by arrows. glyx.yml → Config backups; Widget data → Data backups → Second copy; Sync → At the sync place. Each box has a dot: fine, needs a look, not working, or off (dashed). Under Data backups, a dot for each of the last 14 days, filled on a day this computer made one. Clicking a box opens under the map what goes with it: the folder (*Open*, *Change…*, *Use default*), the list (*Show the list* opens the tab of the *Backups* group), the second copy's folder, or the *Sync* page.
 
-- **Saving**: "Every change is on the disk.", or why the last save did not go through, or why the data folder is read-only.
-- **Data files**: the store files set aside in `data\`: `.damaged` (unreadable), `.unmerged` (the other computer's copy could not be merged). If there are any, a button to open the folder.
-- **Data backups**: how many copies this computer keeps, when the newest one was taken, how many cannot be restored.
+Over the map, what is wrong, a row each, with what mends it; when nothing is, one row: *All is well*.
 
-**Check now** reads every plugin's data (a file that can no longer be read shows up today, not on the day a widget needs it), and brings every key to the state format it declares (§5).
+- **Saving**: why the last save did not go through, or why the data folder is read-only.
+- **Data files**: the store files set aside in `data\`: `.damaged` (unreadable), `.unmerged` (the other computer's copy could not be merged), with a button to open the folder.
+- **Data backups**: turned off, or how many cannot be restored.
+- **Sync**: the server or folder cannot be reached, a change waits, values differed. **Second copy**: the last copy failed.
+
+The *Backups* group under it holds the lists (`src/data-backups.js`), a tab each: *Your data*, *Config*, *At the sync place* (when sync has put any there). A table of five a page, the newest first; the older ones are on the next pages (‹ ›).
+
+**Check now** (on the first row over the map) reads every plugin's data (a file that can no longer be read shows up today, not on the day a widget needs it), and brings every key to the state format it declares (§5).
 
 ## 4. Sealing (`svc/seal.rs`)
 

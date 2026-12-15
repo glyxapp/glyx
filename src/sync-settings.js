@@ -597,7 +597,7 @@ export function syncPage(ctx) {
     board.onchange = () => call("sync_dashboard", { shared: board.checked }, false);
     const boardRow = item(t("Dashboard"), [
       t("The same pages and widgets on your computers, page by page, with what each widget keeps for itself."),
-      t("A page another computer changed is changed here too (glyx.yml is backed up first, Data & backups › Config backups)."),
+      t("A page another computer changed is changed here too (glyx.yml is backed up first, Data & backups › Backups › Config)."),
       t("The window, the tray and pills, and a page written with sync: false stay this computer's own."),
     ].join(" "), board);
     // A page changed here that another computer's change replaced: theirs stands until the user

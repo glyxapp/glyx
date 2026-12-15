@@ -30,7 +30,7 @@ Everything Glyx puts in that folder is sealed on your computer first. Whoever ke
 You choose under *Settings › Sync › What this computer syncs*:
 
 - **per widget:** a widget turned off there neither sends its data nor receives the others';
-- **Dashboard:** turned on, this computer takes the dashboard your other computers share, and its own is kept in *Data & backups › Config backups*. Leave it off on a computer that should keep its own pages, an office PC with a *Work* page for example.
+- **Dashboard:** turned on, this computer takes the dashboard your other computers share, and its own is kept in *Data & backups › Backups › Config*. Leave it off on a computer that should keep its own pages, an office PC with a *Work* page for example.
 
 ## Start on the first computer
 
@@ -59,7 +59,7 @@ If this computer has data of its own too, Glyx first shows **Before this compute
 ## Day to day
 
 - **Changes arrive within seconds** on a network folder. With OneDrive, Dropbox or Google Drive they take as long as the service takes to carry the files, usually seconds to a minute.
-- **No connection, no problem.** Work as usual; changes wait on the computer and go when the folder is reachable again. The top of *Settings › Sync* then says *The sync folder cannot be reached; changes wait here*, as does *Settings › Data & backups › Data health*. After more than 15 minutes, a strip under the title bar says so too.
+- **No connection, no problem.** Work as usual; changes wait on the computer and go when the folder is reachable again. The top of *Settings › Sync* then says *The sync folder cannot be reached; changes wait here*, as does the map at the top of *Settings › Data & backups*. After more than 15 minutes, a strip under the title bar says so too.
 - **A strip under the title bar** tells you when sync needs you: this computer was removed from the group, it is missing a key, a change is held for you, or the folder has been out of reach for a while. **Open Sync settings** takes you there; ✕ hides it until something else happens.
 - **A computer joined.** The others say so under **New in your group** until you click **OK**. If it was not you, click **Not me: remove it**.
 - **Held for you.** If a change from another computer would take out most of a list (a mistake on one computer is the quickest thing to copy everywhere), Glyx does not apply it and asks: **Let it through** or **Keep mine**.
@@ -92,7 +92,7 @@ If two computers remove two others at the same moment, before the folder has syn
 
 **Windows reinstalled on the same PC?** When it joins, Glyx recognises the PC and asks whether it takes the old entry's place: **Take its place** moves over what the old installation counted for itself (such as tokens used) and removes the old entry. **A new disk or a new PC?** On it, click **This computer replaces it…** next to the old entry, which does the same.
 
-**Backups at the sync place.** Once a day each computer also puts a sealed copy of its newest data backup in the folder; 7 days, 4 weeks and 6 months of each are kept. They are listed under *Settings › Data & backups › Data backups › At the sync place*, and restored like the others, from any computer of the group.
+**Backups at the sync place.** Once a day each computer also puts a sealed copy of its newest data backup in the folder; 7 days, 4 weeks and 6 months of each are kept. They are listed under *Settings › Data & backups › Backups › At the sync place*, and restored like the others, from any computer of the group.
 
 ## Stop syncing on a computer
 

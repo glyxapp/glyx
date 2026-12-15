@@ -32,7 +32,7 @@ Giao diện của Glyx bằng tiếng Anh, nên tên các nút và mục dưới
 Bạn chọn ở *Settings › Sync › What this computer syncs*:
 
 - **theo từng widget:** widget bị tắt ở đó không gửi dữ liệu của nó đi và không nhận dữ liệu của máy khác;
-- **Dashboard:** bật lên thì máy này nhận dashboard mà các máy kia đang dùng chung, còn dashboard cũ của nó được giữ ở *Data & backups › Config backups*. Để tắt trên máy nào cần giữ các trang riêng, ví dụ máy ở công ty có trang *Work*.
+- **Dashboard:** bật lên thì máy này nhận dashboard mà các máy kia đang dùng chung, còn dashboard cũ của nó được giữ ở *Data & backups › Backups › Config*. Để tắt trên máy nào cần giữ các trang riêng, ví dụ máy ở công ty có trang *Work*.
 
 ## Bắt đầu trên máy đầu tiên
 
@@ -61,7 +61,7 @@ Nếu máy này cũng đã có dữ liệu riêng, Glyx sẽ hiện trước m�
 ## Dùng hằng ngày
 
 - **Thay đổi tới trong vài giây** khi dùng thư mục trên ổ mạng. Với OneDrive, Dropbox hay Google Drive thì lâu bằng thời gian dịch vụ đó mang file qua, thường từ vài giây tới một phút.
-- **Mất mạng cũng không sao.** Cứ dùng như thường; thay đổi được giữ trên máy và đi khi thư mục truy cập lại được. Lúc đó đầu trang *Settings › Sync* ghi *The sync folder cannot be reached; changes wait here*, và *Settings › Data & backups › Data health* cũng vậy. Quá 15 phút, một dải dưới thanh tiêu đề cũng báo điều đó.
+- **Mất mạng cũng không sao.** Cứ dùng như thường; thay đổi được giữ trên máy và đi khi thư mục truy cập lại được. Lúc đó đầu trang *Settings › Sync* ghi *The sync folder cannot be reached; changes wait here*, và sơ đồ ở đầu trang *Settings › Data & backups* cũng vậy. Quá 15 phút, một dải dưới thanh tiêu đề cũng báo điều đó.
 - **Một dải dưới thanh tiêu đề** báo khi việc đồng bộ cần tới bạn: máy này đã bị gỡ khỏi nhóm, máy thiếu một khoá, có thay đổi đang giữ lại chờ bạn, hoặc thư mục đã không truy cập được một lúc lâu. **Open Sync settings** đưa bạn tới đó; ✕ ẩn dải đi cho tới khi có chuyện khác.
 - **Có máy mới vào nhóm.** Các máy khác báo ở mục **New in your group** cho tới khi bạn bấm **OK**. Nếu không phải bạn thêm máy đó, bấm **Not me: remove it**.
 - **Held for you (đang giữ lại chờ bạn).** Nếu thay đổi từ máy khác sẽ xoá phần lớn một danh sách (một lần lỡ tay trên một máy là thứ lan ra mọi máy nhanh nhất), Glyx không áp dụng mà hỏi bạn: **Let it through** (cho qua) hay **Keep mine** (giữ bản của máy này).
@@ -94,7 +94,7 @@ Nếu hai máy cùng gỡ hai máy khác một lúc, trước khi thư mục k�
 
 **Cài lại Windows trên cùng một máy?** Khi vào nhóm, Glyx nhận ra đó là cùng một máy và hỏi máy này có thay chỗ mục cũ không: **Take its place** chuyển sang những gì bản cài cũ tự đếm (như số token đã dùng) và gỡ mục cũ. **Ổ mới hay máy mới?** Trên máy đó, bấm **This computer replaces it…** cạnh mục cũ, việc cũng như vậy.
 
-**Bản sao lưu ở nơi đồng bộ.** Mỗi ngày một lần, mỗi máy còn để vào thư mục một bản niêm của bản sao lưu dữ liệu mới nhất của nó; giữ 7 ngày, 4 tuần và 6 tháng của mỗi máy. Chúng nằm ở *Settings › Data & backups › Data backups › At the sync place*, và khôi phục được như các bản khác, từ bất kỳ máy nào trong nhóm.
+**Bản sao lưu ở nơi đồng bộ.** Mỗi ngày một lần, mỗi máy còn để vào thư mục một bản niêm của bản sao lưu dữ liệu mới nhất của nó; giữ 7 ngày, 4 tuần và 6 tháng của mỗi máy. Chúng nằm ở *Settings › Data & backups › Backups › At the sync place*, và khôi phục được như các bản khác, từ bất kỳ máy nào trong nhóm.
 
 ## Ngừng đồng bộ trên một máy
 

@@ -230,8 +230,8 @@ export default {
   "Dashboard": "Dashboard",
   "The same pages and widgets on your computers, page by page, with what each widget keeps for itself.":
     "Các trang và widget giống nhau trên các máy của bạn, theo từng trang, cùng dữ liệu riêng của mỗi widget.",
-  "A page another computer changed is changed here too (glyx.yml is backed up first, Data & backups › Config backups).":
-    "Trang mà máy khác sửa cũng được sửa ở đây (glyx.yml được sao lưu trước, ở Dữ liệu & sao lưu › Bản sao lưu cấu hình).",
+  "A page another computer changed is changed here too (glyx.yml is backed up first, Data & backups › Backups › Config).":
+    "Trang mà máy khác sửa cũng được sửa ở đây (glyx.yml được sao lưu trước, ở Dữ liệu & sao lưu › Bản sao lưu › Cấu hình).",
   "The window, the tray and pills, and a page written with sync: false stay this computer's own.": "Cửa sổ, khay hệ thống và các pill, cùng trang có sync: false, vẫn là của riêng máy này.",
   "A change to the dashboard waits": "Một thay đổi của dashboard đang chờ",
   "From {name}: putting it in removes the comments in glyx.yml.": "Từ {name}: áp dụng nó sẽ xoá các chú thích trong glyx.yml.",

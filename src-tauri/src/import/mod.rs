@@ -189,7 +189,7 @@ const BUNDLE_BY_LINK: &str = "This is a file of Glyx data, which Glyx does not i
 fn foreign_format(value: &Value) -> Option<String> {
     let f = value.get("format")?;
     Some(match f.as_str() {
-        Some(backup::SNAPSHOT_FORMAT) => "This is a backup of your widget data, made with a config backup. Restore that config backup in Settings › Data & backups › Config backups, and choose Config and data.".into(),
+        Some(backup::SNAPSHOT_FORMAT) => "This is a backup of your widget data, made with a config backup. Restore that config backup in Settings › Data & backups › Backups › Config, and choose Config and data.".into(),
         Some(backup::BUNDLE_FORMAT) => "This is a file of your Glyx data; import it from Settings › Data & backups › Import….".into(),
         Some(f) => format!("This file is in a format Glyx does not know (\"{f}\"). Update Glyx to import it."),
         None => "This file is in a format Glyx does not know.".into(),

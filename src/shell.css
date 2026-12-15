@@ -848,6 +848,8 @@ body.pointer-dragging iframe{pointer-events:none}
 .as-cap{margin:14px 10px 6px;font-size:12px;color:var(--dim)}
 .as-ico{display:grid;place-items:center;width:18px;height:18px;flex:none}
 .as-ico svg{width:17px;height:17px}
+/* The pages as one button, in a narrow window only (app-settings.js picker). */
+.as-pick{display:none}
 .as-link{display:flex;align-items:center;gap:12px;text-align:left;padding:7px 10px;border-radius:var(--ui-r,7px);color:var(--text);font-size:13px;white-space:nowrap}
 .as-link .as-ico{color:var(--dim)}
 .as-link:hover{background:var(--hover)}
@@ -1060,6 +1062,71 @@ select.f-input.as-add-pick option{color:var(--text);background:var(--surface)}
 .as-issue.warn{border-left-color:var(--warn)}
 .as-issue.warn .as-label{color:var(--warn)}
 .as-issue.ok{border-left-color:var(--ok)}
+/* Settings › Data & backups: the map of where your things are (data-overview.js). Rows of boxes
+   joined by arrows; in a narrow window, one box under the other. A box is a button: the one opened
+   takes the plain fill of a chosen item; one that is off is dashed. */
+.dv-map{container-type:inline-size;display:grid;gap:8px;padding:14px 0;border-top:1px solid var(--border)}
+.dv-line{display:grid;grid-template-columns:minmax(0,1fr) 22px minmax(0,1fr) 22px minmax(0,1fr);align-items:stretch;gap:4px}
+.dv-arrow{display:grid;place-items:center;color:var(--faint)}
+.dv-arrow svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.dv-node{display:flex;flex-direction:column;align-items:flex-start;gap:3px;min-width:0;padding:9px 11px;text-align:left;border-radius:var(--ui-r,7px);border:1px solid var(--border);background:var(--surface-2)}
+.dv-node:hover{background:var(--hover)}
+.dv-node[aria-pressed="true"]{background:color-mix(in srgb,var(--text) 10%,transparent)}
+.dv-node.off{border-style:dashed;background:none}
+.dv-node.off:hover{background:var(--hover)}
+.dv-node:focus-visible{outline:2px solid var(--accent);outline-offset:-1px}
+.dv-name{display:flex;align-items:center;gap:7px;max-width:100%;font-size:13px;font-weight:500;color:var(--text)}
+.dv-name>span:not(.dv-dot){min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.dv-name svg{width:16px;height:16px;flex:none;color:var(--dim);fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+.dv-sub{font-size:12px;line-height:1.4;color:var(--dim);overflow-wrap:anywhere}
+.dv-dot{width:7px;height:7px;border-radius:50%;flex:none;background:var(--faint)}
+.dv-dot.ok{background:var(--ok)}
+.dv-dot.warn{background:var(--warn)}
+.dv-dot.bad{background:var(--err)}
+.dv-node.off .dv-dot{background:none;box-shadow:inset 0 0 0 1px var(--faint)}
+.dv-days{display:flex;flex-wrap:wrap;gap:2px;margin-top:3px}
+.dv-days i{width:7px;height:7px;border-radius:2px;background:var(--border)}
+.dv-days i.on{background:var(--ok)}
+.dv-detail{border-top:1px solid var(--border)}
+.dv-detail>.as-row+.as-row{border-top:1px solid var(--border)}
+.dv-hint{padding:10px 0 2px;font-size:12px;color:var(--faint)}
+@container (max-width:520px){
+  .dv-line{grid-template-columns:minmax(0,1fr)}
+  .dv-arrow{height:14px;transform:rotate(90deg)}
+  .dv-gap{display:none}
+}
+/* Backups' tabs (data-backups.js), and their table: five backups a page, the pages under it. */
+.as-tablewrap{padding:2px 0 4px}
+.as-table{width:100%;border-collapse:collapse;font-size:12.5px;font-variant-numeric:tabular-nums}
+.as-table th{padding:8px 8px 6px 0;text-align:left;font-size:12px;font-weight:500;color:var(--dim);border-bottom:1px solid var(--border)}
+.as-table td{padding:6px 8px 6px 0;font-weight:400;color:var(--text);border-bottom:1px solid var(--border)}
+.as-table .num{text-align:right;padding-right:20px;white-space:nowrap}
+.as-table .act{width:1%;padding-right:0;text-align:right;white-space:nowrap}
+.as-table .as-note{color:var(--dim)}
+.as-table tbody tr:hover{background:var(--hover)}
+.as-pager{display:flex;align-items:center;justify-content:flex-end;gap:6px;padding:8px 0 0;font-size:12px;color:var(--dim);font-variant-numeric:tabular-nums}
+.as-pager .btn{min-width:28px;padding-inline:6px}
+.as-tabbar{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin:0 0 8px}
+/* A group's buttons beside its name (Widget data: Export, Import). */
+.as-ghead{display:flex;align-items:center;gap:8px;margin:0 0 8px}
+.as-ghead>h4{flex:1;min-width:0;margin:0;font-family:var(--title-font,inherit);font-size:14px;font-weight:600;color:var(--text)}
+/* A row of one line, its description beside its name (backups, Clean up). */
+.as-row.as-line{min-height:44px;padding:8px 0}
+.as-line>.as-text{display:flex;align-items:baseline;flex-wrap:wrap;gap:2px 12px}
+.as-line .as-desc{margin:0}
+.as-fold{display:inline-flex;align-items:center;gap:6px}
+.as-chev{width:7px;height:7px;border:solid currentColor;border-width:0 1.5px 1.5px 0;transform:rotate(-45deg);transition:transform .15s}
+[aria-expanded="true"]>.as-chev{transform:rotate(45deg)}
+/* A group folded under its name (Sealed data). */
+.as-fold{font:inherit;color:inherit}
+.as-group.as-shut>:not(h4){display:none}
+/* Widget data: a widget's size against the largest, and its ⋯ menu of actions. */
+.as-sized{align-items:center}
+.as-size{width:56px;height:5px;border-radius:3px;background:var(--border);overflow:hidden}
+.as-size>span{display:block;height:100%;background:var(--accent)}
+.as-sized .as-value{min-width:52px;text-align:right}
+.btn.as-dots{padding-inline:6px}
+.btn.as-dots .i{width:16px;height:16px}
 .as-update.bad .as-label{color:var(--err)}
 .as-update progress{flex:1 1 100%;height:6px;accent-color:var(--accent)}
 .as-pu-list{flex:1 1 100%;list-style:none;margin:4px 0 0;padding:0;display:grid;gap:2px}
@@ -1073,11 +1140,17 @@ select.f-input.as-add-pick option{color:var(--text);background:var(--surface)}
 .f-item select.f-input{flex:1;min-width:0}
 @media (max-width:760px){
   .as-main{flex-direction:column}
-  /* Search on its own line, then the sections as wrapping chips without group captions. */
-  .as-nav{width:auto;flex-direction:row;flex-wrap:wrap;gap:4px;overflow:visible;padding:10px 12px;border-right:0;border-bottom:1px solid var(--border)}
-  .as-search{flex:1 0 100%;margin-bottom:2px}
-  .as-cap{display:none}
-  .as-link{gap:6px;padding:5px 9px;font-size:12.5px}
+  /* One line: the page open as a button whose menu has the others, on the left where the list was, then the search. */
+  .as-nav{width:auto;flex-direction:row;align-items:center;gap:8px;overflow:visible;padding:10px 12px;border-right:0;border-bottom:1px solid var(--border)}
+  .as-search{flex:1 1 0;min-width:0;margin:0}
+  .as-cap,.as-link{display:none}
+  .as-pick{display:flex;align-items:center;gap:8px;flex:0 1 auto;min-width:0;max-width:60%;height:32px;padding:0 10px;border-radius:8px;
+    border:1px solid var(--border);background:var(--surface-2);color:var(--text);font-size:13px;font-weight:500}
+  .as-pick:hover,.as-pick[aria-expanded]{background:var(--hover)}
+  .as-pick:focus-visible{outline:2px solid var(--accent);outline-offset:-1px}
+  .as-pick .as-ico{color:var(--dim)}
+  .as-pick-name{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .as-pick .as-chev{flex:none;margin:-3px 2px 0 2px;transform:rotate(45deg)}
   .as-content{padding:0 16px 24px}
   .as-ctl select.f-input,.as-ctl .f-unit{width:100%}
 }

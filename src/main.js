@@ -341,7 +341,7 @@ function sizeLook(w, look, cells, top) {
 /**
  * The data folder the user chose is missing (docs/widget-data.md §5.4): Glyx reads the default
  * folder and saves nothing until the user picks Retry, the default folder from now on, or
- * read-only for this session, which hides the bar (Settings › Data & backups › Folders still
+ * read-only for this session, which hides the bar (Settings › Data & backups still
  * offers the other two).
  */
 let dataBarHidden = false;

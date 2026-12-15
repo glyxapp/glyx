@@ -50,15 +50,20 @@ Mỗi bản chụp mang `sum`: SHA-256 của `data` như được ghi. Sau khi g
 
 *Data backups › Second copy › Choose a folder…* (`backupMirror` trong `state\prefs.json` của máy này): mỗi lần một backup được ghi hay bị dọn, thư mục `<chỗ chọn>\Glyx backup\` được đưa về đúng những gì `backup\` đang có (config backup, bản chụp dữ liệu), cùng `glyx.yml` hiện tại. Chỉ file mang tên Glyx tự đặt (`glyx-<stamp>.<ext>`, `<stamp>.<máy>.json`) mới bị ghi hay xoá ở đó; file của người dùng trong cùng thư mục không bị đụng. Chạy trên luồng riêng nên lưu Settings không chờ ổ kia. Thư mục không ghi được thì bị từ chối ngay lúc chọn; lần chép lỗi sau đó hiện trong Settings.
 
-## 3. Data health (`health.rs`, `src/data-backups.js`)
+## 3. Data health (`health.rs`, `src/data-overview.js`)
 
-Nhóm đầu của *Settings › Data & backups*, ba dòng:
+Đầu trang *Settings › Data & backups*, *Where your things are*: một sơ đồ các ô nối bằng mũi tên. glyx.yml → Config backups; Widget data → Data backups → Second copy; Sync → At the sync place. Mỗi ô có một chấm: ổn, cần xem lại, không hoạt động, hoặc tắt (viền nét đứt). Dưới Data backups là một chấm cho mỗi ngày trong 14 ngày qua, tô đậm ngày máy này có tạo bản sao lưu. Bấm vào một ô thì dưới sơ đồ mở ra phần đi kèm: thư mục (*Open*, *Change…*, *Use default*), danh sách (*Show the list* mở đúng tab của nhóm *Backups*), thư mục của bản sao thứ hai, hoặc trang *Sync*.
 
-- **Saving**: "Every change is on the disk.", hoặc vì sao lần lưu cuối chưa được, hoặc vì sao thư mục dữ liệu đang chỉ đọc.
-- **Data files**: các file kho đã đặt sang bên trong `data\`: `.damaged` (không đọc được), `.unmerged` (bản của máy kia không gộp được). Có thì kèm nút mở thư mục.
-- **Data backups**: máy này giữ bao nhiêu bản, bản mới nhất lúc nào, bao nhiêu bản không khôi phục được.
+Phía trên sơ đồ là những gì đang có vấn đề, mỗi thứ một dòng, kèm cách sửa; không có gì thì chỉ một dòng: *All is well*.
 
-**Check now** đọc dữ liệu của mọi plugin (file nào không còn đọc được thì lộ ra hôm nay chứ không phải hôm widget cần tới nó), và đưa mọi khoá về định dạng state của nó khai báo (§5).
+- **Saving**: vì sao lần lưu cuối chưa được, hoặc vì sao thư mục dữ liệu đang chỉ đọc.
+- **Data files**: các file kho đã đặt sang bên trong `data\`: `.damaged` (không đọc được), `.unmerged` (bản của máy kia không gộp được), kèm nút mở thư mục.
+- **Data backups**: đã tắt, hoặc bao nhiêu bản không khôi phục được.
+- **Sync**: không tới được máy chủ hay thư mục, có thay đổi đang chờ, có giá trị lệch nhau. **Second copy**: lần chép gần nhất bị lỗi.
+
+Nhóm *Backups* bên dưới chứa các danh sách (`src/data-backups.js`), mỗi loại một tab: *Your data*, *Config*, *At the sync place* (khi đồng bộ đã để bản nào ở đó). Mỗi tab là một bảng 5 dòng mỗi trang, mới nhất trước; các bản cũ hơn ở các trang sau (‹ ›).
+
+**Check now** (ở dòng đầu trên sơ đồ) đọc dữ liệu của mọi plugin (file nào không còn đọc được thì lộ ra hôm nay chứ không phải hôm widget cần tới nó), và đưa mọi khoá về định dạng state của nó khai báo (§5).
 
 ## 4. Niêm phong (`svc/seal.rs`)
 

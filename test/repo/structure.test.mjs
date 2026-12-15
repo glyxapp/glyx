@@ -392,7 +392,7 @@ test("no line of the shell grows past its length", () => {
     "src/settings.js": 289,
     "src/layout-edit.js": 298,
     "src/pet-settings.js": 344,
-    "src/app-settings.js": 417,
+    "src/app-settings.js": 263,
     "src/themes/deco.js": 481, // the skins' drawings: SVG paths written out
   };
   const longest = (p) => Math.max(...read(p).split(/\r?\n/).map((l) => l.length));

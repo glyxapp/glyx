@@ -15,7 +15,9 @@ import pet from "./pet.js";
 import config from "./config.js";
 import contextMenu from "./context-menu.js";
 import dataBackups from "./data-backups.js";
+import dataOverview from "./data-overview.js";
 import dataSeals from "./data-seals.js";
+import dataSettings from "./data-settings.js";
 import deviceOptions from "./device-options.js";
 import diagnosticsSettings from "./diagnostics-settings.js";
 import dialog from "./dialog.js";
@@ -79,7 +81,9 @@ export default Object.assign(
   config,
   contextMenu,
   dataBackups,
+  dataOverview,
   dataSeals,
+  dataSettings,
   deviceOptions,
   diagnosticsSettings,
   dialog,
