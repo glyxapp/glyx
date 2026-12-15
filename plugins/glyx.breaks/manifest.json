@@ -1,6 +1,6 @@
 {
   "id": "glyx.breaks",
-  "name": "Breaks",
+  "name": { "en": "Breaks", "vi": "Nghỉ giải lao" },
   "version": "0.1.0",
   "apiVersion": 2,
   "description": "Reminds you to stand up after a long stretch at the keyboard, and to rest your eyes. A pause without typing counts as a break. Reads only how many keys are pressed, never which",

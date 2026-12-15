@@ -1,6 +1,6 @@
 {
   "id": "glyx.markets",
-  "name": "Markets",
+  "name": { "en": "Markets", "vi": "Thị trường" },
   "version": "0.2.0",
   "apiVersion": 2,
   "description": "Stocks, indices, currencies and crypto with a price chart, from Yahoo Finance, plus Vietnamese stocks from DNSE (no API key)",

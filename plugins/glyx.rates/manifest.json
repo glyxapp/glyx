@@ -1,6 +1,6 @@
 {
   "id": "glyx.rates",
-  "name": "Exchange rates",
+  "name": { "en": "Exchange rates", "vi": "Tỷ giá" },
   "version": "0.2.0",
   "apiVersion": 2,
   "description": "What one currency is worth in others, every 6 hours from open.er-api.com (ExchangeRate-API). Declared in its manifest alone, as an example of a data widget",

@@ -26,7 +26,7 @@ pub(super) fn storage_info_now(app: &AppHandle) -> Value {
     let placed = widget_keys(&rt);
     let page_name = |i: u64| rt.config.pages.get(i as usize).map_or(String::new(), |pg| pg.name.clone());
     let title = |w: &Value, plugin: &str| {
-        let name = rt.plugins.get(plugin).map_or(plugin.to_string(), |pl| pl.manifest.name.clone());
+        let name = rt.plugins.get(plugin).map_or(plugin.to_string(), |pl| pl.manifest.name.to_string());
         w.get("title").and_then(Value::as_str).map_or(name, str::to_string)
     };
     let mut items = Vec::new();
@@ -44,7 +44,7 @@ pub(super) fn storage_info_now(app: &AppHandle) -> Value {
                 .filter(|w| w.plugin == plugin)
                 .map(|w| json!({ "id": w.id, "title": title(&w.widget, &plugin), "page": page_name(w.page) }))
                 .collect();
-            let name = installed.map_or(plugin.clone(), |pl| pl.manifest.name.clone());
+            let name = installed.map_or(plugin.clone(), |pl| pl.manifest.name.to_string());
             plugin_item(&plugin, &name, installed.map(|pl| &*pl.manifest), &decls, &data, &cache, widgets)
         })
         .collect();

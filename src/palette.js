@@ -15,7 +15,7 @@
 
 import { toggleAssistant } from "./assistant.js";
 import { h, trapFocus } from "./dom.js";
-import { text } from "./text.js";
+import { text, allText } from "./text.js";
 import { appCommands, appCfg, commandTarget } from "./apps.js";
 import { prefixMatches, firstPrefix } from "./commands.js";
 import { t } from "./i18n.js";
@@ -323,7 +323,9 @@ function commandsOf(env, plugins) {
   for (const [pid, m] of Object.entries(plugins)) {
     for (const c of m.contributes?.commands || []) {
       const row = packageRow(env, layout, pid, m, c);
-      add(row.title, row.run, row.note, { ...row, input: c.input || null });
+      // Its label and its plugin's name in every language: "notes" finds Ghi chú's commands.
+      const find = [row.title, row.note, allText(c.label), allText(m.texts?.name)].join(" ").toLowerCase();
+      add(row.title, row.run, row.note, { ...row, input: c.input || null, find });
     }
   }
   return out;

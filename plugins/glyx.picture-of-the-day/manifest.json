@@ -1,6 +1,6 @@
 {
   "id": "glyx.picture-of-the-day",
-  "name": "Picture of the day",
+  "name": { "en": "Picture of the day", "vi": "Ảnh trong ngày" },
   "version": "0.1.0",
   "apiVersion": 2,
   "description": "A photo a day filling the card, from Bing, NASA's Astronomy Picture of the Day or Wikimedia Commons, with its title and credit; go back through the days before (no API key)",

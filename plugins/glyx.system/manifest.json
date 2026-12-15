@@ -1,6 +1,6 @@
 {
   "id": "glyx.system",
-  "name": "System",
+  "name": { "en": "System", "vi": "Hệ thống" },
   "version": "0.3.0",
   "apiVersion": 2,
   "description": "CPU, memory and disk usage with recent history",

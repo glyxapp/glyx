@@ -1,6 +1,6 @@
 {
   "id": "glyx.bookmarks",
-  "name": "Bookmarks",
+  "name": { "en": "Bookmarks", "vi": "Dấu trang" },
   "version": "0.1.1",
   "apiVersion": 2,
   "description": "Your links in groups, as a list or a grid of tiles",

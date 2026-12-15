@@ -1,6 +1,6 @@
 {
   "id": "glyx.releases",
-  "name": "Releases",
+  "name": { "en": "Releases", "vi": "Bản phát hành" },
   "version": "0.2.0",
   "apiVersion": 2,
   "description": "Latest releases of GitHub repositories, newest first; new ones stay marked until you open them",

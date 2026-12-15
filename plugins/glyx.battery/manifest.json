@@ -1,6 +1,6 @@
 {
   "id": "glyx.battery",
-  "name": "Battery",
+  "name": { "en": "Battery", "vi": "Pin" },
   "version": "0.1.0",
   "apiVersion": 2,
   "description": "The laptop's battery: how full it is, charging or not, the time left and the last half hour, with a notice when it runs low",

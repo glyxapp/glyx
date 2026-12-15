@@ -1,6 +1,6 @@
 {
   "id": "glyx.countdown",
-  "name": "Countdown",
+  "name": { "en": "Countdown", "vi": "Đếm ngược" },
   "version": "0.1.0",
   "apiVersion": 2,
   "description": "Days, or hours and minutes, to the dates you care about: an exam, Tết, a death anniversary by the lunar calendar, payday, the end of the work day. Repeats every year, lunar year, month, week or day, and reminds you days before",

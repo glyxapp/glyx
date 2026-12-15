@@ -1,6 +1,6 @@
 {
   "id": "glyx.status",
-  "name": "Service status",
+  "name": { "en": "Service status", "vi": "Trạng thái dịch vụ" },
   "version": "0.1.0",
   "apiVersion": 2,
   "description": "Whether the cloud services you depend on (Claude, OpenAI, GitHub, Cloudflare, Vercel, npm…) are up, with their open incidents and maintenance, from their public status pages; notifies when a new incident opens",

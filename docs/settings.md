@@ -337,7 +337,7 @@ Kênh cũng có thể sinh từ config: khoá `$config.<list>[].<field>` nghĩa 
   - Mục *Templates* trong drawer: thay `config`, `variant`, `style` và `title` nháp, lưu khi đóng drawer.
   - Hộp *Add widget* (§7.4): thêm widget mới từ preset.
 - Host kiểm tra preset lúc nạp plugin: variant phải tồn tại, `config` phải hợp schema. Sai thì hiện cảnh báo cho tác giả plugin.
-- **Chữ theo ngôn ngữ:** `label` / `description` của variant, `name` / `description` / `title` của preset, tên kênh trong `labels`, cùng `label` / `options` của `actions` và `label` / `confirm` của `itemActions` có thể là chuỗi hoặc `{ "en": "...", "vi": "..." }`; shell chọn theo ngôn ngữ hệ thống như nhãn của `config`. `title` của preset được lưu vào `glyx.yml` bằng ngôn ngữ lúc thêm widget. Tìm kiếm trong *Add widget* khớp mọi ngôn ngữ của preset. `name` và `description` của plugin vẫn là chuỗi.
+- **Chữ theo ngôn ngữ:** `label` / `description` của variant, `name` / `description` / `title` của preset, tên kênh trong `labels`, cùng `label` / `options` của `actions` và `label` / `confirm` của `itemActions` có thể là chuỗi hoặc `{ "en": "...", "vi": "..." }`; shell chọn theo ngôn ngữ hệ thống như nhãn của `config`. `title` của preset được lưu vào `glyx.yml` bằng ngôn ngữ lúc thêm widget. Tìm kiếm trong *Add widget* khớp mọi ngôn ngữ của preset. `name` và `description` của chính plugin cũng vậy (từ 2026-12-15): Glyx tiếng Việt ghi *Ghi chú*, tìm "notes" vẫn ra (*Add widget*, Gallery, bảng lệnh).
 - Option không còn dùng có thể đánh dấu `"deprecated": "<lý do>"`. Option đó vẫn được validate và plugin vẫn đọc được, nhưng form không hiện nữa. Ví dụ: `layout` của RSS, đã được thay bằng variant.
 
 Built-in hiện có:
@@ -516,7 +516,7 @@ Thiết kế ban đầu (phác thảo trên và bảng dưới); những gì đ�
   - Tiếng Việt gọi desktop là *màn hình nền*; *dashboard* giữ nguyên.
   - Bảng *Permissions › Overview*: cột `net.lan` là *Devices on the network* (*Thiết bị trong mạng*, cũng là tên phần đó ở tab Local network), cột `lan` là *Send and receive on LAN* (*Gửi và nhận trong LAN*), không phải tên plugin Send on LAN; cột cuối và dòng dưới bảng là *Built in* (*Quyền cố định*): quyền đi kèm plugin, chỉ gỡ plugin mới bỏ được.
   - Tên nhóm trong drawer và nhóm option của plugin viết hoa chữ đầu như App settings, không viết HOA; mọi chỗ gấp/mở (`<details>`: About › Installed, Only on this computer, More sizes) dùng mũi tên của nhóm gấp (`.as-chev`), không dùng tam giác của trình duyệt.
-  - Chưa làm: `name` của plugin trong manifest vẫn là một chuỗi (thường tiếng Anh), nên giao diện tiếng Việt vẫn có *Breaks*, *Notes*, và *Calendar* cạnh tên mini app *Lịch âm*. Cho `name` nhận `{ en, vi }` như tên preset là việc riêng.
+  - Tên plugin theo ngôn ngữ: `name` (và `description`) trong manifest nhận `{ en, vi }` như tên preset, nên plugin có sẵn có tên tiếng Việt: *Nghỉ giải lao*, *Ghi chú*, *Gửi trong LAN*, *Lịch âm* (trùng tên mini app của nó). Tên riêng giữ nguyên (GitHub, Jira, RSS, TV, Authenticator). Mô tả của plugin có sẵn vẫn là tiếng Anh.
 - Chưa làm: phím tắt, ngôn ngữ, density/radius toàn app, Privacy. Import/Export hiện chỉ cho dữ liệu widget (gói `.glyx.json`); xuất riêng glyx.yml và *Copy share link* chưa có.
 
 ### 7.3 Widget settings

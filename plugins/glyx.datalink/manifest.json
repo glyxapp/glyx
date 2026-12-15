@@ -1,6 +1,6 @@
 {
   "id": "glyx.datalink",
-  "name": "Data link",
+  "name": { "en": "Data link", "vi": "Dữ liệu từ liên kết" },
   "version": "0.1.0",
   "apiVersion": 2,
   "description": "A number, a chart and a list from any JSON or CSV link: a Google Sheet published as CSV, your shop's or team's API, a server's status endpoint. Pick what to show by its path or column; no code",

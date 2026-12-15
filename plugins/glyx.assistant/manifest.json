@@ -1,6 +1,6 @@
 {
   "id": "glyx.assistant",
-  "name": "Assistant",
+  "name": { "en": "Assistant", "vi": "Trợ lý" },
   "version": "0.4.0",
   "apiVersion": 3,
   "description": "Answers your questions in a drawer beside the dashboard (✦ or Ctrl+J), with your own Anthropic or OpenAI key, about your dashboard and the notes you mark too if you let it",

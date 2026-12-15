@@ -1,6 +1,6 @@
 {
   "id": "glyx.certs",
-  "name": "Domains and certificates",
+  "name": { "en": "Domains and certificates", "vi": "Tên miền và chứng chỉ" },
   "version": "0.1.0",
   "apiVersion": 2,
   "description": "When the TLS certificates of your sites and your domains themselves run out, from certificate transparency logs (Cert Spotter, crt.sh) and the registries' RDAP, with no key and nothing installed on the servers; reminds you weeks before",

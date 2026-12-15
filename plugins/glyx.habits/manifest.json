@@ -1,6 +1,6 @@
 {
   "id": "glyx.habits",
-  "name": "Habits",
+  "name": { "en": "Habits", "vi": "Thói quen" },
   "version": "0.1.0",
   "apiVersion": 2,
   "description": "Daily habits to tick off, every day or a few times a week, with streaks, this week's progress and a heatmap of the last weeks. Kept on this computer and in its backups",

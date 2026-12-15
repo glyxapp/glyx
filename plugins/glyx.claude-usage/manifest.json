@@ -1,6 +1,6 @@
 {
   "id": "glyx.claude-usage",
-  "name": "Claude usage",
+  "name": { "en": "Claude usage", "vi": "Hạn mức Claude" },
   "version": "0.8.0",
   "apiVersion": 2,
   "description": "Claude Code quota (weekly, and 5-hour on plans that have one), and tokens used today",

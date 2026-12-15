@@ -693,7 +693,7 @@ pub fn merge(storage: &Storage, plugins: &HashMap<String, Plugin>, data: &Map<St
             continue;
         }
         let installed = plugins.get(p);
-        let pname = installed.map_or(p.clone(), |pl| pl.manifest.name.clone());
+        let pname = installed.map_or(p.clone(), |pl| pl.manifest.name.to_string());
         let decls = match installed {
             Some(pl) => pl.manifest.states().0,
             None => plugins::decls_from_raw(p, obj.get("decl").unwrap_or(&Value::Null)),

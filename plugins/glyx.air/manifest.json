@@ -1,6 +1,6 @@
 {
   "id": "glyx.air",
-  "name": "Air quality",
+  "name": { "en": "Air quality", "vi": "Chất lượng không khí" },
   "version": "0.1.0",
   "apiVersion": 2,
   "description": "Air quality index (AQI) now and for the next hours, with PM2.5, PM10 and other pollutants and what to do about it, from Open-Meteo (no API key)",

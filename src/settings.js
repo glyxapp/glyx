@@ -111,13 +111,13 @@ const PICK_CAT = "glyx.addWidget.category";
  */
 export function pickWidget(s, taken, onPick, where = "", env = null, initialQuery = "") {
   const used = new Set(taken);
-  // A preset's text may be { en, vi }: shown in the system's language, searched in every one.
+  // A preset's and a plugin's text may be { en, vi }: shown in the system's language, searched in every one (`find`: the manifest's `texts`, a catalog's from gallery.js localize).
   const own = (p) => ({ name: text(p.name), description: text(p.description), find: [allText(p.name), allText(p.description)].join(" "), preset: p });
   /** One per plugin: { pid, m, cat, installed, setups: [{ name, description, preset } | { name, description, item }], source } */
   // Only packages with a widget: a pet or a plugin is not put on a page (docs/extension-kinds.md §2).
   const entries = Object.entries(s.plugins)
     .filter(([, m]) => hasWidget(m.kinds))
-    .map(([pid, m]) => ({ pid, m, cat: CATEGORIES.some(([k]) => k === m.category) ? m.category : "other", installed: true, setups: (m.presets || []).map(own) }));
+    .map(([pid, m]) => ({ pid, m, find: [allText(m.texts?.name), allText(m.texts?.description)].join(" "), cat: CATEGORIES.some(([k]) => k === m.category) ? m.category : "other", installed: true, setups: (m.presets || []).map(own) }));
   let canInstall = false;
   /** gallery_installed's plugins: { version, builtin, used } by id. */
   let have = {};
@@ -206,11 +206,11 @@ export function pickWidget(s, taken, onPick, where = "", env = null, initialQuer
       if (!e) {
         const source = sources.find((x) => x.id === item.plugin) || null;
         const tag = (item.tags || []).find((g) => TAG_CATEGORY[g]);
-        e = { pid: item.plugin, m: { name: item.pluginName || source?.name || item.plugin, description: source?.description || "" },
+        e = { pid: item.plugin, m: { name: item.pluginName || source?.name || item.plugin, description: source?.description || "" }, find: [item.find, source?.find].filter(Boolean).join(" "),
           cat: tag ? TAG_CATEGORY[tag] : "other", installed: false, setups: [], source };
         entries.push(e);
       }
-      e.setups.push({ name: item.name, description: item.description || "", item });
+      e.setups.push({ name: item.name, description: item.description || "", find: item.find || "", item });
     }
     draw();
   }
@@ -226,7 +226,7 @@ export function pickWidget(s, taken, onPick, where = "", env = null, initialQuer
     if (from === "installed" && !e.installed) return false;
     if (from === "gallery" && !e.setups.some((x) => x.item)) return false;
     if (!query) return true;
-    return [e.m.name, e.m.description, ...setupsOf(e).flatMap((x) => [x.name, x.description, x.find || ""])].join(" ").toLowerCase().includes(query);
+    return [e.m.name, e.m.description, e.find || "", ...setupsOf(e).flatMap((x) => [x.name, x.description, x.find || ""])].join(" ").toLowerCase().includes(query);
   }
 
   function draw() {

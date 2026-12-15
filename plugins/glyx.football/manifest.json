@@ -1,6 +1,6 @@
 {
   "id": "glyx.football",
-  "name": "Football",
+  "name": { "en": "Football", "vi": "Bóng đá" },
   "version": "0.1.0",
   "apiVersion": 2,
   "description": "Your teams' next match with its kick-off in your time and how long until it, their last result, and today's matches of the leagues you pick with live scores: Premier League, La Liga, Champions League, World Cup, and Vietnam in the ASEAN Championship and Asian qualifiers, from ESPN (no API key). Reminds you before kick-off",

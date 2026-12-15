@@ -121,6 +121,20 @@ test("a prefix gives its command first, with the text it will send", async () =>
   assert.deepEqual(p.log, [], "Esc of Glyx's own palette goes back nowhere");
 });
 
+test("a plugin's name finds its commands in every language it has", async () => {
+  // As settings/mod.rs sends it to a Vietnamese Windows: the name in that language, every one in `texts`.
+  const plugs = { "glyx.todo": { name: "Việc cần làm", texts: { name: { en: "To-do", vi: "Việc cần làm" } }, contributes: { commands: [{ id: "add", label: { en: "Add a task", vi: "Thêm việc" } }] } } };
+  const p = await palette({ plugs });
+  // The label in the computer's language (text.js), whichever runs the test.
+  const label = navigator.language.startsWith("vi") ? "Thêm việc" : "Add a task";
+  for (const typed of ["to-do", "việc cần", "add a task", "thêm việc"]) {
+    p.type(typed);
+    assert.deepEqual(p.rows()[0]?.[0], label, typed);
+  }
+  p.key("Escape");
+  assert.ok(p.closed());
+});
+
 test("quick: done, the palette closes and goes back to the other app", async () => {
   const p = await palette({ quick: true, answers: ["wait"] });
   p.type("note: call Nam back");

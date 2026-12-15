@@ -1,6 +1,6 @@
 {
   "id": "glyx.free-games",
-  "name": "Free games",
+  "name": { "en": "Free games", "vi": "Game miễn phí" },
   "version": "0.1.0",
   "apiVersion": 2,
   "description": "Games you can keep for free right now on Epic Games Store, Steam, GOG and other stores, with what they usually cost and when the offer ends, from GamerPower (no API key)",

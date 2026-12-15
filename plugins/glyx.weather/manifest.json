@@ -1,6 +1,6 @@
 {
   "id": "glyx.weather",
-  "name": "Weather",
+  "name": { "en": "Weather", "vi": "Thời tiết" },
   "version": "0.3.0",
   "apiVersion": 2,
   "description": "Current conditions, the next 12 hours and a 7-day forecast from Open-Meteo (no API key)",

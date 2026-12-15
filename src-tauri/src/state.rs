@@ -751,7 +751,7 @@ fn label_missing(cfg: &Config, ids: &[Vec<String>], plugins: &HashMap<String, Pl
             let alone = widgets_with_ids(cfg, ids).filter(|(x, _)| x.plugin == w.plugin).count() == 1;
             let base = if alone { w.plugin.as_str() } else { id.as_str() };
             let source = if channel.is_empty() { base.to_string() } else { format!("{base}#{channel}") };
-            let name = w.title.clone().or_else(|| plugins.get(&w.plugin).map(|p| p.manifest.name.clone())).unwrap_or_else(|| w.plugin.clone());
+            let name = w.title.clone().or_else(|| plugins.get(&w.plugin).map(|p| p.manifest.name.to_string())).unwrap_or_else(|| w.plugin.clone());
             (source, name)
         });
         out.push(LabelMissing {
@@ -860,25 +860,25 @@ fn package_instance(
     };
     let m = &plugin.manifest;
     if !is_it(m) {
-        return blocked(m.name.clone(), "invalid", format!("{} is not {what}", m.name));
+        return blocked(m.name.to_string(), "invalid", format!("{} is not {what}", m.name));
     }
     let w: WidgetCfg = match serde_json::from_value(serde_json::json!({ "plugin": plugin_id, "id": id, "config": if options.is_null() { serde_json::json!({}) } else { options.clone() } })) {
         Ok(w) => w,
-        Err(e) => return blocked(m.name.clone(), "invalid", format!("config: {e}")),
+        Err(e) => return blocked(m.name.to_string(), "invalid", format!("config: {e}")),
     };
     let (user, secret_errors) = widget_options(plugin, &w, secrets);
     let mut report = crate::schema::check(&m.config, &user);
     report.errors.extend(secret_errors);
     if !report.errors.is_empty() {
-        return blocked(m.name.clone(), "invalid", report.errors.join("\n"));
+        return blocked(m.name.to_string(), "invalid", report.errors.join("\n"));
     }
     if !report.missing.is_empty() {
-        return blocked(m.name.clone(), "setup", format!("Needs setup, fill in: {}", report.missing.join(", ")));
+        return blocked(m.name.to_string(), "setup", format!("Needs setup, fill in: {}", report.missing.join(", ")));
     }
     let refresh = m.refresh.as_ref().and_then(|r| config::parse_duration(&r.default)).filter(|d| !d.is_zero());
     Ok(Instance {
         plugin_id: plugin_id.to_string(),
-        title: m.name.clone(),
+        title: m.name.to_string(),
         config: plugin.resolve_config(&user),
         refresh,
         own_refresh: false,
@@ -928,12 +928,12 @@ fn build_instances(
         let m = &plugin.manifest;
         // A pet or a plugin is not placed on a page (docs/extension-kinds.md §2).
         if !m.has_widget() {
-            let title = w.title.clone().unwrap_or_else(|| m.name.clone());
+            let title = w.title.clone().unwrap_or_else(|| m.name.to_string());
             let message = format!("{} has no widget to put on a page; it is a {}", m.name, m.kinds.join(" and "));
             blocked.insert(id.clone(), Blocked { title, status: "invalid", message });
             continue;
         }
-        let title = w.title.clone().unwrap_or_else(|| m.name.clone());
+        let title = w.title.clone().unwrap_or_else(|| m.name.to_string());
         let (user, secret_errors) = widget_options(plugin, w, secrets);
         let mut report = crate::schema::check(&m.config, &user);
         report.errors.extend(secret_errors);

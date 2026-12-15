@@ -1,6 +1,6 @@
 {
   "id": "glyx.network",
-  "name": "Network",
+  "name": { "en": "Network", "vi": "Mạng" },
   "version": "0.5.0",
   "apiVersion": 3,
   "description": "Download and upload speed now. As an app: when the Internet went down and where (router, provider or international), what is slow and why, Wi-Fi or cable, a speed test on demand, the devices on the network you are on, at home or at work, and the ports this PC listens on, openable in a browser or on a phone by QR code. Type port 3000 in the command palette to see which program holds it. In the background Glyx checks three servers a minute (about 30 KB an hour) and keeps 30 days on this PC.",

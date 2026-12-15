@@ -1,6 +1,6 @@
 {
   "id": "glyx.notes",
-  "name": "Notes",
+  "name": { "en": "Notes", "vi": "Ghi chú" },
   "version": "0.8.0",
   "apiVersion": 3,
   "description": "Notes kept on this computer, saved as you type: a card for the pinned or latest one, a screen to write in, and from any app (Ctrl+Shift+G) note: to add a line to the Inbox, today: for the day's note; a task line sent to To-do, a dated line to the Lunar calendar (Ctrl+Shift+T, Ctrl+Shift+L); any note added to the dashboard as a card of its own; the notes you mark read by the Assistant, when you allow it in Settings › Assistant",

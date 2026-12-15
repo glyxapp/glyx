@@ -1,6 +1,6 @@
 {
   "id": "glyx.monitor",
-  "name": "Monitor",
+  "name": { "en": "Monitor", "vi": "Giám sát" },
   "version": "0.4.0",
   "apiVersion": 2,
   "description": "Uptime, latency and recent history of HTTP endpoints, including servers on your local network",

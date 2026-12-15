@@ -211,6 +211,7 @@ Size limits: a downloaded package is at most 12 MB, at most 16 MB after unpackin
 **Rules**
 
 - `id` is reverse-DNS, made only of `[a-z0-9.-]`. The prefix `glyx.` is reserved for official plugins.
+- `name` and `description` are a string or one per language (`{ "en": "Notes", "vi": "Ghi chú" }`): Glyx shows the one in the language of Windows, else English, and searches them all ([widget-architecture.md](widget-architecture.en.md) §13.25).
 - `apiVersion` must be in the set the host supports; otherwise the plugin is marked *incompatible* and is not loaded. The host now speaks API 3: version 3 adds `contributes`, what a package brings besides widgets (mini apps, pets, assistants, plugins); see [extension-kinds.md](extension-kinds.en.md) §2.2 and §8.
 - Data types in `config`: `string | number | boolean | enum | string[] | url | secret`. This schema serves two purposes: validating `glyx.yml` and generating the form in Settings.
 - Values of type `secret` are never written to the YAML. The host keeps them in **Windows Credential Manager** and the YAML holds nothing; or the YAML says `${env:NAME}` to take it from an environment variable. Details in [settings.md §6](settings.en.md).

@@ -71,11 +71,13 @@ impl Contributes {
 #[serde(rename_all = "camelCase")]
 pub struct Manifest {
     pub id: String,
-    pub name: String,
+    /// Text, or one per language (`Text`): shown in the language of Windows.
+    #[serde(deserialize_with = "read_name")]
+    pub name: Text,
     pub version: String,
     pub api_version: u32,
-    #[serde(default)]
-    pub description: String,
+    #[serde(default, deserialize_with = "read_description")]
+    pub description: Text,
     /// How "Add widget" shows the plugin (docs/settings.md §7.4): a built-in icon name or an
     /// emoji, and one of its categories. Either may be left out.
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -222,6 +224,17 @@ impl Manifest {
         self.kind.as_deref() == Some("data")
     }
 
+    /// The manifest as the shell gets it: `name` and `description` in the language of Windows,
+    /// and in `texts` as the manifest wrote them, every language, which search looks in ("Notes"
+    /// finds Ghi chú on a Vietnamese Windows).
+    pub fn for_shell(&self) -> Value {
+        let mut v = serde_json::to_value(self).unwrap_or(Value::Null);
+        if let Some(o) = v.as_object_mut() {
+            o.insert("texts".into(), serde_json::json!({ "name": self.name.raw(), "description": self.description.raw() }));
+        }
+        v
+    }
+
     /// Everything a manifest is filled in with once read: a data widget's defaults, and `kinds`;
     /// and what it offers to write into glyx.yml without anything naming an environment variable.
     pub fn prepare(&mut self) {
@@ -301,7 +314,7 @@ impl Manifest {
         let entry = screen.get("entry")?.as_str()?;
         Some(serde_json::json!({
             "id": app.get("id"),
-            "name": app.get("name").cloned().unwrap_or_else(|| Value::String(self.name.clone())),
+            "name": app.get("name").cloned().unwrap_or_else(|| self.name.raw()),
             "src": format!("{base}/{}/{entry}", self.id),
             "surfaces": screen.get("surfaces"),
             "route": screen.get("route").and_then(Value::as_str).unwrap_or("all"),
@@ -322,8 +335,8 @@ impl Manifest {
                 let id = t.get("id")?.as_str()?;
                 Some(serde_json::json!({
                     "id": format!("{}/{id}", self.id),
-                    "name": t.get("name").cloned().unwrap_or_else(|| Value::String(self.name.clone())),
-                    "description": t.get("description").cloned().unwrap_or_else(|| Value::String(self.description.clone())),
+                    "name": t.get("name").cloned().unwrap_or_else(|| self.name.raw()),
+                    "description": t.get("description").cloned().unwrap_or_else(|| self.description.raw()),
                     "schemes": t.get("schemes"),
                     "swatches": t.get("swatches").cloned().unwrap_or_else(|| serde_json::json!(["#7aa2f7", "#7fd18b", "#171b25"])),
                     "icon": t.get("icon").cloned().unwrap_or_else(|| Value::String("◇".into())),
@@ -1071,6 +1084,83 @@ fn patterns_overlap(a: &str, b: &str) -> bool {
 
 const NOT_TEXT: &str = "must be text, or { \"en\": \"...\", \"vi\": \"...\" } with one text per language";
 
+/// A package's `name` or `description`: one text, or one per language (`{ "en": "Notes", "vi":
+/// "Ghi chú" }`), as its presets' names and variants' labels may be. Read as text it is the one in
+/// the language of Windows (lang.rs, which the shell's words follow too: `text()` in src/text.js),
+/// else English, else the first; it goes out (Serialize) as that text, so every title and message
+/// the host makes from it is in one language. The shell gets every language besides, for search
+/// (`raw`, settings/mod.rs `shell_manifest`).
+#[derive(Debug, Clone, PartialEq)]
+pub enum Text {
+    One(String),
+    /// Language code (`en`, `vi`) -> its text, none empty.
+    Per(std::collections::BTreeMap<String, String>),
+}
+
+impl Text {
+    /// The text in Vietnamese when `vi` and there is one, else in English, else the first.
+    pub fn pick(&self, vi: bool) -> &str {
+        match self {
+            Text::One(s) => s,
+            Text::Per(m) => vi.then(|| m.get("vi")).flatten().or_else(|| m.get("en")).or_else(|| m.values().next()).map_or("", String::as_str),
+        }
+    }
+
+    /// As the manifest wrote it, for the shell to search in every language.
+    pub fn raw(&self) -> Value {
+        match self {
+            Text::One(s) => Value::from(s.as_str()),
+            Text::Per(m) => Value::Object(m.iter().map(|(k, v)| (k.clone(), Value::from(v.as_str()))).collect()),
+        }
+    }
+
+    /// Reads `key` of a manifest, saying which one is wrong.
+    fn read<'de, D: serde::Deserializer<'de>>(d: D, key: &str) -> Result<Self, D::Error> {
+        use serde::de::Error;
+        match Value::deserialize(d)? {
+            Value::String(s) => Ok(Text::One(s)),
+            v @ Value::Object(_) if is_text(&v) => {
+                let Value::Object(o) = v else { unreachable!() };
+                Ok(Text::Per(o.into_iter().map(|(k, t)| (k, t.as_str().unwrap_or_default().to_string())).collect()))
+            }
+            _ => Err(D::Error::custom(format!("{key}: {NOT_TEXT}"))),
+        }
+    }
+}
+
+impl std::ops::Deref for Text {
+    type Target = str;
+    fn deref(&self) -> &str {
+        self.pick(crate::lang::vietnamese())
+    }
+}
+
+impl std::fmt::Display for Text {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.write_str(self)
+    }
+}
+
+impl Serialize for Text {
+    fn serialize<S: serde::Serializer>(&self, s: S) -> Result<S::Ok, S::Error> {
+        s.serialize_str(self)
+    }
+}
+
+impl Default for Text {
+    fn default() -> Self {
+        Text::One(String::new())
+    }
+}
+
+fn read_name<'de, D: serde::Deserializer<'de>>(d: D) -> Result<Text, D::Error> {
+    Text::read(d, "name")
+}
+
+fn read_description<'de, D: serde::Deserializer<'de>>(d: D) -> Result<Text, D::Error> {
+    Text::read(d, "description")
+}
+
 /// Text the shell shows: a string, or one per language (`{ "en": "Today", "vi": "Hôm nay" }`),
 /// which the shell picks from by the system language (`text()` in src/form.js).
 fn is_text(v: &Value) -> bool {
@@ -1389,6 +1479,36 @@ mod tests {
         // Not sent anywhere with the manifest.
         let out = serde_json::to_value(&m).unwrap();
         assert!(out.get("licence").is_none() && out["permissions"].get("netlan").is_none());
+    }
+
+    #[test]
+    fn a_name_is_text_or_one_per_language() {
+        let read = |name: Value, description: Value| serde_json::from_value::<Manifest>(serde_json::json!({ "id": "cleon.x", "name": name, "description": description, "version": "1", "apiVersion": 3 }));
+        let m = read(serde_json::json!({ "en": "Notes", "vi": "Ghi chú" }), serde_json::json!({ "en": "Quick notes", "vi": "Ghi nhanh" })).unwrap();
+        assert_eq!((m.name.pick(true), m.name.pick(false)), ("Ghi chú", "Notes"));
+        assert_eq!(m.description.pick(true), "Ghi nhanh");
+        // Out as one text, in the language of Windows; the shell gets every language besides.
+        let out = m.for_shell();
+        assert_eq!(out["name"], serde_json::json!(&*m.name));
+        assert_eq!(out["texts"]["name"], serde_json::json!({ "en": "Notes", "vi": "Ghi chú" }));
+        assert_eq!(out["texts"]["description"]["vi"], "Ghi nhanh");
+        // A language with no text of its own takes English, else the first there is.
+        let fr = read(serde_json::json!({ "fr": "Carnet" }), Value::Null);
+        assert!(fr.is_err(), "a description of null is not text");
+        let fr = serde_json::from_value::<Manifest>(serde_json::json!({ "id": "cleon.x", "name": { "fr": "Carnet" }, "version": "1", "apiVersion": 3 })).unwrap();
+        assert_eq!((fr.name.pick(true), fr.description.pick(true)), ("Carnet", ""));
+        let one = read(serde_json::json!("Notes"), serde_json::json!("Quick notes")).unwrap();
+        assert_eq!((one.name.pick(true), one.for_shell()["texts"]["name"].clone()), ("Notes", serde_json::json!("Notes")));
+        // Anything else refuses the manifest, saying which key.
+        for (name, description, key) in [
+            (serde_json::json!({ "en": "" }), serde_json::json!(""), "name:"),
+            (serde_json::json!({}), serde_json::json!(""), "name:"),
+            (serde_json::json!(5), serde_json::json!(""), "name:"),
+            (serde_json::json!("Notes"), serde_json::json!({ "vi": 1 }), "description:"),
+        ] {
+            let e = read(name, description).unwrap_err().to_string();
+            assert!(e.starts_with(key) && e.contains("\"en\""), "{e}");
+        }
     }
 
     #[test]

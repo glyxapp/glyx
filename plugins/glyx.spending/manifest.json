@@ -1,6 +1,6 @@
 {
   "id": "glyx.spending",
-  "name": "Spending",
+  "name": { "en": "Spending", "vi": "Chi tiêu" },
   "version": "0.1.0",
   "apiVersion": 3,
   "description": "What you spend, typed the way you say it (35k phở, 1,2tr tiền điện, +15tr lương): this month against your budget, today, by category and the latest entries. Kept on this computer, no bank connected",

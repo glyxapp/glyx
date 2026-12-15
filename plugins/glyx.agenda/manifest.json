@@ -1,6 +1,6 @@
 {
   "id": "glyx.agenda",
-  "name": "Agenda",
+  "name": { "en": "Agenda", "vi": "Lịch họp" },
   "version": "0.1.0",
   "apiVersion": 2,
   "description": "Your meetings from calendar subscription links (iCal / ICS) such as Google Calendar's secret address or Outlook's published calendar, with a countdown, a Join button for Teams, Meet, Zoom and Webex, and reminders (no sign-in)",

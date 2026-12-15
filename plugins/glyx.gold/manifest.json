@@ -1,6 +1,6 @@
 {
   "id": "glyx.gold",
-  "name": "Gold prices",
+  "name": { "en": "Gold prices", "vi": "Giá vàng" },
   "version": "0.1.0",
   "apiVersion": 2,
   "description": "Vietnamese gold prices (SJC, DOJI, PNJ, Bảo Tín) to buy and sell, with the change today and a 30-day chart, plus world gold, from vang.today (no API key)",

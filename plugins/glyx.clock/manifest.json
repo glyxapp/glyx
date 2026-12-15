@@ -1,6 +1,6 @@
 {
   "id": "glyx.clock",
-  "name": "Clock",
+  "name": { "en": "Clock", "vi": "Đồng hồ" },
   "version": "0.3.0",
   "apiVersion": 2,
   "description": "Local time, week number and other time zones with their offset",

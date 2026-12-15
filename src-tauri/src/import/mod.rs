@@ -490,7 +490,7 @@ fn prepare<'a>(
     warnings.extend(local.iter().take(5).map(|u| format!("Reaches your local network: {u}")));
     let summary = json!({
         "kind": "widget",
-        "title": w.title.clone().or_else(|| installed.map(|p| p.manifest.name.clone())).unwrap_or_else(|| w.plugin.clone()),
+        "title": w.title.clone().or_else(|| installed.map(|p| p.manifest.name.to_string())).unwrap_or_else(|| w.plugin.clone()),
         "plugin": w.plugin,
         "description": installed.map(|p| p.manifest.description.clone()).unwrap_or_default(),
         "warnings": warnings,
@@ -780,7 +780,7 @@ fn describe_permissions(m: &Manifest) -> Vec<String> {
     if p.net_lan {
         out.push("Reach devices on your local network".into());
     }
-    // One line a scope (docs/lan-drop.md §6.2); each can be turned off in Settings › Local network.
+    // One line a scope (docs/lan-drop.md §6.2); each can be turned off in Settings › Permissions › Local network.
     for (scope, line) in [("peers", "See the names of nearby devices on your local network"), ("messages", "Message itself on devices you paired"), ("files", "Send files you pick to other devices, and see files you received")] {
         if p.lan.iter().any(|s| s == scope) {
             out.push(line.into());
@@ -1104,7 +1104,7 @@ fn bundle_summary(storage: &crate::svc::storage::Storage, rt: &crate::state::Run
         let entries = obj.get("entries").and_then(Value::as_array).map_or(0, Vec::len);
         let changes: Vec<&Value> = report.changes.iter().filter(|c| c["plugin"] == *p).collect();
         plugins.push(json!({
-            "plugin": p, "name": installed.map_or(p.clone(), |pl| pl.manifest.name.clone()), "installed": installed.is_some(),
+            "plugin": p, "name": installed.map_or(p.clone(), |pl| pl.manifest.name.to_string()), "installed": installed.is_some(),
             "version": obj.get("plugin"), "entries": entries, "changes": changes,
             "widgets": report.widgets.iter().filter(|(wp, _)| wp == p).count(),
         }));

@@ -1,6 +1,6 @@
 {
   "id": "glyx.chatgpt-usage",
-  "name": "ChatGPT usage",
+  "name": { "en": "ChatGPT usage", "vi": "Hạn mức ChatGPT" },
   "version": "0.7.0",
   "apiVersion": 2,
   "description": "ChatGPT (Codex) 5-hour and weekly quota, and tokens used today",

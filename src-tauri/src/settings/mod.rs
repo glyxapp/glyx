@@ -117,7 +117,7 @@ pub fn settings_head(state: State<'_, AppState>) -> CallResult<Value> {
 #[tauri::command(async)]
 pub fn plugin_manifests(state: State<'_, AppState>) -> Map<String, Value> {
     let rt = state.runtime.read().unwrap();
-    rt.plugins.iter().map(|(id, p)| (id.clone(), serde_json::to_value(&p.manifest).unwrap_or(Value::Null))).collect()
+    rt.plugins.iter().map(|(id, p)| (id.clone(), p.manifest.for_shell())).collect()
 }
 
 #[tauri::command(async)]
@@ -143,7 +143,7 @@ pub fn settings_get(state: State<'_, AppState>) -> CallResult<Value> {
             (id, json!(saved))
         })
         .collect();
-    let manifests: Map<String, Value> = plugins.iter().map(|(id, p)| (id.clone(), serde_json::to_value(&p.manifest).unwrap_or(Value::Null))).collect();
+    let manifests: Map<String, Value> = plugins.iter().map(|(id, p)| (id.clone(), p.manifest.for_shell())).collect();
     // Widget sources waiting for the user to let them take over the data of an id they had
     // before (docs/widget-data.md §4.7), for Diagnostics.
     json.insert("adopt".into(), json!(crate::backup::pending(&state.storage, &plugins)));

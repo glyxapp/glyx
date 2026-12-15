@@ -22,6 +22,11 @@ const keep = (k, v) => {
 };
 const TRACE = new URLSearchParams(location.search).get("trace") === "1";
 const prefs = Object.assign({ mode: "card", size: "6x8", scheme: "dark", lang: "vi-VN" }, read("prefs", {}));
+/** The plugin's name in the language tried, as Glyx picks it (src/text.js): it may be { en, vi }. */
+const nameOf = () => {
+  const n = manifest.name;
+  return n && typeof n === "object" ? n[prefs.lang] ?? n[prefs.lang.slice(0, 2)] ?? n.en ?? Object.values(n)[0] ?? "" : n ?? "";
+};
 
 // The theme's tokens Glyx pushes (the SDK's CSS has the dark ones as fallbacks).
 const THEMES = {
@@ -80,7 +85,7 @@ function start() {
   // block them): the page then shares this page's origin, which Glyx never allows.
   if (new URLSearchParams(location.search).get("sandbox") !== "0") frame.sandbox = "allow-scripts allow-forms";
   else log("note", "not sandboxed (?sandbox=0): in Glyx the page has an opaque origin", "err");
-  frame.title = manifest.name;
+  frame.title = nameOf();
   const entry = (prefs.mode === "panel" && manifest.contributes?.apps?.[0]?.screen?.entry) || manifest.entry || "index.html";
   frame.src = `/p/${entry}`;
   frame.onload = () => {
@@ -127,7 +132,7 @@ addEventListener("message", async (e) => {
   } else if (m.type === "commandDone") log("command", `${m.ok ? "ok" : "failed"} ${m.say || ""}`, m.ok ? "" : "err");
 });
 
-$("name").textContent = `${manifest.name} · ${manifest.id} ${manifest.version || ""}`;
+$("name").textContent = `${nameOf()} · ${manifest.id} ${manifest.version || ""}`;
 for (const [id, key] of [["mode", "mode"], ["size", "size"], ["scheme", "scheme"], ["lang", "lang"]]) {
   $(id).value = prefs[key];
   $(id).onchange = () => {

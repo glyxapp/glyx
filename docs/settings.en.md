@@ -337,7 +337,7 @@ Channels can also come from config: the key `$config.<list>[].<field>` means eac
   - The *Templates* section in the drawer: replaces the draft `config`, `variant`, `style` and `title`, saved when the drawer closes.
   - The *Add widget* box (§7.4): adds a new widget from a preset.
 - The host checks presets when loading the plugin: the variant must exist, `config` must match the schema. If not, a warning is shown to the plugin author.
-- **Text by language:** a variant's `label` / `description`, a preset's `name` / `description` / `title`, channel names in `labels`, plus `label` / `options` of `actions` and `label` / `confirm` of `itemActions` may be a string or `{ "en": "...", "vi": "..." }`; the shell picks by system language like `config` labels. A preset's `title` is saved to `glyx.yml` in the language at the time the widget is added. Search in *Add widget* matches every language of a preset. A plugin's `name` and `description` are still strings.
+- **Text by language:** a variant's `label` / `description`, a preset's `name` / `description` / `title`, channel names in `labels`, plus `label` / `options` of `actions` and `label` / `confirm` of `itemActions` may be a string or `{ "en": "...", "vi": "..." }`; the shell picks by system language like `config` labels. A preset's `title` is saved to `glyx.yml` in the language at the time the widget is added. Search in *Add widget* matches every language of a preset. So may the plugin's own `name` and `description` (since 2026-12-15): a Vietnamese Glyx says *Ghi chú*, and "notes" still finds it (*Add widget*, the Gallery, the command palette).
 - An option no longer used can be marked `"deprecated": "<reason>"`. That option is still validated and the plugin can still read it, but the form no longer shows it. Example: RSS's `layout`, replaced by variants.
 
 Built-in today:
@@ -516,7 +516,7 @@ The initial design (the sketch above and the table below); what was actually bui
   - Vietnamese calls the desktop *màn hình nền*; *dashboard* stays.
   - *Permissions › Overview*'s table: the `net.lan` column is *Devices on the network* (*Thiết bị trong mạng*, as that part of the Local network tab is named), the `lan` column *Send and receive on LAN* (*Gửi và nhận trong LAN*), not the Send on LAN plugin's name; the last column and the line under the table are *Built in* (*Quyền cố định*): what goes with the plugin, taken back only by removing it.
   - The drawer's section names and a plugin's option groups are in sentence case, as App settings' are, not capitals; every fold (`<details>`: About › Installed, Only on this computer, More sizes) opens with a folded group's chevron (`.as-chev`), not the browser's triangle.
-  - Not done: a plugin's `name` in its manifest is still one string (mostly English), so a Vietnamese Glyx still shows *Breaks*, *Notes*, and *Calendar* beside its mini app's *Lịch âm*. Letting `name` be `{ en, vi }` as a preset's is a task of its own.
+  - A plugin's name by language: `name` (and `description`) in a manifest takes `{ en, vi }` as a preset's name does, so the built-in plugins have Vietnamese names: *Nghỉ giải lao*, *Ghi chú*, *Gửi trong LAN*, *Lịch âm* (its mini app's name). Proper names stay (GitHub, Jira, RSS, TV, Authenticator). The built-in plugins' descriptions are still in English.
 - Not done: shortcuts, language, app-wide density/radius, Privacy. Import/Export is only for widget data now (`.glyx.json` bundles); exporting glyx.yml on its own and *Copy share link* are not there yet.
 
 ### 7.3 Widget settings

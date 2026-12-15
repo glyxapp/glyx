@@ -1,6 +1,6 @@
 {
   "id": "glyx.drop",
-  "name": "Send on LAN",
+  "name": { "en": "Send on LAN", "vi": "Gửi trong LAN" },
   "version": "0.1.0",
   "apiVersion": 3,
   "description": "Chat and send files with the computers and phones on your network, straight from device to device, with no server and no account. Two computers with Glyx pair by comparing a 6-digit code, then message each other. Works with LocalSend on Android, iPhone, Mac and Linux: they see this PC, send files and text to it, and get yours. You pick every file in Windows' own window, and Glyx asks you before each file or text that comes in. Settings › Permissions › Local network shows everything it did.",

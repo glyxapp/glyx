@@ -1,6 +1,6 @@
 {
   "id": "glyx.scene",
-  "name": "Weather scene",
+  "name": { "en": "Weather scene", "vi": "Cảnh thời tiết" },
   "version": "0.1.0",
   "apiVersion": 2,
   "description": "A painted cabin by a lake, mountains and a city across the water, under the sky of your place: its sun and moon by the hour, its clouds, rain, snow, fog and wind, with the temperature and the hours ahead, from Open-Meteo (no API key)",

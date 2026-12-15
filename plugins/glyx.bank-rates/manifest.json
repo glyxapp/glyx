@@ -1,6 +1,6 @@
 {
   "id": "glyx.bank-rates",
-  "name": "Bank exchange rates",
+  "name": { "en": "Bank exchange rates", "vi": "Tỷ giá ngân hàng" },
   "version": "0.1.0",
   "apiVersion": 2,
   "description": "Vietcombank's exchange rates for the currencies you pick: cash buy, transfer buy and sell, in đồng, with the change since the day before and the time of the bank's list (no API key)",

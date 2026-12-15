@@ -1,6 +1,6 @@
 {
   "id": "glyx.timer",
-  "name": "Timer",
+  "name": { "en": "Timer", "vi": "Hẹn giờ" },
   "version": "0.3.1",
   "apiVersion": 3,
   "description": "Pomodoro, kitchen timer and stopwatch that keep running across restarts",

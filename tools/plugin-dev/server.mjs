@@ -73,4 +73,4 @@ http.createServer(async (req, res) => {
   }
   res.writeHead(200, { "content-type": got.type, "cache-control": "no-store" });
   res.end(got.body);
-}).listen(port, () => console.log(`${manifest.name} (${manifest.id}) on http://localhost:${port}`));
+}).listen(port, () => console.log(`${manifest.name?.en ?? manifest.name} (${manifest.id}) on http://localhost:${port}`));

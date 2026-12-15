@@ -1,6 +1,6 @@
 {
   "id": "glyx.keys",
-  "name": "Typing",
+  "name": { "en": "Typing", "vi": "Gõ phím" },
   "version": "0.6.0",
   "apiVersion": 2,
   "description": "Key count and word count: how many keys you press and words you type in any app, by hour and by day. Only counts are kept, never which keys",

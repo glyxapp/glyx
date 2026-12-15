@@ -55,7 +55,7 @@ pub fn layout_get(state: State<'_, AppState>) -> Value {
                     // Where it is on the page's grid, for every kind of card (docs/settings.md §3.2).
                     let place = json!({ "x": w.x, "y": w.y, "cols": w.cols, "rows": w.rows, "pinned": w.fixed });
                     let mut card = if w.hidden {
-                        let title = w.title.clone().or_else(|| rt.plugins.get(&w.plugin).map(|p| p.manifest.name.clone()));
+                        let title = w.title.clone().or_else(|| rt.plugins.get(&w.plugin).map(|p| p.manifest.name.to_string()));
                         json!({ "id": id, "plugin": w.plugin, "title": title, "hidden": true })
                     } else {
                         match (rt.instances.get(id), rt.plugins.get(&w.plugin), rt.blocked.get(id)) {
@@ -986,7 +986,7 @@ pub fn lab_open(state: State<'_, AppState>, plugin: String, widget: Option<Strin
     state.sources.lab_clear(&id);
     rt.lab.insert(id.clone(), Instance {
         plugin_id: plugin.clone(),
-        title: m.name.clone(),
+        title: m.name.to_string(),
         config,
         refresh,
         own_refresh: false,

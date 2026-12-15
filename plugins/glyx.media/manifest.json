@@ -1,6 +1,6 @@
 {
   "id": "glyx.media",
-  "name": "Now playing",
+  "name": { "en": "Now playing", "vi": "Đang phát" },
   "version": "0.1.0",
   "apiVersion": 2,
   "description": "What is playing in any app (Spotify, a browser, Media Player…) with its cover and progress, and buttons to play, pause and skip",

@@ -1,6 +1,6 @@
 {
   "id": "glyx.todo",
-  "name": "To-do",
+  "name": { "en": "To-do", "vi": "Việc cần làm" },
   "version": "0.2.1",
   "apiVersion": 3,
   "description": "A small checklist kept on this computer",

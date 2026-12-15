@@ -8,7 +8,7 @@ import assert from "node:assert/strict";
 globalThis.window = { __TAURI__: { core: { invoke: async () => null }, event: { listen: async () => () => {} } } };
 globalThis.document = { createElement: () => ({ setAttribute() {}, addEventListener() {}, append() {} }) };
 
-const { tabItems, inTab } = await import("../../src/gallery.js");
+const { tabItems, inTab, localize } = await import("../../src/gallery.js");
 
 const catalog = {
   templates: [{ name: "Developer desk" }],
@@ -39,4 +39,18 @@ test("a package without kinds is a widget only", () => {
 
 test("no catalog yet: every tab is empty", () => {
   for (const tab of ["templates", "sources", "plugins"]) assert.deepEqual(tabItems(null, tab), []);
+});
+
+test("a name of every language is shown in the computer's and searched in all", () => {
+  const c = localize({
+    sources: [{ id: "glyx.notes", name: { en: "Notes", vi: "Ghi chú" }, description: { en: "Quick notes", vi: "Ghi nhanh" } }, { id: "cleon.x", name: "X" }],
+    widgets: [{ name: "Daily", plugin: "glyx.notes", pluginName: { en: "Notes", vi: "Ghi chú" } }],
+    catalogs: [{ url: "https://glyx.org", name: "glyx.org" }],
+  });
+  const vi = globalThis.navigator?.language?.startsWith("vi");
+  assert.equal(c.sources[0].name, vi ? "Ghi chú" : "Notes");
+  assert.equal(c.widgets[0].pluginName, vi ? "Ghi chú" : "Notes");
+  assert.match(c.sources[0].find, /Notes.*Ghi chú.*Quick notes.*Ghi nhanh/);
+  assert.equal(c.sources[1].find, undefined, "one text: nothing more to search");
+  assert.equal(c.catalogs[0].name, "glyx.org");
 });

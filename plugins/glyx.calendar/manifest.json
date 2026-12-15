@@ -1,6 +1,6 @@
 {
   "id": "glyx.calendar",
-  "name": "Calendar",
+  "name": { "en": "Calendar", "vi": "Lịch âm" },
   "version": "0.5.0",
   "apiVersion": 3,
   "description": "Month view with lunar dates, week numbers and a countdown to your own dates",

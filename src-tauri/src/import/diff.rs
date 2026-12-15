@@ -71,7 +71,7 @@ pub(super) fn summarize<'a>(old: &Config, new: &Config, plugin: impl Fn(&str) ->
     }
 
     // Widgets are matched by page, plugin and title, in order.
-    let label = |w: &WidgetCfg| w.title.clone().or_else(|| plugin(&w.plugin).map(|p| p.manifest.name.clone())).unwrap_or_else(|| w.plugin.clone());
+    let label = |w: &WidgetCfg| w.title.clone().or_else(|| plugin(&w.plugin).map(|p| p.manifest.name.to_string())).unwrap_or_else(|| w.plugin.clone());
     let mut old_widgets: Vec<Option<(&str, &WidgetCfg)>> = widgets(old).into_iter().map(Some).collect();
     for (page, w) in widgets(new) {
         let found = old_widgets
@@ -189,7 +189,7 @@ pub(super) fn follow_label(value: &mut Value, renamed: &[(String, String)]) {
 fn extras<'a>(old: &Config, new: &Config, plugin: &impl Fn(&str) -> Option<&'a Plugin>) -> Vec<Value> {
     let mut out = Vec::new();
     let mut change = |op: &str, text: String, detail: String| out.push(json!({ "op": op, "text": text, "detail": detail }));
-    let name = |id: &str| plugin(id).map_or_else(|| id.to_string(), |p| p.manifest.name.clone());
+    let name = |id: &str| plugin(id).map_or_else(|| id.to_string(), |p| p.manifest.name.to_string());
     let reads = |n: usize| format!("may read what {n} widget{} share{}", if n == 1 { "" } else { "s" }, if n == 1 { "s" } else { "" });
     for (what, old, new) in [("Pet", &old.pet, &new.pet), ("Assistant", &old.assistant, &new.assistant)] {
         match (old, new) {
@@ -288,19 +288,19 @@ pub(super) fn fixed_secrets<'a>(old: &Config, new: &Config, plugin: &impl Fn(&st
     };
     if let Some(n) = &new.pet {
         let mine = old.pet.as_ref().filter(|o| o.plugin == n.plugin);
-        let name = plugin(&n.plugin).map_or_else(|| n.plugin.clone(), |p| p.manifest.name.clone());
+        let name = plugin(&n.plugin).map_or_else(|| n.plugin.clone(), |p| p.manifest.name.to_string());
         check(&n.plugin, config::PET_ID.into(), mine.map(|o| &o.config), &n.config, format!("The pet {name}"));
     }
     if let Some(n) = &new.assistant {
         let mine = old.assistant.as_ref().filter(|o| o.plugin == n.plugin);
-        let name = plugin(&n.plugin).map_or_else(|| n.plugin.clone(), |p| p.manifest.name.clone());
+        let name = plugin(&n.plugin).map_or_else(|| n.plugin.clone(), |p| p.manifest.name.to_string());
         check(&n.plugin, config::ASSISTANT_ID.into(), mine.map(|o| &o.config), &n.config, format!("The assistant {name}"));
         // And the keys 1.0.0 kept for it under the companion's id, which it would fall back on.
         check(&n.plugin, config::LEGACY_COMPANION_ID.into(), mine.map(|o| &o.config), &n.config, format!("The assistant {name}"));
     }
     for n in &new.services {
         let mine = old.services.iter().find(|o| o.plugin == n.plugin);
-        let name = plugin(&n.plugin).map_or_else(|| n.plugin.clone(), |p| p.manifest.name.clone());
+        let name = plugin(&n.plugin).map_or_else(|| n.plugin.clone(), |p| p.manifest.name.to_string());
         check(&n.plugin, config::service_id(&n.plugin), mine.map(|o| &o.config), &n.config, format!("The service {name}"));
     }
     out
