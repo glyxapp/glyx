@@ -196,3 +196,51 @@ test("a picture received shows in the conversation, from the host's preview, and
   // Not a picture by the host's word: nothing shown, no address made up.
   assert.equal(await p.host.lan.preview("nope"), null);
 });
+
+const PHONE = "a1b2c3d4e5f60718";
+/** A conversation of `n` old texts with the phone, oldest first. */
+const full = (n) => ({ states: { [`chat:${PHONE}`]: { rev: 1, epoch: "dev", v: 1, value: Array.from({ length: n }, (_, i) => ({ id: `old-${i}`, dir: "out", kind: "text", text: `old ${i}`, at: 1_700_000_000_000 + i, state: "delivered" })) } } });
+
+test("a full conversation (2000 items) still takes what is sent and what comes back: the oldest go", async () => {
+  const MAX = JSON.parse((await import("node:fs")).readFileSync(new URL(`../../${DIR}/manifest.json`, import.meta.url), "utf8")).state.chat.max;
+  const store = full(MAX);
+  const p = await mockHost(DIR, { mode: "panel", locale: "vi-VN", store });
+  await p.settle();
+  // The dev host refuses what is the user's past `max`, as Glyx does: written whole, it would be.
+  const h = await p.host.state("chat", { key: `chat:${PHONE}`, default: [] });
+  await assert.rejects(h.set([...h.value, { id: "x", text: "x" }]), { code: "QUOTA_EXCEEDED" });
+  say(p, "Chào An");
+  await p.settle();
+  await wait(1600);
+  await p.settle();
+  const kept = store.states[`chat:${PHONE}`].value;
+  assert.equal(kept.length, MAX, "still at most max");
+  const added = kept.filter((i) => !i.id.startsWith("old-"));
+  assert.deepEqual(added.filter((i) => i.kind === "text").map((i) => [i.dir, i.text]), [["out", "Chào An"], ["in", "Đã nhận: Chào An"]], "the text sent and the one that came back are both kept");
+  assert.ok(added.some((i) => i.kind === "file"), "as is the file the phone sent before, written as it ended");
+  // As many of the oldest made room, and only they: the rest are there, in their order.
+  const old = kept.filter((i) => i.id.startsWith("old-")).map((i) => i.id);
+  assert.deepEqual(old, Array.from({ length: MAX - added.length }, (_, i) => `old-${i + added.length}`));
+  assert.match(thread(p), /Đã nhận: Chào An/);
+});
+
+test("a write the host refuses is not tried again at every redraw, and what came in is kept to write later", async () => {
+  // The data folder read-only from the start: the file the phone sent (a transfer that ended) and
+  // the answer that comes in cannot be written. A refused write shows, then is taken back, and
+  // that change redraws the page: it used to write again at once, refused again, without end.
+  let refused = 0;
+  const p = await mockHost(DIR, {
+    mode: "panel", locale: "vi-VN",
+    refuse: (method, args) => (method === "state.ops" && args?.name === "chat" ? (refused++, "READ_ONLY") : null),
+  });
+  await p.settle();
+  await p.host.lan.send(PHONE, { text: "Chào An" });
+  await wait(1600);
+  await p.settle();
+  await wait(500);
+  const after = refused;
+  assert.ok(after >= 1 && after <= 3, `each tried once, not at every redraw (${after})`);
+  await wait(1500);
+  assert.equal(refused, after, "and not again within the retry's wait");
+  assert.equal((await p.host.lan.inbox()).length, 0, "taken from the host's inbox: the page keeps it now");
+});

@@ -2,6 +2,13 @@
 
 All notable changes to Glyx. The release workflow publishes the section of a version as its release notes, so write each one for people installing Glyx.
 
+## [Unreleased]
+
+### Sync and LAN
+
+- *Send on LAN*: a conversation that has reached 2000 messages and files keeps taking new ones: the oldest go to make room. A message that came in then used to be lost, and the screen kept redrawing.
+- *Send on LAN*: when a message or a file cannot be written (the data folder is read-only, the disk is full), the screen tries again 30 seconds later instead of without pause, and keeps what came in until it can.
+
 ## [1.4.0] - 2026-12-15
 
 ### Widgets and apps

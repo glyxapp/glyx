@@ -110,6 +110,12 @@ export function devHost(manifest, o = {}) {
   /** A write applied: the revision goes up, and every page hears it (this one too, as in Glyx). */
   function write(t, next, frame) {
     const r = rec(t);
+    // What is the user's is never cut, as in Glyx (svc/storage/write.rs): past `max` a write is
+    // refused, unless it shrinks.
+    const count = (v) => (Array.isArray(v) ? v.length : v && typeof v === "object" ? Object.keys(v).length : 0);
+    if (t.d.kind === "user" && t.d.max && count(next) > t.d.max && count(next) > count(r.value)) {
+      throw fail("QUOTA_EXCEEDED", `state "${t.name}" holds at most ${t.d.max} items`);
+    }
     r.value = copy(next);
     r.rev++;
     send({ event: "state", data: { plugin: manifest.id, scope: t.d.scope, instance: o.instance || "dev-1", frame, name: t.name, key: t.key, rev: r.rev, epoch: r.epoch, v: r.v, value: copy(r.value) } });

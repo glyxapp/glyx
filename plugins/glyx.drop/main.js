@@ -144,8 +144,43 @@
   const canMessage = () => (status?.scopes || []).includes("messages");
   const canFiles = () => (status?.scopes || []).includes("files");
 
+  // A conversation keeps its newest MAX_CHAT items (the manifest's state "chat" `max`). The host
+  // never cuts what is the user's: past `max` it refuses the write. So the oldest go in the same
+  // write as the newest comes, and a full conversation still takes what arrives.
+  const MAX_CHAT = 2000;
+  /** Writes `item` at the end of `device`'s conversation, the oldest going if it is full. */
+  async function append(device, item) {
+    const h = await chatOf(device);
+    const list = items(h);
+    if (list.some((i) => i.id === item.id)) return h;
+    const over = list.length + 1 - MAX_CHAT;
+    const cut = over > 0 ? [{ op: "remove", ids: list.slice(0, over).map((i) => i.id) }] : [];
+    await h.ops([...cut, { op: "insert", item, at: "end" }]);
+    return h;
+  }
+
+  // What came in and could not be written (the data folder read-only, the disk full): kept here
+  // and written again a while later, not at every redraw. A text the host gave is not given
+  // again; a refused write also makes the state change twice (shown, then taken back), and
+  // that change redraws, which wrote again, refused again, without end.
+  const RETRY_MS = 30000;
+  const unsaved = new Map(); // item id -> { device, item, after }
+  let retrying = 0;
+  async function keep(device, item) {
+    const was = unsaved.get(item.id);
+    if (was && was.after > Date.now()) return;
+    try {
+      await append(device, item);
+      unsaved.delete(item.id);
+    } catch {
+      unsaved.set(item.id, { device, item, after: Date.now() + RETRY_MS });
+      if (!retrying) retrying = setTimeout(() => ((retrying = 0), again()), RETRY_MS + 50);
+    }
+  }
+
   /** What came since the page last asked, written to each device's conversation (once). */
   async function pullInbox() {
+    for (const { device, item } of [...unsaved.values()]) if (item.kind === "text") await keep(device, item);
     if (!canMessage()) return;
     let got = [];
     try {
@@ -156,8 +191,7 @@
     for (const m of got) {
       const text = typeof m.data?.text === "string" ? m.data.text : null;
       if (!text) continue;
-      const h = await chatOf(m.from);
-      await h.ops([{ op: "insert", item: { id: `m-${m.id}`, dir: "in", kind: "text", text, at: m.at }, at: "end" }]).catch(() => {});
+      await keep(m.from, { id: `m-${m.id}`, dir: "in", kind: "text", text, at: m.at });
     }
   }
 
@@ -165,10 +199,8 @@
   async function keepEnded() {
     for (const t of transfers) {
       if (!ENDED.includes(t.state)) continue;
-      const h = await chatOf(t.peer);
-      if (items(h).some((i) => i.id === `t-${t.id}`)) continue;
       const item = { id: `t-${t.id}`, dir: t.dir, kind: "file", peerName: t.peerName, files: t.files.map((f) => ({ name: f.name, size: f.size, fileId: f.fileId })), size: t.size, state: t.state, error: t.error, at: t.at };
-      await h.ops([{ op: "insert", item, at: "end" }]).catch(() => {});
+      await keep(t.peer, item);
     }
   }
 
@@ -311,9 +343,8 @@
   }
 
   async function sendText(p, text) {
-    const h = await chatOf(p.id);
     const id = `o-${Date.now().toString(36)}${Math.random().toString(36).slice(2, 7)}`;
-    await h.ops([{ op: "insert", item: { id, dir: "out", kind: "text", text, at: Date.now(), state: "sending" }, at: "end" }]);
+    const h = await append(p.id, { id, dir: "out", kind: "text", text, at: Date.now(), state: "sending" });
     try {
       const r = await host.lan.send(p.id, { text });
       await h.ops([{ op: "update", id, patch: { state: r.state, hid: r.id } }]);

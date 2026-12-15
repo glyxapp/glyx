@@ -105,7 +105,8 @@ const unref = (t) => (t?.unref?.(), t);
 /**
  * Runs the plugin in folder `dir` (relative to the repo, or absolute). `o`: `config` (its
  * options), `store` (states and storage to start from), `locale`, `mode` ("card" or "panel"),
- * `fetch(url, init)` → { status, text } for its requests (none: OFFLINE), `confirm(text)`.
+ * `fetch(url, init)` → { status, text } for its requests (none: OFFLINE), `confirm(text)`,
+ * `refuse(method, args)` → an error code to answer a call with instead (a read-only data folder).
  */
 export async function mockHost(dir, o = {}) {
   const base = path.resolve(ROOT, dir);
@@ -170,6 +171,8 @@ export async function mockHost(dir, o = {}) {
     postMessage(msg) {
       const m = JSON.parse(JSON.stringify(msg));
       if (typeof m.id === "number" && m.method) {
+        const refused = o.refuse?.(m.method, m.args);
+        if (refused) return setTimeout(() => toPage({ id: m.id, ok: false, error: { code: refused, message: `refused: ${refused}` } }), 0);
         host.answer(m.method, m.args).then((result) => toPage({ id: m.id, ok: true, result }), (e) => toPage({ id: m.id, ok: false, error: { code: e.code || "INTERNAL", message: String(e.message || e) } }));
       } else posts.push(m);
     },
