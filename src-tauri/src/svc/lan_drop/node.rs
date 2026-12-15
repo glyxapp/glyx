@@ -10,7 +10,10 @@
 //!   starts, and when asked again (`announce`), and a /24 sweep of `register`s only when asked.
 //! - Sending checks, before any byte goes, that the device answering has the certificate whose
 //!   SHA-256 it announced: the file goes to the device the user picked, not one that took its
-//!   address.
+//!   address. An announcement is no proof of who sent it (anyone can write a fingerprint in one):
+//!   it cannot turn a device known over HTTPS into one reached over plain HTTP, where no
+//!   certificate is checked, and a device this computer trusts (paired, or let in without asking)
+//!   is only ever reached over HTTPS with its certificate checked (`add_peer`, `to`).
 
 use std::collections::{BTreeMap, HashMap, HashSet, VecDeque};
 use std::convert::Infallible;
@@ -402,12 +405,41 @@ impl Node {
         self.changed.notify_waiters();
     }
 
+    /// A device this computer trusts by its fingerprint: paired, or let in without asking. Each
+    /// of these was its certificate when the user chose it, so it speaks HTTPS.
+    pub(super) fn trusted(&self, fp: &str) -> bool {
+        let st = self.st.lock().unwrap();
+        let listed = st.texts_from.contains(fp) || st.files_from.contains(fp);
+        drop(st);
+        listed || self.cfg.chat.is_paired(fp)
+    }
+
+    /// Where to reach `p`, and the certificate it must show there. A device this computer trusts
+    /// is reached over HTTPS, its certificate checked, whatever its entry says (`add_peer` keeps
+    /// such an entry from saying plain HTTP; this is the second lock).
+    pub(super) fn to<'a>(&self, p: &'a Peer) -> To<'a> {
+        let to = To::peer(p);
+        if to.https || !self.trusted(&p.info.fingerprint) {
+            return to;
+        }
+        To { https: true, expect: Some(p.info.fingerprint.as_str()), ..to }
+    }
+
     pub(super) fn add_peer(&self, info: Info, ip: IpAddr) {
         if info.fingerprint == self.me.fingerprint {
             return;
         }
         let fp = info.fingerprint.clone();
         let name = info.alias.clone();
+        // Plain HTTP checks no certificate: an announcement saying so, for a device this computer
+        // trusts or knows over HTTPS, would let whoever sent it take that device's place, and its
+        // messages and files with it. Not taken; the device's own HTTPS entry stays.
+        if info.protocol != "https" {
+            let known = self.st.lock().unwrap().peers.get(&fp).is_some_and(|p| p.info.protocol == "https");
+            if known || self.trusted(&fp) {
+                return;
+            }
+        }
         {
             let mut st = self.st.lock().unwrap();
             let new = st.peers.get(&fp).is_none_or(|p| p.info != info || p.ip != ip);
@@ -429,6 +461,12 @@ impl Node {
     #[cfg(test)]
     pub fn add_peer_for_test(&self, info: Info, ip: IpAddr) {
         self.add_peer(info, ip);
+    }
+
+    /// An entry as it is, past `add_peer`'s checks, to try what stands behind them.
+    #[cfg(test)]
+    pub fn put_peer_for_test(&self, p: Peer) {
+        self.st.lock().unwrap().peers.insert(p.info.fingerprint.clone(), p);
     }
 
     fn new_transfer(&self, dir: Dir, peer: &Peer, files: Vec<TFile>, state: &'static str) -> (String, Arc<AtomicBool>) {
@@ -888,7 +926,7 @@ impl Node {
         let body = serde_json::to_vec(&json!({ "info": self.me, "files": metas })).unwrap_or_default();
         let body = Full::new(Bytes::from(body)).map_err(|e| match e {}).boxed();
         // The other side's user answers: as long as LocalSend lets them, and a little more.
-        let (status, bytes) = self.request(&To::peer(peer), Method::POST, proto::PREPARE_UPLOAD, body, Duration::from_secs(150)).await?;
+        let (status, bytes) = self.request(&self.to(peer), Method::POST, proto::PREPARE_UPLOAD, body, Duration::from_secs(150)).await?;
         match status {
             StatusCode::NO_CONTENT => {
                 self.set_state(tid, "done", None);
@@ -932,7 +970,7 @@ impl Node {
         if cancel.load(Ordering::Relaxed) {
             let q = format!("{}?sessionId={}", proto::CANCEL, answer.session_id);
             let empty = Full::new(Bytes::new()).map_err(|e| match e {}).boxed();
-            let _ = self.request(&To::peer(peer), Method::POST, &q, empty, Duration::from_secs(3)).await;
+            let _ = self.request(&self.to(peer), Method::POST, &q, empty, Duration::from_secs(3)).await;
             return Err("cancelled".into());
         }
         match err {
@@ -965,7 +1003,7 @@ impl Node {
         };
         // Large files take long: a minute per 100 MB at the least, never under 10 minutes.
         let wait = Duration::from_secs(600 + f.size / (100 << 20) * 60);
-        let res = self.request(&To::peer(peer), Method::POST, &q, body, wait).await;
+        let res = self.request(&self.to(peer), Method::POST, &q, body, wait).await;
         ticker.abort();
         let _ = ticker.await;
         self.progress(tid, &f.id, sent.load(Ordering::Relaxed));

@@ -99,6 +99,8 @@ Hiện chưa có gì để làm server. Cần thêm:
 
 Tin cậy bám vào **fingerprint của chứng chỉ**, không bám vào IP hay tên: IP đổi theo DHCP, tên ai cũng đặt được. Một máy đã ghép đôi mà đổi chứng chỉ thì hiện thành máy lạ, kèm cảnh báo *"Pixel của An" có khoá mới*.
 
+Fingerprint không phải bí mật: nó có trong mọi announce và `register` một máy gửi, và ai trong mạng cũng viết được nó vào gói của mình. Nên một lời announce không bao giờ biến một máy đã biết qua HTTPS thành máy được gọi qua HTTP thường (nơi không kiểm chứng chỉ), và một máy mà máy này tin (đã ghép đôi, hoặc có trong `textsFrom`/`filesFrom`) chỉ được gọi qua HTTPS có kiểm chứng chỉ, dù mục của nó ghi gì (node.rs `add_peer`, `to`). Một địa chỉ khác được announce cho nó chỉ làm lần kết nối sau thất bại, như khi máy thật vắng mặt: thứ đang chờ gửi cho nó vẫn chờ.
+
 ### 3.3 Ghép đôi giữa hai máy Glyx
 
 1. Máy A bấm *Ghép đôi* trên máy B trong danh sách.

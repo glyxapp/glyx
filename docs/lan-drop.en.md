@@ -99,6 +99,8 @@ Nothing here serves yet. To add:
 
 Trust is tied to the **certificate fingerprint**, not the IP or name: IPs change with DHCP and anyone can pick a name. A paired device with a new certificate shows as unknown, with a warning *"An's Pixel" has a new key*.
 
+A fingerprint is no secret: it is in every announce and `register` a device sends, and anyone on the network can write it in one of their own. So an announcement never makes a device known over HTTPS one reached over plain HTTP (where no certificate is checked), and a device this computer trusts (paired, or in `textsFrom`/`filesFrom`) is only ever reached over HTTPS with its certificate checked, whatever its entry says (node.rs `add_peer`, `to`). Another address announced for it only makes the next connection fail, as it would with the real device away: what waits for it keeps waiting.
+
 ### 3.3 Pairing two Glyx computers
 
 1. Computer A clicks *Pair* on computer B in the list.

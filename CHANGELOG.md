@@ -8,6 +8,7 @@ All notable changes to Glyx. The release workflow publishes the section of a ver
 
 - *Send on LAN*: a conversation that has reached 2000 messages and files keeps taking new ones: the oldest go to make room. A message that came in then used to be lost, and the screen kept redrawing.
 - *Send on LAN*: when a message or a file cannot be written (the data folder is read-only, the disk is full), the screen tries again 30 seconds later instead of without pause, and keeps what came in until it can.
+- *Send on LAN*: another device on your network can no longer pass for a computer you paired (or a phone you let in without asking) by announcing itself under that device's name and key over plain HTTP. Messages waiting for that computer, and the texts and files you send it, used to go to the impostor, unencrypted, shown as delivered. Such a device is now always reached over HTTPS and must show its own certificate; an announcement that says otherwise is ignored.
 
 ## [1.4.0] - 2026-12-15
 

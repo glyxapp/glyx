@@ -23,7 +23,7 @@ use hyper::{Method, Request, StatusCode};
 use serde::{Deserialize, Serialize};
 use serde_json::{json, Value};
 
-use super::node::{read_json, reply, say, Node, PairAsk, Peer, Resp, To};
+use super::node::{read_json, reply, say, Node, PairAsk, Peer, Resp};
 use super::proto::{self, FileMeta, Info, Message, PairGroup, PairNonce, PairStart, PrepareUpload};
 
 const FILE: &str = "chat.json";
@@ -394,7 +394,7 @@ impl Node {
         let key = (self.cfg.group)().ok_or("this computer does not sync")?;
         let fp = &p.info.fingerprint;
         let ask = PairGroup { info: self.me.clone(), proof: group_proof(&key, "a", &self.me.fingerprint, fp) };
-        let (status, bytes) = self.request(&To::peer(p), Method::POST, proto::PAIR_GROUP, body(&ask), Duration::from_secs(8)).await?;
+        let (status, bytes) = self.request(&self.to(p), Method::POST, proto::PAIR_GROUP, body(&ask), Duration::from_secs(8)).await?;
         if status != StatusCode::OK {
             return Err(format!("it answered {status}"));
         }
@@ -476,7 +476,7 @@ impl Node {
         }
         let mine = proto::random_hex(16);
         let start = PairStart { info: self.me.clone(), commit: proto::commit(&mine) };
-        let to = To::peer(&peer);
+        let to = self.to(&peer);
         let (status, bytes) = self.request(&to, Method::POST, proto::PAIR_START, body(&start), Duration::from_secs(10)).await?;
         match status {
             StatusCode::OK => {}
@@ -546,7 +546,7 @@ impl Node {
     }
 
     async fn deliver(&self, p: &Peer, m: &Message) -> Result<(), Fail> {
-        match self.request(&To::peer(p), Method::POST, proto::MESSAGE, body(m), Duration::from_secs(8)).await {
+        match self.request(&self.to(p), Method::POST, proto::MESSAGE, body(m), Duration::from_secs(8)).await {
             Ok((s, _)) if s.is_success() => Ok(()),
             Ok((StatusCode::FORBIDDEN, _)) => Err(Fail::Refused("that computer does not have this one as paired any more".into())),
             Ok((StatusCode::NOT_FOUND, _)) => Err(Fail::Refused("that computer does not have this app, or turned its messages off".into())),
@@ -590,7 +590,7 @@ impl Node {
         let text: String = text.chars().take(proto::MAX_TEXT).collect();
         let meta = FileMeta { id: "t".into(), file_name: "message.txt".into(), size: text.len() as u64, file_type: "text/plain".into(), sha256: None, preview: Some(text.clone()), metadata: None };
         let prep = PrepareUpload { info: self.me.clone(), files: BTreeMap::from([("t".to_string(), meta)]) };
-        let to = To::peer(p);
+        let to = self.to(p);
         let (status, bytes) = self.request(&to, Method::POST, proto::PREPARE_UPLOAD, body(&prep), Duration::from_secs(150)).await?;
         match status {
             StatusCode::NO_CONTENT => Ok(()),

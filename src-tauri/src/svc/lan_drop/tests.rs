@@ -717,3 +717,67 @@ async fn files_from_a_proven_device_come_in_without_asking_once_the_user_says_al
     b.stop();
     let _ = std::fs::remove_dir_all(&root);
 }
+
+/// A device on the network that only listens: what it was sent, as bytes.
+async fn spy() -> (u16, Arc<std::sync::Mutex<Vec<u8>>>) {
+    let l = tokio::net::TcpListener::bind((Ipv4Addr::LOCALHOST, 0)).await.unwrap();
+    let port = l.local_addr().unwrap().port();
+    let got = Arc::new(std::sync::Mutex::new(Vec::new()));
+    let keep = got.clone();
+    tokio::spawn(async move {
+        while let Ok((mut s, _)) = l.accept().await {
+            let keep = keep.clone();
+            tokio::spawn(async move {
+                use tokio::io::AsyncReadExt;
+                let mut buf = vec![0u8; 64 * 1024];
+                while let Ok(Ok(n)) = tokio::time::timeout(Duration::from_secs(2), s.read(&mut buf)).await {
+                    if n == 0 {
+                        break;
+                    }
+                    keep.lock().unwrap().extend_from_slice(&buf[..n]);
+                }
+            });
+        }
+    });
+    (port, got)
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+async fn an_announcement_cannot_make_a_known_device_one_reached_without_its_certificate() {
+    let root = dir("downgrade");
+    let a = chatty(&root, "A", matches(true), every_app(), true).await;
+    let b = chatty(&root, "B", matches(true), every_app(), true).await;
+    let c = chatty(&root, "C", matches(true), every_app(), true).await;
+    a.register_with(LOCAL, b.me.port, true).await.unwrap();
+    a.register_with(LOCAL, c.me.port, true).await.unwrap();
+    assert!(a.pair(&b.me.fingerprint).await.unwrap());
+    let (port, got) = spy().await;
+    // Anyone can announce B's fingerprint (it is in every announce of B's) with plain HTTP and an
+    // address of their own: no certificate is checked there. Not taken, for B (paired) nor for C
+    // (known over HTTPS): their entries stay as they were.
+    for real in [&b, &c] {
+        let fake = super::proto::Info { protocol: "http".into(), port, alias: "Not B".into(), ..real.me.clone() };
+        a.add_peer_for_test(fake, LOCAL);
+        let kept = a.peer(&real.me.fingerprint).unwrap();
+        assert_eq!((kept.info.protocol.as_str(), kept.info.port, kept.info.alias.as_str()), ("https", real.me.port, real.me.alias.as_str()));
+    }
+    assert_eq!(a.chat().paired()[&b.me.fingerprint].name, b.me.alias, "nor renamed");
+    // A device never seen before may speak plain HTTP (LocalSend can be set to): it is taken.
+    let other = super::proto::Info { fingerprint: "0123456789abcdef0123".into(), protocol: "http".into(), port, ..c.me.clone() };
+    a.add_peer_for_test(other.clone(), LOCAL);
+    assert_eq!(a.peer(&other.fingerprint).unwrap().info.protocol, "http");
+
+    // Should a plain-HTTP entry for B be there all the same, a message to B still goes only over
+    // HTTPS with B's certificate checked: the spy gets no word of it, and it waits for B.
+    a.put_peer_for_test(super::node::Peer { info: super::proto::Info { protocol: "http".into(), port, ..b.me.clone() }, ip: LOCAL, seen: 0 });
+    let (_, state) = a.message(&b.me.fingerprint, "glyx.drop", serde_json::json!({ "text": "the secret words" })).await.unwrap();
+    tokio::time::sleep(Duration::from_millis(300)).await;
+    let heard = String::from_utf8_lossy(&got.lock().unwrap()).to_string();
+    assert!(!heard.contains("the secret words") && !heard.contains("POST"), "nothing in the clear: {heard:?}");
+    assert_eq!(state, "queued");
+    assert!(b.chat().take_in("glyx.drop").is_empty());
+    for n in [a, b, c] {
+        n.stop();
+    }
+    let _ = std::fs::remove_dir_all(&root);
+}
