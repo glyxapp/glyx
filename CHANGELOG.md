@@ -2,7 +2,14 @@
 
 All notable changes to Glyx. The release workflow publishes the section of a version as its release notes, so write each one for people installing Glyx.
 
-## [Unreleased]
+## [1.3.0] - 2026-12-15
+
+### Widgets and apps
+
+- **Every widget and app has a page of its own.** Click its name on a card in *Add widget* or the *Gallery*, in a widget's *About*, or choose *Details* in a mini app's ⋯: pictures of it running at each of its sizes, its ready-made setups (glyx.org's ◆ ones too, each with *Add*), its commands and services, and what it is allowed to do, before you add or install it and after.
+- In Vietnamese, widgets and apps have Vietnamese names and descriptions: *Ghi chú*, *Nghỉ giải lao*, *Gửi trong LAN*, and *Lịch âm* for the calendar, as its app was already called. Search finds them by their English words too.
+- Cards in *Add widget* and the *Gallery* say what a widget is in one short line, instead of a long description cut off; the whole description is in its page and its *About*.
+- In *Add widget*, pointing at a ready-made setup no longer makes the card jump under the mouse.
 
 ### Dashboard
 
@@ -14,11 +21,18 @@ All notable changes to Glyx. The release workflow publishes the section of a ver
 
 ### Settings
 
+- **Settings is easier to find your way in**: 13 pages in three groups, *Personal*, *Extend* and *Maintenance*, instead of 19, so the whole list fits on screen. *Tray icon* and *Pills* are one page, *Tray & pills*; the six *Permissions* pages are one page with a tab each, and a column's name in its table opens that tab; *Plugins* is now *Services & commands*. Links from cards and messages still open the right place.
+- **Data & backups** opens with a map of where your things are: your config and its backups, your widgets' data, its backups and second copy, and sync, each with a dot that says whether it is fine. What needs a look is listed above it, with the button that mends it. Backups are tables by kind, widget data is listed by size, and long lists show a page at a time (*Rows per page*).
+- Everything that takes effect at once, without *Save*, is marked *Applies now*, and the pages where nothing waits for *Save* say so at the bottom.
+- One word for one thing: *Skin* is the whole look and *Light or dark* its colours, in Settings and the Gallery alike; a widget's drawer has *Actions* (duplicate, move, turn off, remove) where it said *More*. In Vietnamese, *Tuỳ chọn khác*, *Chủ đề* and *desktop* no longer stand for several things, and a widget's sizes (*nhỏ*, *trung bình*…) are no longer in English.
+- **Developer mode** (*About & updates › For widget makers*): the Widget lab, and DevTools in every window (F12), show only while it is on, on this computer.
 - *Reopen mini app windows* (*General*) and *Check automatically* (*About & updates*) go back to how they were if the change could not be made, instead of showing a setting that is not in force.
 - A button on the *Sync* page no longer stays greyed out after its action fails.
 
 ### Sync and LAN
 
+- A widget or app that needs a permission you turned off can ask for it again, only when you click something in it: Glyx asks you in its own dialog, and *Don't allow* keeps it off (it is not asked again for 10 minutes). A permission an app never declared can only come with an update, whose install dialog names it.
+- *Send on LAN* has *Let others send…* beside its status while this computer only sends: Glyx asks you whether devices on the network may send here, while the app is open or always. *Stop receiving* turns it off again.
 - Computers in the same sync group, which pair with each other on the local network on their own, could rarely get stuck doing so while a sync was under way: syncing and *Send on LAN* then stopped until Glyx was restarted. They no longer wait on each other.
 
 ### Pets and mini apps
@@ -26,6 +40,11 @@ All notable changes to Glyx. The release workflow publishes the section of a ver
 - Beagle's ball and bone land with weight: when one hits the floor hard, the whole scene holds still for a split second as it thuds, the way a game makes a hit felt. It doesn't when Windows' *Animation effects* are off.
 - In Vocabulary's **Speed round**, the choices flash green or red as the next question comes up, so you see at once whether your answer was right. Not with *Calm effects* on, or when Windows asks for less motion.
 - These come with **Beagle 0.3.3** and **Vocabulary 0.12.1**: update them from *Settings › About & updates*, *Gallery › Pets* or *Gallery › Mini apps*.
+
+### For widget makers
+
+- A manifest's `name` and `description` may be `{ "en": …, "vi": … }`, and a new `summary` (90 characters at most) is the one line cards show. `screenshots` (up to 8) show on the plugin's page.
+- `host.permissions.list()` and `host.permissions.request(perm, scope?)` ask back, on a click, a permission the user turned off; `host.lan.askReceive()` and `host.lan.stopReceiving()` ask to receive on the LAN, or stop. `supports("permissions")`, `supports("lan.receive")`.
 
 ## [1.2.3] - 2026-12-15
 
