@@ -19,7 +19,7 @@ In this order, leaving out what is not there:
 2. **Pictures:** one row that scrolls sideways, 16:10 tiles. An installed plugin with a widget: itself running in each display (variant), at that display's standard size (`layouts.standard`, else `size.default`), with a Widget lab instance as Add widget's cards have. Then the package's `screenshots`, then the catalog's pictures (the package's preview, those of the ◆ ready-made widgets). A picture clicked fills the box; another click or Esc closes it.
 3. **About it:** the whole `description`.
 4. **Ways to show it:** its variants with their labels and descriptions (when it has two or more).
-5. **Ready-made setups:** the plugin's presets (each with *Add* when opened from Add widget) and glyx.org's ◆ widgets.
+5. **Ready-made setups:** the plugin's presets (each with *Add* when opened from Add widget) and glyx.org's ◆ widgets, with *Add* too: from Add widget it adds one as the card's chip does (`settings.js` `addSetup`, through the size step; with the plugin not installed the button is *Install…*); from elsewhere through the import summary as the Gallery does (`gallery_open`), once the plugin is installed.
 6. **Page templates with it:** the catalog's page templates that have this plugin, with *Add template*.
 7. **Mini app:** the app's name and where it opens (in Glyx, in a window of its own).
 8. **Commands and services:** the commands' labels, their quick prefixes (`note:`), the services that run in the background.
@@ -35,6 +35,5 @@ In this order, leaving out what is not there:
 
 ## 4. Not done
 
-- Adding a ◆ ready-made widget from the page (it is added from the chips of an Add widget card).
 - Pictures running live when opened from the Gallery: the Gallery has no Widget lab environment, so it shows still pictures only.
 - A changelog, the author (a manifest has `author`, but the host does not keep it).

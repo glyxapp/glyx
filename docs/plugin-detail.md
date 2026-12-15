@@ -19,7 +19,7 @@ Theo thứ tự, phần nào không có thì bỏ:
 2. **Hình ảnh:** một hàng cuộn ngang, ô 16:10. Plugin đã cài có widget: chính nó chạy ở từng kiểu hiển thị (variant), cỡ chuẩn của kiểu đó (`layouts.standard`, không có thì `size.default`), bằng một instance của Widget lab như thẻ Add widget. Sau đó là `screenshots` của gói, rồi ảnh của catalog (preview của gói, ảnh của các widget dựng sẵn ◆). Bấm một ảnh để xem to, bấm lần nữa hay Esc để đóng.
 3. **Giới thiệu:** `description` đầy đủ.
 4. **Kiểu hiển thị:** các variant với nhãn và mô tả (khi có từ hai kiểu).
-5. **Thiết lập dựng sẵn:** preset của plugin (mỗi cái có *Thêm* khi mở từ Add widget) và widget dựng sẵn ◆ từ glyx.org.
+5. **Thiết lập dựng sẵn:** preset của plugin (mỗi cái có *Thêm* khi mở từ Add widget) và widget dựng sẵn ◆ từ glyx.org, cũng có *Thêm*: từ Add widget thì thêm như chip của thẻ (`settings.js` `addSetup`, qua bước chọn cỡ; plugin chưa cài thì nút là *Cài…*); từ nơi khác thì qua bảng tóm tắt nhập như Thư viện (`gallery_open`), khi plugin đã cài.
 6. **Mẫu trang có nó:** mẫu trang của catalog có plugin này, với *Thêm mẫu*.
 7. **Mini app:** tên app và nơi nó mở (trong Glyx, trong cửa sổ riêng).
 8. **Lệnh và dịch vụ:** nhãn lệnh, tiền tố gõ nhanh (`note:`), dịch vụ chạy nền.
@@ -35,6 +35,5 @@ Theo thứ tự, phần nào không có thì bỏ:
 
 ## 4. Chưa làm
 
-- Thêm một widget dựng sẵn ◆ ngay từ trang (giờ thêm ở chip của thẻ Add widget).
 - Hình ảnh chạy trực tiếp khi mở từ Gallery: Gallery không có môi trường của Widget lab, nên chỉ có ảnh tĩnh.
 - Nhật ký thay đổi, tác giả (manifest có `author` nhưng host không giữ).

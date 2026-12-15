@@ -284,7 +284,7 @@ export function pickWidget(s, taken, onPick, where = "", env = null, initialQuer
     const el = h("article", { class: `gal-card aw-card aw-c-${e.cat}` },
       stage,
       h("div", { class: "gal-body" },
-        h("h3", {}, h("button", { type: "button", class: "pd-open", title: t("Details"), onclick: () => detail(e.pid, { env, onAdd: e.installed ? (p) => pick(e.pid, p) : null, onInstall: () => install(e) }) },
+        h("h3", {}, h("button", { type: "button", class: "pd-open", title: t("Details"), onclick: () => detail(e.pid, { env, onAdd: addSetup, onInstall: () => install(e) }) },
           ...mark(e.m.name)), h("small", {}, CATEGORIES.find(([k]) => k === e.cat)?.[1] || "")),
         desc,
         h("div", { class: `aw-src${e.installed ? (ours ? " aw-glyx" : "") : " need"}` }, fromText),
@@ -316,23 +316,26 @@ export function pickWidget(s, taken, onPick, where = "", env = null, initialQuer
       const b = h("button", { type: "button", class: `aw-chip${x.item ? " aw-glyx" : ""}`, title: x.description || "" }, ...mark(x.name));
       b.onmouseenter = b.onfocus = () => (clearTimeout(leaving), el.show(x));
       b.onmouseleave = b.onblur = () => (clearTimeout(leaving), (leaving = setTimeout(() => el.isConnected && el.show(null), 120)));
-      b.onclick = async () => {
-        if (!e.installed) return install(e);
-        if (x.preset) return pick(e.pid, x.preset);
-        b.disabled = true;
-        err.textContent = "";
-        try {
-          const r = await env.invoke("gallery_widget", { link: x.item.link, plugin: e.pid });
-          // One that reaches the local network goes through the import summary, which says so.
-          if (r.warnings?.length) return openLink(x.item.link);
-          pick(e.pid, r.widget);
-        } catch (error) {
-          err.textContent = t("Cannot add it: {error}", { error: error?.message || error });
-        } finally {
-          b.disabled = false;
-        }
-      };
+      b.onclick = () => addSetup(x, b);
       return b;
+    }
+
+    /** Adds setup `x` (a preset, a gallery widget `{ item }`, or `{}` for the plugin as it comes), from a chip `b` or the detail page. */
+    async function addSetup(x, b = null) {
+      if (!e.installed) return install(e);
+      if (x.preset || !x.item) return pick(e.pid, x.preset ?? null);
+      if (b) b.disabled = true;
+      err.textContent = "";
+      try {
+        const r = await env.invoke("gallery_widget", { link: x.item.link, plugin: e.pid });
+        // One that reaches the local network goes through the import summary, which says so.
+        if (r.warnings?.length) return openLink(x.item.link);
+        pick(e.pid, r.widget);
+      } catch (error) {
+        err.textContent = t("Cannot add it: {error}", { error: error?.message || error });
+      } finally {
+        if (b) b.disabled = false;
+      }
     }
   }
 

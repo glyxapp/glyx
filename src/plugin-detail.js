@@ -24,8 +24,10 @@ const KINDS = { widget: () => t("Widget"), app: () => t("Mini app"), pet: () => 
 
 /**
  * Opens the detail page of plugin `pid`. `opts`: `env` (settingsEnv: invoke, lab, cellPx,
- * openPermissions), `onAdd(preset | null)` to add it from here (Add widget), `onInstall()`,
- * `openApp()` (Mini apps). Without the plugin installed or in a catalog, nothing opens.
+ * openPermissions), `onAdd(setup)` to add it from here (Add widget: `{}` as it comes, `{ preset }`,
+ * or a glyx.org widget `{ item }`), `onInstall()`, `openApp()` (Mini apps). Without the plugin
+ * installed or in a catalog, nothing opens. Without `onAdd`, a glyx.org widget of an installed
+ * plugin is added through the import summary, as the Gallery adds it.
  */
 export async function openPluginDetail(pid, opts = {}) {
   const invoke = opts.env?.invoke ?? globalThis.window?.__TAURI__?.core.invoke;
@@ -95,7 +97,7 @@ function render(p, opts) {
   ].filter(Boolean);
   const act = (label, run, primary = false, ic = null) => h("button", { type: "button", class: `btn${primary ? " primary" : ""}`, onclick: run }, ic ? svgIcon(ic) : "", label);
   const actions = [
-    opts.onAdd && p.installed && hasWidget(p.kinds) && act(t("Add"), () => (close(), opts.onAdd(null)), true, "plus"),
+    opts.onAdd && p.installed && hasWidget(p.kinds) && act(t("Add"), () => (close(), opts.onAdd({})), true, "plus"),
     p.canInstall && act(t("Install"), () => (close(), opts.onInstall ? opts.onInstall() : opts.invoke("gallery_open", { link: p.link })), true),
     opts.openApp && p.app && act(t("Open {name}", { name: p.app.name }), () => (close(), opts.openApp()), !opts.onAdd, "out"),
     p.installed && opts.env?.openPermissions && act(t("Permissions…"), () => (close(), opts.env.openPermissions(p.pid))),
@@ -109,8 +111,8 @@ function render(p, opts) {
     p.description && p.description !== p.summary ? sec(t("About it"), h("p", { class: "pd-desc" }, p.description)) : "",
     p.variants.length > 1 ? sec(t("Ways to show it"), list(p.variants.map((v) => [v.label, v.description]))) : "",
     p.presets.length || p.fromGlyx.length ? sec(t("Ready-made setups"), list([
-      ...p.presets.map((x) => [x.name, x.description, opts.onAdd && act(t("Add"), () => (close(), opts.onAdd(x.preset)))]),
-      ...p.fromGlyx.map((x) => [`◆ ${x.name}`, x.description || t("From glyx.org")]),
+      ...p.presets.map((x) => [x.name, x.description, opts.onAdd && act(t("Add"), () => (close(), opts.onAdd({ preset: x.preset })))]),
+      ...p.fromGlyx.map((x) => [`◆ ${x.name}`, x.description || t("From glyx.org"), addGlyx(p, x.item, opts, act)]),
     ])) : "",
     p.templates.length ? sec(t("Page templates with it"), list(p.templates.map((x) => [x.name, t("{n} widgets", { n: x.count ?? (x.widgets || []).length }),
       act(t("Add template"), () => (close(), opts.invoke("gallery_open", { link: x.link })))]))) : "",
@@ -124,6 +126,15 @@ function render(p, opts) {
       : h("p", { class: "d-note" }, t("Needs no network, files or system access."))),
     h("p", { class: "pd-id" }, p.pid),
   ];
+}
+
+/**
+ * The button of a glyx.org widget `item` of plugin `p`: Add widget adds it as its chip does (or
+ * installs the plugin first); elsewhere it goes through the import summary, once the plugin is here.
+ */
+function addGlyx(p, item, opts, act) {
+  if (opts.onAdd) return act(p.installed ? t("Add") : t("Install…"), () => (opts.close(), opts.onAdd({ item })));
+  return p.installed && item.link ? act(t("Add"), () => (opts.close(), opts.invoke("gallery_open", { link: item.link }))) : "";
 }
 
 /** Its pictures in a row: each display running (installed), then its screenshots and the catalog's; one clicked fills the page. */
