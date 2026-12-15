@@ -4,6 +4,18 @@ All notable changes to Glyx. The release workflow publishes the section of a ver
 
 ## [Unreleased]
 
+### Dashboard
+
+- A card that is still loading shows soft grey bars in its place instead of an empty box, until its first data arrives. A card that loads quickly never shows them, and they stay still when Windows' *Animation effects* are off.
+- The buttons that show only when you point at something (a card's title bar, a tab's ✕, a mini app's ⋯) stay a moment after the mouse leaves, so they no longer blink as you cross a gap. An app tab no longer shrinks when its ✕ hides, so the tabs after it stay where they were.
+- In *Add widget*, moving from one setup to the next no longer flashes the plain widget in between.
+- Clicking a card's bottom edge, or the edges in *Edit layout*, no longer resizes it by accident: a small shake while clicking, or the first click of the double-click that goes back to *Auto*, used to make the card *Fixed* at its height and save it. An edge now moves once you pull it a few pixels.
+
+### Settings
+
+- *Reopen mini app windows* (*General*) and *Check automatically* (*About & updates*) go back to how they were if the change could not be made, instead of showing a setting that is not in force.
+- A button on the *Sync* page no longer stays greyed out after its action fails.
+
 ### Pets and mini apps
 
 - Beagle's ball and bone land with weight: when one hits the floor hard, the whole scene holds still for a split second as it thuds, the way a game makes a hit felt. It doesn't when Windows' *Animation effects* are off.
