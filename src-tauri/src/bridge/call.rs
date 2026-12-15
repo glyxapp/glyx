@@ -5,7 +5,7 @@
 use serde_json::Value;
 use tauri::AppHandle;
 
-use super::{acts, data, db, feeds, lan, lock, netinfo, otp};
+use super::{acts, data, db, feeds, lan, lock, netinfo, otp, permissions};
 use crate::error::CallResult;
 use crate::plugins::Plugin;
 use crate::state::{AppState, Instance};
@@ -129,6 +129,10 @@ methods! {
     LanStage = "lan.stage",
     LanStageChunk = "lan.stageChunk",
     LanSendStaged = "lan.sendStaged",
+    LanAskReceive = "lan.askReceive",
+    LanStopReceiving = "lan.stopReceiving",
+    PermissionsList = "permissions.list",
+    PermissionsRequest = "permissions.request",
     Device = "device",
     SyncStatus = "sync.status",
     Notify = "notify",
@@ -266,6 +270,10 @@ pub async fn dispatch(c: &Call<'_>, method: Method, args: Value) -> CallResult<V
         LanStage => lan::stage(c, &args).await,
         LanStageChunk => lan::stage_chunk(c, &args).await,
         LanSendStaged => lan::send_staged(c, &args).await,
+        LanAskReceive => lan::ask_receive(c).await,
+        LanStopReceiving => lan::stop_receiving(c).await,
+        PermissionsList => permissions::list(c),
+        PermissionsRequest => permissions::request(c, &args).await,
         Device => Ok(super::device(c.state)),
         SyncStatus => Ok(c.state.sync.status_for_pages()),
         Notify => acts::notify_call(c, &args),

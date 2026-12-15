@@ -28,6 +28,24 @@ pub fn check_net(plugin: &Plugin, inst: &Instance, access: &crate::access::Acces
 /// whole (access.rs WHOLE). The rest (storage, net hosts, notify…) go with the plugin.
 pub const REVOCABLE: [&str; 6] = ["lan", "net.lan", "clipboard", "media", "keys", "commands"];
 
+/// What a revocable permission (one `scope` of it, WHOLE for one granted whole) lets a plugin do,
+/// in the user's language, for the dialog of `host.permissions.request` (bridge/permissions.rs).
+/// The words are the install dialog's (import/mod.rs describe_permissions).
+pub fn revocable_label(perm: &str, scope: &str) -> String {
+    use crate::lang::say;
+    match (perm, scope) {
+        ("lan", "peers") => say("See the names of nearby devices on your local network", "Xem tên các máy gần đây trong mạng nội bộ").into(),
+        ("lan", "messages") => say("Message itself on devices you paired", "Nhắn tin với chính nó trên các máy đã ghép đôi").into(),
+        ("lan", "files") => say("Send files you pick to other devices, and see files you received", "Gửi tệp bạn chọn tới máy khác, và thấy các tệp bạn đã nhận").into(),
+        ("net.lan", _) => say("Reach devices on your local network", "Kết nối tới các thiết bị trong mạng nội bộ").into(),
+        ("clipboard", _) => say("Put text on the clipboard", "Chép chữ vào bộ nhớ tạm").into(),
+        ("media", _) => say("See what is playing in any app, and play, pause or skip it", "Xem nội dung đang phát trong mọi app, và phát, dừng hay chuyển bài").into(),
+        ("keys", _) => say("Count the keys you press and words you type in any app (not which keys)", "Đếm số phím bạn bấm và số từ bạn gõ trong mọi app (không biết là phím nào)").into(),
+        ("commands", entry) => say("Run the command {entry} of another package", "Chạy lệnh {entry} của gói khác").replace("{entry}", entry),
+        (perm, scope) => format!("{perm} {scope}"),
+    }
+}
+
 /// Refused as REVOKED when the user turned `perm` of `pid` off; the caller checked it is declared.
 pub fn revocable(access: &crate::access::Access, pid: &str, perm: &str) -> CallResult<()> {
     if access.on(pid, perm) { Ok(()) } else { Err(CallError::new(Code::Revoked, format!("the \"{perm}\" permission was turned off in Settings"))) }

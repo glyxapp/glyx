@@ -344,6 +344,39 @@ pub async fn ask_send(app: &AppHandle, to: &str, names: &[String], total: u64) -
     rx.await.unwrap_or(false)
 }
 
+/// Glyx's own dialog when `plugin` asks that others on this network may send to this computer
+/// (`lan.askReceive`): while a page of the local network is open, always, or not (None).
+pub async fn ask_receive(app: &AppHandle, plugin: &str, me: &str) -> Option<Receive> {
+    use tauri_plugin_dialog::{DialogExt as _, MessageDialogButtons, MessageDialogKind, MessageDialogResult};
+    let (tx, rx) = tokio::sync::oneshot::channel();
+    let open = crate::lang::say("While the app is open", "Khi app đang mở").to_string();
+    let always = crate::lang::say("Always", "Luôn luôn").to_string();
+    let no = crate::lang::say("Not now", "Không").to_string();
+    let text = crate::lang::say(
+        "{plugin} asks that devices on your local network can send files and messages to {me}.\n\nWhile the app is open: only while an app of the local network is open.\nAlways: also while Glyx is in the tray.\n\nThe first time, Windows asks whether Glyx may take connections: allow it on the networks you use here. You can change this in Settings › Local network.",
+        "{plugin} xin cho các máy trong mạng nội bộ gửi tệp và tin nhắn tới {me}.\n\nKhi app đang mở: chỉ nhận trong lúc một app mạng nội bộ đang mở.\nLuôn luôn: nhận cả khi Glyx ẩn xuống khay.\n\nLần đầu, Windows sẽ hỏi có cho Glyx nhận kết nối không: hãy cho phép trên các mạng bạn dùng ở đây. Đổi lại được trong Cài đặt › Mạng nội bộ.",
+    )
+    .replace("{plugin}", plugin)
+    .replace("{me}", me);
+    let (o, al) = (open.clone(), always.clone());
+    app.dialog()
+        .message(text)
+        .title(crate::lang::say("Glyx: let others send to this computer?", "Glyx: cho máy khác gửi tới máy này?"))
+        .kind(MessageDialogKind::Info)
+        .buttons(MessageDialogButtons::YesNoCancelCustom(open, always, no))
+        .show_with_result(move |r| {
+            let chosen = match r {
+                MessageDialogResult::Yes => Some(Receive::Open),
+                MessageDialogResult::No => Some(Receive::Always),
+                MessageDialogResult::Custom(s) if s == o => Some(Receive::Open),
+                MessageDialogResult::Custom(s) if s == al => Some(Receive::Always),
+                _ => None,
+            };
+            let _ = tx.send(chosen);
+        });
+    rx.await.ok().flatten()
+}
+
 pub fn human(bytes: u64) -> String {
     const U: [&str; 5] = ["B", "KB", "MB", "GB", "TB"];
     let mut v = bytes as f64;

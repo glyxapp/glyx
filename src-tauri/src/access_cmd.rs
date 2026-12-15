@@ -15,7 +15,7 @@ use crate::state::AppState;
 
 /// The scopes of `perm` that `p` declares: `lan`'s known ones, `commands`' entries, or WHOLE for
 /// a permission granted whole when declared. Empty when it does not ask for it.
-fn declared(p: &Plugin, perm: &str) -> Vec<String> {
+pub(crate) fn declared(p: &Plugin, perm: &str) -> Vec<String> {
     let m = &p.manifest.permissions;
     let whole = |on: bool| if on { vec![WHOLE.to_string()] } else { Vec::new() };
     match perm {

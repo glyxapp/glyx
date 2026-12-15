@@ -17,6 +17,10 @@ import { ASK_PER_MIN, askLimits } from "./ask-limits.js";
 import { clean, pinAsk, withPins } from "./pin.js";
 import { t } from "./i18n.js";
 
+// Calls only from a click or key in a page someone sees: a file picker, a file opened, a sweep of
+// the network, a pairing, a permission or receiving asked for (docs/lan-drop.md §6.7, DESIGN.md §4.3).
+const ON_CLICK = new Set(["lan.pickAndSend", "lan.open", "lan.rescan", "lan.pair", "lan.unpair", "lan.share", "lan.askReceive", "lan.stopReceiving", "permissions.request"]);
+
 export { ASK_PER_MIN };
 
 /**
@@ -96,9 +100,8 @@ export function callAnswerer(deps) {
         limited("confirm", w);
         if (!(await confirmOnce(w, t("Open {url} in your browser?", { url: String(a.url ?? "").slice(0, 300) }), t("Open")))) throw { code: "CANCELLED", message: "The user chose not to open it" };
       }
-      // A file picker, a file opened, a sweep of the network: from a click or key in a page
-      // someone sees, never on their own (docs/lan-drop.md §6.7).
-      if (["lan.pickAndSend", "lan.open", "lan.rescan", "lan.pair", "lan.unpair", "lan.share"].includes(m.method) && (a.gesture === false || !seen || f.kind === "headless")) {
+      // Never on their own (ON_CLICK).
+      if (ON_CLICK.has(m.method) && (a.gesture === false || !seen || f.kind === "headless")) {
         throw { code: "NO_GESTURE", message: "Only from a click in a page the user sees" };
       }
       // Glyx's PIN is the shell's to ask (pin.js): none of the page's goes on, and one it needs is asked here.

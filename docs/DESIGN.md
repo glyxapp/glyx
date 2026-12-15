@@ -238,6 +238,13 @@ Giới hạn kích thước: gói tải về tối đa 12 MB, sau giải nén t�
 
 Khi cài plugin hoặc khi bản cập nhật **thêm** quyền mới, host hiện hộp thoại để user đồng ý: lúc cài, `import/mod.rs` so quyền của gói mới với gói đang cài và đưa những quyền thêm vào (`added`) lên hộp thoại. Không có file quyền đã đồng ý riêng: đồng ý là cài gói, và ở mỗi lệnh gọi Rust (`perm.rs`) so với manifest của gói đang cài.
 
+**Xin thêm quyền** (với mọi plugin, `host.permissions`, `bridge/permissions.rs`). Plugin có thêm quyền chỉ bằng hai đường:
+
+- **Quyền manifest không khai**: không bao giờ xin được lúc chạy (`permissions.request` trả `UNDECLARED`). Chỉ một bản mới có khai quyền đó mới có nó, và bản đó đi qua hộp thoại cài, nơi quyền mới được nêu riêng (`added`). Vì vậy bản 1 không xin quyền A thì không bao giờ có A; bản 2 xin thêm A thì người dùng thấy A trong hộp thoại cập nhật, đồng ý mới cài (test `an_update_that_asks_for_more_says_so`, `a_permission_comes_with_the_version_that_declares_it`).
+- **Quyền manifest có khai mà người dùng đã tắt** trong Cài đặt › Quyền (`perm.rs` `REVOCABLE`: `lan` từng phạm vi, `commands` từng lệnh, `net.lan`, `clipboard`, `media`, `keys`): plugin xin lại được bằng `host.permissions.request(perm, scope?)`, chỉ từ một cú bấm trong trang người dùng đang thấy (`frame-calls.js`, không thì `NO_GESTURE`). Glyx hỏi bằng hộp thoại của chính nó (*Cho phép* / *Không cho*); đồng ý thì bật như Cài đặt bật, có ghi nhật ký truy cập. Người dùng nói không thì cùng lời xin đó được trả *không* ngay, không hỏi, trong 10 phút. Quyền đang có thì trả `{ granted: true }` không hỏi. `host.permissions.list()` cho biết quyền nào đang bật.
+
+Quyền đã tắt thì bản cập nhật không bật lại: chỉ người dùng bật lại, trong Cài đặt hay khi plugin xin.
+
 ### 4.4 SDK API (apiVersion 1)
 
 Quota Claude chính xác không còn là quyền riêng (`ai.usage.exact` trong bản nháp): nó đến từ đăng nhập Claude Code hoặc statusline (mục 11.2b), và chỉ widget có sẵn gọi được các lệnh bật nó.

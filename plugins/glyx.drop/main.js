@@ -17,7 +17,11 @@
     getApp: { en: "On a phone: install LocalSend (free, open source) and open it on the same Wi-Fi.", vi: "Trên điện thoại: cài LocalSend (miễn phí, mã nguồn mở) và mở nó trong cùng mạng Wi-Fi." },
     pick: { en: "Pick a device to chat and send files.", vi: "Chọn một máy để nhắn tin và gửi tệp." },
     running: { en: "{name} is visible on this network", vi: "{name} đang hiện trong mạng này" },
-    sendOnly: { en: "{name} sends only: others cannot send to it (Settings › Local network)", vi: "{name} chỉ gửi đi: máy khác không gửi tới được (Cài đặt › Mạng nội bộ)" },
+    sendOnly: { en: "{name} sends only: others cannot send to it", vi: "{name} chỉ gửi đi: máy khác không gửi tới được" },
+    letSend: { en: "Let others send…", vi: "Cho máy khác gửi tới…" },
+    letSendTip: { en: "Glyx asks you whether devices on this network may send files and messages here", vi: "Glyx sẽ hỏi bạn có cho các máy trong mạng này gửi tệp và tin nhắn tới đây không" },
+    stopRecv: { en: "Stop receiving", vi: "Dừng nhận" },
+    stopRecvTip: { en: "Others can no longer send here; you can still send", vi: "Máy khác không gửi tới đây được nữa; bạn vẫn gửi đi được" },
     public: { en: "Off: Windows calls this network Public. Glyx reaches no device on it.", vi: "Tắt: Windows xếp mạng này là Công cộng. Glyx không kết nối máy nào trên mạng này." },
     offline: { en: "Not on a network now.", vi: "Hiện không ở trong mạng nào." },
     revoked: { en: "Turned off in Settings › Local network.", vi: "Đã bị tắt trong Cài đặt › Mạng nội bộ." },
@@ -490,10 +494,13 @@
     rescan.onclick = () => host.lan.rescan().then(load, toast);
     const stext = el("span", "stext", "");
     const st = el("div", "status", el("span", "dot"), stext);
+    // Receiving is the user's to turn on: the button asks Glyx, which asks the user in its own dialog.
+    const recv = el("button", "btn recv", "");
+    recv.onclick = () => (status?.receive && status.receive !== "off" ? host.lan.stopReceiving() : host.lan.askReceive()).then(load, toast);
     const shareText = el("span", "", T("share"));
     const shareBtn = el("button", "btn", svg("link"), shareText);
     shareBtn.onclick = () => (shareNow && !shareNow.ended ? openShare() : startShare());
-    const head = el("header", "g-apphead", h1, st, el("span", "g-grow"), shareBtn, rescan);
+    const head = el("header", "g-apphead", h1, st, recv, el("span", "g-grow"), shareBtn, rescan);
     const side = el("nav", "side g-nav");
     side.setAttribute("aria-label", T("title"));
     const convHead = el("div", "conv-head");
@@ -537,7 +544,7 @@
     sharing.onkeydown = (e) => e.key === "Escape" && closeShare();
     root.className = "g-page chatpage";
     root.replaceChildren(head, body, sharing);
-    screen = { filesView, shareBtn, shareText, sharing, rescan, st, stext, side, convHead, thread, input, attach, go, note, conv, blank, body, shown: null, count: -1 };
+    screen = { filesView, shareBtn, shareText, sharing, rescan, recv, st, stext, side, convHead, thread, input, attach, go, note, conv, blank, body, shown: null, count: -1 };
   }
 
   function sideItem(p, h, read) {
@@ -565,6 +572,11 @@
     const s = screen;
     s.st.className = `status ${problem ? "off" : "on"}`;
     s.stext.textContent = problem ? problemText() : T(status?.receiving ? "running" : "sendOnly", { name: status?.name || "" });
+    const on = !!status?.receive && status.receive !== "off";
+    s.recv.hidden = !!problem;
+    s.recv.textContent = T(on ? "stopRecv" : "letSend");
+    s.recv.title = T(on ? "stopRecvTip" : "letSendTip");
+    s.recv.classList.toggle("primary", !on);
     s.rescan.disabled = !!problem;
     s.shareBtn.disabled = !!problem || !canFiles();
     const open = shareNow && !shareNow.ended;

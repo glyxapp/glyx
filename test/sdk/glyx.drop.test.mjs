@@ -153,3 +153,32 @@ test("files dropped on the page go to the host in pieces, then to the device", a
   assert.deepEqual(seen, [[5, 5]], "progress by the bytes handed over");
   assert.deepEqual(await p.host.lan.sendFiles("a1b2c3d4e5f60718", []), { cancelled: true });
 });
+
+test("sending only, the screen asks Glyx to let others send; receiving, it stops", async () => {
+  const p = await mockHost(DIR, { mode: "panel", locale: "vi-VN", lanReceive: "off" });
+  await p.settle();
+  const recv = () => p.run('[document.querySelector(".recv").textContent, document.querySelector(".recv").hidden]');
+  assert.match(p.run('document.querySelector(".status").textContent'), /DEV-PC chỉ gửi đi/);
+  assert.deepEqual(recv(), ["Cho máy khác gửi tới…", false]);
+  // Glyx asks its user (the dev host's says While the app is open); the page only hears the answer.
+  p.run('document.querySelector(".recv").click()');
+  await p.settle();
+  assert.match(p.run('document.querySelector(".status").textContent'), /DEV-PC đang hiện trong mạng này/);
+  assert.equal((await p.host.lan.status()).receive, "open");
+  assert.deepEqual(recv(), ["Dừng nhận", false]);
+  p.run('document.querySelector(".recv").click()');
+  await p.settle();
+  assert.equal((await p.host.lan.status()).receive, "off");
+  assert.deepEqual(recv(), ["Cho máy khác gửi tới…", false]);
+});
+
+test("a permission is asked back only when the manifest declares it", async () => {
+  const p = await mockHost(DIR, { mode: "panel", locale: "vi-VN" });
+  await p.settle();
+  const list = await p.host.permissions.list();
+  assert.deepEqual(list.map((x) => `${x.perm} ${x.scope}`).sort(), ["lan files", "lan messages", "lan peers"]);
+  assert.deepEqual(await p.host.permissions.request("lan", "files"), { granted: true });
+  // Not in its manifest: only a version that declares it gets it, through the install dialog.
+  await assert.rejects(p.host.permissions.request("keys"), { code: "UNDECLARED" });
+  assert.ok(p.host.supports("permissions") && p.host.supports("lan.receive"));
+});

@@ -174,7 +174,7 @@ Changed from the first draft (2026-12-09): this is a **public SDK API**, not onl
 | Pairing, unpairing, blocking | Hear events: a device comes or goes, progress, a message, a file received |
 | Each plugin's grants, the access log (§6.4, §6.5) | |
 
-No call lets a plugin turn listening on, change the folder, pair or accept a file. Those live in Settings › Local network (§6.6) and in the shell's dialogs.
+No call lets a plugin turn listening on, change the folder, pair or accept a file. Those live in Settings › Local network (§6.6) and in the shell's dialogs. A plugin can only **ask** (2026-12-15): `lan.askReceive()` from a click opens Glyx's dialog (*While the app is open* / *Always* / *Not now*), and only the user's answer turns listening on. `glyx.drop` has a *Let others send…* button beside its status line, *Stop receiving* while it receives. A permission the user turned off is asked back with `host.permissions.request` (DESIGN.md §4.3).
 
 ### 6.2 Scopes (`permissions.lan`)
 
@@ -257,6 +257,8 @@ Full types in `glyx-sdk.d.ts`; `supports("lan")`. Every call checks the granted 
 | `lan.unpair(peer)` | `messages` | This computer forgets it; the other then refuses its messages. Needs a click |
 | `lan.send(peer, data)` | `messages` | JSON to the same plugin on a paired Glyx computer, or `{ text }` to a LocalSend device; resolves when it arrived (`delivered`) or was queued (`queued`, then a `sent` event) |
 | `lan.inbox()` | `messages` | The messages that came for this plugin, taken: the page keeps them (they are not handed twice) |
+| `lan.askReceive()` | any | Asks that others can send here: Glyx asks in its own dialog (`open`, `always` or no); `{ receive }`. Not asked while receiving. On a click; on a Public network `OFFLINE` |
+| `lan.stopReceiving()` | any | Stops receiving (`off`), sending goes on; no question. On a click |
 | `lan.cancel(transferId)` | `files` | |
 | `lan.open(fileId, { reveal? })` | `files` | Opens a received file, or shows it in Explorer; needs a click |
 | `lan.on(event, cb)` | per event | `peers`, `transfer` (progress, done, failed), `message` (`{ from, data, at }`), `received` (a file) |

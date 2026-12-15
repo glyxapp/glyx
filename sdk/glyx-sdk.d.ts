@@ -1278,6 +1278,16 @@ export interface GlyxHost {
     /** Closes the share now. `files`. */
     shareStop(): Promise<boolean>;
     /**
+     * Asks that others on this network can send here: Glyx asks its user in its own dialog (while
+     * an app of the local network is open, always, or not), and only that answer turns receiving
+     * on, as Settings › Local network would. Resolves with what it is now; asks nothing when it is
+     * already on. On a click (NO_GESTURE otherwise); OFFLINE on a network Windows calls Public.
+     * Any scope. `supports("lan.receive")`.
+     */
+    askReceive(): Promise<{ receive: "off" | "open" | "always" }>;
+    /** Others can no longer send here (sending goes on); no question. On a click. Any scope. */
+    stopReceiving(): Promise<{ receive: "off" }>;
+    /**
      * Files dropped on the page (a drop's `dataTransfer.files`) to `peer`: read and handed to Glyx
      * (2 GB at most at once), then the user is asked in Glyx's own dialog before they go. Same
      * answer as `pickAndSend`. `files`.
@@ -1289,6 +1299,24 @@ export interface GlyxHost {
     on(event: "sent", cb: (e: { id: string; state: "delivered" | "failed"; error: string | null }) => void): () => void;
     on(event: "transfer", cb: (e: { id: string }) => void): () => void;
     on(event: "received", cb: (e: { fileId: string }) => void): () => void;
+  };
+  /**
+   * Permissions after install (DESIGN.md §4.3). The user may turn some off in Settings ›
+   * Permissions (`lan` scope by scope, `commands` command by command, `net.lan`, `clipboard`,
+   * `media`, `keys` whole): a call then rejects with REVOKED, and the plugin may ask for it back.
+   * One its manifest does not declare it never gets here: a new version that declares it does,
+   * and the install dialog names it to the user. `supports("permissions")`.
+   */
+  permissions: {
+    /** The permissions the user may turn off, one entry a scope (`"*"` for one granted whole), and whether each is on now. */
+    list(): Promise<{ perm: string; scope: string; granted: boolean; label: string }[]>;
+    /**
+     * Asks for one back: Glyx asks the user in its own dialog, unless it is on already
+     * (`{ granted: true }`, no question). After a no, the same ask is answered no without a
+     * dialog for 10 minutes. On a click (NO_GESTURE otherwise); UNDECLARED when the manifest
+     * does not declare it. `scope`: the lan scope, the commands entry; none for one granted whole.
+     */
+    request(perm: "lan" | "net.lan" | "clipboard" | "media" | "keys" | "commands" | (string & {}), scope?: string): Promise<{ granted: boolean }>;
   };
   alarm: {
     set(name: string, at: number | Date, notification?: { title?: string; body?: string }): Promise<void>;

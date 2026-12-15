@@ -175,3 +175,17 @@ test("an option a page picks (host.actions.choose) waits its turn with the widge
   held.shift()();
   assert.equal(await other, true);
 });
+
+test("a permission asked back, receiving on the LAN turned on or off: only from a click in a page someone sees", async () => {
+  const { calls, log } = setup();
+  for (const method of ["permissions.request", "lan.askReceive", "lan.stopReceiving"]) {
+    for (const [f, gesture] of [[frame("card"), false], [frame("card", { seen: false }), true], [frame("headless", { seen: false }), true]]) {
+      const r = await ask(calls, f, method, { perm: "keys", gesture });
+      assert.equal(r.error?.code, "NO_GESTURE", `${method} from ${f.kind}`);
+    }
+    assert.equal((await ask(calls, frame("panel"), method, { perm: "keys", gesture: true })).ok, true, method);
+  }
+  // The host asks the user in its own dialog: the shell asks nothing of its own.
+  assert.deepEqual(log.asked, []);
+  assert.deepEqual(log.invoked, ["permissions.request", "lan.askReceive", "lan.stopReceiving"]);
+});

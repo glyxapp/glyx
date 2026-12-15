@@ -449,7 +449,15 @@ impl Node {
                 let svc = hyper::service::service_fn(move |req| {
                     let node = node.clone();
                     let who = who.clone();
-                    async move { Ok::<_, Infallible>(node.route(req, addr, who.as_deref()).await) }
+                    async move {
+                        let (method, path) = (req.method().clone(), req.uri().path().to_string());
+                        let resp = node.route(req, addr, who.as_deref()).await;
+                        // What came and how it was answered, never a body: why a device's send failed is in the log.
+                        if path != proto::INFO {
+                            log::info!("lan: {method} {path} from {}: {}", addr.ip(), resp.status().as_u16());
+                        }
+                        Ok::<_, Infallible>(resp)
+                    }
                 });
                 let _ = hyper::server::conn::http1::Builder::new()
                     .timer(TokioTimer::new())

@@ -426,6 +426,34 @@ pages: []
         assert_eq!((s["previous"].clone(), s["added"].clone()), (Value::Null, json!([])));
     }
 
+    /// v1 asks for no LAN, keys or clipboard; v2 asks for them: the install dialog names each as
+    /// added, so the update cannot slip one in. What v1 had is not named again. (Once installed,
+    /// v2 has them: bridge/permissions.rs `a_permission_comes_with_the_version_that_declares_it`.)
+    #[test]
+    fn an_update_that_asks_for_more_says_so() {
+        let root = Path::new("user-plugins");
+        let manifest = |version: &str, perms: &str| format!(r#"{{"id":"acme.drop","name":"Drop","version":"{version}","apiVersion":3,"permissions":{perms}}}"#);
+        let v1 = Plugin::new(serde_json::from_str(&manifest("1.0.0", r#"{"storage":true}"#)).unwrap(), root.join("acme.drop"));
+        let v2 = manifest("2.0.0", r#"{"storage":true,"lan":["peers","files"],"keys":true,"clipboard":true}"#);
+        let pkg = unpack(&zip_of(&[("manifest.json", &v2), ("index.html", "<p>")])).unwrap();
+        let s = summarize_source(&pkg, Some(&v1), root);
+        assert_eq!(s["previous"], "1.0.0");
+        assert_eq!(
+            s["added"],
+            json!([
+                "See the names of nearby devices on your local network",
+                "Send files you pick to other devices, and see files you received",
+                "Count the keys you press and words you type in any app (not which keys)",
+                "Put text on the clipboard",
+            ])
+        );
+        // v3 adds one more lan scope: only that one is new.
+        let v3 = manifest("3.0.0", r#"{"storage":true,"lan":["peers","messages","files"],"keys":true,"clipboard":true}"#);
+        let v2_installed = Plugin::new(serde_json::from_str(&v2).unwrap(), root.join("acme.drop"));
+        let pkg = unpack(&zip_of(&[("manifest.json", &v3), ("index.html", "<p>")])).unwrap();
+        assert_eq!(summarize_source(&pkg, Some(&v2_installed), root)["added"], json!(["Message itself on devices you paired"]));
+    }
+
     #[test]
     fn gallery_widgets_are_checked() {
         let w = read_gallery_widget(r#"{"plugin":"glyx.rss","id":"rss-9","x":3,"config":{"feeds":["https://example.com/feed"]}}"#, Some("glyx.rss")).unwrap();

@@ -174,7 +174,7 @@ Cho người không cài gì: người dùng chọn file, Glyx mở phiên downl
 | Ghép đôi, gỡ ghép đôi, chặn máy | Nghe sự kiện: máy đến, máy đi, tiến độ, tin tới, file đã nhận |
 | Quyền của từng plugin, nhật ký truy cập (§6.4, §6.5) | |
 
-Không có lời gọi nào để plugin bật nghe, đổi chỗ lưu, ghép đôi hay đồng ý nhận file. Những việc đó nằm trong Settings › Mạng nội bộ (§6.6) và trong hộp thoại của shell.
+Không có lời gọi nào để plugin bật nghe, đổi chỗ lưu, ghép đôi hay đồng ý nhận file. Những việc đó nằm trong Settings › Mạng nội bộ (§6.6) và trong hộp thoại của shell. Plugin chỉ **xin** được (2026-12-15): `lan.askReceive()` từ một cú bấm mở hộp thoại của Glyx (*Khi app đang mở* / *Luôn luôn* / *Không*), và chỉ câu trả lời của người dùng bật nghe. `glyx.drop` có nút *Cho máy khác gửi tới…* cạnh dòng trạng thái, thành *Dừng nhận* khi đang nhận. Quyền đã bị tắt thì xin lại bằng `host.permissions.request` (DESIGN.md §4.3).
 
 ### 6.2 Phạm vi quyền (`permissions.lan`)
 
@@ -257,6 +257,8 @@ Kiểu đầy đủ ở `glyx-sdk.d.ts`; `supports("lan")`. Mọi lời gọi ki
 | `lan.unpair(peer)` | `messages` | Máy này quên máy kia; máy kia sau đó từ chối tin nhắn của nó. Cần một cú bấm |
 | `lan.send(peer, data)` | `messages` | Gửi JSON tới cùng plugin trên một máy Glyx đã ghép đôi, hoặc `{ text }` tới máy LocalSend; trả khi máy kia nhận (`delivered`) hay xếp chờ (`queued`, rồi có sự kiện `sent`) |
 | `lan.inbox()` | `messages` | Các tin nhắn đã tới cho plugin này, lấy ra luôn: trang tự giữ (không được trao lần hai) |
+| `lan.askReceive()` | bất kỳ | Xin cho máy khác gửi tới: Glyx hỏi bằng hộp thoại của nó (`open`, `always` hay không); trả `{ receive }`. Đang nhận thì không hỏi. Cần cú bấm; mạng Public: `OFFLINE` |
+| `lan.stopReceiving()` | bất kỳ | Thôi nhận (`off`), vẫn gửi đi được; không hỏi. Cần cú bấm |
 | `lan.cancel(transferId)` | `files` | |
 | `lan.open(fileId, { reveal? })` | `files` | Mở file đã nhận, hay hiện trong Explorer; cần cú click |
 | `lan.on(event, cb)` | theo sự kiện | `peers`, `transfer` (tiến độ, xong, lỗi), `message` (`{ from, data, at }`), `received` (file) |

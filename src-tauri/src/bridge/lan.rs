@@ -7,6 +7,8 @@
 //! Windows the host opens, not from the page. Nothing here turns receiving on, accepts a file,
 //! says a pairing code matches or changes where files go: Settings and the host's own dialogs do
 //! (§6.1). A page may start a pairing on a click; the user confirms the code in the host's dialog.
+//! It may ask, on a click, that others can send here (`askReceive`): the user answers in the
+//! host's dialog, and only that answer turns receiving on.
 
 use std::collections::HashMap;
 use std::path::PathBuf;
@@ -142,6 +144,52 @@ pub async fn status(c: &Call<'_>) -> CallResult<Value> {
     let mut v = lan_drop::lan().status(&c.state.paths.data_root).await;
     v["scopes"] = json!(a.granted(c.pid(), "lan", &c.plugin.manifest.permissions.lan));
     Ok(v)
+}
+
+/// `lan.askReceive`: on a click (frame-calls.js), Glyx asks its user in its own dialog whether
+/// others on this network may send to this computer: while a page of the local network is open
+/// (`open`), always (`always`), or not. `{ receive }`, what it is now: the page never sets it, the
+/// user's answer does, as Settings › Local network would. Asked only while it is off; OFFLINE on a
+/// network Windows calls Public, where nothing is received whatever is chosen. Any scope (§6.1).
+pub async fn ask_receive(c: &Call<'_>) -> CallResult<Value> {
+    let a = check(c, None, "askReceive")?;
+    no_preview(c)?;
+    let root = c.state.paths.data_root.clone();
+    let now = lan_drop::settings(&root).receive;
+    if now != lan_drop::Receive::Off {
+        return Ok(json!({ "receive": now.as_str() }));
+    }
+    if lan_drop::lan().status(&root).await.get("network").and_then(Value::as_str) == Some("public") {
+        return Err(CallError::new(Code::Offline, "Windows calls this network Public: Glyx receives nothing on it"));
+    }
+    let name = lan_drop::settings(&root).name;
+    let chosen = lan_drop::ask_receive(c.app, &c.plugin.manifest.name, &name).await;
+    let Some(receive) = chosen else {
+        a.record(&Did { plugin: c.pid(), perm: "lan", action: "askReceive", refused: Some("the user said no"), ..Default::default() });
+        return Ok(json!({ "receive": "off" }));
+    };
+    a.record(&Did { plugin: c.pid(), perm: "lan", action: "askReceive", detail: Some(receive.as_str()), ..Default::default() });
+    let mut patch = serde_json::Map::new();
+    patch.insert("receive".into(), json!(receive.as_str()));
+    lan_drop::set_settings(&root, &patch);
+    lan_drop::applied(c.app, &root).await;
+    Ok(json!({ "receive": receive.as_str() }))
+}
+
+/// `lan.stopReceiving`: others may no longer send here (`off`, as Settings and the tray say it);
+/// sending goes on. No question: it only takes away. On a click. `{ receive: "off" }`. Any scope.
+pub async fn stop_receiving(c: &Call<'_>) -> CallResult<Value> {
+    let a = check(c, None, "stopReceiving")?;
+    no_preview(c)?;
+    let root = c.state.paths.data_root.clone();
+    if lan_drop::settings(&root).receive != lan_drop::Receive::Off {
+        a.record(&Did { plugin: c.pid(), perm: "lan", action: "stopReceiving", ..Default::default() });
+        let mut patch = serde_json::Map::new();
+        patch.insert("receive".into(), json!("off"));
+        lan_drop::set_settings(&root, &patch);
+        lan_drop::applied(c.app, &root).await;
+    }
+    Ok(json!({ "receive": "off" }))
 }
 
 /// `lan.peers`: the devices found on this network. `peers`.

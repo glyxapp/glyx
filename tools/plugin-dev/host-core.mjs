@@ -74,6 +74,11 @@ export function devHost(manifest, o = {}) {
   let lanShare = null;
   const lanLog = [];
   let lanSeq = 0;
+  // Others may send here: "open" unless the dev host is told otherwise (o.lanReceive); its user
+  // answers lan.askReceive with While the app is open.
+  let lanReceive = o.lanReceive || "open";
+  // The revocable permissions the dev host's user turned off (none) and asked back (permissions.request).
+  const REVOCABLE = { lan: () => permissions.lan || [], "net.lan": () => (permissions["net.lan"] ? ["*"] : []), clipboard: () => (permissions.clipboard ? ["*"] : []), media: () => (permissions.media ? ["*"] : []), keys: () => (permissions.keys ? ["*"] : []), commands: () => permissions.commands || [] };
   const lanEvent = (e) => lanLog.push(e);
   const lanTransfers = [
     { id: "t0", dir: "in", peer: "a1b2c3d4e5f60718", peerName: "Pixel 8 của An", state: "done", error: null, at: Date.now() - 3600000, size: 3_145_728, done: 3_145_728, files: [{ name: "IMG_2041.jpg", size: 3_145_728, done: 3_145_728, fileId: "r0" }] },
@@ -293,7 +298,17 @@ export function devHost(manifest, o = {}) {
     },
     // Send on the LAN (src-tauri/src/svc/lan_drop, docs/lan-drop.md §6): three made-up devices,
     // a file sent that arrives in a few seconds, one received; scopes as permissions.lan says.
-    "lan.status": () => (needLan(), { running: true, receiving: true, receive: "open", network: "private", name: "DEV-PC", error: null, scopes: permissions.lan }),
+    "lan.status": () => (needLan(), { running: true, receiving: lanReceive !== "off", receive: lanReceive, network: "private", name: "DEV-PC", error: null, scopes: permissions.lan }),
+    "lan.askReceive": () => (needLan(), lanReceive === "off" && log("lan", "asked to receive (the dev host says: while the app is open)"), lanReceive === "off" && (lanReceive = "open"), { receive: lanReceive }),
+    "lan.stopReceiving": () => (needLan(), (lanReceive = "off"), { receive: "off" }),
+    // Settings › Permissions: everything declared is on here; one not declared is UNDECLARED, as in Glyx.
+    "permissions.list": () => Object.entries(REVOCABLE).flatMap(([perm, of]) => of().map((scope) => ({ perm, scope, granted: true, label: `${perm} ${scope}` }))),
+    "permissions.request": (a) => {
+      const of = REVOCABLE[a?.perm];
+      const scope = a?.scope ?? "*";
+      if (of ? !of().includes(scope) : !permissions[a?.perm]) throw fail("UNDECLARED", `"${a?.perm}" ${scope} is not in manifest.json: a version that declares it asks for it when installed`);
+      return { granted: true };
+    },
     "lan.peers": () => (needLan("peers"), lanPeers()),
     "lan.rescan": () => (needLan("peers"), log("lan", "searched the network again"), true),
     "lan.pickAndSend": (a) => {

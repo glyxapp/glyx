@@ -238,6 +238,13 @@ Size limits: a downloaded package is at most 12 MB, at most 16 MB after unpackin
 
 When a plugin is installed, or when an update **adds** new permissions, the host shows a dialog for the user to agree: on install, `import/mod.rs` compares the new package's permissions with the installed package's and puts the added ones (`added`) in the dialog. There is no separate file of agreed permissions: agreeing is installing the package, and at every call Rust (`perm.rs`) checks against the installed package's manifest.
 
+**Asking for more** (every plugin, `host.permissions`, `bridge/permissions.rs`). A plugin gets more than it had in two ways only:
+
+- **A permission its manifest does not declare**: never at run time (`permissions.request` answers `UNDECLARED`). Only a new version that declares it gets it, and that version goes through the install dialog, which names what it adds (`added`). So if version 1 does not ask for permission A, it never has A; if version 2 adds A, the user sees A in the update's dialog and it installs only if they agree (tests `an_update_that_asks_for_more_says_so`, `a_permission_comes_with_the_version_that_declares_it`).
+- **A permission it declares that the user turned off** in Settings › Permissions (`perm.rs` `REVOCABLE`: `lan` scope by scope, `commands` command by command, `net.lan`, `clipboard`, `media`, `keys`): the plugin may ask for it back with `host.permissions.request(perm, scope?)`, only from a click in a page the user sees (`frame-calls.js`, else `NO_GESTURE`). Glyx asks in its own dialog (*Allow* / *Don't allow*); yes turns it on as Settings would, written to the access log. After a no, the same ask is answered no at once, without a dialog, for 10 minutes. One it has is `{ granted: true }` with no question. `host.permissions.list()` says which are on.
+
+An update never turns back on a permission the user turned off: only the user does, in Settings or when the plugin asks.
+
 ### 4.4 SDK API (apiVersion 1)
 
 The exact Claude quota is no longer a separate permission (`ai.usage.exact` in the draft): it comes from the Claude Code sign-in or the statusline (section 11.2b), and only built-in widgets can call the commands that turn it on.

@@ -163,6 +163,7 @@ export async function mockHost(dir, o = {}) {
     log: (kind, what) => said.push([kind, what]),
     confirm: o.confirm,
     fetch: o.fetch,
+    lanReceive: o.lanReceive,
   });
   const posts = [];
   win.parent = {

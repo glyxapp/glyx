@@ -114,6 +114,9 @@ pub struct Access {
     dir: PathBuf,
     grants: Mutex<Grants>,
     log: Mutex<Log>,
+    /// When the user last said no to a plugin asking a permission back (bridge/permissions.rs),
+    /// by `<plugin>\0<perm>\0<scope>`; in memory only, a restart forgets it.
+    refused: Mutex<HashMap<String, u64>>,
 }
 
 struct Log {
@@ -150,7 +153,7 @@ impl Access {
         let skip = entries.len().saturating_sub(MAX_ENTRIES);
         let entries: VecDeque<Entry> = entries.into_iter().skip(skip).collect();
         let next_id = entries.iter().map(|e| e.id).max().map_or(1, |m| m + 1);
-        let a = Access { dir: dir.to_path_buf(), grants: Mutex::new(grants), log: Mutex::new(Log { entries, next_id }) };
+        let a = Access { dir: dir.to_path_buf(), grants: Mutex::new(grants), log: Mutex::new(Log { entries, next_id }), refused: Mutex::default() };
         a.write_log_whole(&a.log.lock().unwrap());
         a
     }
@@ -172,6 +175,21 @@ impl Access {
     /// manifest declares it (the caller checked) and the user did not turn it off.
     pub fn on(&self, plugin: &str, perm: &str) -> bool {
         self.grant(plugin, perm).scopes.get(WHOLE).copied().unwrap_or(true)
+    }
+
+    /// When the user last said no to `plugin` asking `scope` of `perm` back.
+    pub fn refused_at(&self, plugin: &str, perm: &str, scope: &str) -> Option<u64> {
+        self.refused.lock().unwrap().get(&format!("{plugin}\0{perm}\0{scope}")).copied()
+    }
+
+    /// The user said no (`Some(when)`) or yes (None) to `plugin` asking `scope` of `perm` back.
+    pub fn set_refused(&self, plugin: &str, perm: &str, scope: &str, at: Option<u64>) {
+        let key = format!("{plugin}\0{perm}\0{scope}");
+        let mut r = self.refused.lock().unwrap();
+        match at {
+            Some(at) => r.insert(key, at),
+            None => r.remove(&key),
+        };
     }
 
     /// Takes away what a plugin was granted, when it is removed: installed again, it asks anew.

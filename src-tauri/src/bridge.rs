@@ -32,6 +32,7 @@ mod lock;
 mod lan;
 mod netinfo;
 mod otp;
+mod permissions;
 
 // Async like every command that waits for the running config: a reload holds it for a moment,
 // and a command on the main thread would hold every window with it.

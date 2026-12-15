@@ -35,7 +35,7 @@
   // The last weather told to the skin (host.ambient), and when a burst was last asked for.
   let lastAmbient = null;
   let lastBurst = 0;
-  const FEATURES = new Set(["pet", "emit", "share", "commands", "commands.run", "card", "size", "parts", "glance", "cache", "storage.widget", "tick", "locale", "actions", "panel", "config.patch", "items", "toast", "confirm", "clipboard", "drop", "presence", "measure", "state", "state.ops", "state.cas", "state.collection", "states.write", "widget", "source", "source.each", "source.shared", "sources", "hash", "source.host", "revive", "headless", "alarm", "state.atOf", "config.patch.list", "refreshed", "animate", "video", "packs", "actions.choose", "ambient", "celebrate", "app", "visibility", "disposers", "strings", "el", "db", "format", "lan"]);
+  const FEATURES = new Set(["pet", "emit", "share", "commands", "commands.run", "card", "size", "parts", "glance", "cache", "storage.widget", "tick", "locale", "actions", "panel", "config.patch", "items", "toast", "confirm", "clipboard", "drop", "presence", "measure", "state", "state.ops", "state.cas", "state.collection", "states.write", "widget", "source", "source.each", "source.shared", "sources", "hash", "source.host", "revive", "headless", "alarm", "state.atOf", "config.patch.list", "refreshed", "animate", "video", "packs", "actions.choose", "ambient", "celebrate", "app", "visibility", "disposers", "strings", "el", "db", "format", "lan", "lan.receive", "permissions"]);
   let seq = 0;
   let running = false;
   let queued = null;
@@ -169,7 +169,7 @@
   // need; any other gets no reply in 2 minutes only when the shell lost it (a frame reloaded under
   // it), and then fails with TIMEOUT rather than hanging the page's await for good.
   // A toast is gone in seconds, so it waits as any call does.
-  const UNTIMED = new Set(["lan.wait", "lan.pickAndSend", "lan.pair", "lan.send", "lan.share", "lan.sendStaged", "confirm", "config.patch", "aiUsage.signIn", "aiUsage.setup", "aiUsage.renew", "claudeAuth.set", "claudeAuth.saveKey", "packs.read", "commands.run", "card.add", "otp.add", "otp.scan", "lock.unlock", "lock.reveal", "lock.guard", "lock.setup"]);
+  const UNTIMED = new Set(["lan.wait", "lan.pickAndSend", "lan.pair", "lan.askReceive", "permissions.request", "lan.send", "lan.share", "lan.sendStaged", "confirm", "config.patch", "aiUsage.signIn", "aiUsage.setup", "aiUsage.renew", "claudeAuth.set", "claudeAuth.saveKey", "packs.read", "commands.run", "card.add", "otp.add", "otp.scan", "lock.unlock", "lock.reveal", "lock.guard", "lock.setup"]);
   const CALL_TIMEOUT = 120000;
   /** `{ name: (args) => call("<group>.<name>", args) }` for each name. */
   const hostCalls = (group, names) => Object.freeze(Object.fromEntries(names.map((n) => [n, (args) => call(`${group}.${n}`, args ?? null)])));
@@ -3302,8 +3302,15 @@
       share: ({ multiple = true } = {}) => call("lan.share", { multiple: multiple !== false, gesture: navigator.userActivation?.isActive !== false }),
       shareStatus: () => call("lan.shareStatus", null),
       shareStop: () => call("lan.shareStop", null),
+      askReceive: () => call("lan.askReceive", { gesture: navigator.userActivation?.isActive !== false }),
+      stopReceiving: () => call("lan.stopReceiving", { gesture: navigator.userActivation?.isActive !== false }),
       sendFiles: (peer, files, opts) => lanSendFiles(peer, files, opts),
       on: (event, cb) => lanOn(event, cb),
+    }),
+    // What the user may turn off (Settings › Permissions), and one asked back on a click in Glyx's own dialog; one the manifest does not declare: UNDECLARED (DESIGN.md §4.3).
+    permissions: Object.freeze({
+      list: () => call("permissions.list", null),
+      request: (perm, scope) => call("permissions.request", { perm: String(perm), scope: scope == null ? null : String(scope), gesture: navigator.userActivation?.isActive !== false }),
     }),
     // Whether it comes from a click or a key in this page: the shell asks the user first when not
     // (its own window cannot tell, a click in a frame does not reach it).
