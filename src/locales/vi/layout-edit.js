@@ -10,7 +10,7 @@ export default {
   "Dynamic": "Linh hoạt",
   "The page is as tall as its widgets need; it scrolls": "Trang cao theo nhu cầu của các widget; có thể cuộn",
   "Fit screen": "Vừa màn hình",
-  "The page is one screen: Smart layout sizes the widgets to fit it, no scrolling": "Trang gói trong một màn hình: Bố cục thông minh chỉnh kích thước các widget cho vừa, không cuộn",
+  "The page is one screen: Smart layout sizes the widgets to fit it, no scrolling": "Trang vừa đúng một màn hình: Bố cục thông minh chỉnh kích thước các widget cho vừa, không cuộn",
   "Fill the screen with widgets at tier sizes: as many as fit are medium (the most important first), the rest small, then they grow into the space left. Fixed sizes are not kept":
     "Lấp đầy màn hình bằng các widget theo các cỡ chuẩn: càng nhiều widget cỡ vừa càng tốt (ưu tiên cái quan trọng nhất), số còn lại cỡ nhỏ, rồi nới rộng ra chỗ trống. Không giữ kích thước Cố định",
   "✦ Smart layout": "✦ Bố cục thông minh",

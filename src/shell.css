@@ -257,7 +257,7 @@ body.mode-tray .tab-add,body.mode-tray #btnFull{display:none}
 .pl-head span+span{text-align:center}
 .pl-foot{margin-top:4px}
 .d-sec{margin-top:22px}
-.d-sec h3{margin:0 0 2px;font-size:11.5px;font-weight:600;letter-spacing:.07em;text-transform:uppercase;color:var(--dim)}
+.d-sec h3{margin:0 0 2px;font-family:var(--title-font,inherit);font-size:13.5px;font-weight:600;color:var(--text)}
 .d-note{margin:4px 0;font-size:12.5px;color:var(--dim)}
 .d-note.warn{color:var(--warn)}
 .d-hosts{margin:4px 0 0;padding-left:18px;font:12.5px/1.6 var(--mono);color:var(--text)}
@@ -417,7 +417,7 @@ body.pointer-dragging .f-grip{cursor:grabbing}
 .f-btn:disabled{opacity:.3;cursor:default}
 .f-add,.f-more{align-self:flex-start;padding:4px 2px;font-size:12.5px;color:var(--accent)}
 .f-group{border:0;padding:0;margin:18px 0 0;min-width:0}
-.f-group legend{padding:0;margin:0 0 2px;font-size:11.5px;font-weight:600;letter-spacing:.07em;text-transform:uppercase;color:var(--dim)}
+.f-group legend{padding:0;margin:0 0 2px;font-family:var(--title-font,inherit);font-size:13.5px;font-weight:600;color:var(--text)}
 .f-empty{font-size:12.5px;color:var(--faint);margin:0}
 /* Label on the left, a compact control on the right (wrapping under it when there is no room),
    rows divided by hairlines as in app settings. */
@@ -1131,6 +1131,12 @@ select.f-input.as-add-pick option{color:var(--text);background:var(--surface)}
 .as-line>.as-text{display:flex;align-items:baseline;flex-wrap:wrap;gap:2px 12px}
 .as-line .as-desc{margin:0}
 .as-fold{display:inline-flex;align-items:center;gap:6px}
+/* A fold of <details> (About › Installed, a widget's Only on this computer, More sizes) opens
+   with the same chevron as a folded group (.as-chev), not the browser's triangle. */
+:is(.as-more,.d-only,.f-more-sizes)>summary{list-style:none;display:inline-flex;align-items:center;gap:8px}
+:is(.as-more,.d-only,.f-more-sizes)>summary::-webkit-details-marker{display:none}
+:is(.as-more,.d-only,.f-more-sizes)>summary::before{content:"";flex:none;width:6px;height:6px;margin:0 1px;border:solid currentColor;border-width:0 1.5px 1.5px 0;transform:rotate(-45deg);transition:transform .15s}
+:is(.as-more,.d-only,.f-more-sizes)[open]>summary::before{transform:rotate(45deg)}
 .as-chev{width:7px;height:7px;border:solid currentColor;border-width:0 1.5px 1.5px 0;transform:rotate(-45deg);transition:transform .15s}
 [aria-expanded="true"]>.as-chev{transform:rotate(45deg)}
 /* A group folded under its name (Sealed data). */
@@ -1241,7 +1247,7 @@ select.f-input.as-add-pick option{color:var(--text);background:var(--surface)}
 .perm-table{width:100%;border-collapse:collapse;font-size:13px}
 .perm-table th{padding:10px 6px 8px;font-size:12px;font-weight:500;line-height:1.3;color:var(--dim);text-align:center;vertical-align:bottom;border-bottom:1px solid var(--border)}
 .perm-table td{padding:8px 6px;text-align:center;vertical-align:middle;border-bottom:1px solid var(--border)}
-.perm-table :is(th,td):first-child{padding-left:8px;text-align:left}
+.perm-table :is(th,td):first-child{padding-left:8px;text-align:left;white-space:nowrap}
 .perm-table tbody tr:hover td{background:var(--hover)}
 .perm-table tr.sel td{background:var(--surface-2)}
 .perm-table td.pt-none{color:var(--faint)}

@@ -16,7 +16,7 @@ export default {
   "Pinned to the desktop": "Khi ghim xuống màn hình nền",
   "Cards only": "Chỉ các thẻ",
   "Whole window": "Cả cửa sổ",
-  "The cards float on the wallpaper. The window has no background, effect or picture.": "Các thẻ nằm thẳng trên hình nền desktop. Cửa sổ không có nền, hiệu ứng hay ảnh nền.",
+  "The cards float on the wallpaper. The window has no background, effect or picture.": "Các thẻ nằm thẳng trên hình nền. Cửa sổ không có nền, hiệu ứng hay ảnh nền.",
   "The window keeps its background, as when it is not pinned: the effect, opacity and picture below apply.":
     "Cửa sổ giữ nền như khi không ghim: hiệu ứng, độ mờ đục và ảnh nền bên dưới đều có tác dụng.",
   "Glyx is pinned to the desktop (General › Mode): kept below other windows, like part of the desktop.":

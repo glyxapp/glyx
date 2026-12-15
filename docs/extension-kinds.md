@@ -312,7 +312,7 @@ Trong app:
 - **Launcher** (mới) cho mini app.
 - **Settings › Pet** (mới) cho pet, **Settings › Assistant** cho assistant.
 - **Settings › Plugins** (mới) cho plugin.
-- **Gallery** có các tab Templates, Widgets, Mini Apps, Pets, Plugins, Themes. Tab "Widget sources" bị bỏ: người dùng không chọn gói, họ chọn thứ trong gói. Cài một thứ là cài cả gói của nó.
+- **Gallery** có các tab Templates, Widgets, Mini Apps, Pets, Plugins, Themes (từ 2026-12-15 hiện là *Services & commands* và *Skins*, docs/settings.md §7.2). Tab "Widget sources" bị bỏ: người dùng không chọn gói, họ chọn thứ trong gói. Cài một thứ là cài cả gói của nó.
 
 ## 8. Thứ tự đề xuất
 

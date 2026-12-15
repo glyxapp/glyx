@@ -20,8 +20,8 @@ const TABS = [
   ["sources", t("Widgets"), "widget", t("No widgets in the catalogs yet.")],
   ["apps", t("Mini apps"), "app", t("No mini apps in the catalogs yet.")],
   ["pets", t("Pets"), "pet", t("No pets in the catalogs yet.")],
-  ["plugins", t("Plugins"), "plugin", t("No plugins in the catalogs yet: services and commands that run without a card.")],
-  ["themes", t("Themes"), "theme", t("No themes in the catalogs yet.")],
+  ["plugins", t("Services & commands"), "plugin", t("No services or commands in the catalogs yet: they run without a card.")],
+  ["themes", t("Skins"), "theme", t("No skins in the catalogs yet.")],
 ];
 /** Each tab's icon in the sidebar, from the sprite of index.html. */
 const TAB_ICON = { templates: "layout", sources: "grid", apps: "w-tv", pets: "w-paw", plugins: "sliders", themes: "sun" };

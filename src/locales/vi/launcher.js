@@ -18,8 +18,8 @@ export default {
   "Go to its card on {page}": "Xem thẻ ở trang {page}",
   "Add a card to this page…": "Thêm thẻ vào trang này…",
   "Create a desktop shortcut": "Tạo lối tắt ngoài màn hình nền",
-  "More": "Tuỳ chọn khác",
-  "More for {name}": "Tuỳ chọn khác cho {name}",
+  "More": "Xem thêm",
+  "More for {name}": "Thao tác cho {name}",
   "A shortcut to {name} is on your desktop ({file}). It opens {name}, starting Glyx if it is not running.":
     "Lối tắt tới {name} đã có trên màn hình nền ({file}). Nó mở {name}, và khởi động Glyx nếu Glyx chưa chạy.",
   "Cannot make the shortcut: {error}": "Không tạo được lối tắt: {error}",

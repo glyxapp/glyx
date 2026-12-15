@@ -312,7 +312,7 @@ In the app:
 - **Launcher** (new) for mini apps.
 - **Settings › Pet** (new) for pets, **Settings › Assistant** for the assistant.
 - **Settings › Plugins** (new) for plugins.
-- **Gallery** has the tabs Templates, Widgets, Mini Apps, Pets, Plugins, Themes. The "Widget sources" tab goes away: users do not choose packages, they choose things in packages. Installing a thing installs its whole package.
+- **Gallery** has the tabs Templates, Widgets, Mini Apps, Pets, Plugins, Themes (shown as *Services & commands* and *Skins* since 2026-12-15, docs/settings.md §7.2). The "Widget sources" tab goes away: users do not choose packages, they choose things in packages. Installing a thing installs its whole package.
 
 ## 8. Proposed order
 

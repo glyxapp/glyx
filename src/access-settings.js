@@ -34,8 +34,8 @@ const MORE_ACTIONS = {
 };
 
 const PERM_NAMES = {
-  lan: () => t("Send on LAN"),
-  "net.lan": () => t("Local network"),
+  lan: () => t("Send and receive on LAN"),
+  "net.lan": () => t("Devices on the network"),
   clipboard: () => t("Clipboard"),
   media: () => t("What is playing"),
   keys: () => t("Keys"),
@@ -123,8 +123,8 @@ export const KINDS = {
   keys: () => [t("Keyboard"), t("Plugins that count the keys you press and words you type, in any app; never which keys. Glyx listens to the keyboard only while one of them is on the dashboard.")],
   media: () => [t("What is playing"), t("Plugins that see what plays in any app (the title, artist and cover Windows shows) and play, pause or skip it.")],
   clipboard: () => [t("Clipboard"), t("Plugins that put text on the clipboard by themselves. Copy in a card's menu needs nothing: that is your click.")],
-  commands: () => [t("Commands"), t("Plugins that run another package's command with text they give. Glyx asks you first when it was not your click or key.")],
-  "net.lan": () => [t("Devices by address"), t("Plugins that reach addresses on your local network, such as a router, a NAS or a printer. Off, a plugin reaches only sites on the internet.")],
+  commands: () => [t("Commands"), t("Plugins that run another plugin's command with text they give. Glyx asks you first when it was not your click or key.")],
+  "net.lan": () => [t("Devices on the network"), t("Plugins that reach addresses on your local network, such as a router, a NAS or a printer. Off, a plugin reaches only sites on the internet.")],
 };
 
 /**
@@ -221,8 +221,8 @@ export function permissionsLink(perms, open) {
 
 // The overview's columns, in REVOCABLE's order: [perm, header].
 const COLUMNS = [
-  ["net.lan", () => t("Local network")],
-  ["lan", () => t("Send on LAN")],
+  ["net.lan", () => t("Devices on the network")],
+  ["lan", () => t("Send and receive on LAN")],
   ["keys", () => t("Keyboard")],
   ["media", () => t("What is playing")],
   ["clipboard", () => t("Clipboard")],
@@ -311,11 +311,11 @@ export function accessPage(ctx) {
       h("thead", {}, h("tr", {}, h("th", {}, t("Plugin")), ...COLUMNS.map(([perm, label]) => h("th", {}, to
         ? h("button", { type: "button", class: "pt-col", title: t("Open its tab"), onclick: () => to(perm === "net.lan" ? "lan" : perm) }, label())
         : label())),
-        h("th", { title: t("Agreed to when it was installed. To take these back, uninstall the plugin.") }, t("Comes with it")))),
+        h("th", { title: t("Agreed to when it was installed. To take these back, uninstall the plugin.") }, t("Built in")))),
       h("tbody", {}, ...rows.map(tr))));
-    const more = rest ? h("button", { class: "btn small" }, everyone ? t("Only plugins with switches") : t("Show {n} more, with only what comes with them", { n: rest })) : "";
+    const more = rest ? h("button", { class: "btn small" }, everyone ? t("Only plugins with switches") : t("Show {n} more, with only built-in permissions", { n: rest })) : "";
     if (more) more.onclick = () => ((everyone = !everyone), draw());
-    const why = t("What each plugin may do on this computer. A switch applies at once, and an update does not turn it on again. Pick a plugin for what comes with it and what it did.");
+    const why = t("What each plugin may do on this computer. A switch applies at once, and an update does not turn it on again. Pick a plugin for its built-in permissions and what it did.");
     const out = [group(null, why, table, more ? h("div", { class: "as-row as-empty" }, more) : "")];
 
     // The plugin picked: its parts one by one, what goes with it, its log.
@@ -329,7 +329,7 @@ export function accessPage(ctx) {
     out.push(group(nameOf(id), id,
       ...parts.flatMap(([perm, g]) => g.asks.map((scope) => switchRow(ctx, draw, id, perm, scope, g.granted))),
       ...(mine.perms.lan ? allowedDevices(ctx, draw, id, mine.perms.lan.devices, devs) : []),
-      h("div", { class: "as-row as-sub" }, h("div", { class: "as-text" }, h("div", { class: "as-label" }, t("Comes with the plugin")),
+      h("div", { class: "as-row as-sub" }, h("div", { class: "as-text" }, h("div", { class: "as-label" }, t("Built in")),
         h("div", { class: "as-desc" }, fixed.length ? fixed.join(" · ") : t("Nothing else."))))));
     out.push(group(t("Activity"), t("What it did with the permissions above in the last 30 days, and what it was refused. Never what it read or sent."),
       ...(log.length ? [item(t("Its log"), "", clear), ...log.map((e) => logRow(e, false))] : [h("div", { class: "as-row as-empty" }, t("Nothing yet."))])));

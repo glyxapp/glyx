@@ -88,7 +88,7 @@ export async function openLab(env, plugin) {
       seg(VIEWS, () => st.view, (v) => { st.view = v; draw(); }, t("Show")),
       seg(WIDTHS.map((w) => [w, `${w}`]), () => st.width, (v) => { st.width = v; draw(); }, t("Window width")),
       seg(TEXT, () => st.fontSize, (v) => { st.fontSize = v; draw(); }, t("Text size")),
-      seg(THEMES, () => st.theme, (v) => { st.theme = v; draw(); }, t("Theme")),
+      seg(THEMES, () => st.theme, (v) => { st.theme = v; draw(); }, t("Light or dark")),
       seg(DATA, () => st.data, (v) => { st.data = v; draw(); }, t("Data")),
       h("button", { class: "btn small", title: t("Load the plugin's files again"), onclick: () => draw() }, t("Reload")),
       h("button", { class: "ibtn lab-close", title: t("Close (Esc)"), onclick: () => close() }, "✕")),

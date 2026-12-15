@@ -774,7 +774,7 @@ function drawer(id, s, env) {
     return [
       section(t("Widget"),
         manifest.description ? h("p", { class: "d-note" }, manifest.description) : "",
-        line(t("Package"), value(`${manifest.name}${manifest.version ? ` ${manifest.version}` : ""}`)),
+        line(t("Plugin"), value(`${manifest.name}${manifest.version ? ` ${manifest.version}` : ""}`)),
         line(t("Plugin id"), value(orig.plugin, true)),
         line(t("Widget id"), value(id, true), orig.id === undefined ? t("Not in glyx.yml yet: written there the first time you change this widget.") : null),
         manifest.credit?.text ? line(t("Data"), value(manifest.credit.text)) : ""),

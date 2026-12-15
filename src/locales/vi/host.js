@@ -117,7 +117,7 @@ export default {
   "The link is damaged (its sha256 is not a SHA-256).": "Liên kết bị hỏng (sha256 của nó không phải mã SHA-256).",
   ["The downloaded package is not the one the link names (its SHA-256 differs). "
     + "It may have been changed since it was listed; nothing was installed."]:
-    "Gói đã tải không phải gói mà liên kết ghi (SHA-256 của nó khác). Có thể nó đã bị thay đổi từ khi được liệt kê; chưa cài gì.",
+    "Plugin đã tải không phải plugin mà liên kết ghi (SHA-256 của nó khác). Có thể nó đã bị thay đổi từ khi được liệt kê; chưa cài gì.",
   "The link is damaged (not valid base64url).": "Liên kết bị hỏng (không phải base64url hợp lệ).",
   "The link is damaged (cannot decompress).": "Liên kết bị hỏng (không giải nén được).",
   "The content of the link is larger than 512 KB.": "Nội dung của liên kết lớn hơn 512 KB.",
@@ -143,13 +143,13 @@ export default {
   "This widget reads an environment variable of your PC ({first}). Glyx does not import those.":
     "Widget này đọc một biến môi trường của PC ({first}). Glyx không nhập những thứ đó.",
   "Its moments of the day are left out: you have your own.": "Các khoảnh khắc trong ngày của mẫu được bỏ qua: bạn đã có của riêng mình.",
-  "The package contains a name Windows cannot keep as it is: {path}": "Gói có một tên mà Windows không giữ nguyên được: {path}",
-  "The package contains two files that would be the same file on Windows: {path}": "Gói có hai file sẽ thành cùng một file trên Windows: {path}",
-  "The package has no manifest.json.": "Gói không có manifest.json.",
+  "The package contains a name Windows cannot keep as it is: {path}": "Plugin có một tên mà Windows không giữ nguyên được: {path}",
+  "The package contains two files that would be the same file on Windows: {path}": "Plugin có hai file sẽ thành cùng một file trên Windows: {path}",
+  "The package has no manifest.json.": "Plugin không có manifest.json.",
   "The glyx.* names are reserved for the widgets built into Glyx.": "Các tên glyx.* được dành cho widget có sẵn trong Glyx.",
   "This package needs Glyx API {api}; this Glyx supports {supported}. Update Glyx to install it.":
-    "Gói này cần Glyx API {api}; bản Glyx này hỗ trợ {supported}. Hãy cập nhật Glyx để cài nó.",
-  "The package is missing its page {missing}.": "Gói thiếu trang {missing} của nó.",
+    "Plugin này cần Glyx API {api}; bản Glyx này hỗ trợ {supported}. Hãy cập nhật Glyx để cài nó.",
+  "The package is missing its page {missing}.": "Plugin thiếu trang {missing} của nó.",
   "The skin {id} cannot be used: {e}.": "Không dùng được skin {id}: {e}.",
   "Connect to {hosts}": "Kết nối tới {hosts}",
   "Connect to the addresses you enter in its settings": "Kết nối tới các địa chỉ bạn nhập trong cài đặt của nó",
@@ -389,23 +389,23 @@ export default {
   // import/mod.rs, plugins.rs: a package from outside the gallery
   ["This package is not the one the Glyx gallery lists at that address (its SHA-256 differs). " +
     "It may have been changed on the way or on the server; nothing was installed."]:
-    "Gói này không phải gói mà thư viện Glyx liệt kê ở địa chỉ đó (SHA-256 khác). " +
+    "Plugin này không phải plugin mà thư viện Glyx liệt kê ở địa chỉ đó (SHA-256 khác). " +
     "Có thể nó đã bị thay đổi trên đường tải hoặc trên máy chủ; chưa có gì được cài.",
   ["This package is not the one the {name} catalog lists at that address (its SHA-256 differs). " +
     "It may have been changed on the way or on the server; nothing was installed."]:
-    "Gói này không phải gói mà danh mục {name} liệt kê ở địa chỉ đó (SHA-256 khác). " +
+    "Plugin này không phải plugin mà danh mục {name} liệt kê ở địa chỉ đó (SHA-256 khác). " +
     "Có thể nó đã bị thay đổi trên đường tải hoặc trên máy chủ; chưa có gì được cài.",
   ["Glyx cannot verify who made this package: the {name} catalog lists it, but that catalog is not signed. " +
     "Install it only if you trust {source}."]:
-    "Glyx không xác minh được ai làm gói này: danh mục {name} có liệt kê, nhưng danh mục đó không được ký. " +
+    "Glyx không xác minh được ai làm plugin này: danh mục {name} có liệt kê, nhưng danh mục đó không được ký. " +
     "Chỉ cài nếu bạn tin {source}.",
   ["Glyx cannot verify who made this package: it is not in the Glyx gallery. Install it only if you trust {source}."]:
-    "Glyx không xác minh được ai làm gói này: nó không có trong thư viện Glyx. Chỉ cài nếu bạn tin {source}.",
+    "Glyx không xác minh được ai làm plugin này: nó không có trong thư viện Glyx. Chỉ cài nếu bạn tin {source}.",
   ["Glyx cannot verify who made this package (the Glyx gallery could not be checked: {why}). " +
     "Install it only if you trust {source}."]:
-    "Glyx không xác minh được ai làm gói này (không kiểm tra được thư viện Glyx: {why}). Chỉ cài nếu bạn tin {source}.",
+    "Glyx không xác minh được ai làm plugin này (không kiểm tra được thư viện Glyx: {why}). Chỉ cài nếu bạn tin {source}.",
   "This package needs Glyx {min} or later; this is Glyx {host}. Update Glyx to use it.":
-    "Gói này cần Glyx {min} trở lên; đây là Glyx {host}. Hãy cập nhật Glyx để dùng nó.",
+    "Plugin này cần Glyx {min} trở lên; đây là Glyx {host}. Hãy cập nhật Glyx để dùng nó.",
   // svc/sync/folder/place/http.rs, s3.rs, webdav.rs: {what} is one of the two below
   "{what} refused the sign-in ({status}{why})": "{what} từ chối đăng nhập ({status}{why})",
   "{what} answered {status}{code} to {method}": "{what} trả lời {status}{code} cho {method}",

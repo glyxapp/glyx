@@ -5,7 +5,7 @@ export default {
   "Mini apps": "Mini app",
   "Add a widget to this page": "Thêm widget vào trang này",
   "Refresh all (F5)": "Làm mới tất cả (F5)",
-  "More": "Tuỳ chọn khác",
+  "More": "Xem thêm",
   "Full screen (F11)": "Toàn màn hình (F11)",
   "Minimize": "Thu nhỏ",
   "Close to tray": "Đóng xuống khay hệ thống",

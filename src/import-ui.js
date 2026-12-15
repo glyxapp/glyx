@@ -84,14 +84,14 @@ export function showImport(s) {
         h("span", {}, s.previous ? t("Replaces version {previous} · {id}", s) : s.id), s.description ? h("span", {}, s.description) : "",
         // A signed catalog lists this very package (import.rs, catalog.rs): glyx.org's, or one
         // added on this computer with its key (docs/catalogs.md §6).
-        s.verified === "gallery" ? h("span", { class: "imp-ok" }, t("✓ From the Glyx gallery: the package is the one its signed catalog lists"))
+        s.verified === "gallery" ? h("span", { class: "imp-ok" }, t("✓ From the Glyx gallery: the plugin is the one its signed catalog lists"))
           : s.verified?.catalog ? h("span", { class: "imp-ok" },
-            t("✓ Listed by the {catalog} catalog: the package is the one its signed catalog lists. You added that catalog in Settings › Gallery.", s.verified)) : "",
-        s.sha256 ? h("span", { class: "imp-hash", title: t("SHA-256 of the package, to compare with the one its publisher gives") }, `SHA-256 ${s.sha256}`) : ""));
+            t("✓ Listed by the {catalog} catalog: the plugin is the one its signed catalog lists. You added that catalog in Settings › Gallery.", s.verified)) : "",
+        s.sha256 ? h("span", { class: "imp-hash", title: t("SHA-256 of the plugin's file, to compare with the one its publisher gives") }, `SHA-256 ${s.sha256}`) : ""));
       // A pet, service or skin has no card (import.rs summarize_source `kinds`): no page to put it on.
       const widget = hasWidget(s.kinds);
       const [able, free] = widget ? [t("This widget will be able to:"), t("This widget needs no special access.")]
-        : [t("This package will be able to:"), t("This package needs no special access.")];
+        : [t("This plugin will be able to:"), t("This plugin needs no special access.")];
       body.append(h("p", { class: "m-text" }, s.permissions.length ? able : free),
         // What the installed version could not do is marked, so an update cannot slip one in.
         s.permissions.length ? h("ul", { class: "imp-perms" }, ...s.permissions.map((p) => s.added?.includes(p)

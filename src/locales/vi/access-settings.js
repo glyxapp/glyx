@@ -10,7 +10,6 @@ export default {
   "read": "đã đọc",
   "controlled what is playing": "đã điều khiển nội dung đang phát",
   "asked to run a command": "đã xin chạy một lệnh",
-  "Send on LAN": "Gửi trong LAN",
   "Clipboard": "Bộ nhớ tạm",
   "What is playing": "Nội dung đang phát",
   "Keys": "Bàn phím",
@@ -21,7 +20,7 @@ export default {
   "Read what the widgets you chose share": "Đọc những gì các widget bạn chọn chia sẻ",
   "No plugin asks for any permission.": "Không plugin nào xin quyền gì.",
   "Runs that command with text it gives; Glyx asks you first when you did not click.": "Chạy lệnh đó với chữ nó đưa; Glyx hỏi bạn trước khi không phải bạn bấm.",
-  "Comes with the plugin": "Đi kèm plugin",
+  "Built in": "Quyền cố định",
   "Agreed to when it was installed. To take these back, uninstall the plugin.": "Đã đồng ý lúc cài. Muốn rút lại những quyền này thì gỡ plugin.",
   "What it did with the permissions above in the last 30 days, and what it was refused. Never what it read or sent.":
     "Những gì nó đã làm với các quyền trên trong 30 ngày qua, và những gì bị từ chối. Không bao giờ có nội dung nó đọc hay gửi.",
@@ -33,9 +32,10 @@ export default {
     "Plugin xem nội dung đang phát trong mọi ứng dụng (tên bài, nghệ sĩ và ảnh bìa Windows hiện) và phát, tạm dừng hay bỏ qua nó.",
   "Plugins that put text on the clipboard by themselves. Copy in a card's menu needs nothing: that is your click.":
     "Plugin tự chép chữ vào bộ nhớ tạm. Chép từ menu của thẻ không cần quyền: đó là cú bấm của bạn.",
-  "Plugins that run another package's command with text they give. Glyx asks you first when it was not your click or key.":
-    "Plugin chạy lệnh của gói khác với chữ nó đưa. Glyx hỏi bạn trước khi không phải bạn bấm chuột hay phím.",
-  "Devices by address": "Thiết bị theo địa chỉ",
+  "Plugins that run another plugin's command with text they give. Glyx asks you first when it was not your click or key.":
+    "Plugin chạy lệnh của plugin khác với chữ nó đưa. Glyx hỏi bạn trước khi không phải bạn bấm chuột hay phím.",
+  "Devices on the network": "Thiết bị trong mạng",
+  "Send and receive on LAN": "Gửi và nhận trong LAN",
   "Plugins that reach addresses on your local network, such as a router, a NAS or a printer. Off, a plugin reaches only sites on the internet.":
     "Plugin truy cập địa chỉ trong mạng nội bộ, như router, NAS hay máy in. Tắt thì plugin chỉ tới được các trang trên internet.",
   "No plugin asks for this.": "Không plugin nào xin quyền này.",
@@ -46,12 +46,11 @@ export default {
   "Open its tab": "Mở tab của nó",
   "Does not ask": "Không xin",
   "{on} of {n} on; pick the plugin to turn each one": "Bật {on}/{n}; chọn plugin để bật, tắt từng phần",
-  "Comes with it": "Đi kèm",
   "Only plugins with switches": "Chỉ plugin có công tắc",
-  "Show {n} more, with only what comes with them": "Hiện thêm {n} plugin chỉ có quyền đi kèm",
+  "Show {n} more, with only built-in permissions": "Hiện thêm {n} plugin chỉ có quyền cố định",
   "Nothing else.": "Không có gì khác.",
-  "What each plugin may do on this computer. A switch applies at once, and an update does not turn it on again. Pick a plugin for what comes with it and what it did.":
-    "Những gì mỗi plugin được làm trên máy này. Công tắc có hiệu lực ngay, cập nhật plugin không bật lại. Chọn một plugin để xem quyền đi kèm và những gì nó đã làm.",
+  "What each plugin may do on this computer. A switch applies at once, and an update does not turn it on again. Pick a plugin for its built-in permissions and what it did.":
+    "Những gì mỗi plugin được làm trên máy này. Công tắc có hiệu lực ngay, cập nhật plugin không bật lại. Chọn một plugin để xem quyền cố định và những gì nó đã làm.",
   "Allowed devices": "Máy được phép",
   "Every device": "Mọi máy",
   "Only the devices ticked": "Chỉ các máy được chọn",

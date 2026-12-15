@@ -35,8 +35,8 @@ export default {
   "Unsaved changes": "Có thay đổi chưa lưu",
   "A service on this page is saved with its own Apply button.": "Dịch vụ ở trang này được lưu bằng nút Áp dụng của riêng nó.",
   "What you change on this page is saved at once, without Save.": "Những gì bạn đổi ở trang này được lưu ngay, không cần bấm Lưu.",
-  "Theme, transparency, tray and pills preview right away. Nothing is written to glyx.yml until you Save.":
-    "Chủ đề, độ trong suốt, khay hệ thống và pill được xem trước ngay. Chưa có gì được ghi vào glyx.yml cho tới khi bạn bấm Lưu.",
+  "Colors, transparency, tray and pills preview right away. Nothing is written to glyx.yml until you Save.":
+    "Màu sắc, độ trong suốt, khay hệ thống và pill được xem trước ngay. Chưa có gì được ghi vào glyx.yml cho tới khi bạn bấm Lưu.",
   "Window": "Cửa sổ",
   "Mode": "Chế độ",
   "A regular window with a title bar.": "Cửa sổ thông thường, có thanh tiêu đề.",
@@ -55,7 +55,7 @@ export default {
   "When Glyx starts, mini apps that were open in their own windows open again where they were.":
     "Các mini app đang mở trong cửa sổ riêng khi Glyx thoát sẽ mở lại đúng chỗ cũ khi Glyx khởi động.",
   "Custom accent color": "Màu nhấn tuỳ chọn",
-  "Theme default": "Mặc định của chủ đề",
+  "Skin default": "Mặc định của skin",
   "Custom color": "Màu tuỳ chọn",
   "Change…": "Đổi…",
   "Choose…": "Chọn…",
@@ -73,7 +73,7 @@ export default {
   "Use the app skin here": "Dùng skin của ứng dụng ở đây",
   "Colors": "Màu sắc",
   "Skin": "Skin",
-  "Theme": "Chủ đề",
+  "Light or dark": "Sáng hoặc tối",
   "{skin} has only a dark look.": "{skin} chỉ có giao diện tối.",
   "{skin} has only a light look.": "{skin} chỉ có giao diện sáng.",
   "Motion": "Chuyển động",
@@ -95,8 +95,8 @@ export default {
   "Glyx shows what changes before anything is applied. The gallery also imports a template or widget saved as a file. Its ready-made widgets are in Add widget, with yours.":
     "Glyx cho biết những gì sẽ thay đổi trước khi áp dụng. Thư viện cũng nhập được mẫu hoặc widget đã lưu thành tệp. Các widget dựng sẵn nằm trong Thêm widget, cùng với widget của bạn.",
   "Templates": "Mẫu",
-  "Ready-made pages. Adding one puts its pages beside yours; its theme only if you ask.":
-    "Các trang dựng sẵn. Thêm một mẫu sẽ đặt các trang của nó cạnh trang của bạn; chủ đề của nó chỉ được dùng nếu bạn muốn.",
+  "Ready-made pages. Adding one puts its pages beside yours; its skin only if you ask.":
+    "Các trang dựng sẵn. Thêm một mẫu sẽ đặt các trang của nó cạnh trang của bạn; skin của nó chỉ được dùng nếu bạn muốn.",
   "Widgets": "Widget",
   "New kinds of widgets to install.": "Các loại widget mới để cài.",
   "Mini apps": "Mini app",
@@ -104,8 +104,8 @@ export default {
   "Pets": "Thú cưng",
   "A pet or an assistant beside your dashboard.": "Thú cưng hoặc trợ lý bên cạnh dashboard của bạn.",
   "Services that run in the background and commands for the palette, with no card.": "Dịch vụ chạy nền và lệnh cho bảng lệnh, không có thẻ.",
-  "Themes": "Chủ đề",
-  "Skins for the whole window.": "Skin cho toàn bộ cửa sổ.",
+  "Skins": "Skin",
+  "The look of the whole window.": "Giao diện của cả cửa sổ.",
   "Catalogs": "Danh mục",
   ["Other catalogs show their templates and widgets in the gallery beside glyx.org's. Someone else runs each one: Glyx still asks before anything is installed, but add only catalogs of "
     + "people you trust. Saved on this computer at once."]:
@@ -147,7 +147,8 @@ export default {
   "Shows the Widget lab, here and in a widget's menu, and lets every Glyx window open DevTools (F12, Ctrl+Shift+I). Only on this computer.":
     "Hiện Phòng thử widget, ở đây và trong menu của widget, và cho mọi cửa sổ Glyx mở DevTools (F12, Ctrl+Shift+I). Chỉ trên máy này.",
   "A widget at every size it declares, side by side, in a 1282 or 1920 px window, any text size and theme, with live, slow or failing data. Reloads when you come back from your editor.":
-    "Một widget ở mọi kích thước nó khai báo, đặt cạnh nhau, trong cửa sổ 1282 hoặc 1920 px, với cỡ chữ và chủ đề bất kỳ, dữ liệu thật, chậm hoặc lỗi. Tự tải lại khi bạn quay về từ trình soạn thảo.",
+    "Một widget ở mọi kích thước nó khai báo, đặt cạnh nhau, trong cửa sổ 1282 hoặc 1920 px, với cỡ chữ và chế độ sáng tối bất kỳ, "
+    + "dữ liệu thật, chậm hoặc lỗi. Tự tải lại khi bạn quay về từ trình soạn thảo.",
   "{name} had nothing new to take from {from}.": "{name} không có gì mới để lấy từ {from}.",
   "{name} took 1 part of {from}'s data.": "{name} đã lấy 1 phần dữ liệu của {from}.",
   "{name} took {n} parts of {from}'s data.": "{name} đã lấy {n} phần dữ liệu của {from}.",
@@ -375,7 +376,7 @@ export default {
   "Two moments start at {at} on the same day. Change the time of one of them.": "Có hai khoảnh khắc cùng bắt đầu lúc {at} trong cùng một ngày. Hãy đổi giờ của một trong hai.",
   "The widgets in glyx.yml changed while Settings was open. Open Settings again to save.": "Các widget trong glyx.yml đã thay đổi trong lúc Cài đặt đang mở. Hãy mở lại Cài đặt để lưu.",
   "Theme, window, label, moment, pet or assistant settings were also changed in glyx.yml while Settings was open. Save yours over them?":
-    "Cài đặt chủ đề, cửa sổ, nhãn, khoảnh khắc, thú cưng hoặc trợ lý cũng đã thay đổi trong glyx.yml trong lúc Cài đặt đang mở. Lưu đè thay đổi của bạn lên chúng?",
+    "Cài đặt giao diện, cửa sổ, nhãn, khoảnh khắc, thú cưng hoặc trợ lý cũng đã thay đổi trong glyx.yml trong lúc Cài đặt đang mở. Lưu đè thay đổi của bạn lên chúng?",
   "Save mine": "Lưu bản của tôi",
   "Keep editing": "Tiếp tục sửa",
   "what 1 widget kept": "những gì 1 widget đã lưu",

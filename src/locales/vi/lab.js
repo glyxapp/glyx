@@ -15,7 +15,7 @@ export default {
   "Window width": "Độ rộng cửa sổ",
   "Spills out of its frame: {what}": "Tràn khỏi khung: {what}",
   "Text size": "Cỡ chữ",
-  "Theme": "Chủ đề",
+  "Light or dark": "Sáng hoặc tối",
   "Load the plugin's files again": "Tải lại các tệp của plugin",
   "Reload": "Tải lại",
   "Close (Esc)": "Đóng (Esc)",

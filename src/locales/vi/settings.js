@@ -108,7 +108,7 @@ export default {
   "See what is playing in any app, and play, pause or skip it": "Xem nội dung đang phát trong mọi ứng dụng, và phát, tạm dừng hoặc chuyển bài",
   "Read your usage of {services}": "Đọc mức sử dụng {services} của bạn",
   "Widget": "Widget",
-  "Package": "Gói",
+  "Plugin": "Plugin",
   "Plugin id": "Id plugin",
   "Widget id": "Id widget",
   "Not in glyx.yml yet: written there the first time you change this widget.": "Chưa có trong glyx.yml: sẽ được ghi vào lần đầu bạn thay đổi widget này.",

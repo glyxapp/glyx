@@ -47,10 +47,10 @@ export function pluginsPage(ctx) {
   }
   // Plugins come from the Gallery's own tab (gallery.js TABS), installed like any package.
   if (ctx.browse) out.push(group(null, null, item(t("Find more services and commands"), t("In the Gallery: from glyx.org and the catalogs you added."), ctx.browse("plugins", t("Open Gallery")))));
-  out.push(group(t("Commands"), t("In the command palette: Ctrl+K in Glyx, or Ctrl+Shift+G from any app. A command runs in a widget of its package: its card on one of your pages, or a mini app's own."),
+  out.push(group(t("Commands"), t("In the command palette: Ctrl+K in Glyx, or Ctrl+Shift+G from any app. A command runs in a widget of its plugin: its card on one of your pages, or a mini app's own."),
     ...(commands.length
       ? commands.map(({ m, c }) => item(text(c.label) || c.id, text(m.name), h("span", { class: "as-value" }, c.input ? t("asks for text") : "")))
-      : [h("div", { class: "as-row as-empty" }, t("No package brings a command yet."))])));
+      : [h("div", { class: "as-row as-empty" }, t("No plugin brings a command yet."))])));
   // Which may run another's: a switch each, in Permissions › Commands, not listed twice.
   if (ctx.permissions && plugins.some(([, m]) => m.permissions?.commands?.length)) {
     out.push(group(null, null, item(t("Commands of other plugins"), t("Which plugin may run another's commands, with text it gives them: a switch each, in Permissions."),

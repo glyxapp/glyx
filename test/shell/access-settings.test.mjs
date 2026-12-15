@@ -49,14 +49,14 @@ const cells = (tr) => tr.querySelectorAll("td").map((td) => td.querySelector("in
 test("the overview: a plugin a row, a kind a column, a switch where it is one permission", async () => {
   const { root } = await page();
   const head = root.querySelectorAll("th").map((th) => th.textContent);
-  assert.deepEqual(head, ["Plugin", "Local network", "Send on LAN", "Keyboard", "What is playing", "Clipboard", "Commands", "Comes with it"]);
+  assert.deepEqual(head, ["Plugin", "Devices on the network", "Send and receive on LAN", "Keyboard", "What is playing", "Clipboard", "Commands", "Built in"]);
   // Box: no net.lan, lan or keys; media on, clipboard off, one command of one on, two that come with it.
   assert.deepEqual(cells(rowOf(root, "Box")).slice(1), ["—", "—", "—", "on", "off", "on", "2"]);
   assert.deepEqual(cells(rowOf(root, "Send on LAN")).slice(1), ["—", "on", "—", "—", "—", "—", "—"]);
   assert.ok(!rowOf(root, "To-do"), "a plugin with nothing to show is not a row");
   // Under it, the plugin picked: its command one by one, what comes with it, its log.
   const t = root.textContent;
-  for (const want of ["To-do › Add a task", "Comes with the plugin", "Keep its own data on this PC", "Connect to: api.box.com", "put text on the clipboard", "Refused"]) assert.ok(t.includes(want), want);
+  for (const want of ["To-do › Add a task", "Built in", "Keep its own data on this PC", "Connect to: api.box.com", "put text on the clipboard", "Refused"]) assert.ok(t.includes(want), want);
 });
 
 test("a switch in the table asks the host; one of several parts turns them all; a name picks the plugin", async () => {
@@ -138,7 +138,7 @@ test("Settings › Permissions is one page: a tab for the overview, Local networ
   const col = (name) => document.body.querySelectorAll("th .pt-col").find((b) => b.textContent === name);
   col("Clipboard").click();
   assert.deepEqual(went.pop(), ["access", "clipboard"]);
-  col("Local network").click();
+  col("Devices on the network").click();
   assert.deepEqual(went.pop(), ["access", "lan"]);
   // A plugin's own permissions are the overview's, under its table.
   tab.id = "commands";

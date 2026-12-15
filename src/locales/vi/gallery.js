@@ -7,14 +7,14 @@ export default {
   "Pets": "Thú cưng",
   "No pets in the catalogs yet.": "Các danh mục chưa có thú cưng nào.",
   "Plugins": "Plugin",
-  "No plugins in the catalogs yet: services and commands that run without a card.":
-    "Các danh mục chưa có plugin nào: dịch vụ và lệnh chạy không cần thẻ.",
-  "Themes": "Chủ đề",
-  "No themes in the catalogs yet.": "Các danh mục chưa có chủ đề nào.",
+  "No services or commands in the catalogs yet: they run without a card.":
+    "Các danh mục chưa có dịch vụ hay lệnh nào: chúng chạy không cần thẻ.",
+  "Skins": "Skin",
+  "No skins in the catalogs yet.": "Các danh mục chưa có skin nào.",
   "1 widget on your pages uses it: it stays, marked not installed, until you remove it or install it again.":
-    "1 widget trên các trang của bạn đang dùng gói này: widget đó vẫn ở lại, được đánh dấu chưa cài, cho đến khi bạn gỡ nó hoặc cài lại gói.",
+    "1 widget trên các trang của bạn đang dùng plugin này: widget đó vẫn ở lại, được đánh dấu chưa cài, cho đến khi bạn gỡ nó hoặc cài lại plugin.",
   "{n} widgets on your pages use it: they stay, marked not installed, until you remove them or install it again.":
-    "{n} widget trên các trang của bạn đang dùng gói này: chúng vẫn ở lại, được đánh dấu chưa cài, cho đến khi bạn gỡ chúng hoặc cài lại gói.",
+    "{n} widget trên các trang của bạn đang dùng plugin này: chúng vẫn ở lại, được đánh dấu chưa cài, cho đến khi bạn gỡ chúng hoặc cài lại plugin.",
   "Uninstall {name}?": "Gỡ cài đặt {name}?",
   "What it stored stays on this computer; Settings › Data & backups › Widget data can clear it.":
     "Dữ liệu nó đã lưu vẫn ở trên máy này; Cài đặt › Dữ liệu widget có thể xoá.",

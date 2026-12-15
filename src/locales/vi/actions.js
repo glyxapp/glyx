@@ -1,5 +1,5 @@
 export default {
-  "More": "Tuỳ chọn khác",
+  "More": "Xem thêm",
   "Previous": "Trước",
   "Next": "Tiếp",
   "Copy": "Sao chép",

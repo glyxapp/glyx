@@ -4,16 +4,16 @@ export default {
   "Assistant": "Trợ lý",
   ["A character that lives on your desktop, over the other windows. It takes the pointer only where it is drawn; "
     + "everywhere else you use your computer as before."]:
-    "Một nhân vật sống trên desktop, nằm trên các cửa sổ khác. Nó chỉ nhận con trỏ ở chỗ nó được vẽ; "
+    "Một nhân vật sống trên màn hình nền, nằm trên các cửa sổ khác. Nó chỉ nhận con trỏ ở chỗ nó được vẽ; "
     + "ở mọi chỗ khác bạn dùng máy như bình thường.",
   "Only inside Glyx's window": "Chỉ trong cửa sổ Glyx",
-  "Over the dashboard, under its panels, rather than on the desktop.": "Trên dashboard, dưới các bảng của nó, thay vì trên desktop.",
+  "Over the dashboard, under its panels, rather than on the desktop.": "Trên dashboard, dưới các bảng của nó, thay vì trên màn hình nền.",
   ["An assistant that answers your questions in a drawer on the right: ✦ in the title bar, or Ctrl+J. "
     + "It uses the AI service and the key you set here."]:
     "Trợ lý trả lời câu hỏi của bạn trong một ngăn bên phải: ✦ trên thanh tiêu đề, hoặc Ctrl+J. Nó dùng dịch vụ AI và key bạn đặt ở đây.",
   "Show ✦ and answer in the drawer.": "Hiện ✦ và trả lời trong ngăn bên phải.",
   "Which assistant answers.": "Trợ lý nào trả lời.",
-  "Who lives on your desktop.": "Ai sống trên desktop của bạn.",
+  "Who lives on your desktop.": "Ai sống trên màn hình nền của bạn.",
   "None is installed yet. Find one in the Gallery.": "Chưa cài thú cưng nào. Tìm một bé trong Thư viện.",
   "More in the Gallery": "Thêm trong Thư viện",
   "None is installed. Look in the Gallery.": "Chưa cài cái nào. Hãy xem trong Thư viện.",

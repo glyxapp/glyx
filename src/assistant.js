@@ -77,7 +77,7 @@ function start(c) {
   const close = h("button", { class: "ibtn", title: t("Close (Esc)"), "aria-label": t("Close (Esc)"), onclick: () => s.hide() }, "✕");
   const head = h("header", { class: "wp-head" },
     h("span", { class: "dot" }), h("b", {}, c.title || t("Assistant")),
-    h("span", { class: "wp-plugin", title: t("The assistant's package") }, c.plugin), close);
+    h("span", { class: "wp-plugin", title: t("The assistant's plugin") }, c.plugin), close);
   const drawer = h("section", { class: "adrawer", role: "complementary", "aria-label": c.title || t("Assistant"), hidden: true }, head);
   const s = { card: c, isOpen: () => !drawer.hidden, get ready() { return !!session?.ready; } };
   let session = null;

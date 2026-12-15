@@ -276,7 +276,7 @@ function panel(s, env, at = null) {
     // What waits for Save is on the Preferences pages; the others change things at once, and
     // the footer says so there rather than speak of a Save they have nothing for.
     status.textContent = n ? t("Unsaved changes")
-      : query || !AT_ONCE.has(page) ? t("Theme, transparency, tray and pills preview right away. Nothing is written to glyx.yml until you Save.")
+      : query || !AT_ONCE.has(page) ? t("Colors, transparency, tray and pills preview right away. Nothing is written to glyx.yml until you Save.")
         : page === "plugins" && Object.values(s.plugins || {}).some((m) => m.contributes?.services?.length) ? t("A service on this page is saved with its own Apply button.")
           : t("What you change on this page is saved at once, without Save.");
     status.classList.toggle("as-dirty", !!n);
@@ -331,7 +331,7 @@ function panel(s, env, at = null) {
       "aria-checked": String((accent ?? null) === value), style: value ? `--c:${value}` : null,
       onclick: () => { if (value) draft.theme.accent = value; else delete draft.theme.accent; build(); preview(); },
     });
-    const accents = h("div", { class: "as-swatches", role: "radiogroup" }, swatch(null, t("Theme default")), ...ACCENTS.map((c) => swatch(c, c)),
+    const accents = h("div", { class: "as-swatches", role: "radiogroup" }, swatch(null, t("Skin default")), ...ACCENTS.map((c) => swatch(c, c)),
       h("label", { class: "as-swatch pick", title: t("Custom color"), "aria-checked": String(custom), style: custom ? `--c:${accent}` : null }, picker));
     // The picture behind the dashboard (docs/themes.md §6): this computer's, so it applies at once
     // and is not in glyx.yml; its colours are offered as accents, which are saved as any other.
@@ -408,7 +408,7 @@ function panel(s, env, at = null) {
       group(t("Colors"), null,
         item(t("Skin"), skin.description, skins),
         ...(pg.skin ? [pageSkinNote] : []),
-        item(t("Theme"), !single ? schemeNote : skin.schemes[0] === "dark" ? t("{skin} has only a dark look.", { skin: skin.name }) : t("{skin} has only a light look.", { skin: skin.name }), schemes),
+        item(t("Light or dark"), !single ? schemeNote : skin.schemes[0] === "dark" ? t("{skin} has only a dark look.", { skin: skin.name }) : t("{skin} has only a light look.", { skin: skin.name }), schemes),
         item(t("Motion"), ...seg([
           ["full", t("Full"), t("Stars drift, bubbles rise, lanterns swing behind the dashboard. They stop while Glyx is hidden.")],
           ["reduced", t("Still"), t("The skin's scene behind the dashboard stays, without moving.")],
@@ -443,12 +443,12 @@ function panel(s, env, at = null) {
   function gallery() {
     return [
       group(t("From glyx.org"), t("Glyx shows what changes before anything is applied. The gallery also imports a template or widget saved as a file. Its ready-made widgets are in Add widget, with yours."),
-        item(t("Templates"), t("Ready-made pages. Adding one puts its pages beside yours; its theme only if you ask."), browse("templates")),
+        item(t("Templates"), t("Ready-made pages. Adding one puts its pages beside yours; its skin only if you ask."), browse("templates")),
         item(t("Widgets"), t("New kinds of widgets to install."), browse("sources")),
         item(t("Mini apps"), t("Apps with a screen of their own, most with a card too."), browse("apps")),
         item(t("Pets"), t("A pet or an assistant beside your dashboard."), browse("pets")),
-        item(t("Plugins"), t("Services that run in the background and commands for the palette, with no card."), browse("plugins")),
-        item(t("Themes"), t("Skins for the whole window."), browse("themes"))),
+        item(t("Services & commands"), t("Services that run in the background and commands for the palette, with no card."), browse("plugins")),
+        item(t("Skins"), t("The look of the whole window."), browse("themes"))),
       group(t("Catalogs"), t("Other catalogs show their templates and widgets in the gallery beside glyx.org's. Someone else runs each one: Glyx still asks before anything is installed, but add only catalogs of people you trust. Saved on this computer at once."),
         ...catalogRows()),
     ];

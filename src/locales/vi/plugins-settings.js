@@ -10,10 +10,10 @@ export default {
   "In the Gallery: from glyx.org and the catalogs you added.": "Trong Thư viện: từ glyx.org và các danh mục bạn đã thêm.",
   "Open Gallery": "Mở Thư viện",
   "Commands": "Lệnh",
-  "In the command palette: Ctrl+K in Glyx, or Ctrl+Shift+G from any app. A command runs in a widget of its package: its card on one of your pages, or a mini app's own.":
-    "Trong bảng lệnh: Ctrl+K trong Glyx, hoặc Ctrl+Shift+G từ bất kỳ ứng dụng nào. Một lệnh chạy trong một widget của gói: thẻ của nó trên một trang của bạn, hoặc của chính mini app.",
+  "In the command palette: Ctrl+K in Glyx, or Ctrl+Shift+G from any app. A command runs in a widget of its plugin: its card on one of your pages, or a mini app's own.":
+    "Trong bảng lệnh: Ctrl+K trong Glyx, hoặc Ctrl+Shift+G từ bất kỳ ứng dụng nào. Một lệnh chạy trong một widget của plugin: thẻ của nó trên một trang của bạn, hoặc của chính mini app.",
   "asks for text": "cần nhập chữ",
-  "No package brings a command yet.": "Chưa có gói nào mang theo lệnh.",
+  "No plugin brings a command yet.": "Chưa có plugin nào mang theo lệnh.",
   "Commands of other plugins": "Lệnh của plugin khác",
   "Which plugin may run another's commands, with text it gives them: a switch each, in Permissions.":
     "Plugin nào được chạy lệnh của plugin khác, kèm chữ nó đưa vào: mỗi quyền một công tắc, ở trang Quyền.",
