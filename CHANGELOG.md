@@ -2,6 +2,11 @@
 
 All notable changes to Glyx. The release workflow publishes the section of a version as its release notes, so write each one for people installing Glyx.
 
+## [1.2.3] - 2026-12-15
+
+- The title bar is tidier: **Edit layout**, keeping the window on top or pinned to the desktop, **light or dark**, and **Settings** are now in the **⋯** button at its right end. Each says what it will do: *Keep on top of other apps*, *Pin to desktop* or *Unpin from the desktop*, as the window is now; *Switch to light mode* or *Switch to dark mode*.
+- In a narrow window, pinning and light or dark are within reach again: they were hidden there.
+
 ## [1.2.2] - 2026-12-15
 
 ### Pets
