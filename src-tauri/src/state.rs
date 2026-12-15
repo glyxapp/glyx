@@ -1,4 +1,27 @@
 //! Shared app state: paths, loaded config, plugins and widget instances.
+//!
+//! # Locks held together
+//!
+//! Where one lock is taken while another is held, it is in this order, never the other way:
+//!
+//! 1. The sync service's `inner` (svc/sync/service.rs): a round holds it through its calls to
+//!    the server and through `Dashboard::apply`, which writes glyx.yml and reloads it.
+//! 2. `import` (the import waiting for the user), then `runtime`: `import_apply` looks at the
+//!    file it would patch.
+//! 3. `loading`, then `runtime`: one reload at a time.
+//! 4. `runtime`, then `retired`, `drafts`, `pending_trash` (`trash_removed_later`),
+//!    `time_scheme`, plugin_updates.rs `FOUND`, access.rs `shared`, the key counter's thread
+//!    (`set_enabled`), the overlay's pills (label.rs `alert`), and the stores' own locks
+//!    (`storage`, `sources`).
+//! 5. In the store, its list of plugins (`slots`), then each plugin's files, by plugin id
+//!    (`freeze`); a plugin's files, then the sync service's `marks` (`on_saved`).
+//! 6. The sync service's `inner`, then its `status`, `pace`, `later`, `log` and `lan`.
+//!
+//! settings `WRITE`, alarm.rs, keys.rs and lan_drop's locks take none of the above while held.
+//! `runtime` is never read again while it is held: std's RwLock lets a waiting writer (a reload)
+//! go first, so a second read would wait for it, and it for the first. No lock here is held
+//! while waiting for the main thread or on the async runtime, but the sync service's `inner`;
+//! what the runtime's own threads ask of the sync service never waits for it (`lan_key`).
 
 use std::collections::{HashMap, HashSet};
 use std::path::PathBuf;

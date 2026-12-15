@@ -236,6 +236,8 @@ pub struct Service {
     status_told: Mutex<Option<Value>>,
     /// A key left for later in the last round (`Round::later`): the next is due by then.
     later: Mutex<Option<Duration>>,
+    /// The LAN key as last read (`lan_key`): what is said while a round holds `inner`.
+    lan: Mutex<Option<[u8; 32]>>,
 }
 
 /// Told the status when what the person sees of it changed (`on_status`).
@@ -292,7 +294,7 @@ impl Service {
     pub fn new(storage: Arc<Storage>, data_root: &Path, backup_dir: &Path, vault: Box<dyn Vault>) -> Arc<Self> {
         Arc::new(Service {
             storage, data_root: data_root.to_path_buf(), backup_dir: backup_dir.to_path_buf(), vault,
-            inner: Mutex::default(), status: Mutex::new(Status { state: "off".into(), ..Status::default() }), marks: Mutex::default(), poke: Mutex::new(false), wake: Condvar::new(), told: OnceLock::new(), told_copy: OnceLock::new(), told_held: OnceLock::new(), log: Mutex::default(), board: OnceLock::new(), pace: Mutex::default(), later: Mutex::default(), told_status: OnceLock::new(), status_told: Mutex::default(), doomed_parts: Mutex::default(),
+            inner: Mutex::default(), status: Mutex::new(Status { state: "off".into(), ..Status::default() }), marks: Mutex::default(), poke: Mutex::new(false), wake: Condvar::new(), told: OnceLock::new(), told_copy: OnceLock::new(), told_held: OnceLock::new(), log: Mutex::default(), board: OnceLock::new(), pace: Mutex::default(), later: Mutex::default(), told_status: OnceLock::new(), status_told: Mutex::default(), doomed_parts: Mutex::default(), lan: Mutex::default(),
             machine: Mutex::new(if cfg!(debug_assertions) { std::env::var("GLYX_SYNC_MACHINE").ok() } else { None }.or_else(super::mark::machine)),
         })
     }
@@ -445,6 +447,7 @@ impl Service {
                 inner.saved_index = kept.get("index").cloned();
                 inner.engine = Some(engine);
                 inner.member = Some(member);
+                self.note_lan_key(&inner);
                 self.status.lock().unwrap().state = if inner.paused { "paused" } else { "syncing" }.into();
                 self.describe(&inner);
             }
@@ -508,6 +511,7 @@ impl Service {
         self.say_log(if look { "joined" } else { "started" }, "", "", member.name());
         inner.engine = Some(engine);
         inner.member = Some(member);
+        self.note_lan_key(inner);
         inner.last_ok = 0;
         inner.known = None;
         inner.seen_members = None;
@@ -600,6 +604,7 @@ impl Service {
         if let Some(member) = inner.member.take() {
             member.forget();
         }
+        self.note_lan_key(&inner);
         inner.engine = None;
         inner.review = None;
         inner.known = None;
@@ -968,10 +973,24 @@ impl Service {
 
     /// The key this computer proves it is of the group with on the LAN (docs/lan-drop.md §3.4);
     /// None while it does not sync.
+    ///
+    /// Asked on the async runtime's own threads (lan_drop's handlers), so it never waits for
+    /// `inner`: a round holds it while it waits for the server on that same runtime (client.rs
+    /// `wait`), and handlers waiting here could take every thread the round's call needs, and
+    /// neither would move again. While `inner` is held, the key as last read is said: one that
+    /// moved on meanwhile is said once it is let go.
     pub fn lan_key(&self) -> Option<[u8; 32]> {
-        let inner = self.inner.lock().unwrap();
-        let (_, k) = inner.member.as_ref()?.keys().latest()?;
-        Some(super::crypto::lan_key(k))
+        match self.inner.try_lock() {
+            Ok(inner) => self.note_lan_key(&inner),
+            Err(_) => *self.lan.lock().unwrap(),
+        }
+    }
+
+    /// Reads the LAN key of `inner` and keeps it for `lan_key`.
+    fn note_lan_key(&self, inner: &Inner) -> Option<[u8; 32]> {
+        let key = inner.member.as_ref().and_then(|m| m.keys().latest()).map(|(_, k)| super::crypto::lan_key(k));
+        *self.lan.lock().unwrap() = key;
+        key
     }
 
     /// The keys this computer syncs, by plugin: what earlier versions can be asked of.
@@ -1226,6 +1245,7 @@ impl Service {
                 self.say_log("removed", "", "", "");
                 inner.member = None;
                 inner.engine = None;
+                self.note_lan_key(inner);
                 self.vault.clear();
                 self.save(inner);
                 self.describe(inner);

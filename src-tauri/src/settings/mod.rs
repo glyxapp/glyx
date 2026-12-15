@@ -163,12 +163,18 @@ pub fn settings_get(state: State<'_, AppState>) -> CallResult<Value> {
 /// The net allowlist follows the draft, which is what the drawer's host list shows.
 #[tauri::command(async)]
 pub fn settings_preview(state: State<'_, AppState>, widget_id: String, config: Option<Value>) -> CallResult<Value> {
-    let mut rt = state.runtime.write().unwrap();
-    let mut widget = widgets_with_ids(&rt.config, &rt.widget_ids)
-        .find(|(_, id)| **id == widget_id)
-        .map(|(w, _)| w.clone())
-        .ok_or_else(|| CallError::bad_args("unknown widget"))?;
-    let plugin = rt.plugins.get(&widget.plugin).cloned().ok_or_else(|| CallError::bad_args("plugin is not installed"))?;
+    // What the draft is checked against, copied out: the saved secrets are read (Credential
+    // Manager) with the runtime's lock let go, as `AppState::load` reads them, so layout_get,
+    // every plugin:// request and every plugin call do not wait for them.
+    let (mut widget, plugin) = {
+        let rt = state.runtime.read().unwrap();
+        let widget = widgets_with_ids(&rt.config, &rt.widget_ids)
+            .find(|(_, id)| **id == widget_id)
+            .map(|(w, _)| w.clone())
+            .ok_or_else(|| CallError::bad_args("unknown widget"))?;
+        let plugin = rt.plugins.get(&widget.plugin).cloned().ok_or_else(|| CallError::bad_args("plugin is not installed"))?;
+        (widget, plugin)
+    };
     // Only options other than the saved ones are a draft: the drawer previews as it opens.
     let previewing = config.as_ref().is_some_and(|c| differs(&widget.config, c));
     if let Some(draft) = config {
@@ -180,20 +186,28 @@ pub fn settings_preview(state: State<'_, AppState>, widget_id: String, config: O
     report.errors.extend(secret_errors);
     let resolved = plugin.resolve_config(&draft);
     let usable = report.errors.is_empty() && report.missing.is_empty();
-    let applied = match rt.instances.get_mut(&widget_id) {
-        Some(inst) if usable => {
-            inst.config = resolved.clone();
-            true
+    // Applied and noted as a draft in one hold of the lock, so a reload (which drops every
+    // draft, AppState::load) comes before both or after both. A reload since the widget was read
+    // runs it anew: the draft goes to the widget of that id still of that plugin, else nowhere.
+    let applied = {
+        let mut rt = state.runtime.write().unwrap();
+        let applied = match rt.instances.get_mut(&widget_id) {
+            Some(inst) if usable && inst.plugin_id == widget.plugin => {
+                inst.config = resolved.clone();
+                true
+            }
+            _ => false,
+        };
+        // While draft options show, the widget's pages write their states to an overlay that
+        // goes when the preview ends (the drawer closes, or a draft goes back to the saved
+        // options), so a draft feed never marks what the user has seen (docs/widget-data.md
+        // §5.4). A draft that is not applied leaves the widget as it ran. The shell loads the
+        // page again either way.
+        if track_draft(&mut state.drafts.lock().unwrap(), &widget_id, previewing, applied) {
+            state.storage.lab_clear(&crate::bridge::draft_overlay(&widget_id));
         }
-        _ => false,
+        applied
     };
-    // While draft options show, the widget's pages write their states to an overlay that goes
-    // when the preview ends (the drawer closes, or a draft goes back to the saved options), so a
-    // draft feed never marks what the user has seen (docs/widget-data.md §5.4). A draft that is
-    // not applied leaves the widget as it ran. The shell loads the page again either way.
-    if track_draft(&mut state.drafts.lock().unwrap(), &widget_id, previewing, applied) {
-        state.storage.lab_clear(&crate::bridge::draft_overlay(&widget_id));
-    }
     Ok(json!({
         "applied": applied,
         "errors": report.errors,

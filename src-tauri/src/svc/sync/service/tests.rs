@@ -324,3 +324,29 @@ fn a_plugin_put_in_a_space_of_one_computer_stays_off_the_other_until_it_comes_in
     drop((a, b));
     let _ = std::fs::remove_dir_all(&root);
 }
+
+#[test]
+fn the_lan_key_is_said_while_a_round_holds_the_service() {
+    let root = std::env::temp_dir().join(format!("glyx-sync-service-lan-{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&root);
+    let folder = root.join("shared").to_string_lossy().into_owned();
+    let a = Pc::new("lan", "a");
+    assert_eq!(a.service.lan_key(), None);
+    a.service.start_folder(&folder, "OFFICE", None).unwrap();
+    let key = a.service.lan_key();
+    assert!(key.is_some());
+    // lan_drop's handlers ask on the async runtime's threads, which a round holding `inner`
+    // waits on (client.rs `wait`): they get the key as last read, at once.
+    let held = a.service.inner.lock().unwrap();
+    let (tx, rx) = std::sync::mpsc::channel();
+    let service = a.service.clone();
+    std::thread::spawn(move || {
+        let _ = tx.send(service.lan_key());
+    });
+    assert_eq!(rx.recv_timeout(Duration::from_secs(5)).expect("lan_key waited for the round"), key);
+    drop(held);
+    a.service.leave();
+    assert_eq!(a.service.lan_key(), None);
+    drop(a);
+    let _ = std::fs::remove_dir_all(&root);
+}
