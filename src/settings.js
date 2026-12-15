@@ -284,7 +284,8 @@ export function pickWidget(s, taken, onPick, where = "", env = null, initialQuer
     const el = h("article", { class: `gal-card aw-card aw-c-${e.cat}` },
       stage,
       h("div", { class: "gal-body" },
-        h("h3", {}, ...mark(e.m.name), h("small", {}, CATEGORIES.find(([k]) => k === e.cat)?.[1] || "")),
+        h("h3", {}, h("button", { type: "button", class: "pd-open", title: t("Details"), onclick: () => detail(e.pid, { env, onAdd: e.installed ? (p) => pick(e.pid, p) : null, onInstall: () => install(e) }) },
+          ...mark(e.m.name)), h("small", {}, CATEGORIES.find(([k]) => k === e.cat)?.[1] || "")),
         desc,
         h("div", { class: `aw-src${e.installed ? (ours ? " aw-glyx" : "") : " need"}` }, fromText),
         setups.length ? h("div", { class: "aw-chips" }, ...setups.map((x) => chip(x))) : "",
@@ -774,7 +775,7 @@ function drawer(id, s, env) {
     return [
       section(t("Widget"),
         manifest.description ? h("p", { class: "d-note" }, manifest.description) : "",
-        line(t("Plugin"), value(`${manifest.name}${manifest.version ? ` ${manifest.version}` : ""}`)),
+        line(t("Plugin"), h("button", { type: "button", class: "d-val pd-open", title: t("Details"), onclick: () => detail(orig.plugin, { env }) }, `${manifest.name}${manifest.version ? ` ${manifest.version}` : ""}`)),
         line(t("Plugin id"), value(orig.plugin, true)),
         line(t("Widget id"), value(id, true), orig.id === undefined ? t("Not in glyx.yml yet: written there the first time you change this widget.") : null),
         manifest.credit?.text ? line(t("Data"), value(manifest.credit.text)) : ""),
@@ -1507,6 +1508,9 @@ function line(label, control, note, message) {
 function section(title, ...children) {
   return h("section", { class: "d-sec" }, h("h3", {}, title), ...children);
 }
+
+/** A plugin's detail page (plugin-detail.js, docs/plugin-detail.md), loaded when first asked. */
+const detail = (pid, opts) => import("./plugin-detail.js").then((d) => d.openPluginDetail(pid, opts));
 
 /** A plugin's `icon`: a widget icon from the sprite, an emoji, or else the first letter of its name. */
 function widgetIcon(m) {

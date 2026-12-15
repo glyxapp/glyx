@@ -11,6 +11,7 @@ import apps from "./apps.js";
 import banner from "./banner.js";
 import cardDrag from "./card-drag.js";
 import petSettings from "./pet-settings.js";
+import pluginDetail from "./plugin-detail.js";
 import pet from "./pet.js";
 import config from "./config.js";
 import contextMenu from "./context-menu.js";
@@ -79,6 +80,7 @@ export default Object.assign(
   banner,
   cardDrag,
   petSettings,
+  pluginDetail,
   pet,
   config,
   contextMenu,

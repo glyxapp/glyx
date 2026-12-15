@@ -84,6 +84,11 @@ pub struct Manifest {
     /// card shows `description`, cut to a few lines.
     #[serde(default, skip_serializing_if = "Option::is_none", deserialize_with = "read_summary")]
     pub summary: Option<Text>,
+    /// Pictures of it for its detail page (docs/plugin-detail.md): `[{ "src": "shots/month.webp",
+    /// "caption"?: text or { en, vi } }]`, files in the package, at most MAX_SCREENSHOTS. One
+    /// that is not is said to the author and not shown.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub screenshots: Vec<Value>,
     /// How "Add widget" shows the plugin (docs/settings.md §7.4): a built-in icon name or an
     /// emoji, and one of its categories. Either may be left out.
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -230,6 +235,11 @@ impl Manifest {
         self.kind.as_deref() == Some("data")
     }
 
+    /// Its screenshots that can be shown (`screenshot_ok`), at most MAX_SCREENSHOTS.
+    pub fn screenshots(&self) -> Vec<&Value> {
+        self.screenshots.iter().filter(|s| screenshot_ok(s)).take(MAX_SCREENSHOTS).collect()
+    }
+
     /// The manifest as the shell gets it: `name` and `description` in the language of Windows,
     /// and in `texts` as the manifest wrote them, every language, which search looks in ("Notes"
     /// finds Ghi chú on a Vietnamese Windows).
@@ -237,6 +247,7 @@ impl Manifest {
         let mut v = serde_json::to_value(self).unwrap_or(Value::Null);
         if let Some(o) = v.as_object_mut() {
             o.insert("texts".into(), serde_json::json!({ "name": self.name.raw(), "description": self.description.raw(), "summary": self.summary.as_ref().map(Text::raw) }));
+            o.insert("screenshots".into(), Value::Array(self.screenshots().into_iter().cloned().collect()));
         }
         v
     }
@@ -907,6 +918,9 @@ impl Manifest {
         if let Some(long) = self.summary.iter().flat_map(Text::all).find(|s| s.chars().count() > SUMMARY_MAX) {
             out.push(format!("summary: at most {SUMMARY_MAX} characters in each language (one has {}); a card cuts the rest, and description says all of it", long.chars().count()));
         }
+        for (i, s) in self.screenshots.iter().enumerate().filter(|(i, s)| *i >= MAX_SCREENSHOTS || !screenshot_ok(s)) {
+            out.push(format!("screenshots[{i}]: a picture in the package (webp, png, jpg) with an optional caption, at most {MAX_SCREENSHOTS}; not shown ({s})"));
+        }
         if let Some(m) = self.min_glyx.as_deref().filter(|m| !is_version(m.trim())) {
             out.push(format!("minGlyx: \"{m}\" is not a version such as \"1.2.0\""));
         }
@@ -1184,6 +1198,15 @@ fn read_summary<'de, D: serde::Deserializer<'de>>(d: D) -> Result<Option<Text>, 
 
 /// The longest `summary`, in characters of each language: two lines of a card at most.
 pub const SUMMARY_MAX: usize = 90;
+/// The most `screenshots` a package shows.
+pub const MAX_SCREENSHOTS: usize = 8;
+
+/// A screenshot as `screenshots` takes it: a picture inside the package, its caption text.
+fn screenshot_ok(s: &Value) -> bool {
+    let src = s.get("src").and_then(Value::as_str).unwrap_or_default();
+    let picture = [".webp", ".png", ".jpg", ".jpeg"].iter().any(|e| src.to_ascii_lowercase().ends_with(e));
+    picture && !src.starts_with(['/', '\\']) && !src.contains(':') && !src.split(['/', '\\']).any(|p| p == "..") && s.get("caption").is_none_or(is_text)
+}
 
 /// Text the shell shows: a string, or one per language (`{ "en": "Today", "vi": "Hôm nay" }`),
 /// which the shell picks from by the system language (`text()` in src/form.js).
@@ -1439,6 +1462,8 @@ pub fn discover(root: &Path, builtin: bool, out: &mut HashMap<String, Plugin>, w
                     }
                     warnings.extend(crate::schema::check_schema(&m.config).into_iter().map(|w| format!("{folder}: manifest {w}")));
                     warnings.extend(m.check_extras().into_iter().map(|w| format!("{folder}: manifest {w}")));
+                    let shots = m.screenshots().into_iter().filter_map(|s| s["src"].as_str()).filter(|f| !dir.join(f).is_file()).map(|f| format!("{folder}: screenshot {f} is missing"));
+                    warnings.extend(shots.collect::<Vec<_>>());
                     out.insert(m.id.clone(), Plugin::new(m, dir));
                 }
             }
@@ -1529,6 +1554,11 @@ mod tests {
         let long = short(serde_json::json!({ "en": "Short", "vi": "x".repeat(SUMMARY_MAX + 1) })).unwrap();
         assert!(long.check_extras().iter().any(|w| w.starts_with("summary: at most 90")), "{:?}", long.check_extras());
         assert!(short(serde_json::json!(["Notes"])).unwrap_err().to_string().starts_with("summary:"));
+        // Screenshots: pictures in the package, the others said and left out.
+        let shots = serde_json::from_value::<Manifest>(serde_json::json!({ "id": "cleon.x", "name": "X", "version": "1", "apiVersion": 3, "screenshots": [
+            { "src": "shots/a.webp", "caption": { "en": "Month", "vi": "Tháng" } }, { "src": "../x.png" }, { "src": "C:/x.png" }, { "src": "a.exe" }, { "src": "b.png", "caption": 3 }] })).unwrap();
+        assert_eq!(shots.for_shell()["screenshots"], serde_json::json!([{ "src": "shots/a.webp", "caption": { "en": "Month", "vi": "Tháng" } }]));
+        assert_eq!(shots.check_extras().iter().filter(|w| w.starts_with("screenshots[")).count(), 4, "{:?}", shots.check_extras());
         let one = read(serde_json::json!("Notes"), serde_json::json!("Quick notes")).unwrap();
         assert_eq!((one.name.pick(true), one.for_shell()["texts"]["name"].clone()), ("Notes", serde_json::json!("Notes")));
         // Anything else refuses the manifest, saying which key.

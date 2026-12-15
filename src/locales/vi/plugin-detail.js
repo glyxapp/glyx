@@ -1,0 +1,22 @@
+// The detail page of a plugin (src/plugin-detail.js) and the ways to it.
+export default {
+  "Details": "Chi tiết",
+  "Service or command": "Dịch vụ hoặc lệnh",
+  "Nothing is known about {plugin}.": "Không có thông tin gì về {plugin}.",
+  "Version {version}": "Phiên bản {version}",
+  "Comes with Glyx": "Có sẵn trong Glyx",
+  "1 card on your pages": "1 thẻ trên các trang của bạn",
+  "{n} cards on your pages": "{n} thẻ trên các trang của bạn",
+  "Permissions…": "Quyền…",
+  "About it": "Giới thiệu",
+  "Ways to show it": "Kiểu hiển thị",
+  "Ready-made setups": "Thiết lập dựng sẵn",
+  "Page templates with it": "Mẫu trang có nó",
+  "In a window of its own": "Trong cửa sổ riêng",
+  "In Glyx, over the dashboard": "Trong Glyx, phủ lên dashboard",
+  "Commands and services": "Lệnh và dịch vụ",
+  "In the command palette, or type {prefix}": "Trong bảng lệnh, hoặc gõ {prefix}",
+  "In the command palette": "Trong bảng lệnh",
+  "What it may do": "Những gì nó được làm",
+  "Pictures": "Hình ảnh",
+};

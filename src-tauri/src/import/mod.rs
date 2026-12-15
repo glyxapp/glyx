@@ -1273,7 +1273,9 @@ pub fn gallery_installed(state: State<'_, AppState>) -> Value {
         .iter()
         .map(|(id, p)| {
             let used = placed.iter().filter(|w| &w.plugin == id).count();
-            (id.clone(), json!({ "version": p.manifest.version, "builtin": !p.dir.starts_with(&state.paths.user_plugins), "used": used, "kinds": p.manifest.kinds }))
+            // What it may do, in the install dialog's words, for its detail page (src/plugin-detail.js).
+            let permissions = describe_permissions(&p.manifest);
+            (id.clone(), json!({ "version": p.manifest.version, "builtin": !p.dir.starts_with(&state.paths.user_plugins), "used": used, "kinds": p.manifest.kinds, "permissions": permissions }))
         })
         .collect();
     json!({ "plugins": plugins, "canInstall": cfg!(feature = "edition-advanced") })

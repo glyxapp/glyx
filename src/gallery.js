@@ -451,7 +451,9 @@ export async function openGallery(tab = "templates", { query = "", tag = null } 
     return h("article", { class: "gal-card" },
       preview(item),
       h("div", { class: "gal-body" },
-        h("h3", {}, item.name, item.version ? h("small", {}, item.version) : item.pluginName ? h("small", {}, item.pluginName) : ""),
+        // A package's name opens its detail page (plugin-detail.js); a template is all on its card.
+        h("h3", {}, state.tab === "templates" ? item.name : h("button", { type: "button", class: "pd-open", title: t("Details"), onclick: () => details(item.id) }, item.name),
+          item.version ? h("small", {}, item.version) : item.pluginName ? h("small", {}, item.pluginName) : ""),
         h("p", { title: item.summary ? item.description : null }, item.summary || item.description),
         // An added catalog's entry says whose it is (docs/catalogs.md §7).
         item.catalog && !item.catalog.official ? h("div", { class: "gal-from" }, item.catalog.signed ? t("from {name}", item.catalog) : t("from {name} · not signed", item.catalog)) : "",
@@ -525,6 +527,11 @@ export async function openGallery(tab = "templates", { query = "", tag = null } 
     if (failed.length) text += ` ${t("Cannot read {list}.", { list: failed.map((c) => `${c.name} (${c.error})`).join(", ") })}`;
     return text === plain ? t("From glyx.org. Glyx shows what changes before anything is applied.") : text;
   }
+}
+
+/** A package's detail page, loaded when first asked: it imports this module. */
+function details(pid) {
+  return import("./plugin-detail.js").then((d) => d.openPluginDetail(pid));
 }
 
 function preview(item) {

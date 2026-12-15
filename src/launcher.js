@@ -129,6 +129,9 @@ export async function openLauncher(env) {
       if (hasWidget) go.push([t("Add a card to this page…"), () => (close(), env.addWidget(text(m.name))), "", "plus"]);
       if (go.length) list.push(null, ...go);
       if (usable) list.push(null, [t("Create a desktop shortcut"), () => shortcut(pid, name), "", "m-shortcut"]);
+      // Everything about it, its pictures and what it may do (plugin-detail.js).
+      const openApp = usable ? () => env.open(target.id, first) : null;
+      list.push(null, [t("Details"), () => (close(), import("./plugin-detail.js").then((d) => d.openPluginDetail(pid, { env, openApp }))), "", "store"]);
       return list;
     }
 

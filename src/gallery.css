@@ -125,3 +125,33 @@
 .lab-tbl .err,.lab-data .err{color:var(--err)}
 .lab-tbl summary{cursor:pointer;max-width:420px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-family:var(--mono);font-size:11.5px}
 .lab-tbl pre{margin:4px 0 0;max-height:200px;max-width:520px;overflow:auto;white-space:pre-wrap;word-break:break-all;font:11px/1.45 var(--mono);color:var(--dim)}
+/* A plugin's detail page (plugin-detail.js): its name on a card opens it. */
+.pd-open{all:unset;cursor:pointer;border-radius:4px}
+.pd-open:hover{text-decoration:underline;text-underline-offset:3px}
+.pd-open:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.modal.pd-modal{width:min(880px,calc(100% - 32px));max-height:calc(100% - 64px);display:flex;flex-direction:column}
+.modal.pd-modal .m-body{overflow:auto}
+.pd .pd-sec{margin-top:20px}
+.pd-sum{margin:0;font-size:14.5px;line-height:1.5;color:var(--text)}
+.pd-facts{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0 0;padding:0;list-style:none}
+.pd-facts li{padding:2px 9px;border:1px solid var(--border);border-radius:999px;font-size:12px;color:var(--dim)}
+.pd-actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
+.pd-actions .btn{display:flex;align-items:center;gap:5px}
+.pd-actions .btn .i{width:13px;height:13px}
+.pd-shots{display:flex;gap:12px;overflow-x:auto;overflow-anchor:none;padding:6px 2px 8px}
+.pd-shot{margin:0;flex:none;width:264px}
+.pd-pic{all:unset;box-sizing:border-box;display:grid;place-items:center;width:264px;height:165px;border:1px solid var(--border);border-radius:10px;background:var(--surface-2);overflow:hidden}
+button.pd-pic{cursor:zoom-in}
+button.pd-pic:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.pd-pic img{width:100%;height:100%;object-fit:contain}
+.pd-live{overflow:hidden;pointer-events:none}
+.pd-shot figcaption{margin-top:5px;font-size:12px;color:var(--dim)}
+.pd-desc{margin:4px 0 0;font-size:13px;line-height:1.55;color:var(--dim);white-space:pre-line}
+.pd-list{margin:2px 0 0;padding:0;list-style:none}
+.pd-list>li{display:flex;align-items:center;gap:12px;padding:8px 0;font-size:13px}
+.pd-list>li+li{border-top:1px solid var(--border)}
+.pd-list>li>div{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
+.pd-list>li span{color:var(--dim);font-size:12.5px;line-height:1.45}
+.pd-id{margin:18px 0 0;font:11.5px var(--mono);color:var(--faint)}
+.pd-zoom{position:absolute;inset:0;z-index:3;display:grid;place-items:center;padding:24px;background:rgb(0 0 0 / .7);cursor:zoom-out;border-radius:inherit}
+.pd-zoom img{max-width:100%;max-height:100%;border-radius:10px}
