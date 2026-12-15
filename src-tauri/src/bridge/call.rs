@@ -5,7 +5,7 @@
 use serde_json::Value;
 use tauri::AppHandle;
 
-use super::{acts, data, db, feeds, lan, lock, netinfo, otp, permissions};
+use super::{acts, data, db, feeds, git, lan, lock, netinfo, otp, permissions};
 use crate::error::CallResult;
 use crate::plugins::Plugin;
 use crate::state::{AppState, Instance};
@@ -111,6 +111,26 @@ methods! {
     NetinfoDevices = "netinfo.devices",
     NetinfoSpeedtest = "netinfo.speedtest",
     NetinfoTool = "netinfo.tool",
+    GitRepos = "git.repos",
+    GitAddRepo = "git.addRepo",
+    GitRemoveRepo = "git.removeRepo",
+    GitStatus = "git.status",
+    GitDiff = "git.diff",
+    GitStage = "git.stage",
+    GitUnstage = "git.unstage",
+    GitDiscard = "git.discard",
+    GitApply = "git.apply",
+    GitCommit = "git.commit",
+    GitBranches = "git.branches",
+    GitCheckout = "git.checkout",
+    GitBranch = "git.branch",
+    GitAct = "git.act",
+    GitSync = "git.sync",
+    GitLog = "git.log",
+    GitShow = "git.show",
+    GitCompare = "git.compare",
+    GitStash = "git.stash",
+    GitOpen = "git.open",
     LanStatus = "lan.status",
     LanPeers = "lan.peers",
     LanRescan = "lan.rescan",
@@ -252,6 +272,12 @@ pub async fn dispatch(c: &Call<'_>, method: Method, args: Value) -> CallResult<V
         NetinfoDevices => netinfo::devices(c, &args).await,
         NetinfoSpeedtest => netinfo::speedtest(c, &args).await,
         NetinfoTool => netinfo::tool(c, &args).await,
+        GitRepos => git::list(c).await,
+        GitAddRepo => git::add(c).await,
+        GitRemoveRepo => git::remove(c, &args).await,
+        GitStatus | GitDiff | GitStage | GitUnstage | GitDiscard | GitApply | GitCommit | GitBranches | GitCheckout | GitBranch | GitAct | GitSync | GitLog | GitShow | GitCompare | GitStash | GitOpen => {
+            git::in_repo(c, method, &args).await
+        }
         LanStatus => lan::status(c).await,
         LanPeers => lan::peers(c).await,
         LanRescan => lan::rescan(c).await,

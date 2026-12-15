@@ -1,0 +1,344 @@
+//! The Git app's service against a real `git`, in a repository made for each test in the temp
+//! folder. A computer without git (none of CI's) skips them, saying so.
+
+use super::*;
+
+struct Repo(PathBuf);
+
+impl Drop for Repo {
+    fn drop(&mut self) {
+        let _ = std::fs::remove_dir_all(&self.0);
+    }
+}
+
+impl Repo {
+    /// A new repository on branch `main`, with someone to commit as; None without git.
+    fn new(name: &str) -> Option<Repo> {
+        if version().is_none() {
+            eprintln_skip();
+            return None;
+        }
+        let dir = std::env::temp_dir().join(format!("glyx-git-{name}-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        std::fs::create_dir_all(&dir).unwrap();
+        let r = Repo(dir);
+        r.git(&["init", "-q", "-b", "main"]);
+        for (k, v) in [("user.name", "Tester"), ("user.email", "tester@example.com"), ("core.autocrlf", "false"), ("commit.gpgsign", "false")] {
+            r.git(&["config", k, v]);
+        }
+        Some(r)
+    }
+
+    fn dir(&self) -> &Path {
+        &self.0
+    }
+
+    fn git(&self, args: &[&str]) -> String {
+        let out = Run::write(&self.0, args.iter().copied()).go().unwrap();
+        assert!(out.ok(), "git {args:?}: {}", out.why());
+        out.text()
+    }
+
+    fn write(&self, path: &str, text: &str) {
+        let p = self.0.join(path);
+        std::fs::create_dir_all(p.parent().unwrap()).unwrap();
+        std::fs::write(p, text).unwrap();
+    }
+
+    fn read(&self, path: &str) -> String {
+        std::fs::read_to_string(self.0.join(path)).unwrap()
+    }
+
+    fn commit_all(&self, message: &str) {
+        stage(&self.0, &json!({ "all": true })).unwrap();
+        commit(&self.0, &json!({ "message": message })).unwrap();
+    }
+
+    /// The files of a status as `"XY path"`, sorted.
+    fn files(&self) -> Vec<String> {
+        let st = status(&self.0).unwrap();
+        let mut list: Vec<String> = st["files"].as_array().unwrap().iter().map(|f| format!("{}{} {}", f["x"].as_str().unwrap(), f["y"].as_str().unwrap(), f["path"].as_str().unwrap())).collect();
+        list.sort();
+        list
+    }
+}
+
+fn eprintln_skip() {
+    log::warn!("git is not installed: the Git app's tests against a real git are skipped");
+}
+
+#[test]
+fn before_the_first_commit_files_are_staged_unstaged_and_committed() {
+    let Some(r) = Repo::new("first") else { return };
+    r.write("a.txt", "one\n");
+    r.write("dir/b.txt", "two\n");
+    let st = status(r.dir()).unwrap();
+    assert_eq!(st["branch"], "main");
+    assert!(st["oid"].is_null(), "no commit yet");
+    assert_eq!(r.files(), ["?? a.txt", "?? dir/b.txt"]);
+    assert_eq!(log(r.dir(), &json!({})).unwrap()["commits"].as_array().unwrap().len(), 0);
+
+    stage(r.dir(), &json!({ "paths": ["a.txt", "dir/b.txt"] })).unwrap();
+    assert_eq!(r.files(), ["A. a.txt", "A. dir/b.txt"]);
+    // No HEAD to reset to yet.
+    unstage(r.dir(), &json!({ "paths": ["dir/b.txt"] })).unwrap();
+    assert_eq!(r.files(), ["?? dir/b.txt", "A. a.txt"]);
+    unstage(r.dir(), &json!({ "all": true })).unwrap();
+    assert_eq!(r.files(), ["?? a.txt", "?? dir/b.txt"]);
+
+    stage(r.dir(), &json!({ "all": true })).unwrap();
+    assert_eq!(commit(r.dir(), &json!({ "message": "  " })), Err(Error::Bad("message: what the commit does".into())));
+    let done = commit(r.dir(), &json!({ "message": "First\n\nWith a body" })).unwrap();
+    assert!(done["id"].as_str().unwrap().len() >= 7);
+    assert!(r.files().is_empty());
+    let list = log(r.dir(), &json!({})).unwrap();
+    assert_eq!(list["commits"][0]["subject"], "First");
+    assert_eq!(list["more"], false);
+}
+
+#[test]
+fn a_change_is_seen_diffed_staged_and_discarded_file_by_file() {
+    let Some(r) = Repo::new("changes") else { return };
+    r.write("a.txt", "one\ntwo\nthree\n");
+    r.write("gone.txt", "x\n");
+    r.commit_all("First");
+
+    r.write("a.txt", "one\n2\nthree\n");
+    std::fs::remove_file(r.dir().join("gone.txt")).unwrap();
+    r.write("new.txt", "hello\n");
+    assert_eq!(r.files(), [".D gone.txt", ".M a.txt", "?? new.txt"]);
+
+    let d = diff(r.dir(), &json!({ "of": "work", "paths": ["a.txt"] })).unwrap();
+    let text = d["text"].as_str().unwrap();
+    assert!(text.contains("-two\n+2\n"), "{text}");
+    assert_eq!(d["cut"], false);
+    let d = diff(r.dir(), &json!({ "of": "untracked", "paths": ["new.txt"] })).unwrap();
+    assert!(d["text"].as_str().unwrap().contains("+hello"), "a new file whole: {d}");
+
+    stage(r.dir(), &json!({ "paths": ["a.txt", "gone.txt"] })).unwrap();
+    assert_eq!(r.files(), ["?? new.txt", "D. gone.txt", "M. a.txt"]);
+    assert_eq!(diff(r.dir(), &json!({ "of": "work", "paths": ["a.txt"] })).unwrap()["text"], "");
+    assert!(diff(r.dir(), &json!({ "of": "index", "paths": ["a.txt"] })).unwrap()["text"].as_str().unwrap().contains("+2"));
+
+    unstage(r.dir(), &json!({ "paths": ["a.txt", "gone.txt"] })).unwrap();
+    discard(r.dir(), &json!({ "paths": ["a.txt", "gone.txt"], "untracked": ["new.txt"] })).unwrap();
+    assert!(r.files().is_empty());
+    assert_eq!(r.read("a.txt"), "one\ntwo\nthree\n");
+    assert!(r.dir().join("gone.txt").exists() && !r.dir().join("new.txt").exists());
+}
+
+#[test]
+fn a_files_name_is_never_read_as_an_option_or_a_pattern() {
+    let Some(r) = Repo::new("names") else { return };
+    r.write("keep.txt", "keep\n");
+    r.commit_all("First");
+    let odd = ["-rf", "--force.txt", "[id].tsx", "tên có dấu.md", "a b/c d.txt"];
+    for name in odd {
+        r.write(name, "x\n");
+    }
+    // `[id].tsx` as a pattern would also match a file named `i.tsx` or `d.tsx`.
+    r.write("i.tsx", "other\n");
+    stage(r.dir(), &json!({ "paths": odd })).unwrap();
+    let mut want: Vec<String> = odd.iter().map(|n| format!("A. {n}")).collect();
+    want.push("?? i.tsx".into());
+    want.sort();
+    assert_eq!(r.files(), want);
+    unstage(r.dir(), &json!({ "paths": odd })).unwrap();
+    discard(r.dir(), &json!({ "untracked": odd })).unwrap();
+    assert_eq!(r.files(), ["?? i.tsx"]);
+
+    for bad in [json!({ "paths": ["../outside.txt"] }), json!({ "paths": ["C:\\Windows\\win.ini"] }), json!({ "paths": "a.txt" })] {
+        assert!(matches!(stage(r.dir(), &bad), Err(Error::Bad(_))), "{bad}");
+        assert!(matches!(discard(r.dir(), &bad), Err(Error::Bad(_))), "{bad}");
+    }
+    assert!(matches!(checkout(r.dir(), &json!({ "ref": "--orphan" })), Err(Error::Bad(_))));
+    assert!(matches!(act(r.dir(), &json!({ "do": "reset", "mode": "hard", "ref": "-q" })), Err(Error::Bad(_))));
+}
+
+#[test]
+fn one_hunk_is_staged_on_its_own_and_taken_back() {
+    let Some(r) = Repo::new("hunk") else { return };
+    let lines: Vec<String> = (1..=30).map(|i| format!("line {i}")).collect();
+    r.write("f.txt", &(lines.join("\n") + "\n"));
+    r.commit_all("First");
+    let mut changed = lines.clone();
+    changed[1] = "LINE 2".into();
+    changed[27] = "LINE 28".into();
+    r.write("f.txt", &(changed.join("\n") + "\n"));
+
+    let text = diff(r.dir(), &json!({ "of": "work", "paths": ["f.txt"] })).unwrap()["text"].as_str().unwrap().to_string();
+    let at: Vec<usize> = text.match_indices("\n@@ ").map(|(i, _)| i + 1).collect();
+    assert_eq!(at.len(), 2, "two hunks: {text}");
+    // The file's header and the second hunk only.
+    let patch = format!("{}{}", &text[..at[0]], &text[at[1]..]);
+    apply(r.dir(), &json!({ "patch": patch, "to": "index" })).unwrap();
+    assert_eq!(r.files(), ["MM f.txt"]);
+    let staged = diff(r.dir(), &json!({ "of": "index", "paths": ["f.txt"] })).unwrap()["text"].as_str().unwrap().to_string();
+    assert!(staged.contains("+LINE 28") && !staged.contains("+LINE 2\n"), "{staged}");
+
+    apply(r.dir(), &json!({ "patch": patch, "to": "index", "reverse": true })).unwrap();
+    assert_eq!(r.files(), [".M f.txt"]);
+    // Discarded from the file itself.
+    apply(r.dir(), &json!({ "patch": patch, "to": "work", "reverse": true })).unwrap();
+    assert!(r.read("f.txt").contains("line 28") && r.read("f.txt").contains("LINE 2"));
+    assert!(matches!(apply(r.dir(), &json!({ "patch": "not a patch" })), Err(Error::Git(_))));
+}
+
+#[test]
+fn branches_are_made_moved_to_compared_merged_and_deleted() {
+    let Some(r) = Repo::new("branches") else { return };
+    r.write("a.txt", "one\n");
+    r.commit_all("First");
+    checkout(r.dir(), &json!({ "create": "feature/x" })).unwrap();
+    assert_eq!(status(r.dir()).unwrap()["branch"], "feature/x");
+    r.write("b.txt", "new\n");
+    r.commit_all("Add b");
+    r.write("a.txt", "one\ntwo\n");
+    r.commit_all("Change a");
+
+    let all = branches(r.dir()).unwrap();
+    let names: Vec<(&str, bool)> = all["branches"].as_array().unwrap().iter().map(|b| (b["name"].as_str().unwrap(), b["current"].as_bool().unwrap_or(false))).collect();
+    assert!(names.contains(&("feature/x", true)) && names.contains(&("main", false)), "{names:?}");
+
+    let cmp = compare(r.dir(), &json!({ "base": "main", "head": "feature/x", "mergeBase": true })).unwrap();
+    assert_eq!((cmp["ahead"].as_u64(), cmp["behind"].as_u64()), (Some(2), Some(0)));
+    let files: Vec<(&str, &str)> = cmp["files"].as_array().unwrap().iter().map(|f| (f["status"].as_str().unwrap(), f["path"].as_str().unwrap())).collect();
+    assert_eq!(files, [("M", "a.txt"), ("A", "b.txt")]);
+    assert_eq!(cmp["files"][0]["added"], 1);
+    let d = diff(r.dir(), &json!({ "of": "range", "base": "main", "head": "feature/x", "paths": ["a.txt"] })).unwrap();
+    assert!(d["text"].as_str().unwrap().contains("+two"));
+    let only = log(r.dir(), &json!({ "base": "main", "ref": "feature/x" })).unwrap();
+    let subjects: Vec<&str> = only["commits"].as_array().unwrap().iter().map(|c| c["subject"].as_str().unwrap()).collect();
+    assert_eq!(subjects, ["Change a", "Add b"]);
+
+    checkout(r.dir(), &json!({ "ref": "main" })).unwrap();
+    assert!(matches!(branch(r.dir(), &json!({ "do": "delete", "name": "feature/x" })), Err(Error::Git(_))), "it holds commits main has not");
+    act(r.dir(), &json!({ "do": "merge", "ref": "feature/x" })).unwrap();
+    assert_eq!(r.read("a.txt"), "one\ntwo\n");
+    branch(r.dir(), &json!({ "do": "rename", "name": "feature/x", "to": "done/x" })).unwrap();
+    branch(r.dir(), &json!({ "do": "delete", "name": "done/x" })).unwrap();
+    branch(r.dir(), &json!({ "do": "create", "name": "next", "from": "HEAD~1" })).unwrap();
+    let names: Vec<String> = branches(r.dir()).unwrap()["branches"].as_array().unwrap().iter().map(|b| b["name"].as_str().unwrap().to_string()).collect();
+    assert!(names.contains(&"next".to_string()) && !names.iter().any(|n| n.ends_with("/x")), "{names:?}");
+}
+
+#[test]
+fn a_commit_is_shown_with_its_files_and_history_is_searched_and_paged() {
+    let Some(r) = Repo::new("history") else { return };
+    for i in 1..=5 {
+        r.write("a.txt", &format!("{i}\n"));
+        if i == 3 {
+            r.write("only-three.txt", "3\n");
+        }
+        r.commit_all(&format!("Commit {i}"));
+    }
+    let page = log(r.dir(), &json!({ "limit": 2 })).unwrap();
+    assert_eq!((page["commits"].as_array().unwrap().len(), page["more"].as_bool()), (2, Some(true)));
+    let next = log(r.dir(), &json!({ "limit": 2, "skip": 4 })).unwrap();
+    assert_eq!((next["commits"][0]["subject"].as_str(), next["more"].as_bool()), (Some("Commit 1"), Some(false)));
+    let found = log(r.dir(), &json!({ "search": "commit 3" })).unwrap();
+    assert_eq!(found["commits"].as_array().unwrap().len(), 1);
+    let touched = log(r.dir(), &json!({ "paths": ["only-three.txt"] })).unwrap();
+    let id = touched["commits"][0]["id"].as_str().unwrap().to_string();
+
+    let c = show(r.dir(), &json!({ "commit": id })).unwrap();
+    assert_eq!((c["message"].as_str(), c["author"].as_str(), c["parents"].as_array().unwrap().len()), (Some("Commit 3"), Some("Tester"), 1));
+    let files: Vec<&str> = c["files"].as_array().unwrap().iter().map(|f| f["path"].as_str().unwrap()).collect();
+    assert_eq!(files, ["a.txt", "only-three.txt"]);
+    let d = diff(r.dir(), &json!({ "of": "commit", "commit": id, "paths": ["a.txt"] })).unwrap();
+    assert!(d["text"].as_str().unwrap().contains("-2\n+3\n"));
+    // The first commit has no parent to compare with.
+    let first = log(r.dir(), &json!({ "limit": 1, "skip": 4 })).unwrap()["commits"][0]["id"].as_str().unwrap().to_string();
+    assert_eq!(show(r.dir(), &json!({ "commit": first })).unwrap()["files"][0]["status"], "A");
+
+    act(r.dir(), &json!({ "do": "revert", "ref": "HEAD" })).unwrap();
+    assert_eq!(r.read("a.txt"), "4\n");
+    act(r.dir(), &json!({ "do": "reset", "mode": "hard", "ref": "HEAD~1" })).unwrap();
+    assert_eq!(r.read("a.txt"), "5\n");
+    commit(r.dir(), &json!({ "message": "Commit five", "amend": true })).unwrap();
+    assert_eq!(log(r.dir(), &json!({ "limit": 1 })).unwrap()["commits"][0]["subject"], "Commit five");
+}
+
+#[test]
+fn a_merge_that_stops_says_so_and_is_aborted() {
+    let Some(r) = Repo::new("conflict") else { return };
+    r.write("a.txt", "one\n");
+    r.commit_all("First");
+    checkout(r.dir(), &json!({ "create": "other" })).unwrap();
+    r.write("a.txt", "theirs\n");
+    r.commit_all("Theirs");
+    checkout(r.dir(), &json!({ "ref": "main" })).unwrap();
+    r.write("a.txt", "ours\n");
+    r.commit_all("Ours");
+
+    assert!(matches!(act(r.dir(), &json!({ "do": "merge", "ref": "other" })), Err(Error::Git(_))));
+    let st = status(r.dir()).unwrap();
+    assert_eq!(st["doing"], "merge");
+    assert_eq!(st["files"][0]["conflict"], true);
+    act(r.dir(), &json!({ "do": "abort" })).unwrap();
+    let st = status(r.dir()).unwrap();
+    assert!(st["doing"].is_null());
+    assert_eq!(r.read("a.txt"), "ours\n");
+    assert!(matches!(act(r.dir(), &json!({ "do": "abort" })), Err(Error::Git(_))), "nothing under way");
+}
+
+#[test]
+fn changes_are_stashed_listed_and_brought_back() {
+    let Some(r) = Repo::new("stash") else { return };
+    r.write("a.txt", "one\n");
+    r.commit_all("First");
+    r.write("a.txt", "changed\n");
+    r.write("new.txt", "new\n");
+    stash(r.dir(), &json!({ "do": "save", "message": "half done", "untracked": true })).unwrap();
+    assert!(r.files().is_empty());
+    assert_eq!(status(r.dir()).unwrap()["stashes"], 1);
+    let list = stash(r.dir(), &json!({ "do": "list" })).unwrap();
+    assert!(list["stashes"][0]["message"].as_str().unwrap().ends_with("half done"));
+    let d = diff(r.dir(), &json!({ "of": "commit", "commit": "stash@{0}", "paths": ["a.txt"] })).unwrap();
+    assert!(d["text"].as_str().unwrap().contains("+changed"));
+    stash(r.dir(), &json!({ "do": "pop", "index": 0 })).unwrap();
+    assert_eq!(r.files(), [".M a.txt", "?? new.txt"]);
+    assert_eq!(stash(r.dir(), &json!({ "do": "list" })).unwrap()["stashes"].as_array().unwrap().len(), 0);
+}
+
+#[test]
+fn a_push_and_a_pull_go_through_a_remote() {
+    let Some(r) = Repo::new("sync") else { return };
+    let Some(remote) = Repo::new("sync-remote") else { return };
+    remote.git(&["config", "receive.denyCurrentBranch", "ignore"]);
+    r.write("a.txt", "one\n");
+    r.commit_all("First");
+    assert!(matches!(sync(r.dir(), &json!({ "do": "push" })), Err(Error::Git(_))), "no remote yet");
+    r.git(&["remote", "add", "origin", &remote.dir().to_string_lossy()]);
+    // The first push sets the upstream.
+    sync(r.dir(), &json!({ "do": "push" })).unwrap();
+    let st = status(r.dir()).unwrap();
+    assert_eq!((st["upstream"].as_str(), st["ahead"].as_u64(), st["behind"].as_u64()), (Some("origin/main"), Some(0), Some(0)));
+    r.write("a.txt", "two\n");
+    r.commit_all("Second");
+    assert_eq!(status(r.dir()).unwrap()["ahead"], 1);
+    sync(r.dir(), &json!({ "do": "push" })).unwrap();
+    sync(r.dir(), &json!({ "do": "fetch" })).unwrap();
+    sync(r.dir(), &json!({ "do": "pull", "how": "merge" })).unwrap();
+    assert_eq!(status(r.dir()).unwrap()["ahead"], 0);
+    let all = branches(r.dir()).unwrap();
+    assert_eq!(all["remotes"], json!(["origin"]));
+    assert!(all["branches"].as_array().unwrap().iter().any(|b| b["kind"] == "remote" && b["name"] == "origin/main"));
+}
+
+#[test]
+fn a_folder_inside_a_repository_names_its_top_and_one_outside_names_none() {
+    let Some(r) = Repo::new("top") else { return };
+    r.write("deep/er/f.txt", "x\n");
+    let top = top_of(&r.dir().join("deep").join("er")).unwrap();
+    assert_eq!(std::fs::canonicalize(&top).unwrap(), std::fs::canonicalize(r.dir()).unwrap());
+    assert_eq!(place(r.dir(), &json!({ "path": "deep/er/f.txt" })).unwrap(), r.dir().join("deep").join("er").join("f.txt"));
+    assert!(matches!(place(r.dir(), &json!({ "path": "../x" })), Err(Error::Bad(_))));
+    let outside = std::env::temp_dir().join(format!("glyx-git-outside-{}", std::process::id()));
+    std::fs::create_dir_all(&outside).unwrap();
+    // The temp folder may itself be inside a repository on a developer's computer.
+    if let Err(e) = top_of(&outside) {
+        assert!(matches!(e, Error::Git(_)), "{e:?}");
+    }
+    let _ = std::fs::remove_dir_all(&outside);
+}

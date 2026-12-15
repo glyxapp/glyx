@@ -27,6 +27,8 @@ codes! {
     Busy = "BUSY",
     CommentsWouldBeLost = "COMMENTS_WOULD_BE_LOST",
     Conflict = "CONFLICT",
+    // A program the host ran for the call said no, in its own words (git: bridge/git.rs).
+    Failed = "FAILED",
     FrameClosed = "FRAME_CLOSED",
     IdTaken = "ID_TAKEN",
     Internal = "INTERNAL",

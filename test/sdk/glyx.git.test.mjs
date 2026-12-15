@@ -1,0 +1,179 @@
+// node --test test/sdk/glyx.git.test.mjs
+// The Git app (plugins/glyx.git): how it reads a patch (diff.js), and its card and screen against
+// the dev host's made-up repositories (tools/plugin-dev/fake-git.mjs). What git itself does is the
+// host's, tested against a real git in src-tauri/src/svc/git/tests.rs.
+import test from "node:test";
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import { mockHost } from "../../tools/plugin-dev/mock-host.mjs";
+
+const DIR = "plugins/glyx.git";
+const json = (p, code) => JSON.parse(p.run(`JSON.stringify(${code})`) ?? "null");
+/** Runs async page code and waits for it: its result is kept on the page for the next read. */
+async function wait(p, code) {
+  p.run(`globalThis.__r = undefined; (async () => { ${code} })().then((v) => (globalThis.__r = { v }), (e) => (globalThis.__r = { e: { code: e.code, message: e.message } }))`);
+  for (let i = 0; i < 100 && p.run("globalThis.__r === undefined"); i++) await p.settle(5);
+  return json(p, "globalThis.__r");
+}
+
+// diff.js is pure: read here as it is, so what it gives is compared as this file's own values.
+const GitDiff = new Function(`${readFileSync(`${DIR}/diff.js`, "utf8")}\nreturn GitDiff;`)();
+
+const PATCH = [
+  "diff --git a/src/a.js b/src/a.js",
+  "index 1111111..2222222 100644",
+  "--- a/src/a.js",
+  "+++ b/src/a.js",
+  "@@ -10,5 +10,6 @@ function load(options) {",
+  "   const items = [];",
+  "-  for (const k of keys) items.push(read(k));",
+  "+  for (const k of keys) items.push(read(k, now));",
+  "+  if (!items.length) return null;",
+  "   return items;",
+  " }",
+  " ",
+  "@@ -40,3 +41,3 @@ export function save(items) {",
+  "   const text = JSON.stringify(items);",
+  "-  write(text);",
+  "\\ No newline at end of file",
+  "+  write(text, true);",
+  "   return true;",
+  "diff --git a/img.png b/img.png",
+  "index 3333333..4444444 100644",
+  "Binary files a/img.png and b/img.png differ",
+  "diff --git a/old name.md b/new name.md",
+  "similarity index 100%",
+  "rename from old name.md",
+  "rename to new name.md",
+  "",
+].join("\n");
+
+test("a patch is read into files, hunks and numbered lines", () => {
+  const files = GitDiff.parse(PATCH);
+  assert.deepEqual(files.map((f) => [f.from, f.to, f.binary, f.hunks.length, f.added, f.deleted]), [
+    ["src/a.js", "src/a.js", false, 2, 3, 2],
+    [null, null, true, 0, 0, 0],
+    ["old name.md", "new name.md", false, 0, 0, 0],
+  ]);
+  const [h1, h2] = files[0].hunks;
+  assert.equal(h1.section, "function load(options) {");
+  assert.deepEqual(h1.lines.map((l) => [l.t, l.o, l.n]), [[" ", 10, 10], ["-", 11, null], ["+", null, 11], ["+", null, 12], [" ", 12, 13], [" ", 13, 14], [" ", 14, 15]]);
+  assert.deepEqual(h2.lines.map((l) => l.t), [" ", "-", "\\", "+", " "]);
+  assert.equal(h2.lines[3].n, 42);
+  assert.deepEqual(GitDiff.parse(""), []);
+});
+
+test("one hunk is a patch of its own, as git wrote it", () => {
+  const [f] = GitDiff.parse(PATCH);
+  const patch = GitDiff.hunkPatch(f, f.hunks[1]);
+  assert.equal(patch, ["diff --git a/src/a.js b/src/a.js", "index 1111111..2222222 100644", "--- a/src/a.js", "+++ b/src/a.js", ...PATCH.split("\n").slice(12, 18), ""].join("\n"));
+  assert.ok(patch.includes("\\ No newline at end of file\n"));
+});
+
+test("side by side, a deleted line stands beside the line that replaced it", () => {
+  const [f] = GitDiff.parse(PATCH);
+  const rows = GitDiff.rows(f.hunks[0]);
+  assert.deepEqual(rows.map((r) => [r.left?.t ?? null, r.right?.t ?? null, !!r.changed]), [[" ", " ", false], ["-", "+", true], [null, "+", false], [" ", " ", false], [" ", " ", false], [" ", " ", false]]);
+  const pairs = GitDiff.pairs(f.hunks[0]);
+  assert.equal(pairs.get(f.hunks[0].lines[1]), f.hunks[0].lines[2]);
+  assert.equal(pairs.has(f.hunks[0].lines[3]), false, "the second added line replaced nothing");
+});
+
+test("the part of a line that changed is marked, unless the line was written anew", () => {
+  assert.deepEqual(GitDiff.inline("  write(text);", "  write(text, true);"), [["  write(text", "", ");"], ["  write(text", ", true", ");"]]);
+  assert.equal(GitDiff.inline("const a = 1;", "return items.map(read);"), null);
+  assert.deepEqual(GitDiff.split("src/shell/main.js"), ["main.js", "src/shell"]);
+  assert.deepEqual(GitDiff.split("README.md"), ["README.md", ""]);
+});
+
+test("the card shows the repository in front, its branch and what changed", async () => {
+  const p = await mockHost(DIR, { locale: "vi-VN" });
+  await p.settle();
+  const st = json(p, "Git.state.status");
+  assert.equal(json(p, "Git.current().name"), "glyx-demo");
+  assert.equal(st.branch, "dev");
+  assert.equal(st.ahead, 1);
+  const card = p.run('document.getElementById("root").textContent');
+  assert.match(card, /glyx-demo.*dev.*↑1.*2 sẽ commit · 6 thay đổi/s);
+  assert.match(card, /lan-drop\.md.*screen-calls\.js/s, "what is not staged yet comes first");
+  assert.ok(!card.includes("null"), card);
+  assert.ok(!p.posts.some((m) => m.type === "status" && m.status === "error"));
+});
+
+test("the card's option names another repository", async () => {
+  const p = await mockHost(DIR, { config: { repo: "website" }, locale: "en-US" });
+  await p.settle();
+  assert.equal(json(p, "Git.current().name"), "website");
+  const card = p.run('document.getElementById("root").textContent');
+  assert.match(card, /website.*main.*↓2.*Clean/s);
+});
+
+test("the screen lists what is staged and what is not, and a file moves between them", async () => {
+  const p = await mockHost(DIR, { mode: "panel", locale: "en-US" });
+  await p.settle();
+  const lists = () => json(p, "(() => { const l = Git.lists(Git.state.status); return [l.staged.map((f) => f.path), l.unstaged.map((f) => f.path)]; })()");
+  assert.deepEqual(lists()[0], ["src/lan-settings.js", "docs/lan-drop.md"]);
+  // Staged and changed again: the file is in both lists.
+  assert.ok(lists()[1].includes("docs/lan-drop.md"));
+  const text = p.run('document.getElementById("root").textContent');
+  for (const want of [/glyx-demo/, /dev/, /Staged2/, /Changes6/, /Commit 2 staged/, /Push 1/, /Changes7History/, /Branches/, /Stashes1/]) assert.match(text, want);
+  // Up to the diff, whose own lines may say anything.
+  const chrome = text.slice(0, text.indexOf("Inline"));
+  assert.ok(!chrome.includes("null") && !chrome.includes("undefined"), chrome);
+
+  await wait(p, 'await Git.run(null, (repo) => host.git.stage({ repo, paths: ["sdk/glyx-sdk.js"] }))');
+  assert.ok(lists()[0].includes("sdk/glyx-sdk.js") && !lists()[1].includes("sdk/glyx-sdk.js"));
+  await wait(p, 'await Git.run(null, (repo) => host.git.unstage({ repo, all: true }))');
+  assert.deepEqual(lists()[0], []);
+  assert.match(p.run('document.getElementById("root").textContent'), /Commit all/);
+});
+
+test("a commit takes what is staged and waits to be pushed", async () => {
+  const p = await mockHost(DIR, { mode: "panel", locale: "en-US" });
+  await p.settle();
+  const none = await wait(p, 'return host.git.commit({ repo: Git.state.repo, message: " " })');
+  assert.equal(none.e.code, "BAD_ARGS");
+  const done = await wait(p, 'return Git.run("Commit", (repo) => host.git.commit({ repo, message: "Try it" }))');
+  assert.match(done.v.id, /^[0-9a-f]{7}$/);
+  const st = json(p, "Git.state.status");
+  assert.equal(st.ahead, 2);
+  assert.ok(!st.files.some((f) => f.path === "src/lan-settings.js"), "what was staged is committed");
+  assert.ok(st.files.some((f) => f.path === "docs/lan-drop.md" && f.x === "." && f.y === "M"), "what was not staged stays");
+  const log = await wait(p, "return host.git.log({ repo: Git.state.repo, limit: 3 })");
+  assert.equal(log.v.commits[0].subject, "Try it");
+  assert.deepEqual(log.v.commits[0].refs, ["HEAD -> dev"]);
+  await wait(p, 'return Git.run("Pushing", (repo) => host.git.sync({ repo, do: "push" }))');
+  assert.equal(json(p, "Git.state.status.ahead"), 0);
+});
+
+test("the history's graph gives each line of work its lane", async () => {
+  const p = await mockHost(DIR, { mode: "panel" });
+  await p.settle();
+  // b and c both come from a; m merges them.
+  const rows = json(p, 'GitScreen.graph([{ id: "m", parents: ["b", "c"] }, { id: "c", parents: ["a"] }, { id: "b", parents: ["a"] }, { id: "a", parents: [] }], [])');
+  assert.deepEqual(rows.map((r) => r.col), [0, 1, 0, 1]);
+  assert.deepEqual(rows[0].bottoms, [0, 1], "the merge sends a line down to each parent");
+  assert.deepEqual(rows[1], { col: 1, tops: [1], passes: [0], bottoms: [1], width: 2 });
+  assert.deepEqual(rows[2].bottoms, [1], "b joins the lane that already goes down to a");
+  assert.deepEqual(rows[3].tops, [1]);
+  assert.equal(rows[3].bottoms.length, 0);
+});
+
+test("a branch is compared with the one in front as a pull request shows it", async () => {
+  const p = await mockHost(DIR, { mode: "panel" });
+  await p.settle();
+  const cmp = await wait(p, 'return host.git.compare({ repo: Git.state.repo, base: "dev", head: "feature/sync-queue", mergeBase: true })');
+  assert.equal(cmp.v.ahead, 2);
+  assert.deepEqual(cmp.v.files.map((f) => f.path), ["src/main.js", "src/sync/queue.js", "test/sync.test.js"]);
+  const d = await wait(p, 'return host.git.diff({ repo: Git.state.repo, of: "range", base: "dev", head: "feature/sync-queue", mergeBase: true, paths: ["src/sync/queue.js"] })');
+  assert.equal(GitDiff.parse(d.v.text)[0].to, "src/sync/queue.js");
+  const moved = await wait(p, 'await Git.run(null, (repo) => host.git.checkout({ repo, ref: "feature/sync-queue" })); return Git.state.status.branch');
+  assert.equal(moved.v, "feature/sync-queue");
+});
+
+test("a package that does not ask for git gets none", async () => {
+  const p = await mockHost("plugins/glyx.clock");
+  await p.settle();
+  const r = await wait(p, "return host.git.repos()");
+  assert.equal(r.e.code, "PERMISSION_DENIED");
+});

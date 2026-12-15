@@ -769,7 +769,7 @@ function drawer(id, s, env) {
       perms.system && h("li", {}, t("Read CPU, memory and disk usage")),
       perms.keys && h("li", {}, t("Count the keys you press and words you type in any app, never which keys. Glyx listens to the keyboard only while a widget like this is on the dashboard.")),
       perms.notify && h("li", {}, t("Show notifications")),
-      perms.label && h("li", {}, t("Show text in the tray icon and pills")),
+      perms.label && h("li", {}, t("Show text in the tray icon and pills")), perms.git && h("li", {}, t("Run Git in the repositories you add")),
       perms.clipboard && h("li", {}, t("Put text on the clipboard")), perms.otp && h("li", {}, t("Keep two-step sign-in keys")), perms.lock && h("li", {}, t("Lock itself with Windows Hello")), perms.netinfo && h("li", {}, t("Watch when the network goes down")),
       perms.media && h("li", {}, t("See what is playing in any app, and play, pause or skip it")),
       (perms["ai.usage"] || []).length && h("li", {}, t("Read your usage of {services}", { services: perms["ai.usage"].join(", ") })),

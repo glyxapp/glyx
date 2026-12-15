@@ -56,6 +56,7 @@ const INTERNAL = {
   claudeAuth: "glyx.claude-mode only: the host refuses it to other packages (it puts an API key in Claude Code's settings.json or the user's Windows variables)",
   ambient: "glyx.weather only: the shell listens to no other widget's weather",
   lock: "Glyx's own apps only: an app's lock asks Windows Hello in Glyx's name",
+  git: "glyx.git only: the host refuses it to other packages (it runs the git program in the folders the user added)",
   netinfo: "glyx.network only: the host refuses it to other packages (what the network did, later its processes and devices)",
   otp: "glyx.authenticator only: the host refuses it to other packages (the secrets of the user's two-step sign-ins)",
 };

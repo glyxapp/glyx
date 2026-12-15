@@ -169,7 +169,7 @@
   // need; any other gets no reply in 2 minutes only when the shell lost it (a frame reloaded under
   // it), and then fails with TIMEOUT rather than hanging the page's await for good.
   // A toast is gone in seconds, so it waits as any call does.
-  const UNTIMED = new Set(["lan.wait", "lan.pickAndSend", "lan.pair", "lan.askReceive", "permissions.request", "lan.send", "lan.share", "lan.sendStaged", "confirm", "config.patch", "aiUsage.signIn", "aiUsage.setup", "aiUsage.renew", "claudeAuth.set", "claudeAuth.saveKey", "packs.read", "commands.run", "card.add", "otp.add", "otp.scan", "lock.unlock", "lock.reveal", "lock.guard", "lock.setup"]);
+  const UNTIMED = new Set(["lan.wait", "lan.pickAndSend", "lan.pair", "lan.askReceive", "permissions.request", "lan.send", "lan.share", "lan.sendStaged", "confirm", "config.patch", "aiUsage.signIn", "aiUsage.setup", "aiUsage.renew", "claudeAuth.set", "claudeAuth.saveKey", "packs.read", "commands.run", "card.add", "otp.add", "otp.scan", "lock.unlock", "lock.reveal", "lock.guard", "lock.setup", "git.addRepo", "git.commit", "git.sync", "git.act", "git.branch"]);
   const CALL_TIMEOUT = 120000;
   /** `{ name: (args) => call("<group>.<name>", args) }` for each name. */
   const hostCalls = (group, names) => Object.freeze(Object.fromEntries(names.map((n) => [n, (args) => call(`${group}.${n}`, args ?? null)])));
@@ -3280,6 +3280,7 @@
     otp: hostCalls("otp", ["codes", "add", "rename", "remove", "reorder", "scan"]),
     lock: hostCalls("lock", ["status", "unlock", "reveal", "lock", "guard", "setup"]),
     netinfo: /* the Network app's: when the line broke, how each hour went (svc/netwatch) */ hostCalls("netinfo", ["status", "history", "setup", "ports", "kill", "devices", "speedtest", "tool"]),
+    git: /* the Git app's: git in the repositories the user added, by id; a folder is picked in Windows' picker, on a click (svc/git) */ Object.freeze({ ...hostCalls("git", ["repos", "removeRepo", "status", "diff", "stage", "unstage", "discard", "apply", "commit", "branches", "checkout", "branch", "act", "sync", "log", "show", "compare", "stash", "open"]), addRepo: () => call("git.addRepo", { gesture: navigator.userActivation?.isActive !== false }) }),
     /**
      * Send on the LAN (docs/lan-drop.md §6; permission "lan": ["peers", "messages", "files"]).
      * Devices are ids made for this plugin; files to send are picked by the user in Windows'

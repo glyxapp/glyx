@@ -28,6 +28,7 @@ mod call;
 mod db;
 mod data;
 mod feeds;
+mod git;
 mod lock;
 mod lan;
 mod netinfo;

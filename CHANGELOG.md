@@ -2,6 +2,12 @@
 
 All notable changes to Glyx. The release workflow publishes the section of a version as its release notes, so write each one for people installing Glyx.
 
+## [Unreleased]
+
+### Widgets and apps
+
+- **Git, a new mini app.** Your repositories without opening an IDE: add a folder, and the card shows its branch, what waits to be pushed or pulled, and the files you changed. Open it to review a change line by line (inline or side by side), stage a file or a single hunk, commit, switch and create branches, fetch, pull and push, read the history with its graph, compare two branches the way a pull request shows them, and keep stashes. It runs the Git already installed on your PC, only in the folders you add, and does nothing you did not click: no fetch on its own, nothing in the background.
+
 ## [1.3.0] - 2026-12-15
 
 ### Widgets and apps

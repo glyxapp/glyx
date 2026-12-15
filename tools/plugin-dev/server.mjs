@@ -63,7 +63,7 @@ http.createServer(async (req, res) => {
   if (u.pathname === "/api/fetch" && req.method === "POST") return proxy(req, res);
   let got = null;
   if (u.pathname === "/") got = await file(HERE, "/harness.html");
-  else if (["/harness.js", "/host-core.mjs", "/samples.mjs"].includes(u.pathname)) got = await file(HERE, u.pathname);
+  else if (["/harness.js", "/host-core.mjs", "/samples.mjs", "/fake-git.mjs"].includes(u.pathname)) got = await file(HERE, u.pathname);
   else if (u.pathname === "/manifest.json") got = await file(dir, "/manifest.json");
   else if (u.pathname.startsWith("/_sdk/")) got = await file(path.join(ROOT, "sdk"), u.pathname.slice(5));
   else if (u.pathname.startsWith("/p/")) got = await file(dir, u.pathname.slice(2));

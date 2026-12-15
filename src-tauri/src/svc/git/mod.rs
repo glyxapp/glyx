@@ -1,0 +1,569 @@
+//! Git for the Git app that comes with Glyx (docs/git-app.md, host.git, bridge/git.rs): the
+//! changes of a working folder, staging, commits, branches, history, comparing, stashes, and
+//! fetch, pull and push, each one a run of the `git` the user installed (run.rs).
+//!
+//! A page never writes git's arguments. It names one of the things below and gives it values
+//! (paths inside the repository, a branch, a commit, a message); every value is checked
+//! (parse.rs `rel_path`, `rev`, `branch_name`) and placed where git reads it as a value: paths
+//! after `--` or on stdin, taken literally (`Run::literal`), a message on stdin. And it
+//! never names a folder: only the repositories the user added (repos.rs).
+
+use std::collections::HashMap;
+use std::ffi::OsString;
+use std::path::{Path, PathBuf};
+use std::sync::{Arc, Mutex, OnceLock};
+
+use serde_json::{json, Value};
+
+pub mod parse;
+pub mod repos;
+pub mod run;
+
+use run::{Fail, Out, Run};
+
+/// Files a status lists; a folder of build output that nobody ignored has more.
+const MAX_FILES: usize = 3000;
+/// A diff a page draws: beyond this it says the file is too large to show.
+const MAX_DIFF: usize = 2 << 20;
+const MAX_PATCH: usize = 8 << 20;
+const MAX_LOG: u64 = 500;
+const MAX_MESSAGE: usize = 64 << 10;
+
+/// Why a thing was not done.
+#[derive(Debug, PartialEq, Eq)]
+pub enum Error {
+    /// What the page gave is not what the thing takes.
+    Bad(String),
+    /// Git was not run, or not to its end.
+    Run(Fail),
+    /// Git said no, in its own words.
+    Git(String),
+}
+
+impl From<Fail> for Error {
+    fn from(f: Fail) -> Self {
+        Error::Run(f)
+    }
+}
+
+type Res<T = Value> = Result<T, Error>;
+
+fn bad(e: String) -> Error {
+    Error::Bad(e)
+}
+
+/// `out` when git ended well; else its words.
+fn need(out: Out) -> Res<Out> {
+    if out.ok() { Ok(out) } else { Err(Error::Git(out.why())) }
+}
+
+fn os<const N: usize>(args: [&str; N]) -> Vec<OsString> {
+    args.iter().map(OsString::from).collect()
+}
+
+fn text_arg<'a>(args: &'a Value, key: &str) -> Option<&'a str> {
+    args.get(key).and_then(Value::as_str).filter(|s| !s.is_empty())
+}
+
+fn flag(args: &Value, key: &str) -> bool {
+    args.get(key).and_then(Value::as_bool).unwrap_or(false)
+}
+
+/// A revision the page must give.
+fn rev_arg<'a>(args: &'a Value, key: &str) -> Res<&'a str> {
+    let r = text_arg(args, key).ok_or_else(|| Error::Bad(format!("{key}: a commit or a branch")))?;
+    parse::rev(r).map_err(bad)
+}
+
+fn opt_rev<'a>(args: &'a Value, key: &str) -> Res<Option<&'a str>> {
+    text_arg(args, key).map(|r| parse::rev(r).map_err(bad)).transpose()
+}
+
+/// The paths of `args[key]`, each inside the repository.
+fn paths_arg(args: &Value, key: &str) -> Res<Vec<String>> {
+    let Some(v) = args.get(key).filter(|v| !v.is_null()) else { return Ok(Vec::new()) };
+    let list = v.as_array().ok_or_else(|| Error::Bad(format!("{key}: a list of paths")))?;
+    list.iter().map(|p| p.as_str().ok_or_else(|| Error::Bad(format!("{key}: a list of paths"))).and_then(|p| parse::rel_path(p).map(str::to_string).map_err(bad))).collect()
+}
+
+/// Paths for `--pathspec-from-file=- --pathspec-file-nul`: any number of them, whatever the
+/// length of a command line.
+fn on_stdin(paths: &[String]) -> Vec<u8> {
+    let mut bytes = Vec::new();
+    for p in paths {
+        bytes.extend_from_slice(p.as_bytes());
+        bytes.push(0);
+    }
+    bytes
+}
+
+const FROM_STDIN: [&str; 2] = ["--pathspec-from-file=-", "--pathspec-file-nul"];
+
+/// One change to a repository at a time: two would meet at the index's lock.
+fn writing(dir: &Path) -> Arc<Mutex<()>> {
+    static LOCKS: OnceLock<Mutex<HashMap<PathBuf, Arc<Mutex<()>>>>> = OnceLock::new();
+    LOCKS.get_or_init(Default::default).lock().unwrap_or_else(|e| e.into_inner()).entry(dir.to_path_buf()).or_default().clone()
+}
+
+/// Runs a change to the repository, after the one under way.
+fn change(dir: &Path, run: Run<'_>) -> Res<Out> {
+    let lock = writing(dir);
+    let _one = lock.lock().unwrap_or_else(|e| e.into_inner());
+    need(run.go()?)
+}
+
+/// The version of the git that would run, such as `2.52.0.windows.1`; none when there is no git.
+pub fn version() -> Option<String> {
+    let out = Run::read(&std::env::temp_dir(), ["--version"]).go().ok()?;
+    out.ok().then(|| out.text().trim().trim_start_matches("git version ").to_string())
+}
+
+/// The top folder of the repository `dir` is in, as git says it; an error when it is in none.
+pub fn top_of(dir: &Path) -> Res<PathBuf> {
+    let out = need(Run::read(dir, ["rev-parse", "--show-toplevel"]).go()?)?;
+    let top = out.text().trim().to_string();
+    if top.is_empty() {
+        return Err(Error::Git("this folder has no working tree (a bare repository)".into()));
+    }
+    // Git says `S:/repos/Glyx`; Windows shows and opens `S:\repos\Glyx`.
+    Ok(PathBuf::from(if cfg!(windows) { top.replace('/', "\\") } else { top }))
+}
+
+/// Where git keeps this working folder's own state: `.git`, or the folder a `.git` file names (a
+/// worktree, a submodule).
+fn git_dir(dir: &Path) -> Option<PathBuf> {
+    let dot = dir.join(".git");
+    if dot.is_dir() {
+        return Some(dot);
+    }
+    let text = std::fs::read_to_string(&dot).ok()?;
+    let named = text.lines().find_map(|l| l.strip_prefix("gitdir:"))?.trim();
+    let p = PathBuf::from(named);
+    Some(if p.is_absolute() { p } else { dir.join(p) })
+}
+
+/// What is under way and waits for the user: `merge`, `rebase`, `cherry-pick`, `revert`.
+fn doing(dir: &Path) -> Option<&'static str> {
+    let g = git_dir(dir)?;
+    if g.join("rebase-merge").is_dir() || g.join("rebase-apply").is_dir() {
+        Some("rebase")
+    } else if g.join("MERGE_HEAD").is_file() {
+        Some("merge")
+    } else if g.join("CHERRY_PICK_HEAD").is_file() {
+        Some("cherry-pick")
+    } else if g.join("REVERT_HEAD").is_file() {
+        Some("revert")
+    } else {
+        None
+    }
+}
+
+fn has_head(dir: &Path) -> bool {
+    Run::read(dir, ["rev-parse", "--verify", "-q", "HEAD"]).go().is_ok_and(|o| o.ok())
+}
+
+/// The branch, how far it is from its upstream, and every file that is not as HEAD has it.
+pub fn status(dir: &Path) -> Res {
+    let out = need(Run::read(dir, ["status", "--porcelain=v2", "--branch", "--show-stash", "-z", "--untracked-files=all"]).go()?)?;
+    let mut v = serde_json::to_value(parse::status(&out.stdout, MAX_FILES)).unwrap_or_default();
+    v["doing"] = json!(doing(dir));
+    Ok(v)
+}
+
+/// The patch of one file (or of a rename's two): `{ of, paths, commit?, base?, head?, mergeBase?,
+/// context?, ignoreSpace? }`, `of` one of `work` (changed and not staged), `index` (staged),
+/// `untracked` (a new file, whole), `commit` (what a commit did, against its first parent) and
+/// `range` (`base` against `head`, or against the working folder with no `head`).
+pub fn diff(dir: &Path, args: &Value) -> Res {
+    let paths = paths_arg(args, "paths")?;
+    let context = args.get("context").and_then(Value::as_u64).unwrap_or(3).min(100_000);
+    let mut a: Vec<OsString> = Vec::new();
+    let mut flags = os(["--no-ext-diff", "--no-color", "-M"]);
+    flags.push(format!("-U{context}").into());
+    if flag(args, "ignoreSpace") {
+        flags.push("-w".into());
+    }
+    let of = text_arg(args, "of").unwrap_or("work");
+    match of {
+        "work" => a.push("diff".into()),
+        "index" => a.extend(os(["diff", "--cached"])),
+        "untracked" => {
+            let [one] = paths.as_slice() else { return Err(Error::Bad("paths: the one new file".into())) };
+            a.extend(os(["diff", "--no-index"]));
+            a.extend(flags);
+            a.extend(os(["--", "/dev/null"]));
+            a.push(one.into());
+            // Two files that differ: git ends with 1.
+            let out = Run::read(dir, a).literal().max(MAX_DIFF).go()?;
+            return if out.code == 0 || out.code == 1 { Ok(json!({ "text": out.text(), "cut": out.cut })) } else { Err(Error::Git(out.why())) };
+        }
+        "commit" => {
+            a.extend(os(["show", "--format=", "--diff-merges=first-parent"]));
+            flags.push(rev_arg(args, "commit")?.into());
+        }
+        "range" => {
+            let base = rev_arg(args, "base")?;
+            a.push("diff".into());
+            match (opt_rev(args, "head")?, flag(args, "mergeBase")) {
+                (Some(head), true) => flags.push(format!("{base}...{head}").into()),
+                (Some(head), false) => flags.extend([base.into(), head.into()]),
+                (None, true) => flags.extend(["--merge-base".into(), base.into()]),
+                (None, false) => flags.push(base.into()),
+            }
+        }
+        other => return Err(Error::Bad(format!("of: work, index, untracked, commit or range (got {other:?})"))),
+    }
+    a.extend(flags);
+    a.push("--".into());
+    a.extend(paths.iter().map(OsString::from));
+    let out = need(Run::read(dir, a).literal().max(MAX_DIFF).go()?)?;
+    Ok(json!({ "text": out.text(), "cut": out.cut }))
+}
+
+/// Stages `{ paths }`, or everything with `{ all: true }`: a deleted file is staged as deleted.
+pub fn stage(dir: &Path, args: &Value) -> Res {
+    let paths = paths_arg(args, "paths")?;
+    let run = if flag(args, "all") {
+        Run::write(dir, ["add", "-A"])
+    } else if paths.is_empty() {
+        return Err(Error::Bad("paths: the files to stage, or all: true".into()));
+    } else {
+        Run::write(dir, ["add", "-A", FROM_STDIN[0], FROM_STDIN[1]]).literal().stdin(on_stdin(&paths))
+    };
+    change(dir, run)?;
+    Ok(json!(true))
+}
+
+/// Takes `{ paths }` (or everything, `{ all: true }`) out of what is staged; the files stay as
+/// they are.
+pub fn unstage(dir: &Path, args: &Value) -> Res {
+    let paths = paths_arg(args, "paths")?;
+    let all = flag(args, "all");
+    if !all && paths.is_empty() {
+        return Err(Error::Bad("paths: the files to unstage, or all: true".into()));
+    }
+    // Before the first commit there is no HEAD to reset to.
+    let run = match (has_head(dir), all) {
+        (true, true) => Run::write(dir, ["reset", "-q"]),
+        (true, false) => Run::write(dir, ["reset", "-q", FROM_STDIN[0], FROM_STDIN[1]]).literal().stdin(on_stdin(&paths)),
+        (false, true) => Run::write(dir, ["rm", "--cached", "-r", "-q", "--", "."]),
+        (false, false) => Run::write(dir, ["rm", "--cached", "-r", "-q", FROM_STDIN[0], FROM_STDIN[1]]).literal().stdin(on_stdin(&paths)),
+    };
+    change(dir, run)?;
+    Ok(json!(true))
+}
+
+/// Throws away what is changed and not staged in `{ paths }` (each goes back to what is staged,
+/// or to HEAD), and deletes the new files of `{ untracked }`. Not undone: the page asks first.
+pub fn discard(dir: &Path, args: &Value) -> Res {
+    let paths = paths_arg(args, "paths")?;
+    let untracked = paths_arg(args, "untracked")?;
+    if paths.is_empty() && untracked.is_empty() {
+        return Err(Error::Bad("paths or untracked: the files to discard".into()));
+    }
+    if !paths.is_empty() {
+        change(dir, Run::write(dir, ["restore", "--worktree", FROM_STDIN[0], FROM_STDIN[1]]).literal().stdin(on_stdin(&paths)))?;
+    }
+    // `git clean` takes its paths as arguments only: a few at a time, under a command line's length.
+    let mut batch: Vec<OsString> = Vec::new();
+    let mut len = 0;
+    for (i, p) in untracked.iter().enumerate() {
+        batch.push(p.into());
+        len += p.len() + 3;
+        if len > 12_000 || i + 1 == untracked.len() {
+            let mut a = os(["clean", "-f", "-q", "--"]);
+            a.append(&mut batch);
+            change(dir, Run::write(dir, a).literal())?;
+            len = 0;
+        }
+    }
+    Ok(json!(true))
+}
+
+/// Applies `{ patch }` (one hunk of a file, as the page cut it from a diff) to what is staged
+/// (`to: "index"`) or to the file itself (`to: "work"`), backwards with `{ reverse: true }`: a
+/// hunk staged, unstaged or discarded on its own.
+pub fn apply(dir: &Path, args: &Value) -> Res {
+    let patch = text_arg(args, "patch").ok_or_else(|| Error::Bad("patch: a patch".into()))?;
+    if patch.len() > MAX_PATCH {
+        return Err(Error::Bad("patch: too large".into()));
+    }
+    let mut a = os(["apply", "--whitespace=nowarn"]);
+    match text_arg(args, "to").unwrap_or("index") {
+        "index" => a.push("--cached".into()),
+        "work" => {}
+        other => return Err(Error::Bad(format!("to: index or work (got {other:?})"))),
+    }
+    if flag(args, "reverse") {
+        a.push("-R".into());
+    }
+    a.push("-".into());
+    change(dir, Run::write(dir, a).stdin(patch.as_bytes().to_vec()))?;
+    Ok(json!(true))
+}
+
+/// Commits what is staged with `{ message }`; `{ amend: true }` replaces the last commit (with
+/// its own message when none is given). `{ id }`, the new commit.
+pub fn commit(dir: &Path, args: &Value) -> Res {
+    let message = args.get("message").and_then(Value::as_str).unwrap_or("").trim();
+    let amend = flag(args, "amend");
+    if message.len() > MAX_MESSAGE {
+        return Err(Error::Bad("message: too long".into()));
+    }
+    let run = match (message.is_empty(), amend) {
+        (true, false) => return Err(Error::Bad("message: what the commit does".into())),
+        (true, true) => Run::write(dir, ["commit", "--amend", "--no-edit"]),
+        (false, true) => Run::write(dir, ["commit", "--amend", "-F", "-"]).stdin(message.as_bytes().to_vec()),
+        (false, false) => Run::write(dir, ["commit", "-F", "-"]).stdin(message.as_bytes().to_vec()),
+    };
+    change(dir, run)?;
+    let id = Run::read(dir, ["rev-parse", "--short", "HEAD"]).go().map(|o| o.text().trim().to_string()).unwrap_or_default();
+    Ok(json!({ "id": id }))
+}
+
+fn remotes(dir: &Path) -> Vec<String> {
+    Run::read(dir, ["remote"]).go().map(|o| o.text().lines().map(str::to_string).filter(|l| !l.is_empty()).collect()).unwrap_or_default()
+}
+
+/// The branches here and on the remotes, the tags, and the remotes' names: `{ branches, remotes }`,
+/// the latest commit first.
+pub fn branches(dir: &Path) -> Res {
+    let out = need(Run::read(dir, ["for-each-ref", "--sort=-committerdate", parse::REF_FORMAT, "refs/heads", "refs/remotes", "refs/tags"]).go()?)?;
+    Ok(json!({ "branches": parse::refs(&out.stdout), "remotes": remotes(dir) }))
+}
+
+/// Moves the working folder to `{ ref }`: a branch; a remote's branch with `{ track: true }` (a
+/// branch of that name is made, following it); a commit or a tag with `{ detach: true }`. Or to a
+/// new branch `{ create }`, from `ref` when given.
+pub fn checkout(dir: &Path, args: &Value) -> Res {
+    let mut a = os(["switch"]);
+    if let Some(name) = text_arg(args, "create") {
+        a.extend(["-c".into(), parse::branch_name(name).map_err(bad)?.into()]);
+        if let Some(from) = opt_rev(args, "ref")? {
+            a.push(from.into());
+        }
+    } else {
+        let r = rev_arg(args, "ref")?;
+        if flag(args, "track") {
+            a.push("--track".into());
+        } else if flag(args, "detach") {
+            a.push("--detach".into());
+        }
+        a.push(r.into());
+    }
+    change(dir, Run::write(dir, a))?;
+    Ok(json!(true))
+}
+
+/// `{ do, name }`: `create` (from `{ from }`, without moving to it), `rename` to `{ to }`,
+/// `delete` (`{ force: true }` when it holds commits no other branch has), or `deleteRemote` for
+/// `<remote>/<branch>`, which asks the remote to delete it.
+pub fn branch(dir: &Path, args: &Value) -> Res {
+    let name = text_arg(args, "name").ok_or_else(|| Error::Bad("name: a branch".into()))?;
+    let run = match text_arg(args, "do") {
+        Some("create") => {
+            let mut a = os(["branch"]);
+            a.push(parse::branch_name(name).map_err(bad)?.into());
+            if let Some(from) = opt_rev(args, "from")? {
+                a.push(from.into());
+            }
+            Run::write(dir, a)
+        }
+        Some("rename") => {
+            let to = text_arg(args, "to").ok_or_else(|| Error::Bad("to: the new name".into()))?;
+            Run::write(dir, ["branch", "-m", parse::rev(name).map_err(bad)?, parse::branch_name(to).map_err(bad)?])
+        }
+        Some("delete") => Run::write(dir, ["branch", if flag(args, "force") { "-D" } else { "-d" }, parse::rev(name).map_err(bad)?]),
+        Some("deleteRemote") => {
+            let (remote, branch) = parse::rev(name).map_err(bad)?.split_once('/').ok_or_else(|| Error::Bad("name: <remote>/<branch>".into()))?;
+            if !remotes(dir).iter().any(|r| r == remote) {
+                return Err(Error::Bad(format!("no remote named {remote:?}")));
+            }
+            Run::write(dir, ["push", remote, "--delete", branch]).timeout(run::NETWORK)
+        }
+        _ => return Err(Error::Bad("do: create, rename, delete or deleteRemote".into())),
+    };
+    change(dir, run)?;
+    Ok(json!(true))
+}
+
+/// Something that moves the branch: `{ do }` one of `merge`, `rebase`, `cherry-pick`, `revert`
+/// (each with `{ ref }`), `reset` (to `ref`, `{ mode }` soft, mixed or hard), and, while one of
+/// them waits for the user, `abort` and `continue`. `{ said }`, git's own summary.
+pub fn act(dir: &Path, args: &Value) -> Res {
+    let what = text_arg(args, "do").unwrap_or("");
+    let a: Vec<OsString> = match what {
+        "merge" => vec!["merge".into(), "--no-edit".into(), rev_arg(args, "ref")?.into()],
+        "rebase" => vec!["rebase".into(), rev_arg(args, "ref")?.into()],
+        "cherry-pick" => vec!["cherry-pick".into(), rev_arg(args, "ref")?.into()],
+        "revert" => vec!["revert".into(), "--no-edit".into(), rev_arg(args, "ref")?.into()],
+        "reset" => {
+            let mode = match text_arg(args, "mode").unwrap_or("mixed") {
+                "soft" => "--soft",
+                "mixed" => "--mixed",
+                "hard" => "--hard",
+                other => return Err(Error::Bad(format!("mode: soft, mixed or hard (got {other:?})"))),
+            };
+            vec!["reset".into(), mode.into(), rev_arg(args, "ref")?.into()]
+        }
+        "abort" | "continue" => {
+            let going = doing(dir).ok_or_else(|| Error::Git("nothing is under way".into()))?;
+            match (going, what) {
+                // A merge is finished by its commit.
+                ("merge", "continue") => os(["commit", "--no-edit"]),
+                (going, what) => vec![going.into(), format!("--{what}").into()],
+            }
+        }
+        _ => return Err(Error::Bad("do: merge, rebase, cherry-pick, revert, reset, abort or continue".into())),
+    };
+    let out = change(dir, Run::write(dir, a))?;
+    Ok(json!({ "said": said(&out) }))
+}
+
+/// A line or two of what git said on a run that went well.
+fn said(out: &Out) -> String {
+    let text = if out.stderr.trim().is_empty() { out.text() } else { out.stderr.clone() };
+    text.lines().map(str::trim).filter(|l| !l.is_empty() && !l.starts_with("hint:") && !l.starts_with("remote:")).collect::<Vec<_>>().into_iter().rev().take(3).rev().collect::<Vec<_>>().join("\n")
+}
+
+/// `{ do }`: `fetch` (every remote, pruning branches gone there), `pull` (`{ how }` `merge` or
+/// `rebase`, else as the user's git is set), or `push` (the first push of a branch sets its
+/// upstream on `origin`; `{ force: true }` is `--force-with-lease`). `{ said }`.
+pub fn sync(dir: &Path, args: &Value) -> Res {
+    let a: Vec<OsString> = match text_arg(args, "do") {
+        Some("fetch") => os(["fetch", "--all", "--prune"]),
+        Some("pull") => {
+            let mut a = os(["pull", "--no-edit"]);
+            match text_arg(args, "how") {
+                Some("merge") => a.push("--no-rebase".into()),
+                Some("rebase") => a.push("--rebase".into()),
+                _ => {}
+            }
+            a
+        }
+        Some("push") => {
+            let mut a = os(["push"]);
+            if flag(args, "force") {
+                a.push("--force-with-lease".into());
+            }
+            let st = parse::status(&need(Run::read(dir, ["status", "--porcelain=v2", "--branch", "-z", "--untracked-files=no"]).go()?)?.stdout, 0);
+            if st.upstream.is_none() {
+                let all = remotes(dir);
+                let remote = all.iter().find(|r| *r == "origin").or(all.first()).ok_or_else(|| Error::Git("this repository has no remote to push to".into()))?;
+                a.extend(["-u".into(), remote.into(), "HEAD".into()]);
+            }
+            a
+        }
+        _ => return Err(Error::Bad("do: fetch, pull or push".into())),
+    };
+    let out = change(dir, Run::write(dir, a).timeout(run::NETWORK))?;
+    Ok(json!({ "said": said(&out) }))
+}
+
+/// Commits, the latest first: `{ ref?, all?, base?, skip?, limit?, path?, search? }`. Of `ref`
+/// (HEAD when none), of every branch with `all`, or those `ref` has that `base` has not; only
+/// those that touched `path`; only those whose message holds `search`. `{ commits, more }`.
+pub fn log(dir: &Path, args: &Value) -> Res {
+    if !has_head(dir) {
+        return Ok(json!({ "commits": [], "more": false }));
+    }
+    let limit = args.get("limit").and_then(Value::as_u64).unwrap_or(100).clamp(1, MAX_LOG);
+    let skip = args.get("skip").and_then(Value::as_u64).unwrap_or(0);
+    let mut a = os(["log", parse::LOG_FORMAT, "--date-order"]);
+    // One more than asked: whether there are more.
+    a.push(format!("-n{}", limit + 1).into());
+    a.push(format!("--skip={skip}").into());
+    if let Some(s) = text_arg(args, "search") {
+        a.extend(["-i".into(), "--fixed-strings".into(), format!("--grep={s}").into()]);
+    }
+    let head = opt_rev(args, "ref")?;
+    match (opt_rev(args, "base")?, flag(args, "all")) {
+        (Some(base), _) => a.push(format!("{base}..{}", head.unwrap_or("HEAD")).into()),
+        (None, true) => a.push("--all".into()),
+        (None, false) => a.extend(head.map(OsString::from)),
+    }
+    a.push("--".into());
+    a.extend(paths_arg(args, "paths")?.iter().map(OsString::from));
+    let out = need(Run::read(dir, a).literal().go()?)?;
+    let mut commits = parse::log(&out.stdout);
+    let more = commits.len() as u64 > limit;
+    commits.truncate(limit as usize);
+    Ok(json!({ "commits": commits, "more": more }))
+}
+
+/// One commit whole: `{ commit }`. Who, when, the message, and the files it changed against its
+/// first parent.
+pub fn show(dir: &Path, args: &Value) -> Res {
+    let c = rev_arg(args, "commit")?;
+    let out = need(Run::read(dir, ["show", "-s", parse::SHOW_FORMAT, c, "--"]).go()?)?;
+    let shown = parse::shown(&out.stdout).ok_or_else(|| Error::Git("git gave no commit".into()))?;
+    let files = if shown.parents.is_empty() {
+        Run::read(dir, ["diff-tree", "--root", "--no-commit-id", "-r", "--raw", "--numstat", "-z", "-M", c, "--"])
+    } else {
+        Run::read(dir, ["diff", "--raw", "--numstat", "-z", "-M", &format!("{c}^1"), c, "--"])
+    };
+    let files = parse::changes(&need(files.go()?)?.stdout);
+    let mut v = serde_json::to_value(shown).unwrap_or_default();
+    v["files"] = json!(files);
+    Ok(v)
+}
+
+/// What differs between two lines of work: `{ base, head?, mergeBase? }`. `head` against `base`
+/// (the working folder with no `head`); with `mergeBase`, only what `head` did since the two
+/// parted, as a pull request shows it. `{ files, ahead, behind }`: the commits `head` has that
+/// `base` has not, and the other way.
+pub fn compare(dir: &Path, args: &Value) -> Res {
+    let base = rev_arg(args, "base")?;
+    let head = opt_rev(args, "head")?;
+    let mut a = os(["diff", "--raw", "--numstat", "-z", "-M"]);
+    match (head, flag(args, "mergeBase")) {
+        (Some(head), true) => a.push(format!("{base}...{head}").into()),
+        (Some(head), false) => a.extend([base.into(), head.into()]),
+        (None, true) => a.extend(["--merge-base".into(), base.into()]),
+        (None, false) => a.push(base.into()),
+    }
+    a.push("--".into());
+    let files = parse::changes(&need(Run::read(dir, a).go()?)?.stdout);
+    let counts = need(Run::read(dir, ["rev-list", "--left-right", "--count", &format!("{base}...{}", head.unwrap_or("HEAD")), "--"]).go()?)?.text();
+    let mut n = counts.split_whitespace().map(|n| n.parse::<u64>().unwrap_or(0));
+    let (behind, ahead) = (n.next().unwrap_or(0), n.next().unwrap_or(0));
+    Ok(json!({ "files": files, "ahead": ahead, "behind": behind }))
+}
+
+/// `{ do }`: `list`; `save` (`{ message?, untracked? }`: the changes are put away and the folder
+/// is as HEAD has it); `apply`, `pop` or `drop` of `{ index }`.
+pub fn stash(dir: &Path, args: &Value) -> Res {
+    let nth = || args.get("index").and_then(Value::as_u64).map(|i| format!("stash@{{{i}}}")).ok_or_else(|| Error::Bad("index: a stash's number".into()));
+    let run = match text_arg(args, "do").unwrap_or("list") {
+        "list" => {
+            let out = need(Run::read(dir, ["stash", "list", parse::STASH_FORMAT]).go()?)?;
+            return Ok(json!({ "stashes": parse::stashes(&out.stdout) }));
+        }
+        "save" => {
+            let mut a = os(["stash", "push"]);
+            if flag(args, "untracked") {
+                a.push("-u".into());
+            }
+            if let Some(m) = text_arg(args, "message") {
+                a.extend(["-m".into(), m.chars().take(500).collect::<String>().into()]);
+            }
+            Run::write(dir, a)
+        }
+        what @ ("apply" | "pop" | "drop") => Run::write(dir, ["stash", what, &nth()?]),
+        other => return Err(Error::Bad(format!("do: list, save, apply, pop or drop (got {other:?})"))),
+    };
+    let out = change(dir, run)?;
+    Ok(json!({ "said": said(&out) }))
+}
+
+/// Where `{ path }` of the repository is on this computer (the repository's folder with none):
+/// for Explorer or the program that opens it, never for a page.
+pub fn place(dir: &Path, args: &Value) -> Res<PathBuf> {
+    match text_arg(args, "path") {
+        Some(p) => Ok(dir.join(parse::rel_path(p).map_err(bad)?.replace('/', std::path::MAIN_SEPARATOR_STR))),
+        None => Ok(dir.to_path_buf()),
+    }
+}
+
+#[cfg(test)]
+mod tests;

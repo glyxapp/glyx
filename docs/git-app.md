@@ -1,0 +1,87 @@
+# Git (glyx.git, mini app)
+
+> Trạng thái: **Đợt 1 đã làm** (2026-12-15): thẻ; màn hình bốn tab Thay đổi, Lịch sử, Nhánh, Stash; fetch, pull, push; thêm từng đoạn (hunk) vào commit; so sánh hai nhánh. · Code: `src-tauri/src/svc/git/` (`run.rs` chạy git, `parse.rs` đọc kết quả và kiểm tra giá trị, `repos.rs` danh sách repository, `mod.rs` từng việc), `src-tauri/src/bridge/git.rs` (`git.*`), `plugins/glyx.git/` (`diff.js` đọc patch, `store.js` dữ liệu, `ui.js` các mảnh giao diện, `screen.js` màn hình, `main.js` thẻ), `tools/plugin-dev/fake-git.mjs` (git giả cho dev host). · Test: `src-tauri/src/svc/git/tests.rs` (với git thật), `test/sdk/glyx.git.test.mjs`, `tools/smoke/git-app.mjs` (trong app thật).
+>
+> Đã xem trong app thật (bản debug chạy ngoài màn hình, 2026-12-15): thẻ và bốn tab với một repository tạo tạm (stage, hunk, commit, nhánh, so sánh, stash) và với chính repository này (chỉ đọc). · Liên quan: [extension-kinds.md](extension-kinds.md) §3 (mini app), [network-app.md](network-app.md) (một app khác chỉ dành cho gói đi kèm Glyx), [DESIGN.md](DESIGN.md) §4 (quyền), §12 (bảo mật), §14 (ngân sách hiệu năng).
+
+Người viết code thường mở cả một IDE chỉ để dùng phần Git của nó: xem mình đã sửa gì, commit, đổi nhánh, push, xem lại một nhánh trước khi gộp. App này làm đúng phần đó, ngay trong Glyx: mở trong một giây, không nạp project, không chiếm vài trăm MB.
+
+Yêu cầu xuyên suốt: **nhẹ và không bao giờ làm thay người dùng điều họ không bấm**. App không tự fetch, không tự commit, không chạy nền; nó chỉ đọc trạng thái khi có người nhìn.
+
+## 1. Thẻ và bốn tab
+
+| Mặt | Trả lời | Đọc khi nào |
+|---|---|---|
+| **Thẻ** | Đang ở nhánh nào, còn bao nhiêu commit chờ push hoặc pull, đã sửa những tệp nào | Theo `refresh` của thẻ (15 giây), chỉ khi trang đang mở |
+| **Thay đổi** | Tệp nào sẽ vào commit, tệp nào chưa; từng dòng đã đổi; commit | 3 giây một lần khi màn hình đang được nhìn |
+| **Lịch sử** | Các commit và đồ thị nhánh; một commit đã đổi gì | Khi mở tab, và khi HEAD dịch chuyển |
+| **Nhánh** | Mọi nhánh và tag; một nhánh so với nhánh khác, như một pull request | Khi mở tab |
+| **Stash** | Những gì đã cất tạm, và bên trong có gì | Khi mở tab |
+
+### 1.1 Thẻ
+
+Tên repository, nhánh, `↓n ↑n`, một dòng đếm (`2 sẽ commit · 6 thay đổi`, hoặc *Sạch*), rồi các tệp khi còn chỗ: xung đột trước, tệp chưa thêm vào commit, rồi tệp đã thêm. Bấm vào thẻ để mở app. Option `repo` chọn repository theo tên thư mục; để trống thì thẻ theo repository đang mở trong app (storage `repo` của gói). Trên khay và pill: số tệp đã sửa, hoặc `✓`.
+
+### 1.2 Thay đổi
+
+Cột trái: ô ghi nội dung commit, nút commit (*Commit n tệp* khi có tệp đã thêm, *Commit tất cả* khi chưa: thêm hết rồi commit, như *Commit All* của Visual Studio), *Amend*; rồi ba danh sách *Xung đột*, *Sẽ commit*, *Thay đổi*. Mỗi dòng là tên tệp, thư mục (mờ), các nút hiện khi rê chuột (thêm, bỏ, bỏ thay đổi) và chữ cái trạng thái. Cột phải: diff của tệp đang chọn, *Một cột* hoặc *Hai cột*, phần đổi trong một dòng được tô đậm hơn, và trên mỗi đoạn có nút thêm, bỏ hoặc bỏ thay đổi riêng đoạn đó.
+
+Bỏ thay đổi và xoá tệp mới thì không hoàn tác được, nên app hỏi trước trong hộp thoại của chính trang (không dùng `host.confirm`: người dùng bỏ thay đổi nhiều lần một phút, quá giới hạn 5 câu hỏi một phút của nó). Khi một merge, rebase, cherry-pick hoặc revert đang dở, một dải báo hiện phía trên với *Tiếp tục* và *Huỷ bỏ*.
+
+### 1.3 Lịch sử, Nhánh, Stash
+
+**Lịch sử**: danh sách commit với đồ thị (mỗi nhánh một làn, `screen.js` `graph`), tìm trong nội dung commit, *Nhánh này* hoặc *Mọi nhánh*, tải thêm từng 100 commit. Chọn một commit: nội dung, tác giả, mã (bấm để sao chép), các tệp nó đổi và diff từng tệp; menu ⋯: tạo nhánh từ đây, chuyển tới commit này, cherry-pick, revert, reset (*giữ thay đổi* hoặc *bỏ hết*, hỏi hai lần).
+
+**Nhánh**: nhánh trên máy, trên remote, và tag. Chọn một nhánh để so sánh với nhánh đang dùng (hoặc nhánh khác, chọn ở *Gốc so sánh*): hơn và kém bao nhiêu commit, các tệp thay đổi với diff, hoặc danh sách commit. *Từ lúc tách nhánh* chỉ tính những gì nhánh đó đã làm (`base...head`, như một pull request); *Đầu nhánh so với đầu nhánh* so thẳng hai bên. Từ đây: chuyển sang, merge, rebase, đổi tên, xoá, tạo nhánh mới.
+
+**Stash**: danh sách, các tệp và diff bên trong, *Lấy lại và xoá stash* (pop), *Lấy lại (giữ stash)* (apply), *Xoá*.
+
+## 2. Vì sao chỉ app đi kèm Glyx mới chạy được git
+
+Đây là lần đầu một trang của plugin làm cho Glyx **chạy một chương trình** trên máy. Mô hình của Glyx (DESIGN.md §12) coi mọi trang plugin là không đáng tin, nên có bốn lớp chặn:
+
+1. **Chỉ gói đi kèm Glyx** (`perm.rs` `check_git`: id `glyx.*`, nạp từ thư mục plugin đi kèm, và khai báo `permissions.git`). Một gói người dùng tự cài không bao giờ có, dù có khai báo.
+2. **Trang không chọn thư mục.** Repository là thư mục người dùng chọn trong hộp chọn thư mục của Windows, chỉ mở khi bấm (`git.addRepo`, `frame-calls.js` `ON_CLICK`). Host giữ danh sách (`state\git-repos.json`, của riêng máy này, không đồng bộ) và trang chỉ gọi mỗi repository bằng `id`.
+3. **Trang không viết tham số của git.** Nó gọi tên một việc (`git.stage`, `git.checkout`…) kèm giá trị; host ghép lệnh. Mỗi giá trị được kiểm tra (`parse.rs`): đường dẫn phải nằm trong repository (không tuyệt đối, không `..`), một revision là một từ không bắt đầu bằng `-`, không chứa `..` hay `:`. Đường dẫn đi sau `--` hoặc qua stdin và được hiểu đúng từng chữ (`GIT_LITERAL_PATHSPECS`, chỉ cho lệnh nhận đường dẫn của trang); nội dung commit đi qua stdin.
+4. **Bản xem thử không đổi gì.** Thẻ trong Widget lab hay trong *Thêm widget* chỉ đọc được; mọi việc ghi trả `READ_ONLY`.
+
+Git chạy không cửa sổ, không hỏi trên terminal (`GIT_TERMINAL_PROMPT=0`; mật khẩu do cửa sổ của trình quản lý thông tin đăng nhập hỏi), không mở trình soạn thảo, có giới hạn thời gian (30 giây cho việc đọc, 2 phút cho việc ghi, 10 phút cho mạng) và giới hạn kích thước kết quả (diff 2 MB: quá thì app báo tệp quá lớn và hiện phần đầu). Việc đọc đặt `GIT_OPTIONAL_LOCKS=0`: đọc trạng thái mỗi 3 giây không bao giờ giữ khoá index, nên không cản `git` người dùng đang gõ trong terminal. Mỗi repository chỉ chạy một việc ghi tại một thời điểm.
+
+Chạy git trong một repository là chạy cả hook và cấu hình của repository đó, đúng như khi người dùng tự gõ `git commit` hay mở nó trong một IDE. Vì vậy thư mục phải do chính người dùng chọn, và *Mở trong Explorer* chỉ mở thư mục hoặc trỏ tới tệp: app không bao giờ mở một tệp của repository bằng chương trình nào.
+
+## 3. `host.git` (nội bộ, không có trong `glyx-sdk.d.ts`)
+
+| Gọi | Nhận | Trả |
+|---|---|---|
+| `repos()` | | `{ git, repos: [{ id, name, path, missing }] }`; `git` là phiên bản, `null` khi máy chưa cài |
+| `addRepo()` | (hộp chọn thư mục, khi bấm) | `{ repo }`, `{ cancelled: true }`, hoặc `NOT_FOUND` khi thư mục không thuộc repository nào |
+| `removeRepo({ repo })` | | bỏ khỏi danh sách; thư mục không bị đụng tới |
+| `status({ repo })` | | `{ branch, oid, upstream, ahead, behind, gone, stashes, files: [{ path, orig?, x, y, conflict? }], more, doing }` |
+| `diff({ repo, of, paths, … })` | `of`: `work`, `index`, `untracked`, `commit` (+`commit`), `range` (+`base`, `head?`, `mergeBase?`); `context`, `ignoreSpace` | `{ text, cut }` |
+| `stage` / `unstage({ repo, paths \| all })`, `discard({ repo, paths, untracked })` | | |
+| `apply({ repo, patch, to, reverse })` | một đoạn, vào `index` hoặc `work` | |
+| `commit({ repo, message, amend })` | | `{ id }` |
+| `branches({ repo })` | | `{ branches: [{ name, kind, id, upstream?, ahead, behind, gone?, time, current?, author, subject }], remotes }` |
+| `checkout({ repo, ref, track?, detach?, create? })`, `branch({ repo, do, name, … })` | `do`: `create`, `rename`, `delete`, `deleteRemote` | |
+| `act({ repo, do, ref?, mode? })` | `do`: `merge`, `rebase`, `cherry-pick`, `revert`, `reset`, `abort`, `continue` | `{ said }` |
+| `sync({ repo, do, how?, force? })` | `do`: `fetch`, `pull`, `push` (lần push đầu đặt upstream trên `origin`; `force` là `--force-with-lease`) | `{ said }` |
+| `log({ repo, ref?, all?, base?, skip?, limit?, paths?, search? })` | | `{ commits: [{ id, parents, author, email, time, refs, subject }], more }` |
+| `show({ repo, commit })` | | commit đầy đủ và `files: [{ path, orig?, status, added, deleted }]` |
+| `compare({ repo, base, head?, mergeBase? })` | | `{ files, ahead, behind }` |
+| `stash({ repo, do, index?, message?, untracked? })` | `do`: `list`, `save`, `apply`, `pop`, `drop` | |
+| `open({ repo, path? })` | | mở thư mục, hoặc trỏ tới tệp, trong Explorer |
+
+Git từ chối thì lời gọi báo `FAILED` với đúng lời của git (bỏ các dòng `hint:`); giá trị sai là `BAD_ARGS`; không có git hoặc repository không còn là `NOT_FOUND`; quá giờ là `TIMEOUT`.
+
+## 4. Chi phí
+
+Không có gì chạy nền: không luồng riêng, không theo dõi thư mục. Thẻ đọc trạng thái theo `refresh` của nó và chỉ khi trang đang mở; màn hình đọc 3 giây một lần theo đồng hồ của host (`host.onTick`), vốn dừng khi không ai nhìn. Một lần đọc không đổi gì thì không vẽ lại gì (`store.js` so kết quả với lần trước). Đo trong app thật với chính repository này (64 tệp đang sửa, 2026-12-15): `status` 45 ms, diff một tệp 43 ms, 91 commit 82 ms, 17 nhánh và tag 75 ms.
+
+## 5. Chưa làm
+
+- Clone và `git init`; quản lý remote; tạo và đẩy tag.
+- Xử lý xung đột ngay trong app (hiện chỉ liệt kê tệp xung đột; sửa trong trình soạn thảo rồi thêm vào commit).
+- Thêm từng dòng (hiện là từng đoạn); chọn nhiều tệp cùng lúc; xem dạng cây thư mục; tô màu cú pháp.
+- Blame và lịch sử của một tệp (`log` đã nhận `paths`, chưa có giao diện).
+- Mở tệp trong trình soạn thảo người dùng chọn; kéo để đổi độ rộng hai cột.
+- Theo dõi thư mục để vẽ lại ngay khi tệp đổi, thay cho đọc mỗi 3 giây.

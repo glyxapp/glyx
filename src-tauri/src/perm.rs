@@ -266,6 +266,19 @@ pub fn check_netinfo(plugin: &Plugin, builtin_root: &std::path::Path) -> CallRes
     Ok(())
 }
 
+/// `git.*` (svc/git): the `git` program run in the folders the user added, so only a plugin that
+/// comes with Glyx and declares `git` (docs/git-app.md §2). A package installed by the user
+/// never runs a program on this computer, even declared.
+pub fn check_git(plugin: &Plugin, builtin_root: &std::path::Path) -> CallResult<()> {
+    if !plugin.manifest.permissions.git {
+        return Err(CallError::denied("git permission not declared"));
+    }
+    if !plugin.manifest.builtin_id() || !plugin.dir.starts_with(builtin_root) {
+        return Err(CallError::denied("only the Git app that comes with Glyx can do this"));
+    }
+    Ok(())
+}
+
 /// The scopes of `permissions.lan` (docs/lan-drop.md §6.2).
 pub const LAN_SCOPES: [&str; 3] = ["peers", "messages", "files"];
 

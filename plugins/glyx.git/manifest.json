@@ -1,0 +1,49 @@
+{
+  "id": "glyx.git",
+  "name": "Git",
+  "version": "0.1.0",
+  "apiVersion": 3,
+  "description": { "en": "Your repositories without opening an IDE. The card shows the branch, what is waiting to be pushed or pulled, and the files you changed. As an app: review a change line by line, side by side or inline, stage a file or one hunk, commit, switch and create branches, fetch, pull and push, read the history, compare two branches the way a pull request shows them, and keep stashes. It runs the Git already installed on this PC, only in the folders you add, and sends nothing anywhere but to your own remotes.", "vi": "Các repository của bạn mà không cần mở IDE. Thẻ hiện nhánh đang làm, số commit chờ đẩy lên hoặc kéo về, và các tệp bạn đã sửa. Dạng app: xem thay đổi từng dòng, hai cột hoặc một cột, đưa một tệp hay một đoạn vào commit, commit, đổi và tạo nhánh, fetch, pull và push, đọc lịch sử, so sánh hai nhánh như một pull request, và cất tạm thay đổi (stash). App chạy Git đã cài trên máy này, chỉ trong các thư mục bạn thêm vào, và không gửi gì đi đâu ngoài các remote của chính bạn." },
+  "summary": { "en": "Changes, commits, branches, history and compare for your repositories", "vi": "Thay đổi, commit, nhánh, lịch sử và so sánh cho các repository của bạn" },
+  "icon": "git",
+  "category": "productivity",
+  "contributes": {
+    "apps": [
+      {
+        "id": "git",
+        "name": { "en": "Git", "vi": "Git" },
+        "widget": {},
+        "screen": { "entry": "index.html", "route": "git", "surfaces": ["page", "window"] }
+      }
+    ]
+  },
+  "permissions": {
+    "git": true,
+    "storage": true,
+    "clipboard": true,
+    "label": true
+  },
+  "refresh": { "default": "15s", "min": "5s" },
+  "size": {
+    "priority": 2,
+    "defaultHeight": 220,
+    "shapes": ["3x2", "6x2", "3x4", "6x4", "12x4", "6x8", "12x8"],
+    "layouts": { "standard": "6x8", "medium": "6x4", "minimal": "3x2" },
+    "default": "6x4",
+    "adaptive": true
+  },
+  "actions": {
+    "open": { "kind": "button", "label": { "en": "Open Git", "vi": "Mở Git" } }
+  },
+  "config": {
+    "repo": {
+      "type": "string",
+      "default": "",
+      "label": { "en": "Repository", "vi": "Repository" },
+      "description": { "en": "The folder's name, as the Git app lists it. Empty: the one you opened last.", "vi": "Tên thư mục, như app Git liệt kê. Để trống: repository bạn mở gần nhất." }
+    }
+  },
+  "labels": {
+    "": { "en": "Branch and changes", "vi": "Nhánh và số thay đổi" }
+  }
+}

@@ -1255,6 +1255,10 @@ pub struct Permissions {
     /// only for the Network app that comes with Glyx (perm.rs `check_netinfo`).
     #[serde(default)]
     pub netinfo: bool,
+    /// Git in the repositories the user added (host.git, svc/git): runs the `git` program, so
+    /// only for the Git app that comes with Glyx (perm.rs `check_git`).
+    #[serde(default)]
+    pub git: bool,
     /// Send on the LAN (host.lan, svc/lan_drop, docs/lan-drop.md §6.2): the scopes it asks for,
     /// of `peers`, `messages`, `files`. Each one the user can take back (access.rs), and what it
     /// does with them is logged there; an unknown scope is said to the author and never granted.

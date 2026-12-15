@@ -30,6 +30,7 @@ export function sdkRules(sdkSource) {
 }
 
 import { aiUsageSample, keysSample } from "./samples.mjs";
+import { fakeGit } from "./fake-git.mjs";
 
 const copy = (v) => (v === undefined ? undefined : JSON.parse(JSON.stringify(v)));
 const fail =(code, message) => Object.assign(new Error(message), { code });
@@ -576,6 +577,11 @@ export function devHost(manifest, o = {}) {
       return { added: [], duplicates: [], found: 0, skipped: 0, picture: a.from !== "clipboard", reason: null };
     },
   };
+  // git.* (the Git app): two made-up repositories in memory (fake-git.mjs).
+  const needGit = () => {
+    if (!permissions.git) throw fail("PERMISSION_DENIED", "git permission not declared");
+  };
+  Object.assign(answers, fakeGit({ store, fail, log, saved: () => o.saved?.(store), now: () => Date.now(), allowed: needGit }));
 
   const lock = { on: false, auto: 5, pass: 30, until: 0, passes: {}, items: [], ways: { hello: false, pin: false } };
   const lockOpen = () => lock.on && Date.now() < lock.until;

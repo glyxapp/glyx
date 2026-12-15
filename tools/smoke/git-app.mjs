@@ -1,0 +1,251 @@
+// Tries the Git app in a real Glyx against a real git: a debug build on its own config folder
+// (as app-smoke.mjs; your dashboard and data are never touched), with two repositories in the
+// app's list: one made here in the temp folder, where files are staged, committed, stashed and
+// branches made; and this repository itself, which is only read (status, a diff, the history,
+// the branches, a comparison). What the page shows is read back over the DevTools protocol.
+//
+//   cd src-tauri && cargo build        (the debug glyx.exe)
+//   node tools/smoke/git-app.mjs [path to a debug glyx.exe] [folder for screenshots]
+//
+// Exit code 0 when every check passed.
+
+import { execFileSync, spawn } from "node:child_process";
+import fs from "node:fs";
+import net from "node:net";
+import os from "node:os";
+import path from "node:path";
+
+const ROOT = path.resolve(import.meta.dirname, "../..");
+const exe = process.argv[2] || path.join(ROOT, "src-tauri/target/debug/glyx.exe");
+const shots = process.argv[3] || null;
+if (!fs.existsSync(exe)) {
+  console.error("Build first: cargo build (in src-tauri)");
+  process.exit(1);
+}
+if (shots) fs.mkdirSync(shots, { recursive: true });
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+const PORT = await new Promise((resolve, reject) => {
+  const s = net.createServer().once("error", reject);
+  s.listen(0, "127.0.0.1", () => {
+    const { port } = s.address();
+    s.close(() => resolve(port));
+  });
+});
+
+const work = fs.mkdtempSync(path.join(os.tmpdir(), "glyx-git-smoke-"));
+const configDir = path.join(work, "config");
+fs.mkdirSync(path.join(configDir, "state"), { recursive: true });
+fs.writeFileSync(path.join(configDir, "glyx.json"), JSON.stringify({ pages: [{ name: "Home", widgets: [{ plugin: "glyx.git", x: 0, y: 0, cols: 8, rows: 8 }, { plugin: "glyx.clock", x: 8, y: 0, cols: 8, rows: 6 }] }] }, null, 2));
+
+// A repository to change: three commits on main, a branch with one more, and a working folder
+// with a changed file, a deleted one and a new one.
+const repo = path.join(work, "try-repo");
+fs.mkdirSync(path.join(repo, "src"), { recursive: true });
+const git = (...args) => execFileSync("git", args, { cwd: repo, stdio: ["ignore", "pipe", "pipe"] }).toString();
+const lines = (n, change = {}) => Array.from({ length: n }, (_, i) => change[i + 1] ?? `line ${i + 1}`).join("\n") + "\n";
+git("init", "-q", "-b", "main");
+for (const [k, v] of [["user.name", "Smoke"], ["user.email", "smoke@example.com"], ["core.autocrlf", "false"], ["commit.gpgsign", "false"]]) git("config", k, v);
+fs.writeFileSync(path.join(repo, "src/app.js"), lines(40));
+fs.writeFileSync(path.join(repo, "README.md"), "# Try\n");
+fs.writeFileSync(path.join(repo, "old.txt"), "going\n");
+git("add", "-A");
+git("commit", "-qm", "First");
+fs.writeFileSync(path.join(repo, "src/app.js"), lines(40, { 5: "line five" }));
+git("commit", "-qam", "Change line five");
+git("switch", "-qc", "feature/one");
+fs.writeFileSync(path.join(repo, "src/extra.js"), "export const extra = 1;\n");
+git("add", "-A");
+git("commit", "-qm", "Add extra");
+git("switch", "-q", "main");
+fs.writeFileSync(path.join(repo, "README.md"), "# Try\n\nMore.\n");
+git("commit", "-qam", "Say more");
+fs.writeFileSync(path.join(repo, "src/app.js"), lines(40, { 5: "line five", 3: "LINE 3", 36: "LINE 36" }));
+fs.rmSync(path.join(repo, "old.txt"));
+fs.writeFileSync(path.join(repo, "new file.txt"), "hello\n");
+fs.writeFileSync(path.join(configDir, "state/git-repos.json"), JSON.stringify({ repos: [{ id: "try001", path: repo, name: "try-repo" }, { id: "glyx01", path: ROOT, name: path.basename(ROOT) }] }));
+
+const app = spawn(exe, [], {
+  env: {
+    ...process.env,
+    GLYX_CONFIG_DIR: configDir,
+    WEBVIEW2_USER_DATA_FOLDER: path.join(work, "webview"),
+    GLYX_OFFSCREEN: process.env.GLYX_ONSCREEN ? "" : "1",
+    WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS: [
+      `--remote-debugging-port=${PORT}`,
+      "--disable-backgrounding-occluded-windows",
+      "--disable-renderer-backgrounding",
+      "--disable-background-timer-throttling",
+      "--disable-features=msWebOOUI,msPdfOOUI,msSmartScreenProtection,CalculateNativeWinOcclusion",
+    ].join(" "),
+  },
+  stdio: "ignore",
+});
+let exited = false;
+app.on("exit", () => (exited = true));
+const targets = async () => (await (await fetch(`http://127.0.0.1:${PORT}/json`)).json());
+
+async function connect(match, tries = 60) {
+  for (let i = 0; i < tries; i++) {
+    try {
+      const t = (await targets()).find(match);
+      if (t) {
+        const ws = new WebSocket(t.webSocketDebuggerUrl);
+        await new Promise((r, no) => ((ws.onopen = r), (ws.onerror = no)));
+        let seq = 0;
+        const pending = new Map();
+        const errors = [];
+        ws.onmessage = (m) => {
+          const msg = JSON.parse(m.data);
+          if (msg.id && pending.has(msg.id)) pending.get(msg.id)(msg);
+          if (msg.method === "Runtime.exceptionThrown") errors.push(msg.params.exceptionDetails.exception?.description || msg.params.exceptionDetails.text);
+          if (msg.method === "Runtime.consoleAPICalled" && msg.params.type === "error") errors.push(`console.error: ${msg.params.args.map((a) => a.value ?? a.description ?? "").join(" ")}`);
+        };
+        const call = (method, params = {}) => new Promise((res) => {
+          const id = ++seq;
+          pending.set(id, res);
+          ws.send(JSON.stringify({ id, method, params }));
+        });
+        const run = async (expression) => {
+          const r = (await call("Runtime.evaluate", { expression, awaitPromise: true, returnByValue: true })).result;
+          return r?.exceptionDetails ? { error: r.exceptionDetails.exception?.description || r.exceptionDetails.text } : r?.result?.value;
+        };
+        await call("Runtime.enable");
+        return { ws, call, run, errors, url: t.url };
+      }
+    } catch {}
+    await sleep(1000);
+  }
+  return null;
+}
+
+let failed = 0;
+const check = (ok, what, detail) => {
+  console.log(`${ok ? "  ok  " : "  FAIL"} ${what}${ok || detail == null ? "" : `\n        ${typeof detail === "string" ? detail : JSON.stringify(detail)}`}`);
+  if (!ok) failed++;
+};
+const until = async (test, ms = 15000) => {
+  for (const end = Date.now() + ms; Date.now() < end; await sleep(200)) if (await test()) return true;
+  return false;
+};
+const done = async () => {
+  if (!exited) app.kill();
+  await sleep(600);
+  try { fs.rmSync(work, { recursive: true, force: true }); } catch {}
+  console.log(failed ? `\n${failed} failed` : "\nAll passed");
+  process.exit(failed ? 1 : 0);
+};
+
+const shell = await connect((t) => t.type === "page" && /^http:\/\/(tauri\.localhost|127\.0\.0\.1:\d+)\//.test(t.url));
+if (!shell || !(await until(async () => (await shell.run(`!!document.getElementById("dash") && !!window.__TAURI__`)) === true, 20000))) {
+  console.error("Glyx did not start, or its page did not load. Build again: cd src-tauri && cargo build");
+  failed++;
+  await done();
+}
+const shot = async (name) => {
+  if (!shots) return;
+  const { result } = await shell.call("Page.captureScreenshot", { format: "png" });
+  fs.writeFileSync(path.join(shots, `${name}.png`), Buffer.from(result.data, "base64"));
+};
+const frameOf = async (where) => {
+  for (const t of (await targets()).filter((x) => x.type === "iframe" && x.url.includes("plugin.localhost/glyx.git/"))) {
+    const page = await connect((x) => x.id === t.id, 1);
+    if (page && (await where(page)) === true) return page;
+    page?.ws.close();
+  }
+  return null;
+};
+
+console.log("The card");
+let card = null;
+check(await until(async () => Boolean((card = await frameOf((p) => p.run(`typeof host === "object" && host.mode === "card" && typeof Git === "object" && !!Git.state.status`)))), 30000), "the Git card read a status from the host");
+if (!card) await done();
+const cardText = await card.run(`document.getElementById("root").textContent`);
+check(/try-repo.*main/s.test(cardText) && /app\.js/.test(cardText), "it names the repository, the branch and a changed file", cardText);
+const first = await card.run(`JSON.stringify(Git.state.status.files.map((f) => f.x + f.y + " " + f.path).sort())`);
+check(first === JSON.stringify([".D old.txt", ".M src/app.js", "?? new file.txt"]), "the status is the working folder's", first);
+await shot("git-card");
+
+console.log("The screen");
+await shell.run(`document.querySelector("#btnApps")?.click()`);
+await until(async () => (await shell.run(`document.querySelectorAll(".lnv-tile").length`)) > 0, 8000);
+check((await shell.run(`(() => { const t = [...document.querySelectorAll(".lnv-tile")].find((x) => /^\\s*Git\\b/.test(x.textContent.trim())); if (!t) return false; t.click(); return true; })()`)) === true, "Mini apps has a Git tile", await shell.run(`[...document.querySelectorAll(".lnv-tile")].map((t) => t.textContent.trim().slice(0, 20)).join(" | ")`));
+let page = null;
+check(await until(async () => Boolean((page = await frameOf((p) => p.run(`typeof host === "object" && host.mode === "panel" && typeof GitScreen === "object" && !!Git.state.status && !!document.querySelector(".cl-lists .fr")`)))), 20000), "its screen opens and lists the changes");
+if (!page) await done();
+const text = (sel) => page.run(`[...document.querySelectorAll(${JSON.stringify(sel)})].map((n) => n.textContent).join(" | ")`);
+const click = (sel, has) => page.run(`(() => { const n = [...document.querySelectorAll(${JSON.stringify(sel)})].find((x) => ${has ? `x.textContent.includes(${JSON.stringify(has)})` : "true"}); if (!n) return false; n.click(); return true; })()`);
+const files = () => page.run(`JSON.stringify(Git.state.status.files.map((f) => f.x + f.y + " " + f.path).sort())`);
+const settled = () => until(async () => (await page.run(`!Git.state.busy`)) === true, 15000);
+const noted = () => text(".gnotes");
+
+check(await until(async () => (await page.run(`document.querySelectorAll(".cols:not([hidden]) .dv-b .dl").length`)) > 0, 8000), "the first file's diff is drawn", await text(".cols:not([hidden]) .dv-b"));
+await click(".cl-lists .fr", "app.js");
+check(await until(async () => (await page.run(`document.querySelectorAll(".cols:not([hidden]) .dv-b .dk").length`)) === 2, 8000), "app.js has two hunks", await text(".cols:not([hidden]) .dh-at"));
+const inline = await page.run(`[...document.querySelectorAll(".cols:not([hidden]) .dl.add .dx")].map((n) => n.textContent).join("|")`);
+check(/LINE/.test(inline), "and the part of each line that changed is marked", inline);
+await shot("git-changes");
+
+console.log("A hunk, a file, a commit");
+await click(".cols:not([hidden]) .dh-a .btn", "Stage hunk");
+check(await until(async () => (await files()) === JSON.stringify([".D old.txt", "?? new file.txt", "MM src/app.js"])), "one hunk staged: app.js is staged and changed", await files());
+await page.run(`(async () => { await Git.run(null, (repo) => host.git.unstage({ repo, all: true })); })()`);
+await until(async () => (await files()) === first);
+await page.run(`(() => { const r = [...document.querySelectorAll(".cl-lists .fr")].find((x) => x.textContent.includes("new file.txt")); r.querySelector('[aria-label="Stage"]').click(); })()`);
+check(await until(async () => (await files()).includes("A. new file.txt")), "the new file staged from its row", await files());
+await page.run(`(() => { const t = document.querySelector(".cm-t"); t.value = "From the Git app\\n\\nWith a body."; t.dispatchEvent(new Event("input")); document.querySelector(".cm-b").click(); })()`);
+check(await until(async () => /Committed [0-9a-f]{7}/.test(await noted())), "it commits what is staged", await noted());
+check((await files()) === JSON.stringify([".D old.txt", ".M src/app.js"]), "and the rest stays changed", await files());
+check(git("log", "-1", "--format=%s|%b").trim() === "From the Git app|With a body.", "git has the commit, message and body", git("log", "-1", "--format=%s|%b"));
+
+console.log("History, branches, a comparison, a stash");
+await click(".g-tab", "History");
+check(await until(async () => (await page.run(`document.querySelectorAll(".cols:not([hidden]) .hs-l .cr").length`)) === 4, 8000), "the history has the four commits of main", await text(".cols:not([hidden]) .hs-l .cr-s"));
+check(await until(async () => /From the Git app/.test(await text(".cols:not([hidden]) .ci-s")) && /new file\.txt/.test(await text(".cols:not([hidden]) .rv-l .fr")), 8000), "and the latest one's message and file", await text(".cols:not([hidden]) .ci"));
+check((await page.run(`document.querySelectorAll(".cols:not([hidden]) .hs-l svg.cg").length`)) === 4, "each with its place in the graph");
+await shot("git-history");
+await click(".g-tab", "Branches");
+check(await until(async () => /feature\/one/.test(await text(".cols:not([hidden]) .hs-l .br")), 8000), "the branches are listed", await text(".cols:not([hidden]) .hs-l .br"));
+await click(".cols:not([hidden]) .hs-l .br", "feature/one");
+check(await until(async () => /1 ahead/.test(await text(".cols:not([hidden]) .bx-s")) && /extra\.js/.test(await text(".cols:not([hidden]) .rv-l .fr")), 8000), "feature/one against main: one commit ahead, one file", `${await text(".cols:not([hidden]) .bx-s")} / ${await text(".cols:not([hidden]) .rv-l .fr")}`);
+check(await until(async () => /export const extra/.test(await text(".cols:not([hidden]) .rv .dv-b")), 8000), "with its diff");
+await shot("git-branches");
+await page.run(`(async () => { await Git.run(null, (repo) => host.git.stash({ repo, do: "save", message: "smoke", untracked: true })); })()`);
+check(await until(async () => (await files()) === "[]"), "a stash leaves the folder clean", await files());
+await click(".g-tab", "Stashes");
+check(await until(async () => /smoke/.test(await text(".cols:not([hidden]) .hs-l .cr")) && /app\.js/.test(await text(".cols:not([hidden]) .rv-l .fr")), 8000), "and is listed with its files", await text(".cols:not([hidden]) .hs-l"));
+await click(".cols:not([hidden]) .bh .btn", "Pop");
+check(await until(async () => (await files()) === JSON.stringify([".D old.txt", ".M src/app.js"])), "popped, the changes are back", await files());
+const made = await page.run(`(async () => { try { await Git.run(null, (repo) => host.git.checkout({ repo, create: "from/the app" })); return "made"; } catch (e) { return e.code; } })()`);
+check(made === "BAD_ARGS", "a branch's name with a space is refused before git runs", made);
+const out = await page.run(`(async () => { try { await host.git.stage({ repo: Git.state.repo, paths: ["../outside.txt"] }); return "staged"; } catch (e) { return e.code; } })()`);
+check(out === "BAD_ARGS", "a path outside the repository is refused", out);
+await settled();
+
+console.log(`This repository (${path.basename(ROOT)}), read only`);
+const statusNow = () => execFileSync("git", ["status", "--porcelain=v1", "--untracked-files=all"], { cwd: ROOT }).toString();
+const before = statusNow();
+const count = Math.min(100, Number(execFileSync("git", ["rev-list", "--count", "HEAD"], { cwd: ROOT }).toString()));
+await page.run(`Git.select("glyx01")`);
+check(await until(async () => (await page.run(`Git.state.repo === "glyx01" && !!Git.state.status`)) === true, 15000), "its status is read");
+const own = JSON.parse(await page.run(`JSON.stringify({ branch: Git.state.status.branch, files: Git.state.status.files.length, oid: Git.state.status.oid })`));
+const headNow = execFileSync("git", ["rev-parse", "HEAD"], { cwd: ROOT }).toString().trim();
+const branchNow = execFileSync("git", ["rev-parse", "--abbrev-ref", "HEAD"], { cwd: ROOT }).toString().trim();
+check(own.oid === headNow && own.branch === branchNow && own.files === before.split("\n").filter(Boolean).length, `branch ${own.branch}, ${own.files} files changed, as git itself says`, own);
+const timed = JSON.parse(await page.run(`(async () => { const t = async (f) => { const a = performance.now(); const r = await f(); return [Math.round(performance.now() - a), r]; }; const repo = Git.state.repo; const [status] = await t(() => host.git.status({ repo })); const f = Git.state.status.files.find((x) => x.y === "M"); const [diff, d] = f ? await t(() => host.git.diff({ repo, of: "work", paths: [f.path] })) : [0, { text: "" }]; const [log, l] = await t(() => host.git.log({ repo, limit: 100 })); const [branches, b] = await t(() => host.git.branches({ repo })); return JSON.stringify({ status, diff, diffChars: d.text.length, log, commits: l.commits.length, branches, refs: b.branches.length }); })()`));
+check(timed.commits === count && timed.refs > 1, `status ${timed.status} ms, a diff ${timed.diff} ms, ${count} commits ${timed.log} ms, ${timed.refs} branches and tags ${timed.branches} ms`, timed);
+await click(".g-tab", "Changes");
+check(await until(async () => (await page.run(`document.querySelectorAll(".cl-lists .fr").length`)) === own.files && (await page.run(`document.querySelectorAll(".cols:not([hidden]) .dv-b .dl").length`)) > 0 && !/LINE 36/.test(await text(".cols:not([hidden]) .dv-b")), 10000), "the Changes tab lists them and shows a diff of this repository's");
+await shot("git-own-changes");
+await click(".g-tab", "History");
+check(await until(async () => (await page.run(`document.querySelectorAll(".cols:not([hidden]) .hs-l .cr").length`)) === count && (await text(".cols:not([hidden]) .ci-s")).length > 0 && !/From the Git app/.test(await text(".cols:not([hidden]) .ci-s")), 15000), `the History tab shows ${count} commits and the latest one's detail`);
+check(await until(async () => (await page.run(`document.querySelectorAll(".cols:not([hidden]) .rv .dv-b:not(.old) .dl").length`)) > 0 && !/hello/.test(await text(".cols:not([hidden]) .rv .dv-b")), 10000), "and its first file's diff, not one of the repository before", await text(".cols:not([hidden]) .rv .dv-b"));
+await shot("git-own-history");
+check(statusNow() === before && execFileSync("git", ["rev-parse", "HEAD"], { cwd: ROOT }).toString().trim() === headNow, "nothing in this repository was changed");
+
+const errors = [...shell.errors.map((e) => `shell: ${e}`), ...page.errors.map((e) => `screen: ${e}`), ...card.errors.map((e) => `card: ${e}`)]
+  // Tauri's own scripts, written into every frame, look for the IPC a plugin's frame is not given (as app-smoke.mjs leaves out).
+  .filter((e) => !/Cannot read properties of undefined \(reading 'plugins'\)/.test(e) && !/ResizeObserver loop/.test(e));
+check(errors.length === 0, "no page threw or logged an error", errors.join("\n        "));
+void shell.run(`window.__TAURI__.core.invoke("window_action", { action: "quit" })`);
+await until(() => exited, 8000);
+await done();

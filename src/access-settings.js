@@ -203,6 +203,7 @@ export function fixedPermissions(perms = {}) {
     perms.otp && t("Keep two-step sign-in keys"),
     perms.lock && t("Lock itself with Windows Hello"),
     perms.netinfo && t("Watch when the network goes down"),
+    perms.git && t("Run Git in the repositories you add"),
     (perms.video || []).length && t("Play videos from {providers}", { providers: perms.video.join(", ") }),
     perms.cursor && t("Know where the pointer is while it shows"),
     perms.share && t("Read what the widgets you chose share"),

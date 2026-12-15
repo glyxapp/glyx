@@ -102,6 +102,7 @@ export default {
   "Keep two-step sign-in keys": "Lưu khoá đăng nhập hai bước",
   "Lock itself with Windows Hello": "Tự khoá bằng Windows Hello",
   "Watch when the network goes down": "Theo dõi khi mất mạng",
+  "Run Git in the repositories you add": "Chạy Git trong các repository bạn thêm vào",
   "See the names of nearby devices on your local network": "Xem tên các máy gần đây trong mạng nội bộ",
   "Message itself on devices you paired": "Nhắn tin với chính nó trên máy bạn đã ghép đôi",
   "Send files you pick to other devices, and see files you received": "Gửi tệp bạn chọn tới máy khác, và xem tệp bạn đã nhận",

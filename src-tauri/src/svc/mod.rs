@@ -1,6 +1,7 @@
 pub mod ai_usage;
 pub mod alarm;
 pub mod clipboard;
+pub mod git;
 pub mod keys;
 pub mod lan_drop;
 pub mod lock;
