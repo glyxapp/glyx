@@ -1,0 +1,60 @@
+{
+  "id": "cleon.typing",
+  "name": { "en": "Typing practice", "vi": "Luyện gõ" },
+  "version": "0.1.0",
+  "apiVersion": 3,
+  "description": { "en": "Timed typing tests of 15 seconds to 2 minutes, in English or Vietnamese (typed with Telex or VNI as you always do): common words, or proverbs with their capitals and commas. Words per minute, accuracy and a chart of each test; your best of each kind, the days in a row you practised, and the letters you get wrong most, which a test can then bring up more often. A card shows your best speed and the last tests. Kept on this computer, nothing sent anywhere. Keywords: typing test, WPM, luyện gõ phím, gõ mười ngón, tốc độ gõ.", "vi": "Bài gõ tính giờ từ 15 giây tới 2 phút, bằng tiếng Việt (gõ Telex hay VNI như mọi khi) hoặc tiếng Anh: các từ thông dụng, hoặc tục ngữ có chữ hoa và dấu phẩy. Số từ mỗi phút (WPM), độ chính xác và biểu đồ của từng bài; kỷ lục của từng kiểu, chuỗi ngày luyện liên tiếp, và những chữ bạn hay gõ sai, để bài sau cho gặp chúng nhiều hơn. Thẻ trên dashboard hiện kỷ lục và các bài gần đây. Lưu trên máy này, không gửi đi đâu. Từ khoá: typing test, WPM, luyện gõ phím, gõ mười ngón, tốc độ gõ." },
+  "summary": { "en": "Timed typing tests in English and Vietnamese, with your speed over time", "vi": "Bài gõ tính giờ tiếng Việt và tiếng Anh, kèm tốc độ của bạn theo thời gian" },
+  "icon": "⌨️",
+  "category": "productivity",
+  "contributes": {
+    "apps": [
+      {
+        "id": "typing",
+        "name": { "en": "Typing practice", "vi": "Luyện gõ" },
+        "widget": {},
+        "screen": { "entry": "index.html", "route": "test", "surfaces": ["page", "window"] }
+      }
+    ]
+  },
+  "share": { "summary": { "en": "Typing practice: best speed, tests today, days in a row", "vi": "Luyện gõ: kỷ lục, số bài hôm nay, chuỗi ngày" } },
+  "permissions": { "storage": true, "label": true },
+  "state": {
+    "results": {
+      "scope": "plugin", "kind": "user", "shape": "list", "max": 500, "store": "compact",
+      "label": { "en": "Tests taken", "vi": "Các bài đã gõ" },
+      "count": { "en": "{n} tests", "vi": "{n} bài" }
+    },
+    "bests": {
+      "scope": "plugin", "kind": "user", "shape": "map", "keepMax": "wpm",
+      "label": { "en": "Best speed of each kind of test", "vi": "Kỷ lục của từng kiểu bài" },
+      "count": { "en": "{n} kinds", "vi": "{n} kiểu bài" }
+    },
+    "days": {
+      "scope": "plugin", "kind": "user", "shape": "map",
+      "label": { "en": "Days practised", "vi": "Những ngày đã luyện" },
+      "count": { "en": "{n} days", "vi": "{n} ngày" }
+    },
+    "keys": {
+      "scope": "plugin", "kind": "user", "shape": "map",
+      "label": { "en": "Letters typed right and wrong", "vi": "Số lần gõ đúng, sai của từng chữ" },
+      "count": { "en": "{n} letters", "vi": "{n} chữ" }
+    },
+    "prefs": {
+      "scope": "plugin", "kind": "state",
+      "label": { "en": "Language, text and length of the test", "vi": "Ngôn ngữ, nội dung và độ dài bài gõ" }
+    }
+  },
+  "size": {
+    "priority": 2,
+    "defaultHeight": 220,
+    "shapes": ["3x2", "6x2", "6x4", "12x4", "6x8"],
+    "layouts": { "standard": "6x8", "medium": "6x4", "minimal": "3x2" },
+    "default": "6x4",
+    "adaptive": true
+  },
+  "actions": {
+    "start": { "kind": "button", "label": { "en": "Take a test", "vi": "Gõ một bài" }, "icon": "▶" }
+  },
+  "labels": { "": { "en": "Best typing speed", "vi": "Kỷ lục tốc độ gõ" } }
+}
