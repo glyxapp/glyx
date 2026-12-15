@@ -37,6 +37,7 @@ import layoutEdit from "./layout-edit.js";
 import main from "./main.js";
 import assistant from "./assistant.js";
 import momentsSettings from "./moments-settings.js";
+import pager from "./pager.js";
 import palette from "./palette.js";
 import panel from "./panel.js";
 import pin from "./pin.js";
@@ -103,6 +104,7 @@ export default Object.assign(
   main,
   assistant,
   momentsSettings,
+  pager,
   palette,
   panel,
   pin,

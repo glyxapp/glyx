@@ -61,7 +61,7 @@ Phía trên sơ đồ là những gì đang có vấn đề, mỗi thứ một d
 - **Data backups**: đã tắt, hoặc bao nhiêu bản không khôi phục được.
 - **Sync**: không tới được máy chủ hay thư mục, có thay đổi đang chờ, có giá trị lệch nhau. **Second copy**: lần chép gần nhất bị lỗi.
 
-Nhóm *Backups* bên dưới chứa các danh sách (`src/data-backups.js`), mỗi loại một tab: *Your data*, *Config*, *At the sync place* (khi đồng bộ đã để bản nào ở đó). Mỗi tab là một bảng 5 dòng mỗi trang, mới nhất trước; các bản cũ hơn ở các trang sau (‹ ›).
+Nhóm *Backups* bên dưới chứa các danh sách (`src/data-backups.js`), mỗi loại một tab: *Your data*, *Config*, *At the sync place* (khi đồng bộ đã để bản nào ở đó). Mỗi tab là một bảng, mới nhất trước, từng trang một (`src/pager.js`): *Rows per page* (5, 10, 20 hoặc 50, một lựa chọn chung cho mọi danh sách, lưu trên máy này) và ‹ › bên dưới. Trang cuối ngắn hơn vẫn giữ chiều cao của một trang đầy, nên phần bên dưới không bị xê dịch. Widget data, Downloaded packs và Trash cũng phân trang như vậy.
 
 **Check now** (ở dòng đầu trên sơ đồ) đọc dữ liệu của mọi plugin (file nào không còn đọc được thì lộ ra hôm nay chứ không phải hôm widget cần tới nó), và đưa mọi khoá về định dạng state của nó khai báo (§5).
 

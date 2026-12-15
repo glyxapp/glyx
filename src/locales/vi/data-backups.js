@@ -77,7 +77,4 @@ export default {
   "Each computer's newest data backup, sealed, sent once a day: there when this computer's disk is not.":
     "Bản sao lưu dữ liệu mới nhất của mỗi máy, đã niêm, gửi mỗi ngày một lần: vẫn còn khi ổ đĩa của máy này không còn.",
   "Made": "Thời điểm",
-  "Newer": "Mới hơn",
-  "Older": "Cũ hơn",
-  "{from}–{to} of {n}": "{from}–{to} trong {n}",
 };

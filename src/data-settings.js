@@ -9,6 +9,7 @@ import { dataBackups, mirrorRow, showTab } from "./data-backups.js";
 import { dataOverview } from "./data-overview.js";
 import { dataSeals } from "./data-seals.js";
 import { ask, modal } from "./dialog.js";
+import { pageTo, paged } from "./pager.js";
 import { h, icon } from "./dom.js";
 import { t } from "./i18n.js";
 import { text } from "./text.js";
@@ -17,14 +18,12 @@ import { text } from "./text.js";
 const openTable = (env, x, e, title) => import("./table-editor.js").then((m) => m.openTable(env, { plugin: x.plugin, key: e.storageKey, title }));
 // The Downloaded packs rows' listener of glyx-packs (packRows()).
 let packsListener = null;
-// How many widgets show in Widget data, the largest first, before the rest fold under one row.
-const FIRST = 5;
 
 /**
  * The page's groups.
  * @param {{ s: object, env: object, group: Function, item: Function, build(): void, close(): void, cancel(): void,
  *   unsaved(): boolean, go(page: string): void, shown: Set<string>, focus: { plugin: string | null } }} ctx
- * `shown`: the plugins (and "@trash", "@more", "@packs", "@sealed") opened, kept across build();
+ * `shown`: the plugins (and "@trash", "@packs", "@sealed") opened, kept across build();
  * `focus.plugin`: the plugin whose row the list scrolls to once storage_info has answered.
  */
 export function dataPage(ctx) {
@@ -178,12 +177,13 @@ export function dataPage(ctx) {
     const toggle = h("button", { class: "btn small", "aria-expanded": String(shownData.has("@packs")) });
     const head = line(t("Downloaded packs"), desc, toggle);
     let rows = [];
+    let list = null;
     const set = () => {
       const open = shownData.has("@packs");
       toggle.textContent = open ? t("Hide") : t("Show");
       toggle.setAttribute("aria-expanded", String(open));
       toggle.disabled = !rows.length;
-      for (const r of rows) r.hidden = !open;
+      if (list) list.hidden = !open;
     };
     toggle.onclick = () => {
       if (shownData.has("@packs")) shownData.delete("@packs");
@@ -230,9 +230,10 @@ export function dataPage(ctx) {
             h("button", { class: "btn small", onclick: () => call("packs_remove", i.id) }, t("Remove"))));
         }
       }
-      for (const r of rows) r.remove();
+      list?.remove();
       rows = next;
-      head.after(...rows);
+      list = rows.length ? paged("packs", rows, { name: t("Downloaded packs") }) : null;
+      if (list) head.after(list);
       // Counted by what is on this computer; the ones offered and not downloaded are in the list.
       desc.textContent = !onDisk ? t("Data a widget downloads only once you use it, such as the words of a language you learn. None so far.")
         : [onDisk === 1 ? t("1 pack") : t("{n} packs", { n: onDisk }), bytes(size), unused ? t("{n} no widget uses", { n: unused }) : ""].filter(Boolean).join(" · ");
@@ -437,29 +438,10 @@ export function dataPage(ctx) {
     const plugins = info.items.filter((x) => x.kind === "widget").sort((a, b) => b.size - a.size);
     const largest = plugins[0]?.size || 1;
     const groups = plugins.map((x) => pluginRows(x, x.size / largest));
-    if (plugins.slice(FIRST).some((x) => x.plugin === ctx.focus.plugin)) shownData.add("@more");
-    for (const g of groups.slice(0, FIRST)) rows.push(...g);
-    const rest = groups.slice(FIRST);
-    if (rest.length) {
-      const size = plugins.slice(FIRST).reduce((n, x) => n + x.size, 0);
-      const toggle = h("button", { class: "btn small", "aria-expanded": String(shownData.has("@more")) });
-      const set = () => {
-        const open = shownData.has("@more");
-        toggle.textContent = open ? t("Hide") : t("Show");
-        toggle.setAttribute("aria-expanded", String(open));
-        for (const [head, ...sub] of rest) {
-          head.hidden = !open;
-          for (const r of sub) r.hidden = !open || !shownData.has(head.dataset.plugin);
-        }
-      };
-      toggle.onclick = () => {
-        if (shownData.has("@more")) shownData.delete("@more");
-        else shownData.add("@more");
-        set();
-      };
-      rows.push(line(rest.length === 1 ? t("1 more widget") : t("{n} more widgets", { n: rest.length }), bytes(size), toggle), ...rest.flat());
-      set();
-    }
+    // A page at a time (pager.js); a card's "Open Settings › Data & backups" opens at its widget's page.
+    const focus = plugins.findIndex((x) => x.plugin === ctx.focus.plugin);
+    if (focus >= 0) pageTo("widget-data", focus);
+    if (groups.length) rows.push(paged("widget-data", groups, { name: t("Widget data") }));
     if (!plugins.length) rows.push(h("div", { class: "as-row as-empty" }, t("No widget has stored anything yet.")));
     const trash = info.items.find((x) => x.kind === "trash");
     if (trash) rows.push(...trashRows(trash));
@@ -645,13 +627,14 @@ export function dataPage(ctx) {
     const sub = tr.widgets.map((w) => subItem(`${w.title} (${[w.id, w.page].filter(Boolean).join(", ")})`,
       t("Removed {date} · {size}", { date: new Date(w.at).toLocaleString(), size: bytes(w.size) }),
       h("button", { class: "btn small", onclick: () => putBack(w) }, t("Restore"))));
-    for (const r of sub) r.hidden = !shownData.has("@trash");
+    const list = paged("trash", sub, { name: t("Trash") });
+    list.hidden = !shownData.has("@trash");
     const toggle = h("button", { class: "btn small", disabled: !n, "aria-expanded": String(shownData.has("@trash")) }, shownData.has("@trash") ? t("Hide") : t("Show"));
     toggle.onclick = () => {
       const open = !shownData.has("@trash");
       if (open) shownData.add("@trash");
       else shownData.delete("@trash");
-      for (const r of sub) r.hidden = !open;
+      list.hidden = !open;
       toggle.textContent = open ? t("Hide") : t("Show");
       toggle.setAttribute("aria-expanded", String(open));
     };
@@ -659,7 +642,7 @@ export function dataPage(ctx) {
       : n === 1 ? t("1 widget removed in the last 7 days, with what it stored · {size}", v) : t("{n} widgets removed in the last 7 days, with what they stored · {size}", v);
     const empty = cleanBtn(t("Empty"), "trash", n === 1 ? t("Delete the 1 removed widget and what it stored for good?")
       : t("Delete the {n} removed widgets and what they stored for good?", v), !n);
-    return [line(t("Trash"), desc, h("div", { class: "as-btns" }, toggle, empty)), ...sub];
+    return [line(t("Trash"), desc, h("div", { class: "as-btns" }, toggle, empty)), ...(n ? [list] : [])];
   }
 
   /** Puts a widget back from the trash, under a new id when its own was given to another. */

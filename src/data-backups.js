@@ -1,5 +1,5 @@
 // Settings › Data & backups › Backups (docs/data-safety.md §2): the backups in one group, a tab for
-// each kind, as a table of five rows a page. Your data: the user's own data as it was, restored on
+// each kind, as a table a page at a time (pager.js). Your data: the user's own data as it was, restored on
 // its own and merged into what is there; glyx.yml stays as it is. Config: the copies of glyx.yml, a
 // Restore that replaces it and offers the data that went with it (data-settings.js). At the sync
 // place (docs/sync.md §4.2): the group's computers' sealed copies, restored as a data backup.
@@ -7,17 +7,15 @@
 import { ask } from "./dialog.js";
 import { h } from "./dom.js";
 import { hostText, t } from "./i18n.js";
+import { firstPage, paged } from "./pager.js";
 
-// The tab shown and the page of each tab: kept while Settings draws the page again.
+// The tab shown: kept while Settings draws the page again (each tab's page is pager.js's).
 let tab = "data";
-const pages = { data: 0, config: 0, sync: 0 };
-// Rows of a page of the table.
-const PAGE = 5;
 
 /** Opens the group at `name` (data, config or sync), at its newest page, the next time it is drawn. */
 export function showTab(name) {
   tab = name;
-  pages[name] = 0;
+  firstPage(`backups:${name}`);
 }
 
 /**
@@ -119,22 +117,10 @@ export function dataBackups(env, ui, got) {
       hint.textContent = notes[tab];
       const [head, rows] = lists[tab]();
       if (!rows.length) return card.replaceChildren(...head, h("div", { class: "as-row as-empty" }, t("No backups yet.")));
-      const last = Math.ceil(rows.length / PAGE) - 1;
-      const page = (pages[tab] = Math.min(pages[tab], last));
-      const from = page * PAGE, to = Math.min(rows.length, from + PAGE);
-      const table = h("table", { class: "as-table", "aria-label": names[tab] },
+      const table = (nodes) => h("table", { class: "as-table", "aria-label": names[tab] },
         h("thead", {}, h("tr", {}, h("th", {}, t("Made")), h("th", { class: "num" }, t("Size")), h("th", {}, ""), h("th", { class: "act" }, ""))),
-        h("tbody", {}, ...rows.slice(from, to)));
-      // The pages, when there is more than one: newest first, older ones a click to the right.
-      const turn = (to) => () => {
-        pages[tab] = to;
-        draw();
-      };
-      const pager = last ? h("div", { class: "as-pager" },
-        h("span", {}, t("{from}–{to} of {n}", { from: from + 1, to, n: rows.length })),
-        h("button", { class: "btn small", disabled: !page, title: t("Newer"), "aria-label": t("Newer"), onclick: turn(page - 1) }, "‹"),
-        h("button", { class: "btn small", disabled: page === last, title: t("Older"), "aria-label": t("Older"), onclick: turn(page + 1) }, "›")) : "";
-      card.replaceChildren(...head, h("div", { class: "as-tablewrap" }, table, pager));
+        h("tbody", {}, ...nodes));
+      card.replaceChildren(...head, paged(`backups:${tab}`, rows, { frame: table, name: names[tab] }));
     };
     draw();
   }).catch((e) => card.replaceChildren(h("div", { class: "as-row as-empty" }, e?.message || String(e))));

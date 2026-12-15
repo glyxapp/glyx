@@ -9,8 +9,6 @@ export default {
   "1 pack": "1 gói",
   "{n} packs": "{n} gói",
   "{n} no widget uses": "{n} gói không widget nào dùng",
-  "1 more widget": "Thêm 1 widget",
-  "{n} more widgets": "Thêm {n} widget",
   "This computer kept no data backup from then.": "Máy này không giữ bản sao lưu dữ liệu nào từ thời điểm đó.",
   "The one offered was made {when} by another install of Glyx: an earlier one on this computer, or another computer sharing the config folder.":
     "Bản được đề xuất đã được tạo {when} bởi một bản cài Glyx khác: một bản cài trước đây trên máy này, hoặc một máy khác dùng chung thư mục cấu hình.",

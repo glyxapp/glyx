@@ -61,7 +61,7 @@ Over the map, what is wrong, a row each, with what mends it; when nothing is, on
 - **Data backups**: turned off, or how many cannot be restored.
 - **Sync**: the server or folder cannot be reached, a change waits, values differed. **Second copy**: the last copy failed.
 
-The *Backups* group under it holds the lists (`src/data-backups.js`), a tab each: *Your data*, *Config*, *At the sync place* (when sync has put any there). A table of five a page, the newest first; the older ones are on the next pages (‹ ›).
+The *Backups* group under it holds the lists (`src/data-backups.js`), a tab each: *Your data*, *Config*, *At the sync place* (when sync has put any there). Each tab is a table, the newest first, a page at a time (`src/pager.js`): *Rows per page* (5, 10, 20 or 50, one choice for every list, kept on this computer) and ‹ › under it. A shorter last page keeps a full page's height, so what is under it does not move. Widget data, Downloaded packs and Trash are paged the same way.
 
 **Check now** (on the first row over the map) reads every plugin's data (a file that can no longer be read shows up today, not on the day a widget needs it), and brings every key to the state format it declares (§5).
 
