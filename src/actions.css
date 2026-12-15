@@ -80,8 +80,11 @@
 .app-tab[data-status="error"] .dot{background:var(--err)}
 .app-tab .x{font-size:11px;opacity:.55;border-radius:4px;padding:0 3px}
 .app-tab .x:hover{opacity:1;background:var(--hover)}
-.app-tab .x.win{display:none}
-.app-tab:is(.on,:hover,:focus-visible) .x.win{display:inline}
+/* Hidden by visibility, not display: it goes a moment after the pointer (shell.css .w-head .ibtn),
+   and the tab keeps its width, so the tabs after it do not move under the pointer on hover. */
+.app-tab .x.win{visibility:hidden;opacity:0;transition:opacity .12s .15s,visibility 0s .27s}
+.app-tab:is(.on,:hover,:focus-visible) .x.win{visibility:visible;opacity:.55;transition-delay:0s}
+.app-tab .x.win:hover{opacity:1}
 .window.screen-open #tabs .tab.on{background:none;color:var(--dim);box-shadow:none}
 
 /* The pet (pet.js): a frame over the dashboard and its cards, under panels (z 40+) and dialogs. */
@@ -165,8 +168,8 @@
 .lnv-tile.off{cursor:default}
 .lnv-tile.off .lnv-icon{filter:grayscale(.85);opacity:.5}
 .lnv-tile.off b{color:var(--faint)}
-.lnv-more{position:absolute;top:6px;right:6px;width:24px;height:24px;font-size:15px;line-height:1;color:var(--dim);opacity:0;transition:opacity .12s}
-.lnv-tile:hover .lnv-more,.lnv-tile:focus-within .lnv-more,.lnv-more[aria-expanded=true]{opacity:1}
+.lnv-more{position:absolute;top:6px;right:6px;width:24px;height:24px;font-size:15px;line-height:1;color:var(--dim);opacity:0;transition:opacity .12s .15s}
+.lnv-tile:hover .lnv-more,.lnv-tile:focus-within .lnv-more,.lnv-more[aria-expanded=true]{opacity:1;transition-delay:0s}
 @media (hover:none){.lnv-more{opacity:1}}
 .lnv-empty{color:var(--dim);font-size:13px}
 .lnv-menu .am-item.main{font-weight:600}

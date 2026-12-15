@@ -458,8 +458,10 @@ function editor(s, env) {
 
     // Height, in rows: Fixed.
     let startH = 0;
+    // A few px before an edge counts as dragged (EDGE_SLOP): a click, or the first of a double-click
+    // for Auto, that shakes by a px no longer makes the card Fixed at the nearest height.
     pointerDrag(hEdge, {
-      threshold: 0,
+      threshold: EDGE_SLOP,
       start: () => {
         remember();
         startH = el.getBoundingClientRect().height;
@@ -491,7 +493,7 @@ function editor(s, env) {
 
     // Width, in cells: Fixed. Snaps to ¼ ⅓ ½ … of the page within a cell; Alt drags freely.
     pointerDrag(wEdge, {
-      threshold: 0,
+      threshold: EDGE_SLOP,
       start: () => {
         remember();
         el.classList.add("resizing");
@@ -1018,6 +1020,9 @@ function editor(s, env) {
 
   return { cancel };
 }
+
+/** How far, in px, a resize edge is pulled before it moves; a card's own grip has as much (card-drag.js). */
+const EDGE_SLOP = 3;
 
 /**
  * Pointer dragging with a small threshold so clicks still work. Escape cancels; `end`

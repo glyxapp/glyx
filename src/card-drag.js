@@ -164,7 +164,13 @@ export function dragToResize(w, grip) {
         busy = false;
       }
     }
+    // The edge stays put for the first few px: a click on it, or the first click of the
+    // double-click that goes back to Auto, that shakes by a px made the card Fixed at the nearest
+    // height and saved it.
+    let pulled = false;
     const move = (ev) => {
+      if (!pulled && Math.hypot(ev.clientX - startX, ev.clientY - startY) < 3) return;
+      pulled = true;
       const px = Math.max(minPx, Math.min(maxPx, startH + ev.clientY - startY));
       w.el.style.height = `${px}px`;
       let nextCols = cols;

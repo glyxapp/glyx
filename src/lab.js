@@ -19,6 +19,7 @@ import { SKINS } from "./themes/index.js";
 import { inOrder, onAppReturn } from "./frames.js";
 import { frameSession } from "./frame-session.js";
 import { h, markOverflow } from "./dom.js";
+import { cardBars, waitBars } from "./card-bars.js";
 import { previewRefusal } from "./frame-calls.js";
 import { t } from "./i18n.js";
 
@@ -372,9 +373,12 @@ export function previewCard(lab, { variant = null, cols, rows, cell, theme = "ap
   const { post } = session;
   const refreshBtn = h("button", { class: "ibtn w-refresh", title: t("Refresh"), onclick: () => post({ event: "refresh", data: "manual", fresh: true }) }, "↻");
   const err = h("div", { class: "w-err", hidden: true });
-  const card = h("section", { class: `widget lab-card${small ? " head-hover" : ""}`, "data-status": "loading", style: `width:${px[0]}px;height:${px[1]}px` },
+  const card = h("section", { class: `widget lab-card${small ? " head-hover" : ""}`, "data-status": "loading", "data-rows": String(rows), style: `width:${px[0]}px;height:${px[1]}px` },
     h("div", { class: "w-head" }, h("span", { class: "dot" }), h("span", { class: "t" }, lab.manifest.name), refreshBtn),
     err, frame);
+  // As on the dashboard (main.js setStatus): bars while it has nothing to show, after a moment.
+  card.append(cardBars(h, card));
+  let drawn = false;
 
   // Its own fields of the context, over those every frame has (as a card's: seen, mode "card",
   // its manifest's apiVersion, which a preview was not told before).
@@ -397,6 +401,8 @@ export function previewCard(lab, { variant = null, cols, rows, cell, theme = "ap
         // As on the dashboard: the dot, and a line under the title with the error, which says
         // when the data still shown is from.
         card.dataset.status = String(m.status);
+        waitBars(card, !drawn && m.status === "loading" && !m.at);
+        drawn ||= m.status !== "loading";
         // Worded as the dashboard words it (status-text.js): its day too when it is not today's
         // (data made a day old in the Data view).
         const at = Number(m.at) || null;

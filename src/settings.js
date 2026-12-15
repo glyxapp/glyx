@@ -294,7 +294,7 @@ export function pickWidget(s, taken, onPick, where = "", env = null, initialQuer
 
     /** Shows `setup` (null: the plugin itself) in the preview. Made once each, then kept. */
     const made = new Map();
-    let current;
+    let current, leaving = 0; // off a chip the preview goes back 120 ms later: the gap to the next one does not flash the plugin
     el.show = (setup) => {
       const key = (current = setup ? setups.indexOf(setup) + 1 : 0);
       holdHeight(desc, !!setup); // the chips stay under the pointer (they flickered)
@@ -313,8 +313,8 @@ export function pickWidget(s, taken, onPick, where = "", env = null, initialQuer
 
     function chip(x) {
       const b = h("button", { type: "button", class: `aw-chip${x.item ? " aw-glyx" : ""}`, title: x.description || "" }, ...mark(x.name));
-      b.onmouseenter = b.onfocus = () => el.show(x);
-      b.onmouseleave = b.onblur = () => el.show(null);
+      b.onmouseenter = b.onfocus = () => (clearTimeout(leaving), el.show(x));
+      b.onmouseleave = b.onblur = () => (clearTimeout(leaving), (leaving = setTimeout(() => el.isConnected && el.show(null), 120)));
       b.onclick = async () => {
         if (!e.installed) return install(e);
         if (x.preset) return pick(e.pid, x.preset);

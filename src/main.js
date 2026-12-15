@@ -37,6 +37,7 @@ import { t } from "./i18n.js";
 import { toggleFocus, refocus, toggleFocusOnTop, enterFocus, leaveFocus, inFocus, watchFocusDrag } from "./focus.js";
 import { renderTabs, setPageSkin, renamePage } from "./tabs.js";
 import { dragToResize, dragToMove, savePlaces } from "./card-drag.js";
+import { cardBars, waitBars } from "./card-bars.js";
 import { dash, board, isEditing, lookOf, limitsOf, widgetOf, shownInStack, screenRows, stackGroups } from "./dash-state.js";
 import { timeOf, errorText, updateErrorText } from "./status-text.js";
 import { paintLogo } from "./facet.js";
@@ -509,7 +510,7 @@ function cardFrame(w) {
     },
     // Its context, then its theme, each told again though the last page of this frame heard the same.
     greet: () => (session.tellContext(), tellTheme(w, true)),
-    onReload: () => w.headless || (w.el.dataset.status = "loading"),
+    onReload: () => w.headless || ((w.el.dataset.status = "loading"), waitBars(w.el, true)), // its new page has drawn nothing yet
     entry: {
       w,
       win: () => w.iframe.contentWindow,
@@ -897,7 +898,7 @@ function renderWidget(cfg) {
     style: `height:${cfg.height}px`,
   });
   const grip = h("div", { class: "w-grip", title: t("Drag to resize. Double-click: fit to content") });
-  el.append(iframe, grip);
+  el.append(iframe, cardBars(h, el), grip); // bars while it has drawn nothing yet, after a moment (card-bars.js)
   const w = { id: cfg.id, el, iframe, err, cfg: { style: {}, ...cfg }, draft: null };
   byId.set(cfg.id, w);
   cardFrame(w);
@@ -1007,6 +1008,7 @@ function setStatus(w, status, message, { at = null, stale = false, code = null }
   if (status === "error" && w.el.dataset.status !== "error") petEvent("alert", w.cfg.plugin);
   w.el.dataset.status = status;
   w.el.toggleAttribute("data-stale", status === "ok" && stale && !!at);
+  waitBars(w.el, !w.drawn && status === "loading" && !at); // still empty: its first data loads, none kept from before (`at`)
   if (!w.drawn && status !== "loading") {
     w.drawn = true;
     if (!w.el.classList.contains("resizing")) applyLook(w);
