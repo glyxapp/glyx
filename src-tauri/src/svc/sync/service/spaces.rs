@@ -11,10 +11,13 @@ use crate::svc::sync::engine::spaces::collection_in;
 use crate::svc::sync::engine::Engine;
 use crate::svc::sync::who::Who;
 
-/// The X25519 public keys of the group's computers still in it, by id (who.rs `devices`).
+/// The X25519 public keys of the group's computers still in it, by id (who.rs `devices`): those a
+/// member marked (who.rs `marked_of`), so a space's key never goes to a computer the server
+/// lists on its own.
 fn publics(m: &mut Who) -> Result<Vec<(String, [u8; 32], String)>, String> {
     let list = m.devices().map_err(|f| say(&f))?;
-    Ok(list["devices"].as_array().into_iter().flatten().filter(|d| d["removed"].is_null()).filter_map(|d| {
+    let marked = m.marked_of(&list)?;
+    Ok(list["devices"].as_array().into_iter().flatten().filter(|d| d["removed"].is_null()).filter(|d| marked.as_ref().is_none_or(|m| d["id"].as_str().is_some_and(|id| m.contains(id)))).filter_map(|d| {
         let key: [u8; 32] = crate::svc::sync::crypto::unb64(d["agree_pub"].as_str()?)?.try_into().ok()?;
         Some((d["id"].as_str()?.to_string(), key, d["name"].as_str().unwrap_or("").to_string()))
     }).collect())

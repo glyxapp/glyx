@@ -171,6 +171,26 @@ impl Who {
         }
     }
 
+    /// The computers a member marked, of those `group` lists (client.rs `marked_of`); None when
+    /// the list is all there is to go by (a folder's group, whose `devices` counts an unmarked
+    /// computer removed already, or a server's keyring from before marks).
+    pub fn marked_of(&mut self, group: &Value) -> Result<Option<std::collections::HashSet<String>>, String> {
+        match self {
+            Who::Server(m) => m.marked_of(group),
+            Who::Folder(_) => Ok(None),
+        }
+    }
+
+    /// A server's group: marks this computer a member in its keyring when it is not yet
+    /// (client.rs `Member::mark`), so the next generation of the key is wrapped to it. A folder's
+    /// group has its own records (folder/member.rs).
+    pub fn mark(&mut self) -> Result<(), String> {
+        match self {
+            Who::Server(m) if !m.marked => m.mark(),
+            _ => Ok(()),
+        }
+    }
+
     pub fn rotate(&mut self) -> Result<(), String> {
         match self {
             Who::Server(m) => m.rotate(),

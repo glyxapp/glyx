@@ -472,6 +472,116 @@ fn wrong_guesses_are_counted_against_the_caller_behind_a_proxy_and_against_the_l
     assert_eq!(raw(&closed, "GET", "/", &[], b""), (404, "NOT_FOUND".to_string()));
 }
 
+/// A computer the server lists that no computer of the group marked: one the server made up
+/// (it lists the computers, and could list one of its own), here come in by an invite code with
+/// nothing marked, as the server would add it. Returns its id.
+fn listed_unmarked(host: &Host, by: &mut Member, name: &str) -> String {
+    let (code, _) = by.invite(1).unwrap();
+    let carried = crypto::carried(&crypto::bytes_of(&code, crypto::INVITE_BYTES).unwrap(), "invite");
+    let (agree, sign) = (AgreeKey::new_random(), SignKey::new_random());
+    let id = crypto::hex(&crypto::random::<8>());
+    let body = json!({ "device": device_json(&id, name, &sign, &agree), "via": "invite", "proof": carried.id });
+    host.server().open("POST", &format!("/v1/g/{}/devices", by.group), Some(&body)).unwrap();
+    id
+}
+
+#[test]
+fn a_new_key_goes_only_to_computers_a_member_marked_not_to_one_the_server_lists() {
+    let host = Host::start("marks", |_| {});
+    let (mut a, _) = Member::create(host.server(), "A", None).unwrap();
+    let (code, _) = a.invite(1).unwrap();
+    let mut b = Member::join_invite(host.server(), &code, "B").unwrap();
+    let (code, _) = a.invite(1).unwrap();
+    let gone = Member::join_invite(host.server(), &code, "GONE").unwrap();
+    assert!(a.marked && b.marked, "the first computer and one come in by an invite are marked");
+    let spy = listed_unmarked(&host, &mut a, "Laptop");
+    assert!(a.devices().unwrap()["devices"].as_array().unwrap().iter().any(|d| d["id"] == spy.as_str()), "the server lists it");
+    // A space is offered to the marked computers only (service/spaces.rs `publics`).
+    let marked = a.marked_of(&a.devices().unwrap()).unwrap().unwrap();
+    assert!(marked.contains(&b.signer.device) && marked.contains(&a.signer.device) && !marked.contains(&spy));
+    // A removes a computer: the key moves on, wrapped to A and B, never to the one nobody marked.
+    a.remove(&gone.signer.device.clone(), false).unwrap();
+    let ring = a.call("GET", &format!("/v1/g/{}/keyring", a.group), None).unwrap();
+    let e2 = &ring["keyring"]["epochs"]["2"];
+    let mut to: Vec<&String> = e2["devices"].as_object().unwrap().keys().collect();
+    to.sort();
+    let mut want = vec![&a.signer.device, &b.signer.device];
+    want.sort();
+    assert_eq!(to, want);
+    assert!(b.refresh_keys().unwrap(), "B reads the new key");
+    // The new generation marks who it went to: B moving it on next wraps it to A, still not the spy.
+    b.rotate().unwrap();
+    let ring = b.call("GET", &format!("/v1/g/{}/keyring", b.group), None).unwrap();
+    let e3 = &ring["keyring"]["epochs"]["3"]["devices"];
+    assert!(e3.get(&a.signer.device).is_some() && e3.get(&spy).is_none());
+    assert!(a.refresh_keys().unwrap());
+    // A computer the server would bring back after its removal is not marked in the newest
+    // generation either (its mark was in one before): it gets nothing.
+    assert!(e3.get(&gone.signer.device).is_none());
+}
+
+#[test]
+fn a_group_from_before_marks_is_taken_as_it_is_once_then_marked() {
+    let host = Host::start("unmarked", |_| {});
+    let (mut a, _) = Member::create(host.server(), "A", None).unwrap();
+    let (code, _) = a.invite(1).unwrap();
+    let mut b = Member::join_invite(host.server(), &code, "B").unwrap();
+    // As a Glyx before marks left it: no generation marks anyone, and neither computer has seen one.
+    let path = format!("/v1/g/{}/keyring", a.group);
+    let ring = a.call("GET", &path, None).unwrap();
+    let mut old = ring["keyring"].clone();
+    for (_, e) in old["epochs"].as_object_mut().unwrap() {
+        e.as_object_mut().unwrap().remove("members");
+    }
+    a.call("PUT", &path, Some(&json!({ "keyring": old, "version": ring["version"] }))).unwrap();
+    a.marked = false;
+    b.marked = false;
+    // The first to look marks itself and the group as it is now; the key then goes to both.
+    b.mark().unwrap();
+    assert!(b.marked);
+    let spy = listed_unmarked(&host, &mut a, "Laptop");
+    a.rotate().unwrap();
+    let ring = a.call("GET", &path, None).unwrap();
+    let to = &ring["keyring"]["epochs"]["2"]["devices"];
+    assert!(to.get(&a.signer.device).is_some() && to.get(&b.signer.device).is_some());
+    assert!(to.get(&spy).is_none(), "one listed after the group was marked is not taken");
+    // A computer that has seen marks never goes back to the list as it is: a keyring the server
+    // gives without them wraps the next key to this computer alone.
+    let ring = a.call("GET", &path, None).unwrap();
+    let mut stripped = ring["keyring"].clone();
+    for (_, e) in stripped["epochs"].as_object_mut().unwrap() {
+        e.as_object_mut().unwrap().remove("members");
+    }
+    a.call("PUT", &path, Some(&json!({ "keyring": stripped, "version": ring["version"] }))).unwrap();
+    a.rotate().unwrap();
+    let ring = a.call("GET", &path, None).unwrap();
+    let to: Vec<&String> = ring["keyring"]["epochs"]["3"]["devices"].as_object().unwrap().keys().collect();
+    assert_eq!(to, [&a.signer.device]);
+}
+
+#[test]
+fn an_invite_names_the_group_s_root_and_a_server_that_gives_another_is_not_joined() {
+    let host = Host::start("root", |_| {});
+    let (mut a, _) = Member::create(host.server(), "A", None).unwrap();
+    let (code, _) = a.invite(1).unwrap();
+    // What the invite holds names the root; the server's is the same: joined.
+    let carried = crypto::carried(&crypto::bytes_of(&code, crypto::INVITE_BYTES).unwrap(), "invite");
+    let v = host.server().open("GET", &format!("/v1/invites/{}", carried.id), None).unwrap();
+    let inside: Value = serde_json::from_slice(&crypto::open(&carried.key, b"invite", &unb64(v["blob"].as_str().unwrap()).unwrap()).unwrap()).unwrap();
+    assert_eq!(inside["root_pub"].as_str(), Some(b64(&a.root_pub).as_str()));
+    let b = Member::join_invite(host.server(), &code, "B").unwrap();
+    assert_eq!(b.root_pub, a.root_pub);
+    // A server that gives another root (its own) as a computer comes in: refused.
+    let (code, _) = a.invite(1).unwrap();
+    let carried = crypto::carried(&crypto::bytes_of(&code, crypto::INVITE_BYTES).unwrap(), "invite");
+    let v = host.server().open("GET", &format!("/v1/invites/{}", carried.id), None).unwrap();
+    let inside: Value = serde_json::from_slice(&crypto::open(&carried.key, b"invite", &unb64(v["blob"].as_str().unwrap()).unwrap()).unwrap()).unwrap();
+    let keys = SpaceKeys::from_json(&inside["keys"]).unwrap();
+    let theirs = AgreeKey::new_random().public();
+    let e = Member::enroll(host.server(), &a.group, "C", ("invite", &carried.id), None, Some((keys, Some(theirs))), None).unwrap_err();
+    assert!(e.contains("not the one the invite names"), "{e}");
+}
+
 #[test]
 fn a_computer_that_comes_in_while_the_key_moves_on_is_given_the_new_key() {
     let host = Host::start("race", |_| {});

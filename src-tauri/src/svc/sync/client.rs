@@ -396,6 +396,10 @@ pub struct Member {
     /// The account's session while Settings changes its second step or email, and until when
     /// it is taken to be good (client/account.rs). Never kept on disk.
     pub session: Option<(String, u64)>,
+    /// This computer has seen its group's keyring mark its members (`members_of`), or marked
+    /// them itself: from then on a new generation of the key goes only to marked computers,
+    /// whatever the keyring the server gives says. Kept with the membership.
+    pub marked: bool,
 }
 
 impl std::fmt::Debug for Member {
@@ -450,6 +454,28 @@ pub(super) fn vouched(keyring: &Value, keys: &SpaceKeys, root: &AgreeKey) -> boo
             Some(_) => earlier.any(|(_, prev)| proof == crypto::vouch(prev, k)),
         }
     })
+}
+
+/// The mark that says computer `id`, with the public key `agree_pub`, is a member: made with a
+/// generation of the space's key, so only a holder of it can make it (not the server, which
+/// lists the computers and could list one of its own). Kept in the keyring, under the
+/// generation's `members`.
+fn member_mark(key: &SpaceKey, id: &str, agree_pub: &[u8; 32]) -> String {
+    b64(&crypto::member_tag(key, id, agree_pub))
+}
+
+/// The computers of `listed` (id and public key) whose mark in generation `n` of `keyring` is
+/// right for `key`. None when that generation marks nobody: a keyring from before marks.
+fn members_of(keyring: &Value, n: u32, key: &SpaceKey, listed: &[(String, [u8; 32])]) -> Option<std::collections::HashSet<String>> {
+    let marks = keyring["epochs"][n.to_string()].get("members").and_then(Value::as_object)?;
+    Some(listed.iter().filter(|(id, public)| marks.get(id).and_then(Value::as_str) == Some(member_mark(key, id, public).as_str())).map(|(id, _)| id.clone()).collect())
+}
+
+/// The computers the server lists as in the group, with their public keys.
+fn listed(group: &Value) -> Vec<(String, [u8; 32])> {
+    group.get("devices").and_then(Value::as_array).into_iter().flatten().filter(|d| d["removed"].is_null()).filter_map(|d| {
+        Some((d["id"].as_str()?.to_string(), d["agree_pub"].as_str().and_then(unb64).and_then(|b| <[u8; 32]>::try_from(b).ok())?))
+    }).collect()
 }
 
 fn device_json(id: &str, name: &str, sign: &SignKey, agree: &AgreeKey) -> Value {
@@ -540,7 +566,10 @@ impl Member {
         let carried = crypto::carried(&recovery, "recovery");
         let (epoch, key) = keys.latest().ok_or("no key")?;
         let proof = b64(&crypto::vouch_first(&root, key));
-        let keyring = json!({ "epochs": { epoch.to_string(): { "root": wrapped(epoch, key, &keys.names, &root.public()), "devices": { &device: wrapped(epoch, key, &keys.names, &agree.public()) }, "proof": proof } } });
+        let keyring = json!({ "epochs": { epoch.to_string(): {
+            "root": wrapped(epoch, key, &keys.names, &root.public()), "devices": { &device: wrapped(epoch, key, &keys.names, &agree.public()) }, "proof": proof,
+            "members": { &device: member_mark(key, &device, &agree.public()) },
+        } } });
         let mut body = json!({
             "group": group, "root_pub": b64(&root.public()), "recovery_id": carried.id, "recovery_wrap": b64(&crypto::seal(&carried.key, b"root", &root.to_bytes())),
             "device": device_json(&device, name, &sign, &agree), "keyring": keyring,
@@ -551,13 +580,13 @@ impl Member {
         }
         server.open("POST", "/v1/groups", Some(&body)).map_err(say)?;
         let login = session.and_then(|(s, _)| s["login"].as_str().map(String::from));
-        let member = Member { server, group, signer: Arc::new(Signer { device, key: sign }), name: name.to_string(), agree, keys, root_pub: root.public(), login, session: None };
+        let member = Member { server, group, signer: Arc::new(Signer { device, key: sign }), name: name.to_string(), agree, keys, root_pub: root.public(), login, session: None, marked: true };
         Ok((member, crypto::code_of(&recovery, 5)))
     }
 
     /// Comes in by `via.0` with its proof `via.1`, with what opens the space: its keys, or
     /// the group's root, which opens them in the keyring.
-    fn enroll(server: Arc<Server>, group: &str, name: &str, via: (&str, &str), root: Option<&AgreeKey>, keys: Option<SpaceKeys>, login: Option<String>) -> Result<Member, String> {
+    fn enroll(server: Arc<Server>, group: &str, name: &str, via: (&str, &str), root: Option<&AgreeKey>, keys: Option<(SpaceKeys, Option<[u8; 32]>)>, login: Option<String>) -> Result<Member, String> {
         let (via, proof) = via;
         let (agree, sign) = (AgreeKey::new_random(), SignKey::new_random());
         let device = crypto::hex(&crypto::random::<8>());
@@ -565,7 +594,10 @@ impl Member {
         let v = server.open("POST", &format!("/v1/g/{group}/devices"), Some(&body)).map_err(say)?;
         let root_pub: [u8; 32] = v.get("root_pub").and_then(Value::as_str).and_then(unb64).and_then(|b| b.try_into().ok()).ok_or("The server gave no root key.")?;
         let keys = match (keys, root) {
-            (Some(k), _) => k,
+            // The root an invite names is the one every new generation is wrapped to: one the
+            // server gave instead would be the server's (an invite from before says none).
+            (Some((_, Some(named))), _) if named != root_pub => return Err("The group's key on this server is not the one the invite names. Do not sync through this server.".into()),
+            (Some((k, _)), _) => k,
             (None, Some(root)) => {
                 let keys = unwrap_all(&v["keyring"], root, None).ok_or("The group's keys do not open with that code.")?;
                 // The keyring and the root's public half come from the server, and anyone can
@@ -578,7 +610,13 @@ impl Member {
             }
             (None, None) => return Err("Nothing to open the group's keys with.".into()),
         };
-        Ok(Member { server, group: group.to_string(), signer: Arc::new(Signer { device, key: sign }), name: name.to_string(), agree, keys, root_pub, login, session: None })
+        let mut member = Member { server, group: group.to_string(), signer: Arc::new(Signer { device, key: sign }), name: name.to_string(), agree, keys, root_pub, login, session: None, marked: false };
+        // Marked a member at once, so a computer that moves the key on wraps it to this one. Not
+        // marked now (the line dropped), it is at its first look (service.rs).
+        if let Err(e) = member.mark() {
+            log::warn!("sync: this computer could not mark itself a member of the group yet: {e}");
+        }
+        Ok(member)
     }
 
     /// Comes in by an invite code another computer of the group made.
@@ -593,8 +631,9 @@ impl Member {
         let plain = v.get("blob").and_then(Value::as_str).and_then(unb64).and_then(|b| crypto::open(&carried.key, b"invite", &b)).ok_or("The invite does not open with that code.")?;
         let inside: Value = serde_json::from_slice(&plain).map_err(|_| "The invite is damaged.".to_string())?;
         let keys = SpaceKeys::from_json(&inside["keys"]).ok_or("The invite holds no keys.")?;
+        let root: Option<[u8; 32]> = inside.get("root_pub").and_then(Value::as_str).and_then(unb64).and_then(|b| b.try_into().ok());
         let group = v.get("group").and_then(Value::as_str).ok_or("The invite names no group.")?;
-        Self::enroll(server, group, name, ("invite", &carried.id), None, Some(keys), None)
+        Self::enroll(server, group, name, ("invite", &carried.id), None, Some((keys, root)), None)
     }
 
     /// Comes in by the recovery key.
@@ -709,7 +748,7 @@ impl Member {
         for _ in 0..3 {
             self.refresh_keys().map_err(say)?;
             let epoch = self.keys.latest().map_or(0, |(n, _)| n);
-            let blob = crypto::seal(&carried.key, b"invite", json!({ "group": self.group, "keys": self.keys.to_json() }).to_string().as_bytes());
+            let blob = crypto::seal(&carried.key, b"invite", json!({ "group": self.group, "keys": self.keys.to_json(), "root_pub": b64(&self.root_pub) }).to_string().as_bytes());
             let body = json!({ "blob": b64(&blob), "expires": expires, "epoch": epoch });
             let put = self.server.signed("PUT", &format!("/v1/g/{}/invites/{}", self.group, carried.id), Some(body.to_string().into_bytes()), &self.signer, &[]).map_err(say)?;
             if put.status == 409 && put.json().get("code").and_then(Value::as_str) == Some("CHANGED") {
@@ -739,7 +778,7 @@ impl Member {
                 continue;
             }
             let proof = v["keyring"]["epochs"][n.to_string()]["proof"].as_str().and_then(unb64);
-            let vouched = self.keys.epochs.range(..n).next_back().is_some_and(|(_, prev)| proof.as_deref() == Some(&crypto::vouch(prev, &k)[..]));
+            let vouched = self.keys.epochs.range(..n).any(|(_, prev)| proof.as_deref() == Some(&crypto::vouch(prev, &k)[..]));
             if !vouched {
                 log::warn!("sync: generation {n} of the group's key came with no word of a computer that held the one before; not taken");
                 continue;
@@ -763,28 +802,113 @@ impl Member {
 
     /// A new generation of the space's key for the computers that are members now. Tried again
     /// when another computer changed the keyring meanwhile.
+    ///
+    /// The server lists the computers, and could list one of its own: the key goes only to those
+    /// a holder of the generation before marked as members (`members_of`), this one always. A
+    /// keyring from before marks (none in the newest generation this computer holds, and it has
+    /// never seen any) still takes the list as it is, once: the new generation marks them.
     pub fn rotate(&mut self) -> Result<(), String> {
         for _ in 0..4 {
+            // A generation another computer made a moment ago is read first: the new one is
+            // vouched for by the newest this computer holds, which the others can then check.
+            self.refresh_keys().map_err(say)?;
             let group = self.devices().map_err(say)?;
             let ring = self.call("GET", &format!("/v1/g/{}/keyring", self.group), None)?;
             let mut keyring = ring.get("keyring").cloned().filter(Value::is_object).unwrap_or_else(|| json!({ "epochs": {} }));
             let latest = keyring["epochs"].as_object().into_iter().flatten().filter_map(|(n, _)| n.parse::<u32>().ok()).max().unwrap_or(0);
             let epoch = latest.max(self.keys.latest().map_or(0, |(n, _)| n)) + 1;
-            let key = SpaceKey::new_random();
-            let mut to: Map<String, Value> = Map::new();
-            for d in group.get("devices").and_then(Value::as_array).into_iter().flatten().filter(|d| d["removed"].is_null()) {
-                let (Some(id), Some(public)) = (d["id"].as_str(), d["agree_pub"].as_str().and_then(unb64).and_then(|b| <[u8; 32]>::try_from(b).ok())) else { continue };
-                to.insert(id.to_string(), json!(wrapped(epoch, &key, &self.keys.names, &public)));
+            let Some((held_n, held)) = self.keys.latest() else { return Err("This computer has no key of the space.".into()) };
+            let me = self.signer.device.clone();
+            let mut listed = listed(&group);
+            if !listed.iter().any(|(id, _)| *id == me) {
+                listed.push((me.clone(), self.agree.public()));
             }
-            let Some((_, held)) = self.keys.latest() else { return Err("This computer has no key of the space.".into()) };
+            let members = match members_of(&keyring, held_n, held, &listed) {
+                Some(marked) => Some(marked),
+                None if self.marked => Some(std::collections::HashSet::new()),
+                None => None,
+            };
+            let key = SpaceKey::new_random();
+            let (mut to, mut marks) = (Map::new(), Map::new());
+            for (id, public) in &listed {
+                if *id != me && members.as_ref().is_some_and(|m| !m.contains(id)) {
+                    log::warn!("sync: computer {id} is listed by the server but no computer of the group marked it a member; the new key is not wrapped to it");
+                    continue;
+                }
+                to.insert(id.clone(), json!(wrapped(epoch, &key, &self.keys.names, public)));
+                marks.insert(id.clone(), json!(member_mark(&key, id, public)));
+            }
             let proof = b64(&crypto::vouch(held, &key));
-            keyring["epochs"][epoch.to_string()] = json!({ "root": wrapped(epoch, &key, &self.keys.names, &self.root_pub), "devices": to, "proof": proof });
+            keyring["epochs"][epoch.to_string()] = json!({ "root": wrapped(epoch, &key, &self.keys.names, &self.root_pub), "devices": to, "proof": proof, "members": marks });
             let put = self.server.signed("PUT", &format!("/v1/g/{}/keyring", self.group), Some(json!({ "keyring": keyring, "version": ring["version"], "rotated": true }).to_string().into_bytes()), &self.signer, &[]).map_err(say)?;
             if put.status == 409 {
                 continue;
             }
             put.ok().map_err(say)?;
             self.keys.epochs.insert(epoch, key);
+            self.marked = true;
+            return Ok(());
+        }
+        Err("The group's keys keep changing; try again in a moment.".into())
+    }
+
+    /// The computers of `group` (as `devices` gives it) the newest generation of the key this
+    /// computer holds marks as members, to choose from when a space is made or changed (the
+    /// server lists them, and could list one of its own). None for a keyring from before marks
+    /// this computer has never seen marked: every computer listed is one.
+    pub fn marked_of(&mut self, group: &Value) -> Result<Option<std::collections::HashSet<String>>, String> {
+        self.refresh_keys().map_err(say)?;
+        let Some((n, key)) = self.keys.latest() else { return Ok(None) };
+        let ring = self.call("GET", &format!("/v1/g/{}/keyring", self.group), None)?;
+        let found = members_of(&ring["keyring"], n, key, &listed(group));
+        Ok(match found {
+            None if !self.marked => None,
+            None => Some(std::collections::HashSet::from([self.signer.device.clone()])),
+            Some(mut m) => {
+                m.insert(self.signer.device.clone());
+                Some(m)
+            }
+        })
+    }
+
+    /// Marks this computer a member in the newest generation of the key it holds, so the next
+    /// generation is wrapped to it (`rotate`). The first time a computer does it in a group whose
+    /// keyring marks nobody yet (one made before marks), it marks every computer the group has
+    /// now too, as the server lists them: the group as it is then is taken as the group. From
+    /// then on (`marked`) a computer is marked only by itself, with the key, or by the one that
+    /// moves the key on.
+    pub fn mark(&mut self) -> Result<(), String> {
+        for _ in 0..4 {
+            self.refresh_keys().map_err(say)?;
+            let Some((n, key)) = self.keys.latest() else { return Err("This computer has no key of the space.".into()) };
+            let ring = self.call("GET", &format!("/v1/g/{}/keyring", self.group), None)?;
+            let mut keyring = ring.get("keyring").cloned().filter(Value::is_object).ok_or("The server gave no keyring.")?;
+            if keyring["epochs"].get(n.to_string()).is_none_or(|e| !e.is_object()) {
+                return Err("The keyring has no generation of the key this computer holds.".into());
+            }
+            let me = (self.signer.device.clone(), self.agree.public());
+            let marked = members_of(&keyring, n, key, std::slice::from_ref(&me));
+            if marked.as_ref().is_some_and(|m| m.contains(&me.0)) {
+                self.marked = true;
+                return Ok(());
+            }
+            let mut list = vec![me];
+            if marked.is_none() && !self.marked {
+                list.extend(listed(&self.devices().map_err(say)?));
+            }
+            let entry = &mut keyring["epochs"][n.to_string()];
+            if !entry.get("members").is_some_and(Value::is_object) {
+                entry["members"] = json!({});
+            }
+            for (id, public) in &list {
+                entry["members"][id] = json!(member_mark(key, id, public));
+            }
+            let put = self.server.signed("PUT", &format!("/v1/g/{}/keyring", self.group), Some(json!({ "keyring": keyring, "version": ring["version"] }).to_string().into_bytes()), &self.signer, &[]).map_err(say)?;
+            if put.status == 409 {
+                continue;
+            }
+            put.ok().map_err(say)?;
+            self.marked = true;
             return Ok(());
         }
         Err("The group's keys keep changing; try again in a moment.".into())
@@ -793,7 +917,7 @@ impl Member {
     /// What is kept of this computer's membership, in two parts: `public` for the state file
     /// (where and who), `secret` for Credential Manager (the keys).
     pub fn to_json(&self) -> (Value, Value) {
-        let public = json!({ "server": self.server.base(), "group": self.group, "device": self.signer.device, "name": self.name, "login": self.login, "root_pub": b64(&self.root_pub) });
+        let public = json!({ "server": self.server.base(), "group": self.group, "device": self.signer.device, "name": self.name, "login": self.login, "root_pub": b64(&self.root_pub), "marked": self.marked });
         let secret = json!({ "sign": b64(self.signer.key.pkcs8()), "agree": b64(&self.agree.to_bytes()), "keys": self.keys.to_json() });
         (public, secret)
     }
@@ -806,6 +930,7 @@ impl Member {
         Some(Member {
             server, group: text(public, "group")?, signer: Arc::new(Signer { device: text(public, "device")?, key }), name: text(public, "name").unwrap_or_default(), agree,
             keys: SpaceKeys::from_json(secret.get("keys")?)?, root_pub: unb64(&text(public, "root_pub")?)?.try_into().ok()?, login: text(public, "login"), session: None,
+            marked: public.get("marked").and_then(Value::as_bool).unwrap_or(false),
         })
     }
 }

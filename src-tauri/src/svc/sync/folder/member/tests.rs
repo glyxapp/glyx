@@ -588,6 +588,55 @@ fn a_computer_removed_from_a_folders_group_with_an_order_to_erase_reads_it_in_it
     }
 }
 
+#[test]
+fn whoever_can_write_to_the_folder_cannot_take_a_member_out_have_it_erase_or_be_given_the_key() {
+    for s in Spot::both("foldergroup-forged") {
+        let place = s.place("folder");
+        let (mut a, code) = FolderMember::create_at(place.clone(), &s.kept("a"), "A").unwrap();
+        let b = FolderMember::join_code_at(place.clone(), &s.kept("b"), &code, "B").unwrap();
+        let c = FolderMember::join_code_at(place.clone(), &s.kept("c"), &code, "C").unwrap();
+        let _ = a.records();
+        let line = b.transport();
+        // A removal mark for B, asking it to erase, as anyone could write one: no tag, then a
+        // tag made up. B goes on, erases nothing; A still counts B a member; nothing is stale.
+        let mark = format!("{REMOVED_DIR}/{}.json", b.device);
+        place.make_dir(REMOVED_DIR).unwrap();
+        for forged in [json!({ "at": 5, "by": "x", "erase": true }), json!({ "at": 5, "by": "x", "erase": true, "tags": { "1": b64(&[7u8; 32]) } })] {
+            place.write(&mark, forged.to_string().as_bytes(), "x").unwrap();
+            assert!(!b.erase_asked());
+            assert!(line.still_in().is_ok());
+            assert!(who(&mut a).contains(&("B".to_string(), "code".to_string(), true)), "{:?}", who(&mut a));
+            assert!(!a.stale_ring());
+        }
+        // Its record's tag taken off as well: A knew B as a member, and keeps it.
+        let path = FolderMember::record_path(&b.device);
+        let mut rec = read_json(&*place, &path).unwrap().unwrap();
+        rec.as_object_mut().unwrap().remove("tag");
+        rec["removed"] = json!(5);
+        place.write(&path, rec.to_string().as_bytes(), "x").unwrap();
+        assert!(who(&mut a).contains(&("B".to_string(), "code".to_string(), true)));
+        place.remove(&mark).unwrap();
+        // A root of someone else's in the group's file: the next generation is still wrapped to the
+        // group's own root, never to that one.
+        let theirs = AgreeKey::new_random();
+        let mut group = group_of(&*place).unwrap();
+        let ours = group["root_pub"].clone();
+        group["root_pub"] = json!(b64(&theirs.public()));
+        place.write(GROUP_FILE, group.to_string().as_bytes(), "x").unwrap();
+        a.remove(&c.device, false).unwrap();
+        let now = a.keys.latest().unwrap().0;
+        let ring = keyring(&place);
+        assert!(unwrap_all(&json!({ "epochs": { now.to_string(): ring["epochs"][now.to_string()].clone() } }), &theirs, None).is_none(), "not wrapped to their root");
+        assert_eq!(json!(b64(&a.root_pub)), ours);
+        // A member's own removal mark still counts, and its order to erase.
+        group["root_pub"] = ours;
+        place.write(GROUP_FILE, group.to_string().as_bytes(), "x").unwrap();
+        assert!(!c.erase_asked() && c.transport().still_in().is_err(), "C, removed by A, stops");
+        a.remove(&c.device, true).unwrap();
+        assert!(c.erase_asked());
+    }
+}
+
 fn a_plugin_put_in_a_space(s: &Spot) {
     let (a, code) = FolderMember::create_at(s.place("folder"), &s.kept("a"), "A").unwrap();
     let b = FolderMember::join_code_at(s.place("folder"), &s.kept("b"), &code, "B").unwrap();

@@ -877,6 +877,11 @@ impl Service {
         }
         // The first look takes the group as it is: nobody is news to a computer that just came.
         inner.known = Some(ids);
+        // Marked a member in the keyring, once (a computer that came in before marks, or whose
+        // mark did not reach the server as it came in): a new generation goes only to marked ones.
+        if let Err(e) = member.mark() {
+            log::warn!("sync: this computer could not mark itself a member of the group: {e}");
+        }
         inner.seen_members = v.get("members").and_then(Value::as_u64);
         if rotate || v.get("rotate").and_then(Value::as_bool) == Some(true) {
             match member.rotate() {

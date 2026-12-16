@@ -452,6 +452,19 @@ pub fn member_tag(key: &SpaceKey, device: &str, agree_pub: &[u8]) -> [u8; 32] {
     derive(&key.0, &[b"member:".as_slice(), device.as_bytes(), b"\0", agree_pub].concat())
 }
 
+/// What a folder group's removal mark for computer `id` carries (folder/member.rs): when, and
+/// whether it is asked to erase, as only a holder of generation `key` can say. Anyone who can
+/// write to the folder can write a mark; only one with this is a member's word.
+pub fn removal_tag(key: &SpaceKey, id: &str, at: u64, erase: bool) -> [u8; 32] {
+    derive(&key.0, format!("removed:{id}\0{at}\0{}", u8::from(erase)).as_bytes())
+}
+
+/// What a folder group's file carries with a new root (its code changed, folder/member.rs
+/// `new_code`): only a holder of generation `key` can say that this is the group's root now.
+pub fn root_tag(key: &SpaceKey, root_pub: &[u8]) -> [u8; 32] {
+    derive(&key.0, &[b"root:".as_slice(), root_pub].concat())
+}
+
 /// The generation of the key a block was sealed with, read from its first bytes.
 pub fn epoch_of(block: &[u8]) -> Option<u32> {
     (block.len() >= 5 && block[0] == 1).then(|| u32::from_be_bytes([block[1], block[2], block[3], block[4]]))

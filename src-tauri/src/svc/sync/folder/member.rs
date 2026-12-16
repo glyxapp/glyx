@@ -27,6 +27,12 @@
 //!   block under an old one is the removed computer's, or one written by a computer that had
 //!   not heard yet, whose own next round sends it again.
 //! - An invite cannot be made to work once only: it says when it runs out, and runs out soon.
+//! - A removal mark is a member's word only with a tag a holder of the key made
+//!   (`crypto::removal_tag`); one without, as a Glyx before tags wrote it, counts only for a
+//!   computer no member has tagged the record of since (`removal`). A new root in the group's
+//!   file (its code changed) is taken only with a tag a holder of the key made
+//!   (`crypto::root_tag`). Who can write to the folder can then hold things up, not take a
+//!   member out, have it erase what it synced, or be handed the key.
 //!
 //! Who can read the folder can still read what was written before a removal, and who can
 //! write to it can still delete it all: that is the folder's own sharing to settle.
@@ -53,9 +59,22 @@ const KEYRING_DIR: &str = "k";
 /// a removal yet would write over the mark.
 const REMOVED_DIR: &str = "r";
 
-/// When computer `id` was removed, by its mark of its own.
-fn removed_at(place: &dyn Place, id: &str) -> Option<u64> {
-    read_json(place, &format!("{REMOVED_DIR}/{id}.json")).ok().flatten().and_then(|r| r.get("at").and_then(Value::as_u64))
+/// When computer `id` was removed, and whether it was asked to erase what it synced, as a member
+/// said so: its mark (`r/<id>.json`) with the tag a holder of the key made for it
+/// (`crypto::removal_tag`), checked with a generation this computer holds. A mark without one
+/// (anyone who can write to the folder can write it, as a Glyx before tags did) says nothing
+/// here; `records` takes one only for a computer it never knew as a member.
+fn removal(id: &str, mark: Option<&Value>, keys: &SpaceKeys) -> Option<(u64, bool)> {
+    let m = mark?;
+    let (at, erase) = (m.get("at").and_then(Value::as_u64)?, m.get("erase").and_then(Value::as_bool) == Some(true));
+    // Tagged with every generation the remover held, so the removed computer, whichever of them
+    // it has, can check it.
+    let tags = m.get("tags").and_then(Value::as_object)?;
+    let said = tags.iter().any(|(n, tag)| {
+        let key = n.parse::<u32>().ok().and_then(|n| keys.epochs.get(&n));
+        key.is_some_and(|k| tag.as_str().and_then(unb64).as_deref() == Some(&crypto::removal_tag(k, id, at, erase)[..]))
+    });
+    said.then_some((at, erase))
 }
 const DAY_MS: u64 = 86_400_000;
 
@@ -148,6 +167,9 @@ pub struct FolderMember {
     /// sync program that carried a new generation of the key before the records it tagged
     /// would otherwise make them look gone, and the next change of key would leave them out.
     known: std::sync::Mutex<std::collections::BTreeMap<String, String>>,
+    /// The keys and the floor as the line to the blocks reads them (`FolderLine::still_in`),
+    /// to tell a member's removal mark from one anyone could have written.
+    line: Arc<std::sync::Mutex<(SpaceKeys, u32)>>,
 }
 
 impl std::fmt::Debug for FolderMember {
@@ -273,7 +295,8 @@ impl FolderMember {
         let _ = std::fs::remove_file(kept);
         let blocks = Self::blocks_of(&place, kept, &device)?;
         write_generation(at, &device, epoch, &first)?;
-        let me = FolderMember { folder: shown(at), place: place.clone(), kept: kept.to_path_buf(), group, device, name: name.to_string(), agree, keys, root_pub: root.public(), floor: 0, blocks, known: Default::default() };
+        let line = Arc::new(std::sync::Mutex::new((keys.clone(), 0)));
+        let me = FolderMember { folder: shown(at), place: place.clone(), kept: kept.to_path_buf(), group, device, name: name.to_string(), agree, keys, root_pub: root.public(), floor: 0, blocks, known: Default::default(), line };
         me.write_record(&me.device, name, &me.agree.public(), ("first", now_ms()), None)?;
         // Last: with it the folder holds a group, whole.
         write_json(at, GROUP_FILE, &me.device, &doc)?;
@@ -290,7 +313,7 @@ impl FolderMember {
         let floor = floor_of(&keyring, &keys);
         let me = FolderMember {
             folder: shown(&*place), place, kept: kept.to_path_buf(), group: group["group"].as_str().unwrap_or("").to_string(), device, name: name.to_string(),
-            agree: AgreeKey::new_random(), keys, root_pub, floor, blocks, known: Default::default(),
+            agree: AgreeKey::new_random(), line: Arc::new(std::sync::Mutex::new((keys.clone(), floor))), keys, root_pub, floor, blocks, known: Default::default(),
         };
         me.place.make_dir("d").map_err(unwritten)?;
         me.write_record(&me.device, name, &me.agree.public(), (via, now_ms()), None)?;
@@ -337,6 +360,10 @@ impl FolderMember {
             return Err("That invite is another group's.".into());
         }
         let keys = SpaceKeys::from_json(&inside["keys"]).ok_or("The invite holds no keys.")?;
+        // The root the invite names (one from before says none) is the group's file's.
+        if inside.get("root_pub").and_then(Value::as_str).is_some_and(|r| group.get("root_pub").and_then(Value::as_str) != Some(r)) {
+            return Err("The group's file in this folder names another key than the invite. Do not sync through it.".into());
+        }
         let me = Self::enroll(place, kept, &group, keys, name, "invite")?;
         // Used: taken out, so far as a folder lets one be.
         let _ = me.place.remove(&file);
@@ -345,7 +372,7 @@ impl FolderMember {
 
     /// The blocks of the group, as this computer's engine and its watch both reach them.
     pub fn transport(&self) -> FolderLine {
-        FolderLine { blocks: self.blocks.clone(), place: self.place.clone(), device: self.device.clone() }
+        FolderLine { blocks: self.blocks.clone(), place: self.place.clone(), device: self.device.clone(), keys: self.line.clone() }
     }
 
     pub fn news(&self) -> u64 {
@@ -395,10 +422,15 @@ impl FolderMember {
             let unheard = epoch.is_some() && key.is_none() && recent;
             let tagged = key.is_some_and(|k| doc.get("tag").and_then(Value::as_str) == Some(b64(&crypto::member_tag(k, &id, &agree_pub)).as_str()));
             let mark = if removals.contains(&id) { read_json(place, &format!("{REMOVED_DIR}/{id}.json"))? } else { None };
-            let removed = mark.and_then(|r| r.get("at").and_then(Value::as_u64)).or(doc.get("removed").and_then(Value::as_u64));
             // Trusted once, trusted until removed; a new public key under the same id is not.
             let mut known = self.known.lock().unwrap();
             let pubkey = b64(&agree_pub);
+            // Removed by a member's word; or, with a mark or a `removed` of a Glyx before tags,
+            // a computer neither tagged now nor ever known here as a member: whoever can write
+            // to the folder could otherwise take its tag off and mark it.
+            let unsaid = mark.as_ref().and_then(|m| m.get("at").and_then(Value::as_u64)).or(doc.get("removed").and_then(Value::as_u64));
+            let was_known = known.get(&id) == Some(&pubkey);
+            let removed = removal(&id, mark.as_ref(), &self.keys).map(|(at, _)| at).or(unsaid.filter(|_| !tagged && !was_known));
             if removed.is_some() {
                 known.remove(&id);
             } else if tagged {
@@ -475,7 +507,7 @@ impl FolderMember {
         let secret = crypto::random::<{ crypto::INVITE_BYTES }>();
         let carried = crypto::carried(&secret, "invite");
         let expires = now_ms() + days.clamp(1, 7) * DAY_MS;
-        let blob = crypto::seal(&carried.key, b"invite", json!({ "group": self.group, "keys": self.keys.to_json(), "expires": expires }).to_string().as_bytes());
+        let blob = crypto::seal(&carried.key, b"invite", json!({ "group": self.group, "keys": self.keys.to_json(), "expires": expires, "root_pub": b64(&self.root_pub) }).to_string().as_bytes());
         self.place.make_dir("i").map_err(unwritten)?;
         write_json(&*self.place, &format!("i/{}.json", carried.id), &self.device, &json!({ "blob": b64(&blob), "expires": expires, "by": self.device, "made": now_ms() }))?;
         Ok((crypto::code_of(&secret, 4), expires))
@@ -516,6 +548,7 @@ impl FolderMember {
         let _ = self.records();
         self.floor = self.floor.max(floor_of(&keyring, &self.keys));
         let got = self.keys.epochs.len() > before;
+        self.share();
         // It was given the new key, so it stays: its record says so again, should whoever
         // moved the key on not have come to it.
         if let Some(mine) = self.records().unwrap_or_default().into_iter().find(|r| r.id == self.device).filter(|r| r.removed.is_none() && !r.tagged) {
@@ -534,9 +567,20 @@ impl FolderMember {
     /// and vouched for by it as a group's first is (`new_code`).
     fn rotate_with(&mut self, root: Option<&AgreeKey>) -> Result<(), String> {
         self.refresh_keys().map_err(|_| "The sync folder cannot be read.".to_string())?;
-        // The root as the group's file says now: its code may have been changed on another computer.
-        if let Some(now) = group_of(&*self.place).ok().and_then(|g| bytes32(&g, "root_pub")) {
-            self.root_pub = now;
+        // The root as the group's file says now: its code may have been changed on another
+        // computer. Taken only with the tag a holder of the key made with it (`new_code`): who
+        // can write to the folder could put a root of their own there, and be wrapped every
+        // generation from then on.
+        if let Ok(g) = group_of(&*self.place) {
+            if let Some(now) = bytes32(&g, "root_pub").filter(|now| *now != self.root_pub) {
+                let at = g.get("root_epoch").and_then(Value::as_u64).and_then(|e| u32::try_from(e).ok());
+                let tag = g.get("root_tag").and_then(Value::as_str).and_then(unb64);
+                if at.and_then(|e| self.keys.epochs.get(&e)).is_some_and(|k| tag.as_deref() == Some(&crypto::root_tag(k, &now)[..])) {
+                    self.root_pub = now;
+                } else {
+                    log::warn!("sync: the folder's group names a root no computer of the group vouched for; the key stays wrapped to the one this computer knows");
+                }
+            }
         }
         let keyring = read_keyring(&*self.place).map_err(unread)?.ok_or("The group's keys are not in the folder.")?;
         let latest = keyring["epochs"].as_object().into_iter().flatten().filter_map(|(n, _)| n.parse::<u32>().ok()).max().unwrap_or(0);
@@ -566,6 +610,7 @@ impl FolderMember {
         write_generation(&*self.place, &self.device, epoch, &entry)?;
         self.keys.epochs.insert(epoch, key);
         self.floor = epoch;
+        self.share();
         for r in &live {
             self.write_record(&r.id, &r.name, &r.agree_pub, (&r.via, r.joined), None)?;
         }
@@ -588,7 +633,10 @@ impl FolderMember {
         // The key first, wrapped to the new root: until the group's file names it, the old code
         // still works and the new one, not shown yet, opens nothing.
         self.rotate_with(Some(&root))?;
+        let (epoch, key) = self.keys.latest().ok_or("This computer has no key of the space.")?;
         doc["root_pub"] = json!(b64(&root.public()));
+        doc["root_epoch"] = json!(epoch);
+        doc["root_tag"] = json!(b64(&crypto::root_tag(key, &root.public())));
         doc["recovery_id"] = json!(carried.id);
         doc["recovery_wrap"] = json!(b64(&crypto::seal(&carried.key, b"root", &root.to_bytes())));
         doc["coded"] = json!(now_ms());
@@ -621,11 +669,16 @@ impl FolderMember {
         self.refresh_keys().map_err(|_| "The sync folder cannot be read.".to_string())?;
         let r = self.records().map_err(unread)?.into_iter().find(|r| r.id == device).ok_or("no such computer")?;
         let mark = format!("{REMOVED_DIR}/{device}.json");
-        let asked = read_json(&*self.place, &mark).ok().flatten().is_some_and(|m| m.get("erase").and_then(Value::as_bool) == Some(true));
+        let was = read_json(&*self.place, &mark).ok().flatten();
+        let asked = removal(device, was.as_ref(), &self.keys).is_some_and(|(_, e)| e);
         if r.removed.is_none() || (erase && !asked) {
             let at = r.removed.unwrap_or_else(now_ms);
+            let erase = erase || asked;
+            // Tagged with every generation this computer holds (`removal`): the removed one can
+            // check it with whichever of them it has.
+            let tags: Map<String, Value> = self.keys.epochs.iter().map(|(n, k)| (n.to_string(), json!(b64(&crypto::removal_tag(k, device, at, erase))))).collect();
             self.place.make_dir(REMOVED_DIR).map_err(unwritten)?;
-            write_json(&*self.place, &mark, &self.device, &json!({ "at": at, "by": self.device, "erase": erase || asked }))?;
+            write_json(&*self.place, &mark, &self.device, &json!({ "at": at, "by": self.device, "erase": erase, "tags": tags }))?;
             self.write_record(&r.id, &r.name, &r.agree_pub, (&r.via, r.joined), Some(at))?;
         }
         if r.removed.is_some() {
@@ -634,9 +687,15 @@ impl FolderMember {
         self.rotate()
     }
 
-    /// Whether this computer's removal mark asks it to erase what it synced.
+    /// Whether this computer's removal mark asks it to erase what it synced, as a member said so.
     pub fn erase_asked(&self) -> bool {
-        read_json(&*self.place, &format!("{REMOVED_DIR}/{}.json", self.device)).ok().flatten().is_some_and(|m| m.get("erase").and_then(Value::as_bool) == Some(true))
+        let mark = read_json(&*self.place, &format!("{REMOVED_DIR}/{}.json", self.device)).ok().flatten();
+        removal(&self.device, mark.as_ref(), &self.keys).is_some_and(|(_, erase)| erase)
+    }
+
+    /// The keys and the floor, for the line to the blocks.
+    fn share(&self) {
+        *self.line.lock().unwrap() = (self.keys.clone(), self.floor);
     }
 
     /// What is kept of this computer's membership: `public` for the state file, `secret` for
@@ -663,9 +722,10 @@ impl FolderMember {
         };
         let device = text(public, "device")?;
         let blocks = Self::blocks_of(&place, kept, &device).ok()?;
+        let (keys, floor) = (SpaceKeys::from_json(secret.get("keys")?)?, public.get("floor").and_then(Value::as_u64).unwrap_or(0) as u32);
         Some(FolderMember {
             kept: kept.to_path_buf(), group: text(public, "group")?, name: text(public, "name").unwrap_or_default(), agree: AgreeKey::from_bytes(bytes32(secret, "agree")?),
-            keys: SpaceKeys::from_json(secret.get("keys")?)?, root_pub: bytes32(public, "root_pub")?, floor: public.get("floor").and_then(Value::as_u64).unwrap_or(0) as u32, folder: shown(&*place), place, device, blocks,
+            line: Arc::new(std::sync::Mutex::new((keys.clone(), floor))), keys, root_pub: bytes32(public, "root_pub")?, floor, folder: shown(&*place), place, device, blocks,
             known: std::sync::Mutex::new(public.get("known").and_then(Value::as_object).into_iter().flatten().filter_map(|(id, k)| Some((id.clone(), k.as_str()?.to_string()))).collect()),
         })
     }
@@ -683,13 +743,17 @@ pub struct FolderLine {
     blocks: Arc<FolderTransport>,
     place: Arc<dyn Place>,
     device: String,
+    keys: Arc<std::sync::Mutex<(SpaceKeys, u32)>>,
 }
 
 impl FolderLine {
     /// Another computer marked this one removed: it stops, as one a server refuses does.
+    /// Only by a member's word (`removal`): a mark anyone could write holds nothing up. (Removed
+    /// by a Glyx before tags, it goes on, lacking the new key, and says so.)
     fn still_in(&self) -> Result<(), Failure> {
-        let record = read_json(&*self.place, &FolderMember::record_path(&self.device)).ok().flatten();
-        if removed_at(&*self.place, &self.device).is_some() || record.is_some_and(|r| r.get("removed").is_some_and(|x| !x.is_null())) {
+        let Some(mark) = read_json(&*self.place, &format!("{REMOVED_DIR}/{}.json", self.device)).ok().flatten() else { return Ok(()) };
+        let keys = self.keys.lock().unwrap().0.clone();
+        if removal(&self.device, Some(&mark), &keys).is_some() {
             return Err(Failure::Removed);
         }
         Ok(())

@@ -2,6 +2,13 @@
 
 All notable changes to Glyx. The release workflow publishes the section of a version as its release notes, so write each one for people installing Glyx.
 
+## [Unreleased]
+
+### Sync and LAN
+
+- *Sync*: when a computer is removed and the group's key moves on, the new key goes only to computers of the group, never to one the sync server lists on its own. The server lists the computers of a group, and one that was hostile or taken over could add a computer of its own to that list and be handed the key, and with it everything synced from then on. Each computer now marks itself a member with the group's key as it joins, which the server cannot do; a group made before this does it the first time each computer opens. An invite code also names the group's key, so a computer joining by it can tell when a server gives another. Making a space offers only the group's own computers too.
+- *Sync* through a folder or cloud storage: someone who can write to the folder (another account it is shared with, the storage provider) can no longer take a computer out of the group, make it erase what it synced, or have the group's key wrapped to a key of their own. Removing a computer now signs the removal with the group's key, and a new group code is taken only when a computer of the group vouches for it.
+
 ## [1.4.1] - 2026-12-16
 
 ### Widgets and apps
