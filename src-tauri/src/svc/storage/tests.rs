@@ -1859,10 +1859,53 @@ fn data_a_newer_glyx_wrote_is_only_read() {
     assert!(stray.is_file() && dir.join("x_later.json").is_file());
     assert_eq!(std::fs::read_to_string(dir.join(disk::META_FILE)).unwrap(), later_meta);
     assert_eq!(t.reopen().get(P, "a"), json!(1));
-    // In a folder of this Glyx's format, an old stray piece goes once every group is read.
+    // In a folder of this Glyx's format, an old stray piece goes once every group is read: old on
+    // this disk (none here: the wait is the tests').
     std::fs::write(dir.join(disk::META_FILE), r#"{"format":2,"epoch":"e"}"#).unwrap();
-    t.reopen().snapshot(P);
+    let s = t.reopen();
+    // Its file says two hours, but it changed on this disk a moment ago (its time was set): kept.
+    s.snapshot(P);
+    assert!(stray.is_file(), "changed here just now: kept");
+    let s = t.reopen();
+    s.get(P, "a");
+    data_layout(&s, |l| l.set_stray_age(Duration::ZERO));
+    s.snapshot(P);
     assert!(!stray.exists() && dir.join("x_later.json").is_file());
+}
+
+/// Does `f` to the folder store of `P`'s data, opened.
+fn data_layout(s: &Storage, f: impl FnOnce(&mut disk::Layout)) {
+    f(s.slot(P).lock().unwrap().open.get_mut(&(Doc::Data, P.to_string())).unwrap().layout.as_mut().unwrap());
+}
+
+#[test]
+fn pieces_a_sync_brings_before_their_group_are_not_taken_for_strays() {
+    // Another computer wrote a large key: its pieces, then its group file. A sync client brings
+    // the pieces first, with the time they were written there (hours ago), and the group later.
+    let t = Temp::new("strays-early");
+    let map = decl("hist", Kind::User, Shape::Map);
+    let value: Map<String, Value> = (0..3000).map(|i| (format!("d{i:05}"), json!({ "pad": "p".repeat(80) }))).collect();
+    t.1.state_write(P, None, "hist", &map, Write::Set(Value::Object(value.clone())), 1).unwrap();
+    t.1.flush().unwrap();
+    let dir = t.0.join("data").join(P);
+    let group = dir.join(disk::file_name("hist"));
+    let held = std::fs::read(&group).unwrap();
+    std::fs::remove_file(&group).unwrap();
+    let pieces = folder(&t, P).2;
+    assert!(pieces.len() >= 3, "{pieces:?}");
+    for p in &pieces {
+        let f = std::fs::File::options().write(true).open(dir.join(p)).unwrap();
+        f.set_modified(SystemTime::now() - Duration::from_secs(5 * 3600)).unwrap();
+    }
+    // This computer reads the folder now (its daily repack, a save, an export): every group read,
+    // none names them. They came to this disk a moment ago, whatever their time says: kept.
+    let s = t.reopen();
+    s.snapshot(P);
+    s.flush().unwrap();
+    assert_eq!(folder(&t, P).2, pieces, "no piece taken for a stray");
+    // The group comes: the key reads whole.
+    std::fs::write(&group, held).unwrap();
+    assert_eq!(t.reopen().state_load(P, None, "hist", &map).unwrap().value, Value::Object(value));
 }
 
 #[test]

@@ -145,6 +145,42 @@ pub(super) fn stamp(path: &Path) -> std::io::Result<Stamp> {
     }
 }
 
+/// When the file at `path` last changed on this disk: the later of its write time and the time
+/// its record last changed (NTFS's change time, a Unix ctime). A sync client gives a file it
+/// brings the time another computer wrote it, hours ago perhaps, but setting that time changes
+/// the record, now. None when it cannot be told: nothing is taken for old then.
+fn arrived(path: &Path) -> Option<SystemTime> {
+    let f = std::fs::File::open(path).ok()?;
+    let written = f.metadata().ok()?.modified().ok()?;
+    Some(written.max(changed(&f)?))
+}
+
+#[cfg(windows)]
+fn changed(f: &std::fs::File) -> Option<SystemTime> {
+    use std::os::windows::io::AsRawHandle;
+    use windows::Win32::Foundation::HANDLE;
+    use windows::Win32::Storage::FileSystem::{FileBasicInfo, GetFileInformationByHandleEx, FILE_BASIC_INFO};
+    let mut info = FILE_BASIC_INFO::default();
+    // SAFETY: the handle is the open file's for the whole call, and the struct, of the size
+    // given, is ours to fill.
+    unsafe { GetFileInformationByHandleEx(HANDLE(f.as_raw_handle()), FileBasicInfo, std::ptr::from_mut(&mut info).cast(), std::mem::size_of::<FILE_BASIC_INFO>() as u32) }.ok()?;
+    // 100 ns steps since 1601.
+    let since_1601 = Duration::from_nanos(u64::try_from(info.ChangeTime).ok()?.checked_mul(100)?);
+    UNIX_EPOCH.checked_add(since_1601.checked_sub(Duration::from_secs(11_644_473_600))?)
+}
+
+#[cfg(unix)]
+fn changed(f: &std::fs::File) -> Option<SystemTime> {
+    use std::os::unix::fs::MetadataExt;
+    let m = f.metadata().ok()?;
+    UNIX_EPOCH.checked_add(Duration::new(u64::try_from(m.ctime()).ok()?, u32::try_from(m.ctime_nsec()).ok()?))
+}
+
+#[cfg(not(any(windows, unix)))]
+fn changed(f: &std::fs::File) -> Option<SystemTime> {
+    f.metadata().ok()?.modified().ok()
+}
+
 /// Which file an open file is on its volume (its file index; an inode elsewhere). A sync client
 /// writes another computer's file beside the one here and renames it over it, as this store
 /// does: the file then is another, whatever size and time it was given (a client keeps the other
@@ -345,6 +381,8 @@ pub(super) struct Layout {
     /// up and its entry dropped, so it does not block its key for ever.
     missing: HashMap<String, (u32, Instant)>,
     give_up: Duration,
+    /// How old a piece no group names must be, by `arrived`, before it goes (`STRAY_AGE`).
+    stray_age: Duration,
     /// Each file read or written (`_meta.json`, a shard, a group's own file), by name, as it was
     /// on disk then; None when it was looked for and not there.
     seen: HashMap<String, Option<Seen>>,
@@ -389,8 +427,9 @@ const OUTSIDE_WAIT: u32 = 10;
 /// The fields of a group's document this Glyx writes.
 const GROUP_FIELDS: [&str; 10] = ["key", "entries", "rev", "v", "gone", "t", "pos", "col", "at", "pieces"];
 
-/// A piece no group names is deleted only once it is this old: a sync may still be bringing the
-/// group that names it.
+/// A piece no group names is deleted only once it is this old, and has been nobody's this long
+/// for this store: a sync may still be bringing the group that names it, and a client keeps the
+/// time another computer wrote a file, so a piece just come can look hours old.
 const STRAY_AGE: std::time::Duration = std::time::Duration::from_secs(3600);
 
 impl Layout {
@@ -423,6 +462,7 @@ impl Layout {
             retry: super::RETRY,
             missing: HashMap::new(),
             give_up: MISSING_FOR,
+            stray_age: STRAY_AGE,
             seen: HashMap::new(),
             ats: HashMap::new(),
             copies: HashMap::new(),
@@ -518,6 +558,12 @@ impl Layout {
     #[cfg(test)]
     pub fn set_give_up(&mut self, d: Duration) {
         self.give_up = d;
+    }
+
+    /// How long a piece no group names is kept here before it goes (tests).
+    #[cfg(test)]
+    pub fn set_stray_age(&mut self, d: Duration) {
+        self.stray_age = d;
     }
 
     /// Why the folder's list or `_meta.json` cannot be read now, so nothing of it is known, not
@@ -738,10 +784,11 @@ impl Layout {
             let named: HashSet<&String> = self.places.values().filter_map(|p| if let Place::Own { pieces, .. } = p { Some(pieces) } else { None }).flatten().collect();
             for e in std::fs::read_dir(&self.dir).into_iter().flatten().flatten() {
                 let name = e.file_name().to_string_lossy().to_string();
-                // Only pieces as this store names them, and only old ones.
+                // Only pieces as this store names them, and only old ones: on this disk, not by
+                // the time it was written on whichever computer wrote it (`arrived`).
                 let piece = (name.starts_with("k_") || name.starts_with("h_")) && name.contains('~') && name.ends_with(".json");
-                let old = e.metadata().and_then(|m| m.modified()).ok().and_then(|t| t.elapsed().ok()).is_some_and(|age| age >= STRAY_AGE);
-                if piece && old && !named.contains(&name) {
+                let old = || arrived(&e.path()).and_then(|t| t.elapsed().ok()).is_some_and(|age| age >= self.stray_age);
+                if piece && !named.contains(&name) && old() {
                     let _ = std::fs::remove_file(e.path());
                 }
             }

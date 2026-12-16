@@ -4,9 +4,9 @@ All notable changes to Glyx. The release workflow publishes the section of a ver
 
 ## [Unreleased]
 
-### Settings
+### Data
 
-- Importing a CSV into a table changes only the columns the file has. A file with fewer columns than the table, say one where you removed or renamed a column in Excel, used to empty those fields on every row it changed, without a word. An empty cell still empties its field.
+- Widget data kept in a synced folder (OneDrive, Dropbox…) no longer loses part of a large value when the sync brings it in pieces. Glyx deletes pieces of data that nothing names after an hour, and judged that hour by the time the file was written on the other computer: a piece that had just arrived, before the file that names it, could be taken for an old leftover and deleted, and the deletion synced back. It now counts the hour from when the piece reached this computer.
 
 ### Sync and LAN
 
