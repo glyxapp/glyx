@@ -308,7 +308,10 @@ const GitUi = (() => {
       if (f.binary) out.push(el("div", "dm", T("binary")));
       else if (!f.hunks.length) out.push(el("div", "dm", T("noDiff")));
       for (const h of f.hunks) {
-        const acts = (o.hunkActions?.(f, h) || []).map((a) => btn(a.label, a.run, `xs${a.danger ? " danger" : ""}`));
+        // A hunk of a file renamed, copied or with its mode changed carries those lines with it:
+        // unstaged on its own it would undo the rename for all the file's hunks. The file whole.
+        const whole = f.head.some((l) => /^(rename|copy) (from|to) |^(old|new) mode /.test(l));
+        const acts = whole ? [] : (o.hunkActions?.(f, h) || []).map((a) => btn(a.label, a.run, `xs${a.danger ? " danger" : ""}`));
         // The head stays in view when a long line is scrolled sideways (.dh-in is as wide as the pane).
         const head = el("div", "dh", el("div", "dh-in", el("span", "dh-at", h.head.replace(/^(@@[^@]*@@).*$/, "$1")), el("span", "dh-s", h.section), acts.length ? el("span", "dh-a", ...acts) : null));
         const body = el("div", o.split ? "dls split" : "dls");

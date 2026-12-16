@@ -24,6 +24,10 @@ const Git = (() => {
   let wanted = "";
   let asked = 0;
   let shown = "";
+  /** The reading under way, if one is: a tick does not start another beside it. */
+  let reading = null;
+  /** What is under way and says so (`run`'s `busy`), the latest last. */
+  const doing = [];
 
   const emit = () => listeners.slice().forEach((cb) => cb(S));
   const on = (cb) => (listeners.push(cb), () => listeners.splice(listeners.indexOf(cb), 1));
@@ -58,7 +62,17 @@ const Git = (() => {
    * Reads the status again. Tells the listeners only when something changed, so a reading every
    * few seconds redraws nothing while nothing moves. `force` tells them anyway.
    */
-  async function refresh(force) {
+  function refresh(force) {
+    // One at a time, but for one asked after a change: a status that takes longer than the ticks
+    // between them started another at each, every answer dropped for a later one (the screen
+    // stayed on Reading for good) while the readings slowed each other down.
+    if (reading && !force) return reading;
+    const p = read(force).finally(() => reading === p && (reading = null));
+    reading = p;
+    return p;
+  }
+
+  async function read(force) {
     const id = S.repo;
     const repo = current();
     if (!repo || repo.missing || !S.git) {
@@ -121,12 +135,16 @@ const Git = (() => {
    */
   async function run(busy, fn) {
     const id = S.repo;
-    S.busy = busy;
+    // Each says what it is while it runs: one that ends (a file staged) does not say the pull
+    // still going is over, nor let Commit through behind it on a status read before it.
+    if (busy) doing.push(busy);
+    S.busy = doing.at(-1) ?? null;
     emit();
     try {
       return await fn(id);
     } finally {
-      S.busy = null;
+      if (busy) doing.splice(doing.lastIndexOf(busy), 1);
+      S.busy = doing.at(-1) ?? null;
       await refresh(true);
     }
   }

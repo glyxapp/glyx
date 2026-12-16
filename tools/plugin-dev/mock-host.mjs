@@ -106,7 +106,8 @@ const unref = (t) => (t?.unref?.(), t);
  * Runs the plugin in folder `dir` (relative to the repo, or absolute). `o`: `config` (its
  * options), `store` (states and storage to start from), `locale`, `mode` ("card" or "panel"),
  * `fetch(url, init)` → { status, text } for its requests (none: OFFLINE), `confirm(text)`,
- * `refuse(method, args)` → an error code to answer a call with instead (a read-only data folder).
+ * `refuse(method, args)` → an error code to answer a call with instead (a read-only data folder),
+ * `slow(method, args)` → how many ms to answer a call later (a git that takes its time).
  */
 export async function mockHost(dir, o = {}) {
   const base = path.resolve(ROOT, dir);
@@ -173,7 +174,8 @@ export async function mockHost(dir, o = {}) {
       if (typeof m.id === "number" && m.method) {
         const refused = o.refuse?.(m.method, m.args);
         if (refused) return setTimeout(() => toPage({ id: m.id, ok: false, error: { code: refused, message: `refused: ${refused}` } }), 0);
-        host.answer(m.method, m.args).then((result) => toPage({ id: m.id, ok: true, result }), (e) => toPage({ id: m.id, ok: false, error: { code: e.code || "INTERNAL", message: String(e.message || e) } }));
+        const later = o.slow?.(m.method, m.args) || 0;
+        (later ? new Promise((r) => setTimeout(r, later)) : Promise.resolve()).then(() => host.answer(m.method, m.args)).then((result) => toPage({ id: m.id, ok: true, result }), (e) => toPage({ id: m.id, ok: false, error: { code: e.code || "INTERNAL", message: String(e.message || e) } }));
       } else posts.push(m);
     },
   };

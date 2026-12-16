@@ -5,6 +5,8 @@
 // real thing is the host's (src-tauri/src/svc/git, tested there against a real git). Pure.
 
 const HOUR = 3600;
+/** A stash's made-up commit id: the same for the same stash. */
+const oidOf = (s) => [...`${s.time}|${s.message}`].reduce((h, c) => (h * 31 + c.charCodeAt(0)) >>> 0, 7).toString(16).padStart(8, "0").repeat(5);
 const short = (id) => id.slice(0, 7);
 
 /** A patch of `path` with two hunks, the same each time for the same path and `seed`. */
@@ -377,7 +379,7 @@ export function fakeGit(o) {
     }),
     "git.stash": act((r, a) => {
       const what = a.do || "list";
-      if (what === "list") return { stashes: r.stashes.map((s, index) => ({ index, time: s.time, message: s.message })) };
+      if (what === "list") return { stashes: r.stashes.map((s, index) => ({ index, time: s.time, oid: oidOf(s), message: s.message })) };
       if (what === "save") {
         const taken = r.files.filter((f) => a.untracked || f.x !== "?");
         if (!taken.length) throw o.fail("FAILED", "No local changes to save");
@@ -387,6 +389,8 @@ export function fakeGit(o) {
       }
       const s = r.stashes[a.index];
       if (!s) throw o.fail("FAILED", `stash@{${a.index}} is not a valid reference`);
+      // As the host does: by its number while that number still names the stash the page read.
+      if (a.oid && a.oid !== oidOf(s)) throw o.fail("FAILED", "the stashes changed since they were read; look at them again");
       if (what !== "drop") {
         for (const f of s.kept || s.files.map((x) => ({ path: x.path, x: ".", y: x.status === "A" ? "M" : x.status }))) if (!r.files.some((x) => x.path === f.path)) r.files.push({ ...f });
       }

@@ -195,7 +195,7 @@ pub fn diff(dir: &Path, args: &Value) -> Res {
             a.push(one.into());
             // Two files that differ: git ends with 1.
             let out = Run::read(dir, a).literal().max(MAX_DIFF).go()?;
-            return if out.code == 0 || out.code == 1 { Ok(json!({ "text": out.text(), "cut": out.cut })) } else { Err(Error::Git(out.why())) };
+            return if out.code == 0 || out.code == 1 { Ok(json!({ "text": out.text(), "cut": out.cut, "exact": exact(&out) })) } else { Err(Error::Git(out.why())) };
         }
         "commit" => {
             a.extend(os(["show", "--format=", "--diff-merges=first-parent"]));
@@ -217,7 +217,14 @@ pub fn diff(dir: &Path, args: &Value) -> Res {
     a.push("--".into());
     a.extend(paths.iter().map(OsString::from));
     let out = need(Run::read(dir, a).literal().max(MAX_DIFF).go()?)?;
-    Ok(json!({ "text": out.text(), "cut": out.cut }))
+    Ok(json!({ "text": out.text(), "cut": out.cut, "exact": exact(&out) }))
+}
+
+/// The diff's text is its bytes (UTF-8 throughout): a hunk the page builds from it and sends back
+/// (`apply`) is then what git printed. A file in another encoding came with its bytes replaced,
+/// and a hunk of it staged, unstaged or discarded would write the replacements into the file.
+fn exact(out: &Out) -> bool {
+    std::str::from_utf8(&out.stdout).is_ok()
 }
 
 /// Stages `{ paths }`, or everything with `{ all: true }`: a deleted file is staged as deleted.
@@ -263,6 +270,11 @@ pub fn discard(dir: &Path, args: &Value) -> Res {
     }
     if !paths.is_empty() {
         change(dir, Run::write(dir, ["restore", "--worktree", FROM_STDIN[0], FROM_STDIN[1]]).literal().stdin(on_stdin(&paths)))?;
+    }
+    // A folder (a repository inside this one, one git shows whole): `clean -f` leaves it and says
+    // nothing, and the row would stay with no word why.
+    if let Some(d) = untracked.iter().find(|p| p.ends_with('/')) {
+        return Err(Error::Git(format!("{d} is a folder (a repository of its own, or one git shows whole): delete it in Explorer")));
     }
     // `git clean` takes its paths as arguments only: a few at a time, under a command line's length.
     let mut batch: Vec<OsString> = Vec::new();
@@ -503,8 +515,18 @@ pub fn show(dir: &Path, args: &Value) -> Res {
         Run::read(dir, ["diff", "--raw", "--numstat", "-z", "-M", &format!("{c}^1"), c, "--"])
     };
     let files = parse::changes(&need(files.go()?)?.stdout);
+    // A stash keeps its new files in a third parent of their own (`stash push -u`): `{ stash:
+    // true }` lists them too, as `untracked`, seen as `<commit>^3`. Shown without them, a stash of
+    // new files alone looked empty, and was dropped as such.
+    let untracked = if flag(args, "stash") && shown.parents.len() >= 3 {
+        let third = format!("{c}^3");
+        parse::changes(&need(Run::read(dir, ["diff-tree", "--root", "--no-commit-id", "-r", "--raw", "--numstat", "-z", &third, "--"]).go()?)?.stdout)
+    } else {
+        Vec::new()
+    };
     let mut v = serde_json::to_value(shown).unwrap_or_default();
     v["files"] = json!(files);
+    v["untracked"] = json!(untracked);
     Ok(v)
 }
 
@@ -533,7 +555,18 @@ pub fn compare(dir: &Path, args: &Value) -> Res {
 /// `{ do }`: `list`; `save` (`{ message?, untracked? }`: the changes are put away and the folder
 /// is as HEAD has it); `apply`, `pop` or `drop` of `{ index }`.
 pub fn stash(dir: &Path, args: &Value) -> Res {
-    let nth = || args.get("index").and_then(Value::as_u64).map(|i| format!("stash@{{{i}}}")).ok_or_else(|| Error::Bad("index: a stash's number".into()));
+    // The stash by its number, and with `{ oid }` only while that number still names that stash:
+    // one pushed meanwhile (from a terminal) moves the numbers, and drop would take another.
+    let nth = || -> Res<String> {
+        let at = args.get("index").and_then(Value::as_u64).map(|i| format!("stash@{{{i}}}")).ok_or_else(|| Error::Bad("index: a stash's number".into()))?;
+        if let Some(oid) = text_arg(args, "oid") {
+            let now = Run::read(dir, ["rev-parse", "--verify", "-q", &at]).go()?;
+            if now.text().trim() != oid {
+                return Err(Error::Git("the stashes changed since they were read; look at them again".into()));
+            }
+        }
+        Ok(at)
+    };
     let run = match text_arg(args, "do").unwrap_or("list") {
         "list" => {
             let out = need(Run::read(dir, ["stash", "list", parse::STASH_FORMAT]).go()?)?;

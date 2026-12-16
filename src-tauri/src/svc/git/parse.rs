@@ -14,7 +14,7 @@ pub const LOG_FORMAT: &str = "--format=%x1e%H%x1f%P%x1f%an%x1f%ae%x1f%at%x1f%D%x
 pub const SHOW_FORMAT: &str = "--format=%H%x1f%P%x1f%an%x1f%ae%x1f%at%x1f%cn%x1f%ct%x1f%D%x1f%B";
 /// One branch or tag of `git for-each-ref`.
 pub const REF_FORMAT: &str = "--format=%(refname)%1f%(objectname:short)%1f%(upstream:short)%1f%(upstream:track,nobracket)%1f%(committerdate:unix)%1f%(HEAD)%1f%(authorname)%1f%(subject)";
-pub const STASH_FORMAT: &str = "--format=%gd%x1f%at%x1f%gs";
+pub const STASH_FORMAT: &str = "--format=%gd%x1f%at%x1f%H%x1f%gs";
 
 /// A file of the working folder that is not as HEAD has it.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
@@ -292,6 +292,8 @@ pub fn changes(out: &[u8]) -> Vec<Change> {
 pub struct Stash {
     pub index: u32,
     pub time: i64,
+    /// Its commit: what `apply`, `pop` and `drop` check the index still names.
+    pub oid: String,
     pub message: String,
 }
 
@@ -300,9 +302,9 @@ pub fn stashes(out: &[u8]) -> Vec<Stash> {
     String::from_utf8_lossy(out)
         .lines()
         .filter_map(|line| {
-            let mut f = line.splitn(3, US);
+            let mut f = line.splitn(4, US);
             let index = f.next()?.strip_prefix("stash@{")?.strip_suffix('}')?.parse().ok()?;
-            Some(Stash { index, time: f.next()?.parse().unwrap_or(0), message: f.next().unwrap_or("").to_string() })
+            Some(Stash { index, time: f.next()?.parse().unwrap_or(0), oid: f.next()?.to_string(), message: f.next().unwrap_or("").to_string() })
         })
         .collect()
 }
@@ -417,9 +419,9 @@ refs/tags/v1.3.0\x1f6cc021e\x1f\x1f\x1f100\x1f \x1fCleon\x1fGlyx 1.3.0\n";
 
     #[test]
     fn stashes_are_read_by_their_number() {
-        let list = stashes("stash@{0}\x1f200\x1fWIP on dev: 6cc021e Glyx 1.3.0\nstash@{1}\x1f100\x1fOn dev: before the rebase\n".as_bytes());
+        let list = stashes("stash@{0}\x1f200\x1faaaa\x1fWIP on dev: 6cc021e Glyx 1.3.0\nstash@{1}\x1f100\x1fbbbb\x1fOn dev: before the rebase\n".as_bytes());
         assert_eq!(list.len(), 2);
-        assert_eq!((list[1].index, list[1].time, list[1].message.as_str()), (1, 100, "On dev: before the rebase"));
+        assert_eq!((list[1].index, list[1].time, list[1].oid.as_str(), list[1].message.as_str()), (1, 100, "bbbb", "On dev: before the rebase"));
     }
 
     #[test]

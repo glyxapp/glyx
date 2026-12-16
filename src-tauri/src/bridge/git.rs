@@ -55,8 +55,10 @@ pub async fn add(c: &Call<'_>) -> CallResult<Value> {
         let Some(picked) = app.dialog().file().set_title(title).blocking_pick_folder().and_then(|f| f.into_path().ok()) else {
             return Ok(json!({ "cancelled": true }));
         };
+        // Not in a repository: said so. Any other refusal (a folder another account made, on a
+        // share or a FAT drive: "dubious ownership"; a bare repository) in git's own words.
         let top = git::top_of(&picked).map_err(|e| match e {
-            git::Error::Git(_) => CallError::new(Code::NotFound, format!("{} is not inside a Git repository", picked.display())),
+            git::Error::Git(why) if why.to_ascii_lowercase().contains("not a git repository") => CallError::new(Code::NotFound, format!("{} is not inside a Git repository", picked.display())),
             other => told(other),
         })?;
         let repo = repos::add(&root, &top).or_internal()?;

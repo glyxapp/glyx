@@ -2,6 +2,16 @@
 
 All notable changes to Glyx. The release workflow publishes the section of a version as its release notes, so write each one for people installing Glyx.
 
+## [Unreleased]
+
+### Widgets and apps
+
+- *Git*: a repository someone else made no longer runs their programs just by being open in the app. Its file monitor, diff tools and signature checks are turned off for what the app reads every few seconds; a commit's hooks and a fetch's sign-in still run, as in any Git client.
+- *Git*: staging, unstaging or discarding one hunk of a file that is not UTF-8 is no longer offered, as it wrote odd characters into the file; nor is it on a renamed file, where it undid the rename. Stage or discard such a file whole.
+- *Git*: on a large repository whose status takes a few seconds, the screen shows it instead of *Reading…* for good, and Git no longer piles up behind it.
+- *Git*: a pull or push still going keeps the other buttons waiting, even after a file is staged meanwhile. A hook that runs past the time limit is stopped with Git, instead of going on with the repository locked.
+- *Git*: a stash shows the new files it holds, and is dropped or popped only if it is still the one you picked. A folder inside the repository says why it cannot be discarded; a repository another account owns says what Git said, not *not a Git repository*; and an error reading the status shows, also over the last one read.
+
 ## [1.4.3] - 2026-12-16
 
 ### Sync and LAN

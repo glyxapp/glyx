@@ -120,7 +120,13 @@ const GitScreen = (() => {
       const files = GitDiff.parse(got.text);
       // What git prints that is no unified diff (both sides of a conflict): as it is.
       if (got.text.trim() && !files.some((f) => f.hunks.length || f.binary)) box.replaceChildren(el("pre", "dm raw", got.text));
-      else U.diff(box, files, { split: V.split, cut: got.cut, empty: t.empty, hunkActions: t.hunkActions });
+      else {
+        // Not UTF-8: the text came with its odd bytes replaced, so a hunk built from it would
+        // write the replacements into the file (svc/git `exact`). The file whole only.
+        const exact = got.exact !== false;
+        U.diff(box, files, { split: V.split, cut: got.cut, empty: t.empty, hunkActions: exact ? t.hunkActions : null });
+        if (!exact && t.hunkActions) box.prepend(el("div", "dm warn", T("notUtf8")));
+      }
       box.scrollTop = top;
     }
     const again = (o) => show(target, o);
@@ -195,6 +201,7 @@ const GitScreen = (() => {
     if (st) {
       const state = st.gone ? T("gone") : !st.upstream ? (st.branch ? T("noUpstream") : "") : !st.ahead && !st.behind ? T("upToDate", { upstream: st.upstream }) : "";
       if (S.busy) sync.push(el("span", "gh-busy", S.busy));
+      else if (S.error) sync.push(el("span", "gh-s err", S.error.message || String(S.error)));
       else if (state) sync.push(el("span", "gh-s", state));
       const fetch = U.btn(T("fetch"), () => syncNow("fetch"), "quiet", "fetch");
       const pull = U.btn(st.behind ? `${T("pull")} ${st.behind}` : T("pull"), () => syncNow("pull"), st.behind ? "hot" : "quiet", "down");
@@ -293,8 +300,11 @@ const GitScreen = (() => {
 
   async function branches(force) {
     if (!V.br.list || force) {
+      const id = repo();
       try {
-        const r = await host.git.branches({ repo: repo() });
+        const r = await host.git.branches({ repo: id });
+        // Another repository was put in front meanwhile: this answer is not its.
+        if (id !== repo()) return V.br.list || [];
         V.br.list = r.branches || [];
         V.br.remotes = r.remotes || [];
       } catch (e) {
@@ -848,7 +858,7 @@ const GitScreen = (() => {
       seg([[true, T("sincePart"), T("sincePartHint")], [false, T("direct")]], B.mergeBase, (v) => (B.mergeBase = v)),
       seg([["files", T("filesTab")], ["commits", T("commitsTab")]], B.part, (v) => (B.part = v)),
     );
-    const asked = `${x.name}|${base}|${B.mergeBase}|${B.part}`;
+    const asked = `${repo()}|${x.name}|${base}|${B.mergeBase}|${B.part}`;
     B.asked = asked;
     // The bar at once; what is under it when git has answered, so a pick never blanks the pane.
     if (b.body.firstChild?.classList?.contains("bx")) b.body.firstChild.replaceWith(bar);
@@ -902,8 +912,12 @@ const GitScreen = (() => {
 
   async function loadStashes() {
     const Z = V.st;
+    const id = repo();
     try {
-      Z.list = (await host.git.stash({ repo: repo(), do: "list" })).stashes || [];
+      const list = (await host.git.stash({ repo: id, do: "list" })).stashes || [];
+      // Another repository was put in front meanwhile: its stashes are not these.
+      if (id !== repo()) return;
+      Z.list = list;
     } catch (e) {
       U.fail(e);
       Z.list = Z.list || [];
@@ -930,7 +944,9 @@ const GitScreen = (() => {
     z.detail.hidden = !s;
     if (!s) return;
     const ref = `stash@{${s.index}}`;
-    const act = (what, done) => () => op(null, (id) => host.git.stash({ repo: id, do: what, index: s.index }), done && said(done)).then((ok) => ok && stale());
+    // By its number, while that number still names this stash (`oid`): one pushed from a terminal
+    // meanwhile moves the numbers.
+    const act = (what, done) => () => op(null, (id) => host.git.stash({ repo: id, do: what, index: s.index, oid: s.oid }), done && said(done)).then((ok) => ok && stale());
     z.head.replaceChildren(
       el(
         "div",
@@ -947,10 +963,14 @@ const GitScreen = (() => {
     const key = `${repo()}|${s.index}|${s.time}`;
     if (Z.shown === key) return;
     Z.shown = key;
-    host.git.show({ repo: repo(), commit: ref }).then(
-      (c) => Z.shown === key && z.rv.set(c.files, (f) => changeTarget(`s:${key}`, f, { of: "commit", commit: ref })),
-      U.fail,
-    );
+    // Its new files too (`untracked`, kept in its third parent): without them a stash of new files
+    // alone showed nothing, and looked safe to drop.
+    host.git.show({ repo: repo(), commit: ref, stash: true }).then((c) => {
+      if (Z.shown !== key) return;
+      const fresh = new Set((c.untracked || []).map((f) => f.path));
+      const files = [...(c.files || []), ...(c.untracked || [])];
+      z.rv.set(files, (f) => (fresh.has(f.path) && !(c.files || []).includes(f) ? changeTarget(`s:${key}:new`, f, { of: "commit", commit: `${ref}^3` }) : changeTarget(`s:${key}`, f, { of: "commit", commit: ref })));
+    }, U.fail);
   }
 
   // ---- The screen whole ----

@@ -48,6 +48,9 @@
       if (S.error) host.setStatus?.("error", S.error.message);
       return root.replaceChildren(el("div", "empty", S.error ? S.error.message : T("loading")));
     }
+    // The last reading failed (git stopped answering, the folder became another account's): said,
+    // over the status read before, which is no longer known to be so.
+    if (S.error) host.setStatus?.("error", S.error.message);
     const sync = el("span", "k-sync");
     if (st.behind) sync.append(el("span", "k-c", `↓${st.behind}`));
     if (st.ahead) sync.append(el("span", "k-c", `↑${st.ahead}`));

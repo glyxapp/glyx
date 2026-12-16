@@ -177,3 +177,36 @@ test("a package that does not ask for git gets none", async () => {
   const r = await wait(p, "return host.git.repos()");
   assert.equal(r.e.code, "PERMISSION_DENIED");
 });
+
+test("a status slower than the ticks is read once at a time and shown, and a pull still going keeps the screen busy", async () => {
+  // git's status takes longer than the ticks between readings (a folder with a large build output).
+  let slow = false;
+  let reads = 0;
+  const p = await mockHost(DIR, { mode: "panel", locale: "en-US", slow: (m) => (m === "git.status" && slow ? (reads++, 300) : 0) });
+  await p.settle();
+  slow = true;
+  p.run(`Git.refresh(); Git.refresh(); Git.refresh();`);
+  await new Promise((r) => setTimeout(r, 500));
+  await p.settle();
+  assert.equal(reads, 1, "one reading, not one per tick");
+  assert.ok(json(p, "Git.state.status"), "and its answer shown");
+  // A pull runs; a file staged meanwhile ends first: the pull is still said, and holds the buttons.
+  p.run(`Git.run("Pulling…", () => new Promise((r) => setTimeout(r, 300))); Git.run(null, () => Promise.resolve());`);
+  await new Promise((r) => setTimeout(r, 80));
+  assert.equal(p.run("Git.state.busy"), "Pulling…");
+  await new Promise((r) => setTimeout(r, 400));
+  assert.equal(p.run("Git.state.busy"), null);
+});
+
+test("a stash is dropped by its number only while it names the stash read, and a rename is staged whole", async () => {
+  const p = await mockHost(DIR, { mode: "panel", locale: "en-US" });
+  await p.settle();
+  const repo = json(p, "Git.state.repo");
+  const list = (await wait(p, `return host.git.stash({ repo: ${JSON.stringify(repo)}, do: "list" })`)).v.stashes;
+  assert.ok(list[0].oid, "the list says each stash's commit");
+  const stale = await wait(p, `return host.git.stash({ repo: ${JSON.stringify(repo)}, do: "drop", index: 0, oid: "f".repeat(40) })`);
+  assert.match(stale.e.message, /changed/);
+  // A hunk of a renamed file has no buttons of its own: unstaged alone it would undo the rename.
+  const box = p.run(`(() => { const b = document.createElement("div"); GitUi.diff(b, GitDiff.parse(${JSON.stringify(["diff --git a/old.js b/new.js", "similarity index 90%", "rename from old.js", "rename to new.js", "--- a/old.js", "+++ b/new.js", "@@ -1,2 +1,2 @@", " a", "-b", "+c", ""].join("\n"))}), { hunkActions: () => [{ label: "Stage hunk", run() {} }] }); return b.querySelectorAll(".dh-a").length; })()`);
+  assert.equal(box, 0);
+});

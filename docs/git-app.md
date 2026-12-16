@@ -49,6 +49,10 @@ Git chạy không cửa sổ, không hỏi trên terminal (`GIT_TERMINAL_PROMPT=
 
 Chạy git trong một repository là chạy cả hook và cấu hình của repository đó, đúng như khi người dùng tự gõ `git commit` hay mở nó trong một IDE. Vì vậy thư mục phải do chính người dùng chọn, và *Mở trong Explorer* chỉ mở thư mục hoặc trỏ tới tệp: app không bao giờ mở một tệp của repository bằng chương trình nào.
 
+Những gì sẽ chạy khi app tự đọc mỗi 3 giây đều bị tắt ở mọi lần chạy (`run.rs`, 2026-12-16): bộ theo dõi tệp (`-c core.fsmonitor=false`, `status` sẽ chạy nó), công cụ diff bên ngoài và bộ chuyển văn bản (`--no-ext-diff --no-textconv` cho `diff`, `show`, `log`, `diff-tree`…), và việc kiểm chữ ký trong lịch sử (`-c log.showSignature=false`, vốn sẽ chạy `gpg`). Một repository do người khác tạo không chạy gì của họ chỉ vì được xem. Những gì chạy khi người dùng làm một việc (hook của commit, credential helper của fetch, filter của checkout như Git LFS) vẫn chạy, như mọi git client. Git chạy bằng tiếng Anh (`LC_ALL=C`): app đọc một phần những gì nó nói. Quá thời hạn thì git và mọi tiến trình nó khởi động bị dừng cùng lúc (một Windows job); thời hạn ghi là 10 phút vì commit chạy hook.
+
+Một hunk được stage, bỏ stage hay bỏ đi từ diff trang đã đọc; diff không phải UTF-8 trọn vẹn (`exact: false`) đã bị thay các byte lạ, nên không có nút theo từng hunk (chỉ cả tệp), tệp đổi tên, chép hay đổi mode cũng vậy. Stash chỉ bị bỏ, áp dụng hay pop theo số thứ tự khi số đó vẫn trỏ đúng stash trang đã đọc (`oid`), và phần chi tiết liệt kê cả các tệp mới nó giữ (cha thứ ba).
+
 ## 3. `host.git` (nội bộ, không có trong `glyx-sdk.d.ts`)
 
 | Gọi | Nhận | Trả |

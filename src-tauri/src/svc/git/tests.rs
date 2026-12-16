@@ -302,6 +302,51 @@ fn changes_are_stashed_listed_and_brought_back() {
 }
 
 #[test]
+fn a_stash_of_new_files_shows_them_and_is_dropped_only_while_its_number_names_it() {
+    let Some(r) = Repo::new("stash-new") else { return };
+    r.write("a.txt", "one\n");
+    r.commit_all("first");
+    r.write("fresh.txt", "new\n");
+    stash(r.dir(), &json!({ "do": "save", "message": "new only", "untracked": true })).unwrap();
+    let list = stash(r.dir(), &json!({ "do": "list" })).unwrap();
+    let oid = list["stashes"][0]["oid"].as_str().unwrap().to_string();
+    assert_eq!(oid.len(), 40, "{oid}");
+    // Its new file is listed, and its diff is read from the stash's third parent.
+    let shown = show(r.dir(), &json!({ "commit": "stash@{0}", "stash": true })).unwrap();
+    assert_eq!(shown["files"].as_array().unwrap().len(), 0);
+    assert_eq!(shown["untracked"][0]["path"], "fresh.txt");
+    let d = diff(r.dir(), &json!({ "of": "commit", "commit": "stash@{0}^3", "paths": ["fresh.txt"] })).unwrap();
+    assert!(d["text"].as_str().unwrap().contains("+new"));
+    // Another stash pushed meanwhile (from a terminal): number 0 is another now, and is not dropped.
+    r.write("a.txt", "two\n");
+    r.git(&["stash", "push", "-q", "-m", "from a terminal"]);
+    let e = stash(r.dir(), &json!({ "do": "drop", "index": 0, "oid": oid })).unwrap_err();
+    assert!(format!("{e:?}").contains("changed"), "{e:?}");
+    assert_eq!(stash(r.dir(), &json!({ "do": "list" })).unwrap()["stashes"].as_array().unwrap().len(), 2);
+    stash(r.dir(), &json!({ "do": "drop", "index": 1, "oid": oid })).unwrap();
+    assert!(stash(r.dir(), &json!({ "do": "list" })).unwrap()["stashes"][0]["message"].as_str().unwrap().ends_with("from a terminal"));
+}
+
+#[test]
+fn a_diff_not_in_utf8_says_so_and_a_new_folder_is_not_discarded_in_silence() {
+    let Some(r) = Repo::new("bytes") else { return };
+    std::fs::write(r.dir().join("old.txt"), b"line\nmore\n").unwrap();
+    r.commit_all("first");
+    // café in Windows-1252: E9 is no UTF-8.
+    std::fs::write(r.dir().join("old.txt"), b"line\ncaf\xe9\nmore\n").unwrap();
+    let d = diff(r.dir(), &json!({ "of": "work", "paths": ["old.txt"] })).unwrap();
+    assert_eq!(d["exact"], false, "a hunk built from it would write U+FFFD in place of E9");
+    std::fs::write(r.dir().join("old.txt"), "line\ncafé\nmore\n").unwrap();
+    assert_eq!(diff(r.dir(), &json!({ "of": "work", "paths": ["old.txt"] })).unwrap()["exact"], true);
+    // A repository inside this one shows as a folder: discarding it says why it stays.
+    std::fs::create_dir_all(r.dir().join("sub")).unwrap();
+    Run::write(&r.dir().join("sub"), ["init", "-q"]).go().unwrap();
+    let e = discard(r.dir(), &json!({ "untracked": ["sub/"] })).unwrap_err();
+    assert!(format!("{e:?}").contains("folder"), "{e:?}");
+    assert!(r.dir().join("sub").is_dir());
+}
+
+#[test]
 fn a_push_and_a_pull_go_through_a_remote() {
     let Some(r) = Repo::new("sync") else { return };
     let Some(remote) = Repo::new("sync-remote") else { return };

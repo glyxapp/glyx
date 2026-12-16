@@ -102,6 +102,7 @@ const GitT = host.strings({
 
   // The diff
   pickFile: { en: "Pick a file to see what changed", vi: "Chọn một tệp để xem thay đổi" },
+  notUtf8: { en: "This file is not in UTF-8: stage or discard it whole, not hunk by hunk.", vi: "Tệp này không ở dạng UTF-8: hãy stage hay bỏ cả tệp, không theo từng đoạn." },
   noDiff: { en: "No difference in text", vi: "Không khác gì về nội dung" },
   binary: { en: "A binary file: nothing to show line by line", vi: "Tệp nhị phân: không xem được từng dòng" },
   tooLarge: { en: "This change is too large to show whole; what follows is its start.", vi: "Thay đổi này quá lớn để hiện hết; dưới đây là phần đầu." },

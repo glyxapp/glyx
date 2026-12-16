@@ -42,6 +42,7 @@ html[data-scheme=light] :is(.gs,.gm,.ga){color-scheme:light}
 .gh-sync .btn.hot:hover:not(:disabled){background:color-mix(in srgb,var(--accent) 88%,var(--text))}
 .gh-s,.gh-busy{order:9;margin-left:6px;font-size:12px;color:var(--faint);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .gh-busy{color:var(--accent)}
+.gh-s.err{color:var(--err)}
 .gh-tabs{margin:0;border:0;flex:none}
 .gh-tabs .g-tab{height:40px;font-size:13px}
 .gh-n:not(:empty){margin-left:6px;padding:1px 6px;border-radius:99px;background:var(--sel-bg-quiet);font-size:11px;font-weight:600;color:var(--dim);font-variant-numeric:tabular-nums}
