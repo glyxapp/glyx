@@ -471,8 +471,23 @@ pub async fn cancel(c: &Call<'_>, args: &Value) -> CallResult<Value> {
     Ok(json!(node.cancel(id)))
 }
 
+/// Kinds of file Windows runs rather than opens: a received one is shown in Explorer, never
+/// started by a page. "On a click" is the page's own word (frame-calls.js), and a device the
+/// user lets files in from without asking could otherwise send a program and have it run.
+const RUNS: &[&str] = &[
+    "exe", "com", "scr", "pif", "cpl", "msi", "msp", "msix", "msixbundle", "appx", "appxbundle", "appinstaller", "application", "appref-ms", "bat", "cmd", "ps1", "psm1",
+    "psd1", "vbs", "vbe", "js", "jse", "wsf", "wsh", "hta", "lnk", "url", "reg", "inf", "scf", "msc", "jar", "chm", "settingcontent-ms", "library-ms", "search-ms", "diagcab",
+    "iso", "img", "vhd", "vhdx", "gadget", "xll", "sys", "dll",
+];
+
+/// Whether Windows would run `path` (by its extension) rather than open it in an app.
+fn runs(path: &std::path::Path) -> bool {
+    path.extension().and_then(|e| e.to_str()).is_some_and(|e| RUNS.iter().any(|r| r.eq_ignore_ascii_case(e)))
+}
+
 /// `lan.open`: `{ fileId, reveal? }`, opens a received file with its app, or shows it in
-/// Explorer. On a click only (frame-calls.js). `files`.
+/// Explorer. On a click only (frame-calls.js). `files`. A file Windows would run (`runs`) is
+/// shown in Explorer instead, for the user to start themself.
 pub async fn open(c: &Call<'_>, args: &Value) -> CallResult<Value> {
     let a = check(c, Some("files"), "open")?;
     no_preview(c)?;
@@ -485,6 +500,7 @@ pub async fn open(c: &Call<'_>, args: &Value) -> CallResult<Value> {
     };
     let path = path.filter(|p| p.is_file()).ok_or_else(|| CallError::new(Code::NotFound, "that file is not there any more"))?;
     let name = path.file_name().unwrap_or_default().to_string_lossy().into_owned();
+    let reveal = reveal || runs(&path);
     a.record(&Did { plugin: c.pid(), perm: "lan", action: if reveal { "reveal" } else { "open" }, detail: Some(&name), ..Default::default() });
     if reveal {
         tauri_plugin_opener::reveal_item_in_dir(&path).or_internal()?;
@@ -605,6 +621,17 @@ pub async fn wait(c: &Call<'_>, args: &Value) -> CallResult<Value> {
 
 #[cfg(test)]
 mod tests {
+
+    #[test]
+    fn a_received_program_is_shown_not_run() {
+        for name in ["setup.exe", "Run.BAT", "x.ps1", "a.lnk", "b.MSI", "c.js", "d.hta", "e.url", "f.iso"] {
+            assert!(super::runs(std::path::Path::new(name)), "{name}");
+        }
+        for name in ["photo.jpg", "notes.txt", "book.pdf", "song.mp3", "archive.zip", "noext", "x.json"] {
+            assert!(!super::runs(std::path::Path::new(name)), "{name}");
+        }
+    }
+
     use super::*;
 
     #[test]

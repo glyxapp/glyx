@@ -2,6 +2,18 @@
 
 All notable changes to Glyx. The release workflow publishes the section of a version as its release notes, so write each one for people installing Glyx.
 
+## [Unreleased]
+
+### Sync and LAN
+
+- *Send on LAN*: a phone you let in without asking can send many texts or files in a row; from the sixth in a minute they were refused.
+- *Send on LAN*: a program received (`.exe`, `.msi`, `.bat`, a shortcut…) is shown in its folder instead of being started, for you to run yourself.
+- *Send on LAN*: a transfer that fails, or a phone that leaves the Wi-Fi mid-send, no longer keeps that device from sending again until Glyx restarts; and a device that stops asking while its question is on screen no longer leaves it unanswerable.
+- *Send on LAN*: another device can no longer fill your screen with pairing questions (a few a minute, one at a time), and a widget can no longer text the phones around you; only *Send on LAN* itself does.
+- *Send on LAN*: receiving set to *Always* picks the network up again after the Wi-Fi comes back or the laptop moves to another network, and stops listening on one Windows calls Public. Turning receiving off ends transfers already connected.
+- *Send on LAN*: pictures in a long conversation load a few at a time and are kept small, so the window stays quick.
+- *Network*: a router that does not answer pings while the internet works is no longer counted as an outage.
+
 ## [1.4.2] - 2026-12-16
 
 ### Sync and LAN

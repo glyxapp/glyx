@@ -260,12 +260,12 @@ Full types in `glyx-sdk.d.ts`; `supports("lan")`. Every call checks the granted 
 | `lan.pickAndSend(peer, { multiple? })` | `files` | The shell opens the file picker, then sends. Needs a user click (`NO_GESTURE` otherwise). Returns `transferId` |
 | `lan.pair(peer)` | `messages` | Pairs with a Glyx computer found now; both users compare the code in Glyx's own dialog. Needs a click. `{ paired }` |
 | `lan.unpair(peer)` | `messages` | This computer forgets it; the other then refuses its messages. Needs a click |
-| `lan.send(peer, data)` | `messages` | JSON to the same plugin on a paired Glyx computer, or `{ text }` to a LocalSend device; resolves when it arrived (`delivered`) or was queued (`queued`, then a `sent` event) |
+| `lan.send(peer, data)` | `messages` | JSON to the same plugin on a paired Glyx computer, or `{ text }` to a LocalSend device (from `glyx.drop` only: a LocalSend device has no pairing); resolves when it arrived (`delivered`) or was queued (`queued`, then a `sent` event) |
 | `lan.inbox()` | `messages` | The messages that came for this plugin, taken: the page keeps them (they are not handed twice) |
 | `lan.askReceive()` | any | Asks that others can send here: Glyx asks in its own dialog (`open`, `always` or no); `{ receive }`. Not asked while receiving. On a click; on a Public network `OFFLINE` |
 | `lan.stopReceiving()` | any | Stops receiving (`off`), sending goes on; no question. On a click |
 | `lan.cancel(transferId)` | `files` | |
-| `lan.open(fileId, { reveal? })` | `files` | Opens a received file, or shows it in Explorer; needs a click |
+| `lan.open(fileId, { reveal? })` | `files` | Opens a received file, or shows it in Explorer; needs a click. A file Windows would run (`.exe`, `.msi`, `.bat`, `.ps1`, `.js`, `.lnk`, `.iso`…, bridge/lan.rs `RUNS`) is always shown in Explorer, for the user to start |
 | `lan.preview(fileId)` | `files` | A received picture (JPEG, PNG, GIF, WebP, BMP by its first bytes, 8 MB at most): `{ type, data }` in base64 for a `data:` address; `null` for any other file. No path. `glyx.drop` shows up to 4 in a file's block, opened on a click |
 | `lan.on(event, cb)` | per event | `peers`, `transfer` (progress, done, failed), `message` (`{ from, data, at }`), `received` (a file) |
 
@@ -312,7 +312,8 @@ The first time a port opens, Windows Defender Firewall asks. Glyx says so before
 
 - Incoming asks from unknown devices: at most 1 pending per device, 5 a minute in all; past that `429`, and the user is not disturbed.
 - *Block this device* on an ask: remember the fingerprint, `403` without asking from then on.
-- Body limits on every JSON route (64 KB), files per session (1000), concurrent connections.
+- Body limits on every JSON route (64 KB), files per session (1000), concurrent connections (32; more wait).
+- (2026-12-16) A device the user lets in without asking (*Always from this device*) has a budget of its own, 60 a minute, not the asks'. An ask whose sender goes before the user answers lets the device's address go, and its transfer ends as cancelled (`Asking`, node.rs). A transfer that fails (damaged, cut, too long) ends its session at once, and so does a file that sends nothing for a minute or a session nothing of which moved for five: its device may send again. Pairing: at most 3 started a minute, by all devices, and one question on screen at a time. The table of devices keeps at most 256, and forgets one not seen for 30 minutes unless paired; an announce is answered with a `register` at most once in 10 s per device and address. With *Always*, the node looks at the network again every half minute (the address, Public or not). Stopping it ends the connections it serves, not only the listener. With this computer's subnet known, only devices of that subnet reach the server, not every private address of a routed network.
 - No route lists this computer's files, other than a share session the user opened (§5.3).
 
 ### 7.5 PRIVACY.md

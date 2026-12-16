@@ -92,6 +92,11 @@ pub async fn lan_settings_set(app: AppHandle, patch: Map<String, Value>) -> Call
             return Err(CallError::bad_args("name: a name others see"));
         }
     }
+    // Who is let in without asking is the dialog's to add (*Always from this device*) and
+    // lan_ask_again's to take away, never a patch's.
+    if patch.contains_key("textsFrom") || patch.contains_key("filesFrom") {
+        return Err(CallError::bad_args("textsFrom and filesFrom change by the dialog and lan_ask_again only"));
+    }
     let root = app.state::<AppState>().paths.data_root.clone();
     lan_drop::set_settings(&root, &patch);
     // Running or not as the new settings say: `always` starts it, `off` takes the server away.

@@ -47,6 +47,22 @@ use super::store::{self, Incoming as InFile};
 pub(super) const ASK_FOR: Duration = Duration::from_secs(60);
 /// Asks from unknown devices: at most this many a minute in all (§7.4).
 const ASKS_PER_MIN: usize = 5;
+/// What a device the user lets in without asking sends: at most this many a minute in all. Not
+/// counted against the asks, which it never makes.
+const QUIET_PER_MIN: usize = 60;
+/// A file coming in that sends nothing for this long is given up (a phone that left the Wi-Fi).
+const IDLE_BODY: Duration = Duration::from_secs(60);
+/// A session no file of which has moved for this long ends: its device may send again.
+const SESSION_IDLE_MS: u64 = 5 * 60_000;
+/// Devices kept in the table at most; one not seen for `PEER_GONE_MS` goes, unless paired.
+const MAX_PEERS: usize = 256;
+const PEER_GONE_MS: u64 = 30 * 60_000;
+/// An announce is answered with a `register` at most once in this long per device and address.
+const ANSWER_EVERY_MS: u64 = 10_000;
+/// Connections served at once (§7.4); more wait for one to end.
+const MAX_CONNS: usize = 32;
+/// Pairings started a minute at most, by all devices (chat.rs `pair_start`).
+pub(super) const PAIRS_PER_MIN: usize = 3;
 /// Files sent at once.
 const PARALLEL: usize = 3;
 /// Progress events at most this often per transfer.
@@ -221,6 +237,8 @@ struct InSession {
     ip: IpAddr,
     transfer: String,
     files: HashMap<String, (FileMeta, String, bool)>,
+    /// When a file of it last moved (or it was made): one idle past `SESSION_IDLE_MS` ends.
+    touched: u64,
 }
 
 #[derive(Default)]
@@ -231,7 +249,15 @@ pub(super) struct St {
     events: VecDeque<Event>,
     seq: u64,
     asks: VecDeque<u64>,
+    /// When each text or file of a device let in without asking came, the last minute's.
+    quiet: VecDeque<u64>,
     asking: HashSet<IpAddr>,
+    /// When an announce of a device (fingerprint and address) was last answered.
+    answered: HashMap<String, u64>,
+    /// When each pairing was asked for, the last minute's (chat.rs `pair_start`).
+    pub(super) pair_asks: VecDeque<u64>,
+    /// A pairing's question is on screen (chat.rs `pair_reveal`): one at a time.
+    pub(super) pair_shown: bool,
     pub(super) blocked: HashSet<String>,
     /// Devices whose texts go in without asking (Settings › Local network), by fingerprint: only
     /// ever matched against the certificate a device showed.
@@ -257,6 +283,27 @@ pub struct Node {
     pub(super) flushing: Mutex<HashSet<String>>,
     /// This node, for the work a call starts that outlives it.
     pub(super) self_ref: std::sync::OnceLock<std::sync::Weak<Node>>,
+    /// Told when the node stops: every connection it serves ends then, not only the listener.
+    stopping: tokio::sync::watch::Sender<bool>,
+}
+
+/// An incoming ask, while it waits for the user: its device's address is let go however the
+/// ask ends, the device closing the connection included (the handler is dropped then, and what
+/// came after the await never ran: that address got 429 until the node stopped, and the transfer
+/// stayed "asking").
+struct Asking<'a> {
+    node: &'a Node,
+    ip: IpAddr,
+    transfer: Option<String>,
+}
+
+impl Drop for Asking<'_> {
+    fn drop(&mut self) {
+        self.node.st.lock().unwrap().asking.remove(&self.ip);
+        if let Some(tid) = self.transfer.take() {
+            self.node.set_state(&tid, "cancelled", Some("the other device stopped asking".into()));
+        }
+    }
 }
 
 fn now_ms() -> u64 {
@@ -294,7 +341,7 @@ impl Node {
             download: false,
             announce: None,
         };
-        let node = Arc::new(Node { me, identity, cfg, st: Mutex::default(), changed: Notify::new(), tasks: Mutex::default(), udp: Mutex::default(), flushing: Mutex::default(), self_ref: Default::default() });
+        let node = Arc::new(Node { me, identity, cfg, st: Mutex::default(), changed: Notify::new(), tasks: Mutex::default(), udp: Mutex::default(), flushing: Mutex::default(), self_ref: Default::default(), stopping: tokio::sync::watch::channel(false).0 });
         let _ = node.self_ref.set(Arc::downgrade(&node));
         if node.cfg.receive {
             let listener = TcpListener::bind((node.cfg.bind, node.cfg.port)).await.map_err(|e| format!("port {}: {e}", node.cfg.port))?;
@@ -320,6 +367,9 @@ impl Node {
         for t in self.tasks.lock().unwrap().drain(..) {
             t.abort();
         }
+        // The connections it serves too: a device that kept one open was still answered, asked
+        // about and let in after receiving was turned off.
+        self.stopping.send_replace(true);
         *self.udp.lock().unwrap() = None;
         let mut st = self.st.lock().unwrap();
         for t in st.transfers.iter_mut() {
@@ -333,9 +383,13 @@ impl Node {
         }
     }
 
-    /// A device of this LAN: an address of a private range, or of this computer's own subnet.
+    /// A device of this LAN (§7.2): of this computer's own subnet when it is known, not every
+    /// private address of a routed company network; else an address of a private range.
     pub fn near(&self, ip: IpAddr) -> bool {
-        proto::is_lan(ip) || self.cfg.prefix.is_some_and(|p| proto::same_subnet(ip, self.cfg.bind, p))
+        match self.cfg.prefix {
+            Some(p) => ip.is_loopback() || proto::same_subnet(ip, self.cfg.bind, p),
+            None => proto::is_lan(ip),
+        }
     }
 
     pub fn receives(&self) -> bool {
@@ -442,8 +496,19 @@ impl Node {
         }
         {
             let mut st = self.st.lock().unwrap();
+            let now = now_ms();
+            // Devices long gone, and past the most kept the one seen longest ago, unless paired:
+            // a flood of made-up fingerprints does not grow the table without end.
+            if !st.peers.contains_key(&fp) {
+                let chat = &self.cfg.chat;
+                st.peers.retain(|id, p| now.saturating_sub(p.seen) < PEER_GONE_MS || chat.is_paired(id));
+                while st.peers.len() >= MAX_PEERS {
+                    let Some(oldest) = st.peers.iter().filter(|(id, _)| !chat.is_paired(id)).min_by_key(|(_, p)| p.seen).map(|(id, _)| id.clone()) else { break };
+                    st.peers.remove(&oldest);
+                }
+            }
             let new = st.peers.get(&fp).is_none_or(|p| p.info != info || p.ip != ip);
-            st.peers.insert(fp.clone(), Peer { info, ip, seen: now_ms() });
+            st.peers.insert(fp.clone(), Peer { info, ip, seen: now });
             if new {
                 self.event(&mut st, "peers", &fp);
             }
@@ -496,6 +561,10 @@ impl Node {
 
     fn progress(&self, id: &str, file: &str, done: u64) {
         let mut st = self.st.lock().unwrap();
+        let now = now_ms();
+        if let Some(s) = st.sessions.values_mut().find(|s| s.transfer == id) {
+            s.touched = now;
+        }
         let Some(t) = st.transfers.iter_mut().find(|t| t.id == id) else { return };
         if let Some(f) = t.files.iter_mut().find(|f| f.id == file) {
             f.done = done;
@@ -512,15 +581,19 @@ impl Node {
 
     async fn serve(self: Arc<Self>, listener: TcpListener) {
         let acceptor = tokio_rustls::TlsAcceptor::from(self.identity.server.clone());
+        let conns = Arc::new(tokio::sync::Semaphore::new(MAX_CONNS));
         loop {
             let Ok((tcp, addr)) = listener.accept().await else { continue };
             // Only devices of the LAN (§7.2).
             if !self.near(addr.ip()) {
                 continue;
             }
+            let Ok(slot) = conns.clone().acquire_owned().await else { continue };
             let node = self.clone();
             let acceptor = acceptor.clone();
+            let mut stopping = self.stopping.subscribe();
             tokio::spawn(async move {
+                let _slot = slot;
                 let Ok(Ok(tls)) = tokio::time::timeout(Duration::from_secs(10), acceptor.accept(tcp)).await else { return };
                 // Who this is, by the certificate it showed (none: a LocalSend device may not).
                 let who: Option<Arc<str>> = tls.get_ref().1.peer_certificates().and_then(|c| c.first()).map(|c| cert::fingerprint(c).into());
@@ -538,11 +611,11 @@ impl Node {
                         Ok::<_, Infallible>(resp)
                     }
                 });
-                let _ = hyper::server::conn::http1::Builder::new()
-                    .timer(TokioTimer::new())
-                    .header_read_timeout(Duration::from_secs(15))
-                    .serve_connection(TokioIo::new(tls), svc)
-                    .await;
+                let conn = hyper::server::conn::http1::Builder::new().timer(TokioTimer::new()).header_read_timeout(Duration::from_secs(15)).serve_connection(TokioIo::new(tls), svc);
+                tokio::select! {
+                    _ = conn => {}
+                    _ = stopping.wait_for(|stop| *stop) => {}
+                }
             });
         }
     }
@@ -593,47 +666,62 @@ impl Node {
         let Some(info) = body.info.clone().cleaned() else { return say(StatusCode::BAD_REQUEST, "bad device info") };
         let peer = Peer { info: Info { announce: None, ..info }, ip, seen: now_ms() };
         let fp = peer.info.fingerprint.clone();
-        {
+        // The device is proven when the certificate it showed is the one it names: only then may the
+        // user let its texts or files in without asking (*Always from this device*).
+        let proven = who.is_some_and(|w| w.eq_ignore_ascii_case(&fp)).then(|| fp.clone());
+        let text = proto::text_of(&body);
+        let quiet = {
             let mut st = self.st.lock().unwrap();
             if st.blocked.contains(&fp) {
                 return say(StatusCode::FORBIDDEN, "blocked");
             }
+            let now = now_ms();
+            // A session nothing of which moved for a while ends (its device went, or never sent).
+            let idle: Vec<String> = st.sessions.iter().filter(|(_, s)| now.saturating_sub(s.touched) > SESSION_IDLE_MS).map(|(k, _)| k.clone()).collect();
+            for k in idle {
+                if let Some(s) = st.sessions.remove(&k) {
+                    if let Some(t) = st.transfers.iter_mut().find(|t| t.id == s.transfer && !matches!(t.state, "done" | "declined" | "cancelled" | "failed")) {
+                        t.state = "failed";
+                        t.error = Some("the other device stopped sending".into());
+                    }
+                }
+            }
             if st.sessions.values().any(|s| s.peer == fp || s.ip == ip) {
                 return say(StatusCode::CONFLICT, "a transfer from this device is going on");
             }
-            let now = now_ms();
-            while st.asks.front().is_some_and(|t| now.saturating_sub(*t) > 60_000) {
-                st.asks.pop_front();
+            // A device let in without asking has budget of its own: it asks nobody, and its sixth
+            // text in a minute was refused by the asks' (and spent theirs).
+            let quiet = proven.as_ref().is_some_and(|fp| if text.is_some() { st.texts_from.contains(fp) } else { st.files_from.contains(fp) });
+            let (log, most) = if quiet { (&mut st.quiet, QUIET_PER_MIN) } else { (&mut st.asks, ASKS_PER_MIN) };
+            while log.front().is_some_and(|t| now.saturating_sub(*t) > 60_000) {
+                log.pop_front();
             }
-            if st.asking.contains(&ip) || st.asks.len() >= ASKS_PER_MIN {
+            if log.len() >= most || (!quiet && st.asking.contains(&ip)) {
                 return say(StatusCode::TOO_MANY_REQUESTS, "too many requests");
             }
-            st.asks.push_back(now);
+            let log = if quiet { &mut st.quiet } else { &mut st.asks };
+            log.push_back(now);
             st.asking.insert(ip);
-        }
+            quiet
+        };
+        let mut asking = Asking { node: self, ip, transfer: None };
         self.add_peer(peer.info.clone(), ip);
-        // The device is proven when the certificate it showed is the one it names: only then may the
-        // user let its texts or files in without asking (*Always from this device*).
-        let proven = who.is_some_and(|w| w.eq_ignore_ascii_case(&fp)).then(|| fp.clone());
-        if let Some(text) = proto::text_of(&body) {
+        if let Some(text) = text {
             // A text, not a file: asked, and kept as a message (chat.rs). Its sender is the
             // certificate it showed when it showed one.
             let from = who.unwrap_or(&fp).to_string();
-            let r = self.text_in(&peer.info, &from, text, proven).await;
-            self.st.lock().unwrap().asking.remove(&ip);
-            return r;
+            return self.text_in(&peer.info, &from, text, proven).await;
         }
         if let Some(free) = store::free_space(&self.cfg.downloads).or_else(|| self.cfg.downloads.parent().and_then(store::free_space)) {
             if free < total.saturating_add(64 << 20) {
-                self.st.lock().unwrap().asking.remove(&ip);
                 return say(StatusCode::INTERNAL_SERVER_ERROR, "not enough space on this computer");
             }
         }
         let files: Vec<TFile> = body.files.values().map(|f| TFile { id: f.id.clone(), name: store::clean_name(&f.file_name), size: f.size, done: 0, path: None, received_id: None }).collect();
         let (tid, _) = self.new_transfer(Dir::In, &peer, files.clone(), "asking");
+        asking.transfer = Some(tid.clone());
         // A proven device the user said to take files from is not asked; the rest is as for any:
         // the room checked above, each file whole by its sha256, marked as from elsewhere.
-        let quiet = proven.as_ref().is_some_and(|fp| self.st.lock().unwrap().files_from.contains(fp));
         let yes = quiet || {
             let ask = Ask { from: peer.info.alias.clone(), model: peer.info.device_model.clone(), files: files.iter().map(|f| (f.name.clone(), f.size)).collect(), total, text: None, proven: proven.clone() };
             let answer = tokio::time::timeout(ASK_FOR, (self.cfg.ask)(ask)).await.unwrap_or(Answer::No);
@@ -642,7 +730,9 @@ impl Node {
             }
             answer.yes()
         };
-        self.st.lock().unwrap().asking.remove(&ip);
+        // Answered: the guard lets the address go, and no more speaks for the transfer.
+        asking.transfer = None;
+        drop(asking);
         if !yes {
             self.set_state(&tid, "declined", None);
             return say(StatusCode::FORBIDDEN, "declined");
@@ -655,7 +745,7 @@ impl Node {
             tokens.insert(id.clone(), token.clone());
             map.insert(id, (f, token, false));
         }
-        self.st.lock().unwrap().sessions.insert(session.clone(), InSession { peer: fp, ip, transfer: tid.clone(), files: map });
+        self.st.lock().unwrap().sessions.insert(session.clone(), InSession { peer: fp, ip, transfer: tid.clone(), files: map, touched: now_ms() });
         self.set_state(&tid, "receiving", None);
         reply(StatusCode::OK, json!(PrepareUploadAnswer { session_id: session, files: tokens }))
     }
@@ -680,33 +770,50 @@ impl Node {
             let cancel = st.transfers.iter().find(|t| t.id == tid).map(|t| t.cancel.clone()).unwrap_or_default();
             (meta, tid, cancel)
         };
+        // A transfer that failed ends its session: the device may send again, rather than be
+        // told 409 until Glyx restarts. Its other files are not taken.
+        let failed = |why: String| {
+            self.set_state(&tid, "failed", Some(why));
+            self.st.lock().unwrap().sessions.remove(session);
+        };
         let mut file = match InFile::create(&self.cfg.downloads, &meta.file_name).await {
             Ok(f) => f,
             Err(e) => {
-                self.set_state(&tid, "failed", Some(e.to_string()));
+                failed(e.to_string());
                 return say(StatusCode::INTERNAL_SERVER_ERROR, "cannot write the file");
             }
         };
         let mut body = req.into_body();
-        while let Some(frame) = body.frame().await {
+        loop {
+            // A body that stops moving is given up: a phone that left the Wi-Fi with no word.
+            let frame = match tokio::time::timeout(IDLE_BODY, body.frame()).await {
+                Ok(Some(frame)) => frame,
+                Ok(None) => break,
+                Err(_) => {
+                    file.discard().await;
+                    failed("the other device stopped sending".into());
+                    return say(StatusCode::REQUEST_TIMEOUT, "nothing came for a minute");
+                }
+            };
             if cancel.load(Ordering::Relaxed) {
                 file.discard().await;
+                self.st.lock().unwrap().sessions.remove(session);
                 return say(StatusCode::CONFLICT, "cancelled");
             }
             let Ok(frame) = frame else {
                 file.discard().await;
-                self.set_state(&tid, "failed", Some("the connection broke".into()));
+                failed("the connection broke".into());
                 return say(StatusCode::BAD_REQUEST, "body broke");
             };
             if let Ok(data) = frame.into_data() {
                 if file.written + data.len() as u64 > meta.size {
                     file.discard().await;
-                    self.set_state(&tid, "failed", Some("more bytes than announced".into()));
+                    failed("more bytes than announced".into());
                     return say(StatusCode::BAD_REQUEST, "too long");
                 }
                 if let Err(e) = file.write(&data).await {
                     file.discard().await;
-                    self.set_state(&tid, "failed", Some(e.to_string()));
+                    failed(e.to_string());
                     return say(StatusCode::INTERNAL_SERVER_ERROR, "cannot write the file");
                 }
                 self.progress(&tid, file_id, file.written);
@@ -748,11 +855,11 @@ impl Node {
                 reply(StatusCode::OK, Value::Null)
             }
             Err(store::Finish::Hash) => {
-                self.set_state(&tid, "failed", Some("the file arrived damaged (SHA-256)".into()));
+                failed("the file arrived damaged (SHA-256)".into());
                 say(StatusCode::UNPROCESSABLE_ENTITY, "sha256 mismatch")
             }
             Err(e) => {
-                self.set_state(&tid, "failed", Some(format!("{e:?}")));
+                failed(format!("{e:?}"));
                 say(StatusCode::BAD_REQUEST, "incomplete")
             }
         }
@@ -790,7 +897,15 @@ impl Node {
             if info.fingerprint == self.me.fingerprint {
                 continue;
             }
-            let answer = info.announce == Some(true);
+            // Answered with a register at most once in a while per device and address: a flood
+            // of announces (with a made-up source) does not make this computer call a host and
+            // port of someone's choosing at each.
+            let answer = info.announce == Some(true) && {
+                let mut st = self.st.lock().unwrap();
+                let (now, key) = (now_ms(), format!("{}@{}", info.fingerprint, from.ip()));
+                st.answered.retain(|_, t| now.saturating_sub(*t) < ANSWER_EVERY_MS);
+                st.answered.len() < MAX_PEERS && st.answered.insert(key, now).is_none()
+            };
             self.add_peer(Info { announce: None, ..info.clone() }, from.ip());
             if answer {
                 let node = self.clone();

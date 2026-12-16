@@ -23,6 +23,9 @@ fn where_the_line_broke_is_told_by_what_still_answers() {
     assert_eq!(level_of(&with(T0, Up(1), Lost, Lost)), Some(Level::Isp));
     assert_eq!(level_of(&with(T0, Up(1), Absent, Lost)), Some(Level::Isp), "no mark in the country: abroad alone");
     assert_eq!(level_of(&with(T0, Up(1), Up(8), Lost)), Some(Level::Intl));
+    // A router that drops the echo while the line works is no outage; abroad still counts.
+    assert_eq!(level_of(&with(T0, Lost, Up(8), Up(40))), None, "the router keeps its echo, the line is up");
+    assert_eq!(level_of(&with(T0, Lost, Up(8), Lost)), Some(Level::Intl));
     assert_eq!(level_of(&with(T0, Up(1), Lost, Up(46))), None, "the mark in the country alone is that server's trouble");
     assert_eq!(level_of(&with(T0, Absent, Up(8), Up(46))), None, "a route with no router (a VPN)");
     let off = Sample { t: T0, online: false, gw: Absent, dom: Absent, intl: Absent };

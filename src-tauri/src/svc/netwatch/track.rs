@@ -140,7 +140,10 @@ pub fn level_of(s: &Sample) -> Option<Level> {
     if !s.online {
         return None;
     }
-    if s.gw == Probe::Lost {
+    // The router not answering is the router's fault only when nothing past it does either:
+    // many routers (offices, hotels, a VPN's) drop the echo while the line works.
+    let beyond = matches!(s.dom, Probe::Ok(_)) || matches!(s.intl, Probe::Ok(_));
+    if s.gw == Probe::Lost && !beyond {
         return Some(Level::Local);
     }
     match (s.dom, s.intl) {

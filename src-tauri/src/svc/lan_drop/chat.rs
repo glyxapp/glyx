@@ -23,7 +23,7 @@ use hyper::{Method, Request, StatusCode};
 use serde::{Deserialize, Serialize};
 use serde_json::{json, Value};
 
-use super::node::{read_json, reply, say, Node, PairAsk, Peer, Resp};
+use super::node::{read_json, reply, say, Node, PairAsk, Peer, Resp, PAIRS_PER_MIN};
 use super::proto::{self, FileMeta, Info, Message, PairGroup, PairNonce, PairStart, PrepareUpload};
 
 const FILE: &str = "chat.json";
@@ -312,9 +312,15 @@ impl Node {
             let mut st = self.st.lock().unwrap();
             let now = now_ms();
             st.pairing.retain(|_, p| now.saturating_sub(p.at) < PAIR_PENDING_MS);
-            if st.pairing.len() >= 4 {
+            // At most a few pairings a minute in all, counted as they start: each can put a
+            // question on screen, and a device with a new certificate each time is never blocked.
+            while st.pair_asks.front().is_some_and(|t| now.saturating_sub(*t) > 60_000) {
+                st.pair_asks.pop_front();
+            }
+            if st.pairing.len() >= 4 || st.pair_asks.len() >= PAIRS_PER_MIN {
                 return say(StatusCode::TOO_MANY_REQUESTS, "too many pairings at once");
             }
+            st.pair_asks.push_back(now);
             st.pairing.insert(who.to_string(), PendingPair { info: info.clone(), commit: body.commit, nonce: nonce.clone(), at: now });
         }
         self.add_peer(Info { announce: None, ..info }, ip);
@@ -328,10 +334,27 @@ impl Node {
             Ok(b) => b,
             Err(r) => return *r,
         };
-        let Some(p) = self.st.lock().unwrap().pairing.remove(who) else { return say(StatusCode::FORBIDDEN, "no pairing started") };
-        if proto::commit(&body.nonce) != p.commit {
-            return say(StatusCode::FORBIDDEN, "the value is not the one committed to");
+        let p = {
+            let mut st = self.st.lock().unwrap();
+            // One pairing's question on screen at a time: the next waits for a later try.
+            if st.pair_shown {
+                return say(StatusCode::TOO_MANY_REQUESTS, "another pairing is being answered");
+            }
+            let Some(p) = st.pairing.remove(who) else { return say(StatusCode::FORBIDDEN, "no pairing started") };
+            if proto::commit(&body.nonce) != p.commit {
+                return say(StatusCode::FORBIDDEN, "the value is not the one committed to");
+            }
+            st.pair_shown = true;
+            p
+        };
+        // However the question ends, the asker gone included (this future is dropped then).
+        struct Shown<'a>(&'a Node);
+        impl Drop for Shown<'_> {
+            fn drop(&mut self) {
+                self.0.st.lock().unwrap().pair_shown = false;
+            }
         }
+        let _shown = Shown(self);
         let code = proto::pair_code(who, &self.me.fingerprint, &body.nonce, &p.nonce);
         let ask = PairAsk { name: p.info.alias.clone(), code, asking: false };
         let yes = tokio::time::timeout(CONFIRM_FOR, (self.cfg.confirm)(ask)).await.unwrap_or(false);
@@ -523,6 +546,11 @@ impl Node {
         let id = proto::random_hex(8);
         let peer = self.peer(fp);
         if let Some(p) = peer.as_ref().filter(|p| !Self::is_glyx(p)) {
+            // A LocalSend device has no pairing: a text to it is the user's, from Send on LAN, not
+            // a widget's (which could push them to every phone around under this computer's name).
+            if plugin != TEXT_PLUGIN {
+                return Err("only Send on LAN sends texts to a device with LocalSend; pair with a Glyx computer to message it".into());
+            }
             let text = data.get("text").and_then(Value::as_str).filter(|t| !t.trim().is_empty()).ok_or("this device takes text only")?;
             self.send_text(p, text).await?;
             return Ok((id, "delivered"));

@@ -720,7 +720,10 @@ impl Lan {
         })
     }
 
-    /// Every half minute: stops the node once no page has asked for LIVE_FOR_MS, unless `always`.
+    /// Every half minute: stops the node once no page has asked for LIVE_FOR_MS, unless `always`;
+    /// and while it is to run, looks again at the network (`ensure`): Glyx started before the
+    /// Wi-Fi was up, or the laptop moved to another network (another address, or one Windows
+    /// calls Public, where nothing is to listen), and receiving was left as it began.
     fn start_reaper(&self, app: AppHandle, root: PathBuf) {
         if self.reaper.swap(true, Ordering::Relaxed) {
             return;
@@ -730,11 +733,12 @@ impl Lan {
                 tokio::time::sleep(Duration::from_secs(30)).await;
                 let l = lan();
                 let live = now_ms() < l.live_until.load(Ordering::Relaxed);
-                if !live && settings(&root).receive != Receive::Always && l.node().await.is_some() {
+                if live || settings(&root).receive == Receive::Always {
+                    let _ = l.ensure(&app, &root).await;
+                } else if l.node().await.is_some() {
                     l.stop().await;
                     log::info!("lan: stopped, no page uses it");
                 }
-                let _ = &app;
             }
         });
     }

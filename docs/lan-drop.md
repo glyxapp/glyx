@@ -265,7 +265,7 @@ Kiểu đầy đủ ở `glyx-sdk.d.ts`; `supports("lan")`. Mọi lời gọi ki
 | `lan.askReceive()` | bất kỳ | Xin cho máy khác gửi tới: Glyx hỏi bằng hộp thoại của nó (`open`, `always` hay không); trả `{ receive }`. Đang nhận thì không hỏi. Cần cú bấm; mạng Public: `OFFLINE` |
 | `lan.stopReceiving()` | bất kỳ | Thôi nhận (`off`), vẫn gửi đi được; không hỏi. Cần cú bấm |
 | `lan.cancel(transferId)` | `files` | |
-| `lan.open(fileId, { reveal? })` | `files` | Mở file đã nhận, hay hiện trong Explorer; cần cú click |
+| `lan.open(fileId, { reveal? })` | `files` | Mở file đã nhận, hay hiện trong Explorer; cần cú click. File Windows sẽ chạy (`.exe`, `.msi`, `.bat`, `.ps1`, `.js`, `.lnk`, `.iso`…, bridge/lan.rs `RUNS`) luôn chỉ được hiện trong Explorer, để người dùng tự mở |
 | `lan.preview(fileId)` | `files` | Ảnh đã nhận (JPEG, PNG, GIF, WebP, BMP theo byte đầu, tối đa 8 MB): `{ type, data }` base64 để làm địa chỉ `data:`; tệp khác thì `null`. Không có đường dẫn. `glyx.drop` hiện tối đa 4 ảnh trong khối tệp, bấm vào là mở |
 | `lan.on(event, cb)` | theo sự kiện | `peers`, `transfer` (tiến độ, xong, lỗi), `message` (`{ from, data, at }`), `received` (file) |
 
@@ -312,7 +312,8 @@ Lần đầu mở cổng, Windows Defender Firewall sẽ hỏi. Glyx nói trư�
 
 - Lời hỏi nhận file từ một máy lạ: tối đa 1 lời hỏi đang chờ mỗi máy, 5 mỗi phút cho tất cả; quá thì `429` và không làm phiền người dùng.
 - *Chặn máy này* trên một lời hỏi: nhớ fingerprint, từ đó `403` không hỏi.
-- Giới hạn thân request của mọi route JSON (64 KB), số file mỗi phiên (1000), số kết nối đồng thời.
+- Giới hạn thân request của mọi route JSON (64 KB), số file mỗi phiên (1000), số kết nối đồng thời (32; quá thì chờ).
+- (2026-12-16) Máy người dùng cho vào không cần hỏi (*Always from this device*) có hạn mức riêng, 60 mỗi phút, không dùng hạn mức của lời hỏi. Lời hỏi mà người gửi bỏ đi trước khi người dùng trả lời thì thả địa chỉ máy đó ra, và chuyến của nó kết thúc ở trạng thái huỷ (`Asking`, node.rs). Chuyến hỏng (sai SHA-256, đứt, dài quá) kết thúc phiên ngay, file không gửi gì trong một phút hay phiên không có gì chạy trong năm phút cũng vậy: máy đó gửi lại được. Ghép đôi: tối đa 3 lần bắt đầu mỗi phút cho mọi máy, và mỗi lúc chỉ một câu hỏi trên màn hình. Bảng thiết bị giữ tối đa 256 máy, quên máy không thấy trong 30 phút trừ máy đã ghép đôi; một announce được trả lời bằng `register` tối đa một lần mỗi 10 giây cho mỗi máy và địa chỉ. Với *Always*, mỗi nửa phút node xem lại mạng (địa chỉ, có phải Public không). Dừng node thì đóng cả các kết nối nó đang phục vụ, không chỉ cổng nghe. Khi biết subnet của máy này thì chỉ máy trong subnet đó tới được server, không phải mọi địa chỉ riêng của một mạng có định tuyến.
 - Không có route nào liệt kê file của máy này ngoài phiên chia sẻ người dùng tự mở (§5.3).
 
 ### 7.5 PRIVACY.md

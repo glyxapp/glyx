@@ -412,12 +412,58 @@
   }
 
   // Received pictures shown in the conversation: asked of the host once each (host.lan.preview,
-  // by the file's bytes; never a path), kept as a data: address while the page lives.
+  // by the file's bytes; never a path), a few at a time, and kept as a small copy (THUMB px on
+  // its longer side), the newest KEPT of them: the host hands the whole picture (8 MB at most),
+  // and a conversation of fifty photos asked for all at once held half a gigabyte in strings,
+  // drawn again at every progress event of the next one coming in.
   const PICTURE = /\.(jpe?g|png|gif|webp|bmp)$/i;
+  const THUMB = 480;
+  const KEPT = 48;
+  const AT_ONCE = 2;
   const pics = new Map();
+  const waiting = [];
+  let loading = 0;
+  const shrink = (src) => new Promise((resolve) => {
+    // A page with no images to decode (a test's) keeps the picture as it came.
+    if (typeof Image !== "function") return resolve(src);
+    const img = new Image();
+    img.onload = () => {
+      const k = Math.min(1, THUMB / Math.max(img.naturalWidth, img.naturalHeight, 1));
+      const c = document.createElement("canvas");
+      c.width = Math.max(1, Math.round(img.naturalWidth * k));
+      c.height = Math.max(1, Math.round(img.naturalHeight * k));
+      try {
+        c.getContext("2d").drawImage(img, 0, 0, c.width, c.height);
+        resolve(c.toDataURL("image/jpeg", 0.85));
+      } catch {
+        resolve(src);
+      }
+    };
+    img.onerror = () => resolve(null);
+    img.src = src;
+  });
+  const next = () => {
+    while (loading < AT_ONCE && waiting.length) {
+      const [fileId, done] = waiting.shift();
+      loading++;
+      host.lan.preview(fileId)
+        .then((p) => (p ? shrink(`data:${p.type};base64,${p.data}`) : null), () => null)
+        .then((src) => done(src))
+        .finally(() => ((loading -= 1), next()));
+    }
+  };
   const picOf = (fileId) => {
-    if (!pics.has(fileId)) pics.set(fileId, host.lan.preview ? host.lan.preview(fileId).then((p) => (p ? `data:${p.type};base64,${p.data}` : null), () => null) : Promise.resolve(null));
-    return pics.get(fileId);
+    if (pics.has(fileId)) {
+      // Seen again: the newest of those kept.
+      const p = pics.get(fileId);
+      pics.delete(fileId);
+      pics.set(fileId, p);
+      return p;
+    }
+    const p = host.lan.preview ? new Promise((done) => (waiting.push([fileId, done]), next())) : Promise.resolve(null);
+    pics.set(fileId, p);
+    while (pics.size > KEPT) pics.delete(pics.keys().next().value);
+    return p;
   };
   function pictures(files) {
     const shown = files.filter((f) => f.fileId && PICTURE.test(f.name || "")).slice(0, 4);

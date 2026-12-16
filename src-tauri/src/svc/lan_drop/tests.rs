@@ -259,6 +259,45 @@ async fn a_second_sender_waits_its_turn_and_cancel_ends_it() {
 }
 
 #[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+async fn a_sender_that_goes_while_its_ask_is_on_screen_is_let_go() {
+    let root = dir("gone");
+    let slow: Asker = Arc::new(|_ask: Ask| Box::pin(async {
+        tokio::time::sleep(Duration::from_secs(30)).await;
+        Answer::Yes
+    }));
+    let a = node(&root, "A", true, Arc::default()).await;
+    let b = node_asking(&root, "B", slow).await;
+    a.register_with(LOCAL, b.me.port, true).await.unwrap();
+    let peer = a.peer(&b.me.fingerprint).unwrap();
+    let files = std::collections::BTreeMap::from([("f0".to_string(), super::proto::FileMeta { id: "f0".into(), file_name: "x.txt".into(), size: 1, file_type: "text/plain".into(), sha256: None, preview: None, metadata: None })]);
+    let ask = || {
+        let prep = super::proto::PrepareUpload { info: a.me.clone(), files: files.clone() };
+        http_body_util::BodyExt::boxed(http_body_util::BodyExt::map_err(http_body_util::Full::new(bytes::Bytes::from(serde_json::to_vec(&prep).unwrap())), |e| match e {}))
+    };
+    // A asks, then goes before B's user answers: its call gives up and its connection closes.
+    let r = a.request(&a.to(&peer), hyper::Method::POST, super::proto::PREPARE_UPLOAD, ask(), Duration::from_millis(800)).await;
+    assert!(r.is_err(), "{r:?}");
+    // B lets the address go and says so of the transfer, rather than 429 for good and "asking"
+    // for good, with a dialog nobody's answer reaches.
+    let mut gone = false;
+    for _ in 0..100 {
+        if b.transfers().iter().any(|t| t.state == "cancelled") {
+            gone = true;
+            break;
+        }
+        tokio::time::sleep(Duration::from_millis(50)).await;
+    }
+    assert!(gone, "{:?}", b.transfers().iter().map(|t| t.state).collect::<Vec<_>>());
+    assert!(!b.transfers().iter().any(|t| t.state == "asking"));
+    // Asked again, the same address: asked, not refused as one still waiting.
+    let again = tokio::time::timeout(Duration::from_millis(600), a.request(&a.to(&peer), hyper::Method::POST, super::proto::PREPARE_UPLOAD, ask(), Duration::from_secs(5))).await;
+    assert!(again.is_err(), "still being asked, not answered 429: {again:?}");
+    a.stop();
+    b.stop();
+    let _ = std::fs::remove_dir_all(&root);
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
 async fn a_node_that_does_not_receive_has_no_server() {
     let root = dir("noserver");
     let port = free_port();
@@ -669,8 +708,13 @@ async fn texts_from_a_proven_device_go_in_without_asking_once_the_user_says_alwa
     assert_eq!(say("second").await.unwrap().1, "delivered");
     assert_eq!(asked.lock().unwrap().len(), 1, "not asked again");
     assert!(matches!(told.lock().unwrap().as_slice(), [super::node::News::Message { text, .. }] if text == "second"), "told as news instead");
+    // More in a minute than the asks' budget (5): let in without asking, they have their own.
+    for n in 0..6 {
+        assert_eq!(a.message(&b.me.fingerprint, "glyx.drop", serde_json::json!({ "text": format!("more {n}") })).await.unwrap().1, "delivered", "text {n}");
+    }
     let got: Vec<String> = b.chat().take_in("glyx.drop").iter().map(|m| m.data["text"].as_str().unwrap_or_default().to_string()).collect();
-    assert_eq!(got, ["first", "second"]);
+    assert_eq!(got.len(), 8);
+    assert_eq!(got[..2], ["first", "second"]);
     // Settings' Ask again: the next one is asked.
     b.set_texts_from([]);
     assert_eq!(say("third").await.unwrap().1, "delivered");
@@ -779,5 +823,55 @@ async fn an_announcement_cannot_make_a_known_device_one_reached_without_its_cert
     for n in [a, b, c] {
         n.stop();
     }
+    let _ = std::fs::remove_dir_all(&root);
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+async fn only_send_on_lan_texts_a_localsend_device_and_the_peer_table_has_an_end() {
+    let root = dir("limits");
+    let a = chatty(&root, "A", matches(true), every_app(), true).await;
+    let b = chatty(&root, "B", matches(true), every_app(), true).await;
+    a.register_with(LOCAL, b.me.port, true).await.unwrap();
+    // B as a LocalSend phone: no pairing, so a widget other than Send on LAN may not text it.
+    let mut phone = a.peer(&b.me.fingerprint).unwrap().info;
+    phone.device_model = Some("Samsung".into());
+    a.add_peer_for_test(phone, LOCAL);
+    let e = a.message(&b.me.fingerprint, "acme.spam", serde_json::json!({ "text": "buy now" })).await.unwrap_err();
+    assert!(e.contains("Send on LAN"), "{e}");
+    // A flood of made-up devices: the table keeps at most its limit, the real one among them.
+    for n in 0..400u32 {
+        let fake = super::proto::Info { fingerprint: format!("{n:040x}"), alias: format!("fake {n}"), ..b.me.clone() };
+        a.add_peer_for_test(fake, LOCAL);
+    }
+    assert!(a.peers().len() <= 256, "{}", a.peers().len());
+    a.stop();
+    b.stop();
+    let _ = std::fs::remove_dir_all(&root);
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+async fn a_file_that_arrives_damaged_ends_its_session_and_the_device_may_send_again() {
+    let root = dir("damaged");
+    let a = node(&root, "A", true, Arc::default()).await;
+    let b = node(&root, "B", true, Arc::default()).await;
+    a.register_with(LOCAL, b.me.port, true).await.unwrap();
+    let peer = a.peer(&b.me.fingerprint).unwrap();
+    let json = |v: &serde_json::Value| http_body_util::BodyExt::boxed(http_body_util::BodyExt::map_err(http_body_util::Full::new(bytes::Bytes::from(serde_json::to_vec(v).unwrap())), |e| match e {}));
+    let bytes = |b: &'static [u8]| http_body_util::BodyExt::boxed(http_body_util::BodyExt::map_err(http_body_util::Full::new(bytes::Bytes::from_static(b)), |e| match e {}));
+    // A file whose SHA-256 is said to be another's.
+    let prep = serde_json::json!({ "info": a.me, "files": { "f0": { "id": "f0", "fileName": "x.txt", "size": 5, "fileType": "text/plain", "sha256": "00".repeat(32) } } });
+    let (status, answer) = a.request(&a.to(&peer), hyper::Method::POST, super::proto::PREPARE_UPLOAD, json(&prep), Duration::from_secs(5)).await.unwrap();
+    assert!(status.is_success(), "{status}");
+    let answer: serde_json::Value = serde_json::from_slice(&answer).unwrap();
+    let (session, token) = (answer["sessionId"].as_str().unwrap(), answer["files"]["f0"].as_str().unwrap());
+    let path = format!("{}?sessionId={session}&fileId=f0&token={token}", super::proto::UPLOAD);
+    let (status, _) = a.request(&a.to(&peer), hyper::Method::POST, &path, bytes(b"hello"), Duration::from_secs(5)).await.unwrap();
+    assert_eq!(status.as_u16(), 422);
+    assert!(b.transfers().iter().any(|t| t.state == "failed"));
+    // The session ended with it: the same device is asked again, not told one is going on (409).
+    let (status, _) = a.request(&a.to(&peer), hyper::Method::POST, super::proto::PREPARE_UPLOAD, json(&prep), Duration::from_secs(5)).await.unwrap();
+    assert!(status.is_success(), "{status}");
+    a.stop();
+    b.stop();
     let _ = std::fs::remove_dir_all(&root);
 }
