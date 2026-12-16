@@ -4,6 +4,14 @@ All notable changes to Glyx. The release workflow publishes the section of a ver
 
 ## [Unreleased]
 
+### Widgets and apps
+
+- *Git* is tidier and shows what matters first: a tool bar of its own shade with the branch you are on as a chip, the sync action that has something to do (Push, Pull, Publish) as the one solid button, the commit button across the column, and hunk buttons that show when you point at the hunk. Diffs are set in Consolas at its regular weight; Cascadia Code came out nearly bold in Glyx.
+
+### Settings
+
+- Importing a CSV into a table changes only the columns the file has. A file with fewer columns than the table, say one where you removed or renamed a column in Excel, used to empty those fields on every row it changed, without a word. An empty cell still empties its field.
+
 ### Data
 
 - Widget data kept in a synced folder (OneDrive, Dropbox…) no longer loses part of a large value when the sync brings it in pieces. Glyx deletes pieces of data that nothing names after an hour, and judged that hour by the time the file was written on the other computer: a piece that had just arrived, before the file that names it, could be taken for an old leftover and deleted, and the deletion synced back. It now counts the hour from when the piece reached this computer.

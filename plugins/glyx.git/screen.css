@@ -23,19 +23,27 @@ html[data-scheme=light] :is(.gs,.gm,.ga){color-scheme:light}
 .ga .btn.danger{background:var(--err);border-color:var(--err);color:var(--surface);font-weight:600}
 .btn.mono{font-family:var(--mono)}
 
-/* ---- The bar ---- */
-.gh{display:flex;align-items:center;gap:4px;min-height:44px;padding:0 10px;border-bottom:1px solid var(--line);min-width:0}
-.gh-b{display:inline-flex;align-items:center;gap:6px;height:30px;max-width:260px;padding:0 7px;border:0;border-radius:7px;background:none;cursor:pointer;min-width:0}
+/* ---- The bar ----
+   A strip of its own shade, as an editor's tool bar: where you are (the repository, then the
+   branch as a chip, the one thing of the bar with a frame), then the sync buttons after a divider,
+   the one that has something to do (Push 2, Pull 1, Publish) in solid accent: what the eye finds
+   first. What the branch's state is in words comes last, faint. */
+.gh{display:flex;align-items:center;gap:4px;min-height:40px;padding:0 8px;border-bottom:1px solid var(--line);min-width:0;background:color-mix(in srgb,var(--text) 3%,var(--surface))}
+.gh-b{display:inline-flex;align-items:center;gap:6px;height:28px;max-width:260px;padding:0 7px;border:1px solid transparent;border-radius:6px;background:none;cursor:pointer;min-width:0}
 .gh-b:hover:not(:disabled),.gh-b[aria-expanded=true]{background:var(--hover)}
 .gh-b svg{color:var(--dim)}
 .gh-b svg:last-child{width:12px;height:12px}
-.gh-l{font-weight:600;font-size:13.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.gh-sync{display:flex;align-items:center;gap:2px;margin-left:6px;min-width:0}
-.gh-sync .btn{height:28px;padding:0 8px;font-size:12.5px;white-space:nowrap}
-.gh-s,.gh-busy{margin-right:6px;font-size:12px;color:var(--faint);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.gh-b+.gh-b{border-color:var(--line);background:var(--surface)}
+.gh-b+.gh-b>svg:first-child{color:var(--accent)}
+.gh-l{font-weight:600;font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.gh-sync{display:flex;align-items:center;gap:2px;margin-left:8px;padding-left:8px;border-left:1px solid var(--line);min-width:0}
+.gh-sync .btn{height:28px;padding:0 9px;font-size:12.5px;white-space:nowrap;border-radius:6px}
+.gh-sync .btn.hot{background:var(--accent);border-color:var(--accent);color:var(--on-accent)}
+.gh-sync .btn.hot:hover:not(:disabled){background:color-mix(in srgb,var(--accent) 88%,var(--text))}
+.gh-s,.gh-busy{order:9;margin-left:6px;font-size:12px;color:var(--faint);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .gh-busy{color:var(--accent)}
 .gh-tabs{margin:0;border:0;flex:none}
-.gh-tabs .g-tab{height:44px}
+.gh-tabs .g-tab{height:40px;font-size:13px}
 .gh-n:not(:empty){margin-left:6px;padding:1px 6px;border-radius:99px;background:var(--sel-bg-quiet);font-size:11px;font-weight:600;color:var(--dim);font-variant-numeric:tabular-nums}
 @container gs (max-width:900px){.gh-s{display:none}.gh-sync .btn.quiet{font-size:0;gap:0}}
 
@@ -55,7 +63,7 @@ html[data-scheme=light] :is(.gs,.gm,.ga){color-scheme:light}
 .dm.raw{margin:0;padding:12px 14px;text-align:left;color:var(--text);font:12.5px/1.5 var(--mono);white-space:pre}
 
 /* A file's row: its name, its folder (dim), buttons on hover or focus, its state. */
-.fr{display:flex;align-items:center;gap:7px;height:28px;padding:0 6px 0 8px;border-radius:6px;font-size:13px;white-space:nowrap;cursor:pointer}
+.fr{display:flex;align-items:center;gap:7px;height:26px;padding:0 6px 0 8px;border-radius:6px;font-size:13px;white-space:nowrap;cursor:pointer}
 .fr:hover{background:var(--hover)}
 .fr[aria-selected=true]{background:var(--sel-bg)}
 .fr-n{flex:0 1 auto;min-width:24px;overflow:hidden;text-overflow:ellipsis}
@@ -67,10 +75,11 @@ html[data-scheme=light] :is(.gs,.gm,.ga){color-scheme:light}
 .fr-c b{font-weight:500}
 
 /* ---- Changes: the commit, what is under way, the lists ---- */
-.cm{padding:10px 10px 8px;border-bottom:1px solid var(--line)}
+.cm{padding:10px 8px 8px;border-bottom:1px solid var(--line)}
 .cm-t{display:block;width:100%;min-height:64px;max-height:260px;resize:vertical;padding:7px 9px;border:1px solid var(--field-border);border-radius:7px;background:var(--surface);font:13px/1.45 var(--font)}
 .cm-r{display:flex;align-items:center;gap:10px;margin-top:8px}
-.cm-b{height:30px;min-width:0;white-space:nowrap}
+.cm-b{flex:1 1 auto;height:30px;min-width:0;white-space:nowrap}
+.cm-r>.g-grow{display:none}
 .cm-a{display:flex;align-items:center;gap:5px;font-size:12px;color:var(--dim);cursor:pointer;white-space:nowrap}
 .cb{margin:8px 8px 0;padding:9px 10px;border-radius:8px;background:color-mix(in srgb,var(--warn) 14%,transparent);font-size:12.5px}
 .cb-t{display:flex;flex-wrap:wrap;align-items:center;gap:4px 7px}
@@ -80,25 +89,34 @@ html[data-scheme=light] :is(.gs,.gm,.ga){color-scheme:light}
 
 /* ---- The diff's pane ---- */
 .dv{container:dv/inline-size;display:flex;flex-direction:column;min-width:0;min-height:0}
-.dv-h{display:flex;align-items:center;gap:8px;min-height:40px;padding:0 8px 0 14px;border-bottom:1px solid var(--line)}
+.dv-h{display:flex;align-items:center;gap:8px;min-height:38px;padding:0 8px 0 12px;border-bottom:1px solid var(--line)}
 .dv-t{display:flex;align-items:baseline;gap:7px;flex:1 1 0;min-width:0;white-space:nowrap;overflow:hidden;font-size:13px}
 .dv-n{flex:0 1 auto;overflow:hidden;text-overflow:ellipsis}
 .dv-d,.dv-o{flex:0 2 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;color:var(--faint);font-size:12px}
 .dv-x{display:flex;align-items:center;gap:6px;flex:none}
 .dv-x .g-seg button{height:24px;font-size:12px}
 @container dv (max-width:560px){.dv-x .g-seg{display:none}}
+/* Code in Consolas first: Cascadia Code, the kit's --mono, comes out near semibold at 400 in
+   WebView2 where Windows has it installed (its weight axis is not honoured), which made a diff
+   look shouted. */
+.gs{--code:Consolas,var(--mono)}
 /* One grid column as wide as the longest line, so every line's tint runs to the end and the
    pane scrolls sideways as one. Side by side, lines wrap in their half. */
-.dv-b{flex:1 1 auto;min-height:0;overflow:auto;display:grid;grid-template-columns:minmax(100%,max-content);align-content:start;font:12.5px/1.55 var(--mono);tab-size:4}
+.dv-b{flex:1 1 auto;min-height:0;overflow:auto;display:grid;grid-template-columns:minmax(100%,max-content);align-content:start;font:400 13px/1.5 var(--code);tab-size:4}
 .dv-b.is-split{grid-template-columns:100%}
 .dv-b.old>*{opacity:.45}
-.dh{position:sticky;top:0;z-index:1;background:color-mix(in srgb,var(--accent) 9%,var(--surface));border-block:1px solid var(--line);font-size:11.5px;color:var(--dim)}
+.dh{position:sticky;top:0;z-index:1;background:color-mix(in srgb,var(--text) 5%,var(--surface));border-block:1px solid var(--line);font-size:11.5px;color:var(--dim)}
 .dk:first-child .dh{border-top:0}
 .dh-in{position:sticky;left:0;display:flex;align-items:center;gap:10px;width:100cqw;height:28px;padding:0 8px 0 12px;white-space:nowrap}
 .dh-s{flex:1 1 0;min-width:0;overflow:hidden;text-overflow:ellipsis;color:var(--faint)}
 .dh-a{display:flex;gap:5px;margin-left:auto;font-family:var(--font)}
+.dh-a .btn.xs{background:none;border-color:transparent;color:var(--dim)}
+.dh-a .btn.xs:hover:not(:disabled){background:var(--hover);color:var(--text)}
+.dh-a .btn.xs.danger:hover:not(:disabled){color:var(--err)}
+@media (hover:hover){.dk:not(:hover,:focus-within) .dh-a{visibility:hidden}}
 .dl{display:grid;grid-template-columns:var(--nw) var(--nw) 2ch max-content;white-space:pre}
-.dn{padding-right:1ch;text-align:right;color:var(--faint);font-size:11.5px;user-select:none}
+.dn{padding-right:1ch;text-align:right;color:var(--faint);font-size:11.5px;user-select:none;background:color-mix(in srgb,var(--text) 3%,transparent)}
+.dl>.dn:nth-child(2){border-right:1px solid var(--line)}
 .ds{text-align:center;user-select:none;color:var(--faint)}
 .dc{padding-right:16px}
 .dl.add{background:var(--add)}
@@ -155,8 +173,8 @@ html[data-scheme=light] :is(.gs,.gm,.ga){color-scheme:light}
 .hs-more{margin:8px auto;display:flex}
 .ci,.bh{padding:12px 14px 10px 16px;border-bottom:1px solid var(--line)}
 .ci-h,.bh-t{display:flex;align-items:center;gap:8px;min-width:0}
-.ci-s,.bh-t h2{flex:0 1 auto;min-width:0;margin:0;font-size:15px;font-weight:600;line-height:1.35;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.ci-s{flex:1 1 0;white-space:normal;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:3}
+.ci-s,.bh-t h2{flex:0 1 auto;min-width:0;margin:0;font-size:14px;font-weight:600;line-height:1.35;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ci-s{flex:1 1 0;white-space:normal;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2}
 .ci-b{margin:6px 0 0;max-height:110px;overflow:auto;font:12.5px/1.5 var(--font);white-space:pre-wrap;overflow-wrap:anywhere;color:var(--dim)}
 .ci-m,.bh-m{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;margin-top:7px;font-size:12px;color:var(--dim)}
 .ci-m b{color:var(--text);font-weight:600}
@@ -164,7 +182,7 @@ html[data-scheme=light] :is(.gs,.gm,.ga){color-scheme:light}
 .bh-m span:first-child{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 
 /* ---- Branches ---- */
-.br{display:flex;align-items:center;gap:7px;height:30px;padding:0 8px;border-radius:6px;font-size:13px;white-space:nowrap;cursor:pointer}
+.br{display:flex;align-items:center;gap:7px;height:28px;padding:0 8px;border-radius:6px;font-size:13px;white-space:nowrap;cursor:pointer}
 .br:hover{background:var(--hover)}
 .br[aria-selected=true]{background:var(--sel-bg)}
 .br svg{width:14px;height:14px;color:var(--faint)}
