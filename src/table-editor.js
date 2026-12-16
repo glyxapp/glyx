@@ -57,8 +57,9 @@ export async function openTable(env, { plugin, key, title }) {
     view.picked = new Set([...view.picked].filter((id) => tb.rows.some((r) => r.id === id)));
     draw();
   };
-  const write = async (put, remove = []) => {
-    const r = await env.invoke("table_write", { plugin, key, put, remove });
+  /** `merge`: each row of `put` names only the fields to change (a CSV's), not the whole row. */
+  const write = async (put, remove = [], merge = false) => {
+    const r = await env.invoke("table_write", { plugin, key, put, remove, ...(merge ? { merge } : {}) });
     await reload();
     return r;
   };
@@ -244,7 +245,8 @@ export async function openTable(env, { plugin, key, title }) {
     }
     if (!(await ask(`${t("Import from the CSV?")} ${said}`, [[t("Import"), "primary", true], [t("Cancel"), "", false]]))) return;
     try {
-      await write(r.rows);
+      // A row there already takes only the file's columns: the fields it has no column for stay.
+      await write(r.rows, [], true);
       env.notify(t("Imported {n} rows into {table}", { n: r.rows.length.toLocaleString(lang), table: name }));
     } catch (e) {
       void ask(t("Nothing was imported: {error}", { error: e?.message || e }), [[t("OK"), "primary", true]]);

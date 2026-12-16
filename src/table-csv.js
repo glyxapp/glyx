@@ -158,10 +158,12 @@ function convert(spec, raw, lang, plain = false) {
 }
 
 /**
- * What a CSV's text would do to a table: `rows` to put (each whole, with its id: one from the file
- * when it has one, else `newId()`), how many are new and how many change rows there, the columns
- * left out (not a field), and the problems ({ line, message }: line 2 is the first row). With
- * problems nothing should be written.
+ * What a CSV's text would do to a table: `rows` to put (with its id: one from the file when it has
+ * one, else `newId()`), how many are new and how many change rows there, the columns left out (not
+ * a field), and the problems ({ line, message }: line 2 is the first row). With problems nothing
+ * should be written. A row is the file's columns only, to be written over the row there (merged,
+ * table_write `merge`): a field the file has no column for stays as it is, and an empty cell of a
+ * row there (`have`) is null, which empties that field.
  */
 export function rowsFromCsv(fields, input, { have = new Set(), newId, lang = "en" } = {}) {
   const records = parseCsv(input);
@@ -201,10 +203,17 @@ export function rowsFromCsv(fields, input, { have = new Set(), newId, lang = "en
         wrong.add(f);
       }
       else if (value !== undefined) row[f] = value;
+      else row[f] = null;
     });
+    const there = !!id && have.has(id);
     for (const [f, spec] of Object.entries(fields)) {
-      if (spec.required && row[f] == null && spec.default === undefined && !wrong.has(f)) problems.push({ line, message: t("{field}: is required", { field: text(spec.label, lang) || f }) });
+      // A row there keeps a required field the file has no column for.
+      if (there && !colOf.includes(f)) continue;
+      const missing = row[f] == null && (there || spec.default === undefined);
+      if (spec.required && missing && !wrong.has(f)) problems.push({ line, message: t("{field}: is required", { field: text(spec.label, lang) || f }) });
     }
+    // A new row has nothing to empty: its empty cells are no value (its defaults come instead).
+    if (!there) for (const f of Object.keys(row)) if (row[f] === null) delete row[f];
     if (id && !/^[A-Za-z0-9_.:-]{1,64}$/.test(id)) problems.push({ line, message: t("id \"{id}\": 1–64 of A–Z, a–z, 0–9, _ - . :", { id }) });
     if (id && seen.has(id)) problems.push({ line, message: t("id \"{id}\" is twice in the file", { id }) });
     if (id) seen.add(id);

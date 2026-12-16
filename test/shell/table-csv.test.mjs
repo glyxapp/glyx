@@ -15,6 +15,20 @@ const FIELDS = {
   note: { type: "string", label: { en: "Note", vi: "Ghi chú" } },
 };
 
+/**
+ * The table after an import's rows are written as table_write `merge` writes them (upsert): over
+ * the row there, the fields a row names, null taking one away; a new row as it is.
+ */
+const written = (table, rows) => {
+  const out = new Map(table.map((r) => [r.id, { ...r }]));
+  for (const r of rows) {
+    const next = { ...(out.get(r.id) || {}), ...r };
+    for (const [k, v] of Object.entries(next)) if (v === null) delete next[k];
+    out.set(r.id, next);
+  }
+  return [...out.values()];
+};
+
 test("csv: out with a BOM, quoted where it must be, lists joined by ;, and back again", () => {
   const rows = [
     { id: "a", date: "2026-01-05", side: "buy", symbol: "FPT", qty: 100, tags: ["dài hạn", "VN30"], note: 'Mua "thêm", lần 2' },
@@ -25,7 +39,10 @@ test("csv: out with a BOM, quoted where it must be, lists joined by ;, and back 
   assert.match(csv, /a,2026-01-05,buy,FPT,100,,"dài hạn;VN30","Mua ""thêm"", lần 2"/);
   const back = rowsFromCsv(FIELDS, csv, { have: new Set(["a"]) });
   assert.deepEqual(back.problems, []);
-  assert.deepEqual(back.rows, rows);
+  assert.deepEqual(written([rows[0]], back.rows), rows);
+  // A row there empties what its file leaves empty; a new row just has no value there.
+  assert.equal(back.rows[0].done, null);
+  assert.ok(!("date" in back.rows[1]));
   assert.deepEqual([back.added, back.changed], [1, 1]);
 });
 
@@ -52,7 +69,7 @@ test("csv: a table exported and imported again is the table it was, numbers with
   ];
   const back = rowsFromCsv(FIELDS, toCsv(FIELDS, rows), { have: new Set(rows.map((r) => r.id)) });
   assert.deepEqual(back.problems, []);
-  assert.deepEqual(back.rows, rows);
+  assert.deepEqual(written(rows, back.rows), rows);
   // Read so only in a file of that form (cells between commas, the id first). Typed by hand with
   // no id, or saved by Excel where the decimal mark is a comma, 95.000 is ninety-five thousand.
   assert.equal(rowsFromCsv(FIELDS, "symbol,qty\nFPT,95.000\n").rows[0].qty, 95000);
@@ -62,6 +79,31 @@ test("csv: a table exported and imported again is the table it was, numbers with
   assert.equal(parseNumber("1.125", true), 1.125);
   assert.equal(parseNumber("1.125"), 1125);
   assert.equal(parseNumber("1e-7"), null);
+});
+
+test("csv: a file with fewer columns than the table changes only those columns of the rows there", () => {
+  const table = [
+    { id: "a", date: "2026-01-05", side: "sell", symbol: "FPT", qty: 100, tags: ["VN30"], note: "kept" },
+    { id: "b", symbol: "VNM", qty: 5, note: "also kept" },
+  ];
+  // Exported, a column taken out in Excel (note), another renamed (qty to Amount, left out as no
+  // field), and the prices changed: the rows keep their note and their quantity.
+  const csv = "id,date,side,symbol,Amount,done,tags\na,2026-01-05,sell,FPT,999,,VN30\nb,,,VNM,999,true,\n";
+  const r = rowsFromCsv(FIELDS, csv, { have: new Set(["a", "b"]) });
+  assert.deepEqual(r.problems, [], "qty is required, but these rows have it already");
+  assert.deepEqual(r.ignored, ["Amount"]);
+  assert.deepEqual([r.added, r.changed], [0, 2]);
+  assert.deepEqual(written(table, r.rows), [
+    { id: "a", date: "2026-01-05", side: "sell", symbol: "FPT", qty: 100, tags: ["VN30"], note: "kept" },
+    { id: "b", symbol: "VNM", qty: 5, done: true, note: "also kept" },
+  ]);
+  // The same file brings a new row: that one needs what is required, as before.
+  const more = rowsFromCsv(FIELDS, `${csv}c,,,HPG,1,,\n`, { have: new Set(["a", "b"]) });
+  assert.deepEqual(more.problems, [{ line: 4, message: "Quantity: is required" }]);
+  // A column there with its cell emptied empties a field, and a required one cannot be.
+  const cleared = rowsFromCsv(FIELDS, "id,symbol,qty,note\na,FPT,1,\nb,,2,x\n", { have: new Set(["a", "b"]) });
+  assert.deepEqual(cleared.problems, [{ line: 3, message: "Symbol: is required" }]);
+  assert.equal(cleared.rows[0].note, null);
 });
 
 test("csv: what is wrong is said by line, and an unknown column is left out", () => {

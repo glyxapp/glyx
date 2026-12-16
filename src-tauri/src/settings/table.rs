@@ -35,23 +35,26 @@ pub fn table_read(state: State<'_, AppState>, plugin: String, key: String) -> Ca
     }))
 }
 
-/// Rows changed or added (`put`, each whole: `replace`), and rows deleted (`remove`), in one
-/// write that every page of the plugin hears. Every row is checked first; one wrong and nothing
-/// is written. Returns the table's new revision.
+/// Rows changed or added (`put`), and rows deleted (`remove`), in one write that every page of
+/// the plugin hears. Each row of `put` is the whole row (`replace`: a form's, where a field left
+/// out is one emptied), or with `merge` only the fields it names over the row there (`upsert`,
+/// null taking one away: a CSV's, whose columns may be fewer than the table's fields). Every row
+/// is checked first; one wrong and nothing is written. Returns the table's new revision.
 #[tauri::command(async)]
-pub fn table_write(app: AppHandle, state: State<'_, AppState>, plugin: String, key: String, put: Vec<Value>, remove: Vec<String>) -> CallResult<Value> {
+pub fn table_write(app: AppHandle, state: State<'_, AppState>, plugin: String, key: String, put: Vec<Value>, remove: Vec<String>, merge: Option<bool>) -> CallResult<Value> {
     let (decl, decls, editable) = find(&state, &plugin, &key)?;
     if !editable {
         return Err(CallError::new(Code::ReadOnly, "This widget is not installed: its table can be read and saved as CSV, not changed."));
     }
     let fields = decl.fields.clone().unwrap_or_default();
+    let mode = if merge == Some(true) { Mode::Upsert } else { Mode::Replace };
     let current = state.storage.state_load(&plugin, None, &key, &decl)?;
     // A CSV may bring more rows than a page's batch: checked a thousand at a time, each against
     // the table as the ones before leave it, and written in one patch.
     let mut patch = Map::new();
     let mut value = current.value.as_object().cloned().unwrap_or_default();
     for (n, chunk) in put.chunks(table::MAX_BATCH).enumerate() {
-        let (p, _) = table::put(&fields, &Value::Object(value.clone()), chunk, Mode::Replace)
+        let (p, _) = table::put(&fields, &Value::Object(value.clone()), chunk, mode)
             .map_err(|e| if n == 0 { e } else { CallError::new(e.code, format!("{} (rows from {})", e.message, n * table::MAX_BATCH + 1)) })?;
         for (id, row) in &p {
             let kept: Map<String, Value> = row.as_object().into_iter().flatten().filter(|(_, v)| !v.is_null()).map(|(k, v)| (k.clone(), v.clone())).collect();

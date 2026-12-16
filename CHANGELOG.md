@@ -4,6 +4,10 @@ All notable changes to Glyx. The release workflow publishes the section of a ver
 
 ## [Unreleased]
 
+### Settings
+
+- Importing a CSV into a table changes only the columns the file has. A file with fewer columns than the table, say one where you removed or renamed a column in Excel, used to empty those fields on every row it changed, without a word. An empty cell still empties its field.
+
 ### Sync and LAN
 
 - *Send on LAN*: a conversation that has reached 2000 messages and files keeps taking new ones: the oldest go to make room. A message that came in then used to be lost, and the screen kept redrawing.

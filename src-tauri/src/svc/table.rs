@@ -712,6 +712,22 @@ mod tests {
     }
 
     #[test]
+    fn a_csv_s_rows_merged_keep_the_fields_it_has_no_column_for() {
+        // Settings' CSV import writes with `merge` (settings/table.rs table_write): the rows of a
+        // file of fewer columns change only those, a null empties one, a new row gets defaults.
+        let rows = [json!({ "id": "a", "qty": 7, "note": null }), json!({ "id": "c", "symbol": "VNM", "qty": 11, "note": null }), json!({ "id": "n", "symbol": "SSI", "qty": 2 })];
+        let (p, _) = put(&fields(), &table(), &rows, Mode::Upsert).unwrap();
+        assert_eq!(p["a"], json!({ "date": "2026-01-05", "side": "buy", "symbol": "FPT", "qty": 7, "tags": ["Long"] }), "its date, side, symbol and tags stay");
+        assert_eq!(p["c"], json!({ "date": "2026-01-20", "side": "buy", "symbol": "VNM", "qty": 11, "note": null }), "its note emptied");
+        assert_eq!(p["n"], json!({ "symbol": "SSI", "qty": 2, "side": "buy" }));
+        // A required field emptied is refused, as a form's would be.
+        let e = put(&fields(), &table(), &[json!({ "id": "a", "symbol": null })], Mode::Upsert).unwrap_err();
+        assert_eq!(e.message, "rows[0].symbol: is required");
+        // Replace, as a form writes, is refused here: the row it would leave has no symbol.
+        assert_eq!(put(&fields(), &table(), &[json!({ "id": "a", "qty": 7 })], Mode::Replace).unwrap_err().message, "rows[0].symbol: is required");
+    }
+
+    #[test]
     fn whole_values() {
         assert!(check_value(&fields(), &table()).is_ok());
         assert!(check_value(&fields(), &json!({})).is_ok());
