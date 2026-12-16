@@ -1598,14 +1598,19 @@ impl Storage {
     /// cannot be read now.
     fn read(&self, path: &Path, doc: Doc) -> Result<Map<String, Value>, String> {
         let Some(bytes) = crate::files::read_opt(path).map_err(|e| format!("{} cannot be read ({e})", path.display()))? else { return Ok(Map::new()) };
-        let mut map: Map<String, Value> = serde_json::from_slice(&bytes).unwrap_or_else(|_| {
-            // A damaged file would be overwritten by the next save; keep it aside instead. A
-            // damaged cache is only dropped: it is rebuilt. One set aside before stays.
-            if doc != Doc::Cache && self.read_only().is_none() {
-                crate::files::set_aside(path);
+        let mut map: Map<String, Value> = match serde_json::from_slice(&bytes) {
+            Ok(map) => map,
+            Err(_) => {
+                // A damaged file would be overwritten by the next save; keep it aside instead. A
+                // damaged cache is only dropped: it is rebuilt. One set aside before stays. One
+                // that cannot be set aside now (a scanner or a sync client holds it) cannot be
+                // read either: no save goes over what may still be saved from it.
+                if doc != Doc::Cache && self.read_only().is_none() && !crate::files::set_aside(path) {
+                    return Err(format!("{} is damaged, and cannot be set aside now to keep it", path.display()));
+                }
+                Map::new()
             }
-            Map::new()
-        });
+        };
         strip_lab(&mut map);
         Ok(map)
     }

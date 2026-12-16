@@ -27,10 +27,23 @@ static WRITE: Mutex<()> = Mutex::new(());
 /// What this computer keeps of its own: `{ <widget id>: { <option>: value } }`. Empty when
 /// there is none, or the file does not read.
 pub fn load(data_root: &Path) -> Map<String, Value> {
-    std::fs::read(file(data_root)).ok().and_then(|b| serde_json::from_slice::<Value>(&b).ok()).and_then(|v| v.get("widgets").cloned()).and_then(|w| match w {
-        Value::Object(m) => Some(m),
-        _ => None,
-    }).unwrap_or_default()
+    read(data_root).unwrap_or_default()
+}
+
+/// The file's widgets: empty when there is no file; Err when it is there and does not read now
+/// (held by a scanner, damaged), so a write does not put the one widget it changes in place of
+/// every other's values.
+fn read(data_root: &Path) -> Result<Map<String, Value>, String> {
+    let path = file(data_root);
+    let Some(bytes) = crate::files::read_opt(&path).map_err(|e| format!("{} cannot be read now ({e})", path.display()))? else { return Ok(Map::new()) };
+    match serde_json::from_slice::<Value>(&bytes) {
+        Ok(Value::Object(doc)) => match doc.get("widgets") {
+            None => Ok(Map::new()),
+            Some(Value::Object(m)) => Ok(m.clone()),
+            Some(_) => Err(format!("{} is damaged", path.display())),
+        },
+        _ => Err(format!("{} is damaged", path.display())),
+    }
 }
 
 /// Lays this computer's own values over the options of the widgets they are kept for.
@@ -60,7 +73,7 @@ pub fn set(data_root: &Path, id: &str, values: &Map<String, Value>) -> Result<()
 
 /// `set`, `WRITE` held.
 fn set_held(data_root: &Path, id: &str, values: &Map<String, Value>) -> Result<(), String> {
-    let mut all = load(data_root);
+    let mut all = read(data_root)?;
     let mut mine = all.get(id).and_then(Value::as_object).cloned().unwrap_or_default();
     for (k, v) in values {
         if v.is_null() {
@@ -94,7 +107,7 @@ pub fn copy(data_root: &Path, from: &str, to: &str) {
 /// As Glyx starts: a widget removed a moment ago may still come back with Undo until then.
 pub fn prune(data_root: &Path, live: &std::collections::HashSet<&str>) {
     let _held = WRITE.lock().unwrap_or_else(|e| e.into_inner());
-    let all = load(data_root);
+    let Ok(all) = read(data_root) else { return };
     let gone: Vec<&String> = all.keys().filter(|id| !live.contains(id.as_str())).collect();
     if gone.is_empty() {
         return;
@@ -144,6 +157,12 @@ mod tests {
         assert_eq!(load(&dir)["w9"], json!({ "seconds": true }));
         prune(&dir, &std::collections::HashSet::from(["w9"]));
         assert_eq!(load(&dir).keys().collect::<Vec<_>>(), vec!["w9"]);
+        // The file damaged (cut short by a crash): no write takes it for none and puts one
+        // widget's values in place of all of them, nor does a prune.
+        std::fs::write(file(&dir), r#"{ "widgets": { "w9": { "seconds": tr"#).unwrap();
+        assert!(set(&dir, "w2", json!({ "city": "Hue" }).as_object().unwrap()).is_err());
+        prune(&dir, &std::collections::HashSet::new());
+        assert_eq!(std::fs::read_to_string(file(&dir)).unwrap(), r#"{ "widgets": { "w9": { "seconds": tr"#);
         let _ = std::fs::remove_dir_all(&dir);
     }
 

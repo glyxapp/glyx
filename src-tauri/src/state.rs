@@ -242,7 +242,9 @@ impl AppState {
             default_dir: locs.default,
             location_warnings: locs.warnings,
             missing_data: locs.missing_data,
-            location_unreadable: locs.unreadable.is_some(),
+            // Which glyx.yml is the user's is not known here either way: no sample is made, and
+            // nothing of theirs is let go of for not being in the one read.
+            location_unreadable: locs.unreadable.is_some() || locs.missing_config.is_some(),
             builtin_plugins,
             sdk,
         };
@@ -410,7 +412,7 @@ impl AppState {
         let moved = renumbered(&before.0, &before.1, &rt.config, &rt.widget_ids);
         // This computer's own values of options, over the file's (docs/sync.md §6.4); those of
         // widgets gone from the file are let go of as Glyx starts.
-        if startup && rt.error.is_none() {
+        if startup && rt.error.is_none() && !self.paths.location_unreadable {
             crate::device_options::prune(&self.paths.data_root, &rt.widget_ids.iter().flatten().map(String::as_str).collect());
         }
         crate::device_options::overlay(&mut rt.config, &rt.widget_ids, &crate::device_options::load(&self.paths.data_root));

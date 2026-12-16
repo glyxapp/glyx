@@ -47,6 +47,10 @@ pub struct Locations {
     /// so the default ones are read and nothing is written to them (`hold_missing`), and no new
     /// glyx.yml is made there. Says why, for the warning.
     pub unreadable: Option<String>,
+    /// The chosen config folder, when it is missing (a drive that mounts after login, a share):
+    /// `config` is the default then, with no sample dashboard made there, glyx.yml taking no
+    /// writes and this computer's own option values kept (`hold_missing`).
+    pub missing_config: Option<PathBuf>,
 }
 
 /// `%APPDATA%\Glyx` (Tauri's `config_dir()/Glyx`); computed here because the statusline
@@ -65,7 +69,7 @@ pub fn default_dir() -> Option<PathBuf> {
 
 pub fn resolve() -> Option<Locations> {
     if let Some(dir) = crate::state::isolated_config_dir() {
-        return Some(Locations { config: dir.clone(), data: dir.clone(), default: dir, warnings: Vec::new(), missing_data: None, unreadable: None });
+        return Some(Locations { config: dir.clone(), data: dir.clone(), default: dir, warnings: Vec::new(), missing_data: None, unreadable: None, missing_config: None });
     }
     Some(resolve_in(default_dir()?))
 }
@@ -78,17 +82,17 @@ fn resolve_in(default: PathBuf) -> Locations {
             // start a second copy of their dashboard and data.
             log::warn!("{e}");
             let why = format!("{e}. Glyx shows the default folder {} read-only until it can be read; fix or remove the file, then restart Glyx.", default.display());
-            return Locations { config: default.clone(), data: default.clone(), warnings: vec![why.clone()], default, missing_data: None, unreadable: Some(why) };
+            return Locations { config: default.clone(), data: default.clone(), warnings: vec![why.clone()], default, missing_data: None, unreadable: Some(why), missing_config: None };
         }
     };
     let mut warnings = Vec::new();
-    let config = match pointer.config {
-        Some(dir) if dir.is_dir() => dir,
+    let (config, missing_config) = match pointer.config {
+        Some(dir) if dir.is_dir() => (dir, None),
         Some(dir) => {
-            warnings.push(format!("The config folder {} is not available, so the default folder is used until it is back.", dir.display()));
-            default.clone()
+            warnings.push(format!("The config folder {} is not available, so Glyx shows the default folder and saves no change to the dashboard until it is back; restart Glyx once it is.", dir.display()));
+            (default.clone(), Some(dir))
         }
-        None => default.clone(),
+        None => (default.clone(), None),
     };
     // A missing data folder is not stood in for quietly: two copies of the user's data would
     // part ways. The default is read, and written only once the user says so.
@@ -97,7 +101,7 @@ fn resolve_in(default: PathBuf) -> Locations {
         Some(dir) => (default.clone(), Some(dir)),
         None => (default.clone(), None),
     };
-    Locations { config, data, default, warnings, missing_data, unreadable: None }
+    Locations { config, data, default, warnings, missing_data, unreadable: None, missing_config }
 }
 
 /// What a page and Settings are told while the chosen data folder `dir` is missing.
@@ -120,6 +124,9 @@ pub fn hold_missing(locs: &Locations) {
     // writing glyx.yml here would start a second dashboard beside theirs.
     if let Some(why) = &locs.unreadable {
         hold_config(&locs.config, Some(format!("Settings are not saved: Glyx cannot read location.json, so it does not know which glyx.yml is yours. {why}")));
+    } else if let Some(dir) = &locs.missing_config {
+        // A dashboard saved here would part from the user's, in the folder that is back later.
+        hold_config(&locs.config, Some(format!("Settings are not saved: your config folder {} is not available. Restart Glyx once it is back.", dir.display())));
     }
 }
 
@@ -265,7 +272,10 @@ pub fn relocate(locs: &Locations, kind: Kind, target: Option<PathBuf>, adopt: bo
         Kind::Data => ["data", "state"].iter().any(|n| dir.join(n).is_dir()),
     };
     if !adopt {
-        if present(&target) {
+        // Not only a dashboard or data of Glyx's: any folder or file of the names moved (a
+        // `backup` of the user's own in a cloud folder's root) would get Glyx's merged in, be
+        // taken away on a failed copy, and be moved along at the next move.
+        if present(&target) || kind.items().iter().any(|name| target.join(name).exists()) {
             return Err(MoveError::Occupied);
         }
         let mut copied: Vec<PathBuf> = Vec::new();
@@ -283,6 +293,16 @@ pub fn relocate(locs: &Locations, kind: Kind, target: Option<PathBuf>, adopt: bo
                 return Err(fail(format!("Copying {name} failed: {e}")));
             }
             copied.push(to);
+        }
+        // On the disk before the originals go: a power cut or a drive pulled in the next
+        // seconds would otherwise leave Glyx pointing at copies that never reached it.
+        for p in &copied {
+            if let Err(e) = flush_all(p) {
+                for p in &copied {
+                    let _ = remove_all(p);
+                }
+                return Err(fail(format!("The copy in {} could not be written to the disk: {e}", p.display())));
+            }
         }
     }
     let value = (!same_dir(&target, &locs.default)).then_some(target);
@@ -317,6 +337,18 @@ pub fn copy_all(from: &Path, to: &Path) -> std::io::Result<()> {
         Ok(())
     } else {
         std::fs::copy(from, to).map(|_| ())
+    }
+}
+
+/// Every file under `p` written through to the disk (`sync_all`).
+fn flush_all(p: &Path) -> std::io::Result<()> {
+    if p.is_dir() {
+        for e in std::fs::read_dir(p)? {
+            flush_all(&e?.path())?;
+        }
+        Ok(())
+    } else {
+        std::fs::OpenOptions::new().write(true).open(p)?.sync_all()
     }
 }
 
@@ -380,6 +412,28 @@ mod tests {
         relocate(&locs, Kind::Config, Some(other.clone()), true).unwrap();
         assert_eq!(std::fs::read_to_string(other.join("glyx.yml")).unwrap(), "theirs");
         assert!(synced.join("glyx.yml").is_file(), "adopting leaves the old files alone");
+
+        // A folder with a `backup` of the user's own (not Glyx's): not taken for an empty one.
+        let cloud = root.join("cloud");
+        std::fs::create_dir_all(cloud.join("backup")).unwrap();
+        std::fs::write(cloud.join("backup").join("photos.zip"), "mine").unwrap();
+        let locs = resolve_in(default.clone());
+        assert_eq!(relocate(&locs, Kind::Config, Some(cloud.clone()), false), Err(MoveError::Occupied));
+        assert_eq!(std::fs::read_to_string(cloud.join("backup").join("photos.zip")).unwrap(), "mine");
+
+        // A chosen config folder that is missing as Glyx starts (a drive mounted later): the
+        // default is shown, glyx.yml there takes no write, and it is said which folder is missing.
+        let gone = root.join("unplugged");
+        let mut pointer = read_pointer(&default).unwrap();
+        pointer.config = Some(gone.clone());
+        write_pointer(&default, &pointer).unwrap();
+        let locs = resolve_in(default.clone());
+        assert_eq!((locs.config.clone(), locs.missing_config.clone()), (default.clone(), Some(gone.clone())));
+        hold_missing(&locs);
+        assert!(config_writable(&default.join("glyx.yml")).is_err());
+        hold_config(&default, None);
+        pointer.config = Some(other.clone());
+        write_pointer(&default, &pointer).unwrap();
 
         // Back to the default removes the pointer.
         let locs = resolve_in(default.clone());

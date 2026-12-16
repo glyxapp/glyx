@@ -74,7 +74,17 @@ fn snapshot_within(storage: &Storage, backup_dir: &Path, stamp: &str, limit: usi
     // What widgets wrote a moment ago is in memory and goes in either way; on disk it is too now.
     let _ = storage.flush();
     let dir = backup_dir.join(SNAPSHOTS);
-    let mut index = read_json(&index_path(storage.root())).unwrap_or_else(|| json!({}));
+    // The index there but not readable now (held, damaged): no snapshot this time. Taken for none,
+    // a new computer id was made and the holds and gaps dropped: this computer's snapshots became
+    // another install's, and the ones held for 30 days could go.
+    let mut index = match crate::files::read_opt(&index_path(storage.root())) {
+        Ok(None) => json!({}),
+        Ok(Some(bytes)) => match serde_json::from_slice::<Value>(&bytes) {
+            Ok(v) if v.is_object() => v,
+            _ => return Err(format!("{} is damaged; no data backup is taken until it is mended", index_path(storage.root()).display())),
+        },
+        Err(e) => return Err(format!("{} cannot be read now ({e}); no data backup this time", index_path(storage.root()).display())),
+    };
     let before = index.get("rev").and_then(Value::as_object).cloned();
     // The snapshots kept for a while whatever comes after them (`hold`) stay noted.
     let held = index.get("hold").cloned();
@@ -375,7 +385,15 @@ pub fn load(backup_dir: &Path, name: &str) -> Result<Map<String, Value>, String>
 /// on any of its computer's before it: those stay, as nothing is deleted on what could not be
 /// read. Another computer's newest stays whether or not that computer is still in use: nothing
 /// here can tell (an earlier install's go from Clean up, `drop_others`).
+///
+/// With no `here` (a write of glyx.yml that has no data folder at hand: a restore, a dashboard
+/// change from sync, an upgrade of the file) no snapshot goes: which of them are this computer's,
+/// and held for 30 days (`safety`), is in the index of the data folder, unread then. The next
+/// prune that knows the folder does it.
 pub fn prune(backup_dir: &Path, here: Option<&Path>) {
+    if here.is_none() {
+        return;
+    }
     prune_at(backup_dir, here, now_ms());
 }
 
@@ -1321,6 +1339,10 @@ mod tests {
             assert!(take(&s, &t.backup(), at(stamp)).unwrap());
         }
         assert_eq!(stamps(&t.backup()), ["20261101-090100", "20261102-090100", "20261109-100000", "20261109-120000"]);
+        // A prune that does not know the data folder (a restore, a dashboard from sync) takes
+        // none of them: the hold is in that folder's index.
+        prune(&t.backup(), None);
+        assert_eq!(stamps(&t.backup()), ["20261101-090100", "20261102-090100", "20261109-100000", "20261109-120000"]);
         // Its time up, it goes with the next pruning.
         let mut index = read_json(&index_path(s.root())).unwrap();
         index["hold"][&held] = json!(1);
@@ -1372,6 +1394,25 @@ mod tests {
         crate::svc::seal::TEST_KEY.with(|k| *k.borrow_mut() = mine);
         assert!(r.warnings.len() == 1 && r.warnings[0].contains("recovery key"), "{:?}", r.warnings);
         assert_eq!((other.get(TODO, "codes"), other.get(TODO, "todo:Home")), (Value::Null, json!([{ "id": "a" }])));
+    }
+
+    /// The index of this computer's snapshots there but damaged: no snapshot, rather than one
+    /// under a new computer id with the holds and gaps forgotten. Mended, they go on.
+    #[test]
+    fn a_damaged_index_takes_no_snapshot_under_a_new_name() {
+        let t = Temp::new("index");
+        let s = t.storage("root");
+        let items = decl(&todo_decls(), "items");
+        s.state_write(TODO, None, "todo:Home", &items, insert("a"), 1).unwrap();
+        assert!(snapshot(&s, &t.backup(), "20261101-090100").unwrap());
+        let text = std::fs::read(index_path(s.root())).unwrap();
+        std::fs::write(index_path(s.root()), &text[..text.len() / 2]).unwrap();
+        s.state_write(TODO, None, "todo:Home", &items, insert("b"), 1).unwrap();
+        assert!(snapshot(&s, &t.backup(), "20261101-090200").unwrap_err().contains("damaged"));
+        assert_eq!(stamps(&t.backup()), ["20261101-090100"]);
+        std::fs::write(index_path(s.root()), &text).unwrap();
+        assert!(snapshot(&s, &t.backup(), "20261101-090200").unwrap());
+        assert_eq!(by(&snap(&s, "20261101-090200")), by(&snap(&s, "20261101-090100")), "the same computer's");
     }
 
     #[test]

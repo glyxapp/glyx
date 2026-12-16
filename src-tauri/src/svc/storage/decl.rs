@@ -126,6 +126,9 @@ pub(super) fn star_of<'a>(pattern: &str, key: &'a str) -> Option<&'a str> {
 pub enum Write {
     Set(Value),
     Patch { patch: Value, default: Option<Value> },
+    /// `Patch` only while the revision is still `rev`: one worked out from the value as read
+    /// (a table's rows checked and merged against it) is not laid over a value changed since.
+    PatchAt { rev: u64, patch: Value, default: Option<Value> },
     Ops { ops: Vec<Op>, default: Option<Value> },
     /// Replaces the value only while its revision is still this one.
     Cas(u64, Value),

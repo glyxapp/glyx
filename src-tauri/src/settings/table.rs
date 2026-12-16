@@ -48,36 +48,44 @@ pub fn table_write(app: AppHandle, state: State<'_, AppState>, plugin: String, k
     }
     let fields = decl.fields.clone().unwrap_or_default();
     let mode = if merge == Some(true) { Mode::Upsert } else { Mode::Replace };
-    let current = state.storage.state_load(&plugin, None, &key, &decl)?;
-    // A CSV may bring more rows than a page's batch: checked a thousand at a time, each against
-    // the table as the ones before leave it, and written in one patch.
-    let mut patch = Map::new();
-    let mut value = current.value.as_object().cloned().unwrap_or_default();
-    for (n, chunk) in put.chunks(table::MAX_BATCH).enumerate() {
-        let (p, _) = table::put(&fields, &Value::Object(value.clone()), chunk, mode)
-            .map_err(|e| if n == 0 { e } else { CallError::new(e.code, format!("{} (rows from {})", e.message, n * table::MAX_BATCH + 1)) })?;
-        for (id, row) in &p {
-            let kept: Map<String, Value> = row.as_object().into_iter().flatten().filter(|(_, v)| !v.is_null()).map(|(k, v)| (k.clone(), v.clone())).collect();
-            value.insert(id.clone(), Value::Object(kept));
-        }
-        patch.extend(p);
-    }
     if remove.len() > table::MAX_BATCH * 10 || remove.iter().any(|id| !table::valid_id(id)) {
         return Err(CallError::bad_args("unknown rows to delete"));
-    }
-    for id in &remove {
-        patch.insert(id.clone(), Value::Null);
-    }
-    if patch.is_empty() {
-        return Ok(json!({ "rev": current.rev }));
     }
     // Rows are about to go: the data as it is now is kept (backup.rs `safety`).
     if !remove.is_empty() {
         crate::backup::safety(&state.storage, &state.paths.config_dir.join("backup"), std::time::SystemTime::now());
     }
-    // At the data version the table is stored at: the plugin's pages bring older rows up.
-    let v = current.v.max(1);
-    let written = state.storage.state_write(&plugin, None, &key, &decl, Write::Patch { patch: Value::Object(patch), default: Some(json!({})) }, v)?;
+    // Worked out against the table as read, and written only over that: a page or sync writing
+    // between has it read again (`PatchAt`), rather than a CSV's merged rows laid over theirs.
+    let mut tries = 0;
+    let written = loop {
+        let current = state.storage.state_load(&plugin, None, &key, &decl)?;
+        // A CSV may bring more rows than a page's batch: checked a thousand at a time, each
+        // against the table as the ones before leave it, and written in one patch.
+        let mut patch = Map::new();
+        let mut value = current.value.as_object().cloned().unwrap_or_default();
+        for (n, chunk) in put.chunks(table::MAX_BATCH).enumerate() {
+            let (p, _) = table::put(&fields, &Value::Object(value.clone()), chunk, mode)
+                .map_err(|e| if n == 0 { e } else { CallError::new(e.code, format!("{} (rows from {})", e.message, n * table::MAX_BATCH + 1)) })?;
+            for (id, row) in &p {
+                let kept: Map<String, Value> = row.as_object().into_iter().flatten().filter(|(_, v)| !v.is_null()).map(|(k, v)| (k.clone(), v.clone())).collect();
+                value.insert(id.clone(), Value::Object(kept));
+            }
+            patch.extend(p);
+        }
+        for id in &remove {
+            patch.insert(id.clone(), Value::Null);
+        }
+        if patch.is_empty() {
+            return Ok(json!({ "rev": current.rev }));
+        }
+        // At the data version the table is stored at: the plugin's pages bring older rows up.
+        let v = current.v.max(1);
+        match state.storage.state_write(&plugin, None, &key, &decl, Write::PatchAt { rev: current.rev, patch: Value::Object(patch), default: Some(json!({})) }, v) {
+            Err(e) if e.code == Code::Conflict && tries < table::RETRIES => tries += 1,
+            r => break r?,
+        }
+    };
     crate::bridge::tell_host(&app, &plugin, &decls, &[(key.clone(), written.clone())]);
     Ok(json!({ "rev": written.rev }))
 }

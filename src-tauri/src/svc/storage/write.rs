@@ -415,8 +415,11 @@ pub(super) fn write_in(m: &mut Map<String, Value>, key: &str, decl: &Decl, w: Wr
         Write::Cas(expected, _) | Write::Upgrade(expected, _) => {
             return Err(CallError::new(Code::Conflict, format!("state \"{}\" changed (revision {rev}, not {expected})", decl.name)));
         }
+        Write::PatchAt { rev: expected, .. } if expected != rev => {
+            return Err(CallError::new(Code::Conflict, format!("state \"{}\" changed (revision {rev}, not {expected})", decl.name)));
+        }
         Write::Delete => None,
-        Write::Patch { patch, default } => {
+        Write::Patch { patch, default } | Write::PatchAt { patch, default, .. } => {
             let mut base = current.clone().or(default).unwrap_or_else(empty);
             if decl.shape == Shape::Map {
                 // Something else stored under a map's key (older code's data) is refused, as ops

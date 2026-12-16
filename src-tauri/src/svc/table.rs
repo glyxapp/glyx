@@ -15,6 +15,9 @@ use crate::schema;
 /// A row holds at most this much (JSON).
 pub const ROW_BYTES: usize = 32 * 1024;
 /// A batch of `db.put` writes at most this many rows.
+/// How many times a table write is worked out again when the rows changed under it (`PatchAt`).
+pub const RETRIES: u32 = 5;
+
 pub const MAX_BATCH: usize = 1000;
 /// `db.query` gives at most this many rows unless asked for more (up to `MAX_LIMIT`).
 pub const DEFAULT_LIMIT: usize = 1000;

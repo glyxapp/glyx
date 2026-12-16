@@ -381,6 +381,8 @@ pub(super) struct Layout {
     /// up and its entry dropped, so it does not block its key for ever.
     missing: HashMap<String, (u32, Instant)>,
     give_up: Duration,
+    /// How long the group file must have been on this disk before a piece it names is given up.
+    header_wait: Duration,
     /// How old a piece no group names must be, by `arrived`, before it goes (`STRAY_AGE`).
     stray_age: Duration,
     /// Each file read or written (`_meta.json`, a shard, a group's own file), by name, as it was
@@ -423,6 +425,9 @@ const MISSING_TRIES: u32 = 3;
 const MISSING_FOR: Duration = Duration::from_secs(60);
 /// A piece missing from a file another computer wrote waits this many times longer.
 const OUTSIDE_WAIT: u32 = 10;
+/// And a piece is given up only once the group naming it has been here this long (`arrived`): a
+/// sync paused half-way (Wi-Fi, a lid closed) brings the rest hours later.
+const HEADER_WAIT: Duration = Duration::from_secs(24 * 3600);
 
 /// The fields of a group's document this Glyx writes.
 const GROUP_FIELDS: [&str; 10] = ["key", "entries", "rev", "v", "gone", "t", "pos", "col", "at", "pieces"];
@@ -462,6 +467,7 @@ impl Layout {
             retry: super::RETRY,
             missing: HashMap::new(),
             give_up: MISSING_FOR,
+            header_wait: HEADER_WAIT,
             stray_age: STRAY_AGE,
             seen: HashMap::new(),
             ats: HashMap::new(),
@@ -554,10 +560,10 @@ impl Layout {
         self.retry = d;
     }
 
-    /// How long a missing piece is waited for (tests).
+    /// How long a missing piece is waited for, and its group file must have been here (tests).
     #[cfg(test)]
-    pub fn set_give_up(&mut self, d: Duration) {
-        self.give_up = d;
+    pub fn set_give_up(&mut self, d: Duration, header_wait: Duration) {
+        (self.give_up, self.header_wait) = (d, header_wait);
     }
 
     /// How long a piece no group names is kept here before it goes (tests).
@@ -892,6 +898,8 @@ impl Layout {
         let mut pieces = Vec::new();
         let mut dropped = false;
         let mut partial = false;
+        // The group file has been here long enough for what it names to have come (HEADER_WAIT).
+        let settled = arrived(&self.dir.join(name)).and_then(|t| t.elapsed().ok()).is_some_and(|age| age >= self.header_wait);
         if let Some(split) = doc.get("pieces").and_then(Value::as_object).cloned() {
             let mut entries = doc.get("entries").and_then(Value::as_object).cloned().unwrap_or_default();
             'keys: for (k, s) in split {
@@ -903,7 +911,7 @@ impl Layout {
                     // readable: the key waits, rather than being lost by the next write.
                     let part = match crate::files::read_opt(&self.dir.join(p)) {
                         Ok(Some(b)) => serde_json::from_slice::<Value>(&b).map_err(|e| format!("a piece of \"{k}\" ({p}) is damaged ({e})")),
-                        Ok(None) if first && self.given_up(p, self.give_up) => {
+                        Ok(None) if first && self.given_up(p, self.give_up) && settled => {
                             // Still not there after several reads: what it held is lost already,
                             // and waiting longer only blocks the key.
                             log::warn!("{}: a piece of \"{k}\" ({p}) is still missing; the entry is dropped", self.dir.join(name).display());
@@ -917,7 +925,7 @@ impl Layout {
                         // missing is given up, later than at a first read: it may be the other
                         // computer's change, still on its way. Either way the group merges in
                         // without it (`partial`), and what memory holds of that part stays.
-                        Ok(None) if !first && (self.dropped.contains(p) || self.given_up(p, self.give_up * OUTSIDE_WAIT)) => {
+                        Ok(None) if !first && (self.dropped.contains(p) || (self.given_up(p, self.give_up * OUTSIDE_WAIT) && settled)) => {
                             if !self.dropped.contains(p) {
                                 log::warn!("{}: a piece of \"{k}\" ({p}) is still missing; what the rest holds is merged in", self.dir.join(name).display());
                             }
@@ -1027,7 +1035,11 @@ impl Layout {
             _ if !first => Err(format!("{} is not whole yet", path.display())),
             _ => {
                 let aside = self.may_tidy() && crate::files::set_aside(&path);
-                self.seen.insert(name.to_string(), (!aside).then_some(seen));
+                // Not set aside (read-only, or held): unreadable, never taken for none and written over.
+                if !aside {
+                    return Err(format!("{} is damaged, and is kept as it is", path.display()));
+                }
+                self.seen.insert(name.to_string(), None);
                 Ok(None)
             }
         }

@@ -53,6 +53,11 @@ fn tail_between(lo: &str, hi: Option<&str>) -> String {
         let fill = "0".repeat(zeros);
         return if next >= 2 { format!("{lo}{fill}{}", DIGITS[(next / 2) as usize] as char) } else { format!("{lo}{fill}0V") };
     }
+    // `hi` is the start of `lo`, or the same: not after it, as places written by another
+    // computer can be (two at one place). One after `lo`, rather than reading past `hi`'s end.
+    if same == h.len() {
+        return format!("{lo}V");
+    }
     let (a, b) = (digit(l[same]), digit(h[same]));
     if b > a + 1 {
         return format!("{}{}", &lo[..same], DIGITS[((a + b) / 2) as usize] as char);
@@ -176,6 +181,9 @@ pub fn assign(ids: &[String], old: &Map<String, Value>, now: u64) -> Map<String,
     out
 }
 
+/// The place and id of the last placed item at or before one of a list; None before the first.
+type Anchor = Option<(String, String)>;
+
 /// A list that two computers changed, in one order: each item at the place set later of the two
 /// it has (the larger place when both were set at once, so both computers choose the same), the
 /// items sorted by place, then by id. Returns the places, and whether the order is not `list`'s.
@@ -192,21 +200,29 @@ pub fn merged(list: &mut [Value], mine: &Map<String, Value>, theirs: &Map<String
             chosen.insert(id.clone(), p);
         }
     }
-    // An item with no place on either computer stays after the one before it.
-    let mut last: Option<String> = None;
-    let mut keyed: Vec<(String, String, u64, Value)> = Vec::with_capacity(list.len());
+    // An item with no place on either computer stays after the placed one before it (`anchor`),
+    // in the order it had; one before any placed item stays at the start. It is given a place of
+    // its own by `assign`, between its neighbours, rather than a made-up one that sorts where it
+    // does not stand ("~" after the last digit took the first item to the end).
+    let mut anchor: Option<(String, String)> = None;
+    let mut nth = 0usize;
+    let mut keyed: Vec<(Anchor, usize, String, Value)> = Vec::with_capacity(list.len());
     for (x, id) in list.iter().zip(&before) {
-        let (place, t) = chosen.get(id).cloned().unwrap_or_else(|| (format!("{}~", last.clone().unwrap_or_default()), now));
-        last = Some(place.clone());
-        keyed.push((place, id.clone(), t, x.clone()));
+        if let Some((p, _)) = chosen.get(id) {
+            anchor = Some((p.clone(), id.clone()));
+            nth = 0;
+        } else {
+            nth += 1;
+        }
+        keyed.push((anchor.clone(), nth, id.clone(), x.clone()));
     }
-    keyed.sort_by(|a, b| (&a.0, &a.1).cmp(&(&b.0, &b.1)));
-    let after: Vec<String> = keyed.iter().map(|k| k.1.clone()).collect();
+    keyed.sort_by(|a, b| (&a.0, a.1).cmp(&(&b.0, b.1)));
+    let after: Vec<String> = keyed.iter().map(|k| k.2.clone()).collect();
     for (slot, k) in list.iter_mut().zip(&keyed) {
         *slot = k.3.clone();
     }
     // Two items at one place (each computer added one at the end) are told apart from now on.
-    let stored: Map<String, Value> = keyed.iter().map(|(p, id, t, _)| (id.clone(), json!([p, t]))).collect();
+    let stored: Map<String, Value> = chosen.iter().map(|(id, (p, t))| (id.clone(), json!([p, t]))).collect();
     (assign(&after, &stored, now), after != before)
 }
 
@@ -246,6 +262,30 @@ mod tests {
             assert!(after > last && after.len() == HEAD);
             last = after;
         }
+    }
+
+    /// Places another computer wrote out of order (one at the start of the other, two the same):
+    /// a place after the lower one, never a read past the end of the other.
+    #[test]
+    fn places_out_of_order_make_no_panic() {
+        assert_eq!(tail_between("V1", Some("V")), "V1V");
+        assert_eq!(tail_between("V", Some("V")), "V0V");
+        assert!(between(Some("000100V1"), Some("000100V")).as_str() > "000100V1");
+    }
+
+    /// An item neither computer gave a place (added by a Glyx from before places, say) stays
+    /// where it stood among the others: at the start too, not taken to the end.
+    #[test]
+    fn an_item_with_no_place_stays_where_it_stood() {
+        let pos = assign(&ids(&["a", "b"]), &Map::new(), 0);
+        let item = |id: &str| json!({ "id": id });
+        let mut list: Vec<Value> = ["n", "a", "m", "b"].iter().map(|i| item(i)).collect();
+        let (placed, _) = merged(&mut list, &pos, &Map::new(), 50);
+        let order: Vec<&str> = list.iter().map(|x| x["id"].as_str().unwrap()).collect();
+        assert_eq!(order, ["n", "a", "m", "b"]);
+        let p = places(&placed, &["n", "a", "m", "b"]);
+        assert!(p.windows(2).all(|w| w[0] < w[1]), "{p:?}");
+        assert_eq!((placed["n"][1].as_u64(), placed["a"][1].as_u64()), (Some(50), Some(0)));
     }
 
     #[test]

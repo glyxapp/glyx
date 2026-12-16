@@ -2,6 +2,23 @@
 
 All notable changes to Glyx. The release workflow publishes the section of a version as its release notes, so write each one for people installing Glyx.
 
+## [Unreleased]
+
+### Data
+
+- A safety copy of your data, the one Glyx keeps for 30 days before a delete, an import or a restore, is no longer deleted before then by a restore of a config backup or a dashboard change from sync.
+- Widget data kept in a synced folder no longer loses a large value that the sync brings in over more than a day: a piece that is still on its way is waited for, rather than given up on with the value it belongs to.
+- A data file that is damaged and held by another program (a virus scan, OneDrive) is no longer taken for an empty one and written over; nor is the list of options kept on this computer alone. They are kept as they are until they can be set aside.
+- When the list of your data backups is damaged, Glyx takes no backup until it is mended, rather than start a new list under another name and lose track of the copies it was keeping.
+- Saving a table while a widget or sync changes it no longer puts back what it read a moment before: the rows are read again and the save made over them.
+- A list synced from a computer with an older Glyx keeps its first item first, instead of moving it to the end; and two computers giving a list items at the same place no longer stops Glyx.
+
+### Settings
+
+- When the config folder you chose is not there as Glyx starts (a drive or share that comes later), Glyx shows the default folder without writing to it: no sample dashboard is made there, Settings are not saved, and the options you keep on this computer alone are kept. Restart Glyx once the folder is back.
+- Moving the config or data folder into one that already has a folder or file of the same name, a `backup` folder of your own say, is refused instead of mixing Glyx's files into yours; and the copies are on the disk before the old ones are deleted.
+- Saving Settings in a dashboard written by a later Glyx keeps the settings this Glyx does not know.
+
 ## [1.4.4] - 2026-12-16
 
 ### Widgets and apps

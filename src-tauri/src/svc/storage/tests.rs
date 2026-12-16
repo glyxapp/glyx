@@ -35,6 +35,28 @@ fn keeps_a_damaged_file_aside() {
     std::fs::remove_dir_all(&dir).unwrap();
 }
 
+/// A damaged trash file that something holds (a scanner, a sync client) so it cannot be set
+/// aside: it is not taken for an empty one and written over at the next trashing.
+#[cfg(windows)]
+#[test]
+fn a_damaged_file_that_cannot_be_set_aside_is_not_written_over() {
+    use std::os::windows::fs::OpenOptionsExt;
+    let dir = std::env::temp_dir().join(format!("glyx-storage-held-damaged-{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&dir);
+    std::fs::create_dir_all(dir.join("data/trash")).unwrap();
+    let file = dir.join("data/trash/glyx.rss.json");
+    std::fs::write(&file, b"{ \"rss-0\": { \"keys\": { \"a\": 1 }, \"widg").unwrap();
+    // Held open with no sharing of delete: Windows refuses to rename it.
+    let held = std::fs::OpenOptions::new().read(true).share_mode(1).open(&file).unwrap();
+    let storage = Storage::new(dir.clone());
+    storage.set("glyx.rss", "@w/rss-1/seen", json!(1)).unwrap();
+    assert!(storage.trash_widget("glyx.rss", "rss-1", &json!({ "plugin": "glyx.rss" }), 0).is_err(), "not trashed over it");
+    let _ = storage.flush();
+    drop(held);
+    assert_eq!(std::fs::read(&file).unwrap(), b"{ \"rss-0\": { \"keys\": { \"a\": 1 }, \"widg", "kept as it was, for what can be saved from it");
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
 #[test]
 fn trashes_what_one_widget_left() {
     let dir = std::env::temp_dir().join(format!("glyx-storage-widget-test-{}", std::process::id()));
@@ -357,6 +379,23 @@ fn stale_code_rejected() {
     let refused = t.1.state_write(P, None, "seen", &seen, Write::Set(json!({"older": true})), 2).unwrap_err();
     assert_eq!((refused.code.as_str(), &*refused.message), ("READ_ONLY", NEWER_PLUGIN));
     assert_eq!(t.1.get(P, "seen"), json!({"newer": true}));
+}
+
+/// A table's rows worked out from the table as read (an upsert's merged row, a CSV) go only over
+/// that: a write between has them worked out again, not laid over it.
+#[test]
+fn a_patch_at_a_revision_is_refused_once_it_moved() {
+    let t = Temp::new("patch-at");
+    let rows = decl("rows", Kind::State, Shape::Map);
+    let first = t.1.state_write(P, None, "rows", &rows, Write::Patch { patch: json!({ "a": { "n": 1, "x": 1 } }), default: None }, 1).unwrap();
+    // A page changes row a's `x` after an import read the table.
+    t.1.state_write(P, None, "rows", &rows, Write::Patch { patch: json!({ "a": { "n": 1, "x": 2 } }), default: None }, 1).unwrap();
+    let stale = Write::PatchAt { rev: first.rev, patch: json!({ "a": { "n": 5, "x": 1 } }), default: None };
+    assert!(t.1.state_write(P, None, "rows", &rows, stale, 1).is_err_and(|e| e.code == "CONFLICT"));
+    assert_eq!(t.1.get(P, "rows")["a"]["x"], json!(2), "the page's change stays");
+    let now = t.1.state_load(P, None, "rows", &rows).unwrap().rev;
+    let fresh = Write::PatchAt { rev: now, patch: json!({ "a": { "n": 5, "x": 2 } }), default: None };
+    assert_eq!(t.1.state_write(P, None, "rows", &rows, fresh, 1).unwrap().value["a"], json!({ "n": 5, "x": 2 }));
 }
 
 #[test]
@@ -2005,13 +2044,38 @@ fn a_piece_missing_for_good_is_given_up() {
     std::fs::remove_file(dir.join(&piece)).unwrap();
     let s = t.reopen();
     assert_eq!(s.get(P, "hist"), Value::Null);
-    s.slot(P).lock().unwrap().open.get_mut(&(Doc::Data, P.to_string())).unwrap().layout.as_mut().unwrap().set_give_up(Duration::ZERO);
+    s.slot(P).lock().unwrap().open.get_mut(&(Doc::Data, P.to_string())).unwrap().layout.as_mut().unwrap().set_give_up(Duration::ZERO, Duration::ZERO);
     // Once it has been missing for several reads (the get above was one), the entry
     // is dropped and the key takes writes again.
     let tries = (0..10).position(|_| s.state_write(P, None, "hist", &map, Write::Set(json!({ "x": 1 })), 1).is_ok());
     assert!(tries.is_some(), "never given up");
     s.flush().unwrap();
     assert_eq!(t.reopen().get(P, "hist"), json!({ "x": 1 }));
+}
+
+#[test]
+fn a_piece_a_sync_has_not_brought_yet_is_waited_for_not_given_up_with_its_entry() {
+    // A sync client paused half-way: the group file came, one of its pieces not yet. However
+    // many reads find it missing, the key waits (no write is taken over it) while the group file
+    // is new here; the entry is never dropped, and comes whole when the piece does.
+    let t = Temp::new("piece-late");
+    let map = decl("hist", Kind::User, Shape::Map);
+    let value: Map<String, Value> = (0..3000).map(|i| (format!("d{i:05}"), json!({ "pad": "p".repeat(80) }))).collect();
+    t.1.state_write(P, None, "hist", &map, Write::Set(Value::Object(value.clone())), 1).unwrap();
+    let dir = t.0.join("data").join(P);
+    let piece = folder(&t, P).2[0].clone();
+    let held = std::fs::read(dir.join(&piece)).unwrap();
+    std::fs::remove_file(dir.join(&piece)).unwrap();
+    let group = std::fs::read(dir.join(disk::file_name("hist"))).unwrap();
+    let s = t.reopen();
+    assert_eq!(s.get(P, "hist"), Value::Null);
+    s.slot(P).lock().unwrap().open.get_mut(&(Doc::Data, P.to_string())).unwrap().layout.as_mut().unwrap().set_give_up(Duration::ZERO, Duration::from_secs(3600));
+    assert!((0..10).all(|_| s.state_write(P, None, "hist", &map, Write::Set(json!({ "x": 1 })), 1).is_err()), "no write over a key whose piece is on its way");
+    s.flush().unwrap();
+    assert_eq!(std::fs::read(dir.join(disk::file_name("hist"))).unwrap(), group, "its group file is as the other computer wrote it");
+    // The piece comes: the key reads whole.
+    std::fs::write(dir.join(&piece), held).unwrap();
+    assert_eq!(t.reopen().get(P, "hist"), Value::Object(value));
 }
 
 #[test]

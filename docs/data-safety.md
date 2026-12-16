@@ -38,6 +38,8 @@ Trước mỗi việc dưới đây host chụp dữ liệu như nó đang có, 
 
 Dữ liệu không đổi từ bản mới nhất thì bản mới nhất là bản được giữ, không ghi thêm. Không chụp được thì ghi log và việc vẫn chạy: bản an toàn không bao giờ chặn người dùng.
 
+Hạn giữ nằm trong chỉ mục của thư mục data, nên một lần dọn không có thư mục data trong tay (config backup do Restore, do dashboard từ sync, do nâng cấp glyx.yml ghi: `prune_backups(dir, None)`) không xoá bản chụp nào; lần dọn kế có biết thư mục sẽ làm. Chỉ mục có đó mà hỏng hay lúc này không đọc được thì không chụp (lưu vẫn được, có ghi log), chứ không chụp dưới một id máy mới mà quên hạn giữ và khoảng trống.
+
 ### 2.4 Khôi phục riêng dữ liệu (`data_backups`, `data_restore_preview`, `data_restore`)
 
 *Settings › Data & backups › Data backups* liệt kê mọi bản chụp (mới nhất trước; của máy khác có ghi chú; bản đang được giữ ghi tới ngày nào; bản hỏng ghi *damaged*). **Restore** gộp bản đó vào dữ liệu đang có, `glyx.yml` giữ nguyên: không lấy gì ra (§9.4 của widget-data.md), hỏi trước kèm số sẽ thêm; giá trị đơn khác nhau thì giữ bản hiện tại, hoặc nút *Restore, and take its values* lấy của bản chụp. Dữ liệu của một widget chỉ về widget cùng id đang có trên dashboard. Trước khi gộp, dữ liệu hiện tại được chụp (§2.3), nên một lần khôi phục cũng khôi phục lại được. **Back up now** chụp ngay.
@@ -57,7 +59,7 @@ Mỗi bản chụp mang `sum`: SHA-256 của `data` như được ghi. Sau khi g
 Phía trên sơ đồ là những gì đang có vấn đề, mỗi thứ một dòng, kèm cách sửa; không có gì thì chỉ một dòng: *All is well*.
 
 - **Saving**: vì sao lần lưu cuối chưa được, hoặc vì sao thư mục dữ liệu đang chỉ đọc.
-- **Data files**: các file kho đã đặt sang bên trong `data\`: `.damaged` (không đọc được), `.unmerged` (bản của máy kia không gộp được), kèm nút mở thư mục.
+- **Data files**: các file kho đã đặt sang bên trong `data\`: `.damaged` (không đọc được), `.unmerged` (bản của máy kia không gộp được), kèm nút mở thư mục. File hỏng mà lúc này không đặt sang bên được (trình quét virus hay ứng dụng đồng bộ đang giữ) không bị đọc thành rỗng: nó không đọc được, và không gì ghi đè lên nó cho tới khi đặt sang bên được. `device-config.json` cũng vậy.
 - **Data backups**: đã tắt, hoặc bao nhiêu bản không khôi phục được.
 - **Sync**: không tới được máy chủ hay thư mục, có thay đổi đang chờ, có giá trị lệch nhau. **Second copy**: lần chép gần nhất bị lỗi.
 

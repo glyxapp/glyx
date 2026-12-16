@@ -38,6 +38,8 @@ Before each of the actions below, the host takes a snapshot of the data as it is
 
 If the data has not changed since the newest copy, the newest copy is the one kept, and nothing more is written. If the snapshot fails, it is logged and the action still runs: a safety copy never blocks the user.
 
+The hold is in the data folder's index, so a prune with no data folder at hand (a config backup written by a restore, by a dashboard from sync, by an upgrade of glyx.yml: `prune_backups(dir, None)`) deletes no snapshot; the next one that knows the folder does. An index that is there but damaged or cannot be read now takes no snapshot (the save still goes, and it is logged), rather than one under a new computer id with the holds and gaps forgotten.
+
 ### 2.4 Restoring data alone (`data_backups`, `data_restore_preview`, `data_restore`)
 
 *Settings › Data & backups › Data backups* lists every snapshot (newest first; another computer's are marked; a copy being held shows until what date; a damaged copy shows *damaged*). **Restore** merges that copy into the current data, leaving `glyx.yml` as it is: it takes nothing out (§9.4 of widget-data.md), and asks first with the number of items it will add; for a single value that differs, the current one is kept, or the *Restore, and take its values* button takes the snapshot's. A widget's data goes back only to a widget with the same id currently on the dashboard. Before merging, the current data is snapshotted (§2.3), so a restore can itself be undone. **Back up now** takes a snapshot at once.
@@ -57,7 +59,7 @@ The top of *Settings › Data & backups*, *Where your things are*: a map of boxe
 Over the map, what is wrong, a row each, with what mends it; when nothing is, one row: *All is well*.
 
 - **Saving**: why the last save did not go through, or why the data folder is read-only.
-- **Data files**: the store files set aside in `data\`: `.damaged` (unreadable), `.unmerged` (the other computer's copy could not be merged), with a button to open the folder.
+- **Data files**: the store files set aside in `data\`: `.damaged` (unreadable), `.unmerged` (the other computer's copy could not be merged), with a button to open the folder. A damaged file that cannot be set aside now (a scanner or a sync client holds it) is not read as empty: it cannot be read, and nothing is written over it until it can be set aside. So too `device-config.json`.
 - **Data backups**: turned off, or how many cannot be restored.
 - **Sync**: the server or folder cannot be reached, a change waits, values differed. **Second copy**: the last copy failed.
 

@@ -737,9 +737,27 @@ pub fn migrated_value(value: &Value) -> Option<Value> {
     let mut value = value.clone();
     columns_to_grid(&mut value);
     legacy_pet(&mut value);
-    let mut cfg: Config = serde_json::from_value(value).ok()?;
+    let mut cfg: Config = serde_json::from_value(value.clone()).ok()?;
     migrate(&mut cfg);
-    serde_json::to_value(cfg).ok()
+    let mut out = serde_json::to_value(cfg).ok()?;
+    // Through `Config` and back, a key this Glyx does not know (a section or a setting a later
+    // Glyx sharing the folder added) was dropped, at the first Settings save. Kept as written.
+    keep_unknown(&value, &mut out);
+    Some(out)
+}
+
+/// Puts back in `out` the keys of `was` it lacks, in the objects both have, at every depth; a
+/// list is `out`'s as it is (the migration may have split a widget in two).
+fn keep_unknown(was: &Value, out: &mut Value) {
+    let (Value::Object(was), Value::Object(out)) = (was, out) else { return };
+    for (k, v) in was {
+        match out.get_mut(k) {
+            Some(o) => keep_unknown(v, o),
+            None => {
+                out.insert(k.clone(), v.clone());
+            }
+        }
+    }
 }
 
 /// Parses and validates a config given as JSON (starts with `{`) or YAML.
@@ -1496,6 +1514,22 @@ pages:
         let ids = parse("label: { pills: [ai#codex, ai#claude] }
 pages: [{ name: H, columns: [{ widgets: [{ plugin: glyx.ai-usage, id: ai }] }] }]").unwrap();
         assert_eq!(ids.label.pills.iter().map(PillCfg::source).collect::<Vec<_>>(), vec!["ai-chatgpt", "ai"]);
+    }
+
+    /// Settings writes back a file with retired plugins migrated: keys a later Glyx added (a
+    /// section, a setting of the theme) stay as written, not dropped through `Config`.
+    #[test]
+    fn a_migration_for_a_save_keeps_what_a_later_glyx_wrote() {
+        let file = serde_json::json!({
+            "later": { "x": 1 },
+            "theme": { "preset": "light", "glow": 3 },
+            "pages": [{ "name": "H", "widgets": [{ "plugin": "glyx.ai-usage", "id": "ai" }] }],
+        });
+        let out = migrated_value(&file).unwrap();
+        assert_eq!(out["later"], serde_json::json!({ "x": 1 }));
+        assert_eq!(out["theme"]["glow"], serde_json::json!(3));
+        assert_eq!(out["theme"]["preset"], serde_json::json!("light"));
+        assert!(!has_retired_plugins(&out));
     }
 
     #[test]

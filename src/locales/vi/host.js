@@ -14,8 +14,13 @@ export default {
   "Cannot read {path}: {e}": "Không đọc được {path}: {e}",
 
   // locations.rs
-  "The config folder {path} is not available, so the default folder is used until it is back.":
-    "Thư mục cấu hình {path} hiện không truy cập được, nên Glyx dùng thư mục mặc định cho tới khi nó trở lại.",
+  ["The config folder {path} is not available, so Glyx shows the default folder and saves no change to the dashboard "
+    + "until it is back; restart Glyx once it is."]:
+    "Thư mục cấu hình {path} hiện không truy cập được, nên Glyx hiện thư mục mặc định và không lưu thay đổi nào của dashboard "
+    + "cho tới khi nó trở lại; khi đó hãy khởi động lại Glyx.",
+  "Settings are not saved: your config folder {path} is not available. Restart Glyx once it is back.":
+    "Cài đặt không được lưu: thư mục cấu hình {path} của bạn hiện không truy cập được. Hãy khởi động lại Glyx khi nó trở lại.",
+  "The copy in {path} could not be written to the disk: {e}": "Bản chép trong {path} không ghi được xuống đĩa: {e}",
   ["The data folder {path} is not available, so Glyx runs read-only and keeps nothing widgets save. "
     + "Retry once it is back, or use the default folder (Settings › Data & backups)."]:
     "Thư mục dữ liệu {path} không truy cập được, nên Glyx chạy ở chế độ chỉ đọc và không giữ lại gì widget lưu. "

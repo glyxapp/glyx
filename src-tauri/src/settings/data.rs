@@ -501,7 +501,7 @@ pub async fn storage_move(app: AppHandle, kind: String, dir: Option<String>, ado
     use tauri::Manager as _;
     let locs = {
         let p = &app.state::<AppState>().paths;
-        crate::locations::Locations { config: p.config_dir.clone(), data: p.data_root.clone(), default: p.default_dir.clone(), warnings: Vec::new(), missing_data: None, unreadable: None }
+        crate::locations::Locations { config: p.config_dir.clone(), data: p.data_root.clone(), default: p.default_dir.clone(), warnings: Vec::new(), missing_data: None, unreadable: None, missing_config: None }
     };
     let target = dir.filter(|d| !d.trim().is_empty()).map(PathBuf::from);
     // What widgets stored a moment ago goes with the files; from then on the data folder takes no
