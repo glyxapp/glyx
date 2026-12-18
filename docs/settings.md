@@ -578,7 +578,7 @@ Thiết kế ban đầu (phác thảo trên và bảng dưới); những gì đ�
   - *Duplicate:* chèn bản sao (có thay đổi nháp, `id` mới `<plugin>-<n>`, bỏ `stack`/`hidden`/`y`) ngay sau widget trong danh sách, sau các widget cùng stack; bản sao vào chỗ đầu tiên vừa, rồi settings của nó mở ra. Secret không chép được (Settings không đọc lại được), nên báo user nhập lại.
   - *Move to page:* chuyển widget xuống cuối danh sách của trang kia bằng patch `move`, bỏ `y` để nó vào chỗ đầu tiên vừa. Ghi `id` nếu chưa có để tray, pills và secret vẫn tìm thấy nó; rời stack (stack còn một widget thì bỏ tên).
   - *Turn off / Turn on:* ghi hoặc xoá `hidden: true` (§3.2). Widget tắt không dựng iframe, không refresh, không tính vào quyền `keys`; dashboard bỏ qua nó. Edit layout vẫn vẽ nó, mờ, viền đứt, nhãn *Off* và nút *Turn on*.
-  - *Remove:* hỏi xác nhận, nói thêm nếu widget có secret.
+- **Remove** (cạnh *Actions*): hỏi xác nhận ngay ở chân drawer, nói thêm nếu widget có secret.
 
 ### 7.4 Thêm widget
 
@@ -596,8 +596,8 @@ Nút **+** trên thanh tiêu đề (cạnh nút Mini apps; trước đây là h�
   - `icon`: tên một icon có sẵn (`clock`, `calendar`, `hourglass`, `rss`, `flame`, `tag`, `news`, `chart`, `cloud-sun`, `cpu`, `pulse`, `keyboard`, `sparkle`, `chat`, `bookmark`, `checklist`; là các symbol `w-<tên>` trong `src/index.html`), hoặc một emoji. Không có thì dùng chữ cái đầu của tên.
   - `category`: `time`, `news`, `data` (markets và thời tiết), `system` (hệ thống và AI) hoặc `productivity`. Giá trị khác hoặc bỏ trống thì vào *Other*.
 - Bước tiếp chọn cỡ (`src/add-size.js`): các cỡ của plugin trên lưới 24 ô, widget chạy thử ở cỡ đang chọn; mặc định là cỡ `size.default` của plugin. Chọn cỡ khác thì widget là *Fixed*.
-- Chọn xong thì widget được chèn vào cuối danh sách của trang với `id` mới (`<plugin-short>-<n>`), không `y` nên vào chỗ đầu tiên vừa, và drawer settings của nó mở ngay sau khi dashboard nạp lại.
-- Nhờ vậy plugin có field `required` (ví dụ monitor cần target) được điền luôn, và đóng drawer khi chưa điền vẫn giữ widget ở trạng thái *setup*.
+- Chọn xong thì widget được chèn vào cuối danh sách của trang với `id` mới (`<plugin-short>-<n>`), không `y` nên vào chỗ đầu tiên vừa, và thế là xong: title là tên plugin (hoặc tên của setup), option là mặc định, không hỏi gì thêm.
+- Chỉ widget còn ở trạng thái *setup* (field `required` trống, ví dụ monitor cần target, hoặc thiếu secret) mới mở drawer settings ngay sau khi dashboard nạp lại, ở tab *Options* và đúng field đó, để điền luôn; đóng drawer khi chưa điền vẫn giữ widget ở trạng thái *setup*.
 
 ### 7.5 Edit layout
 

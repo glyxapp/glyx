@@ -10,14 +10,14 @@ All notable changes to Glyx. The release workflow publishes the section of a ver
 - *RSS*: with *Feed URLs*, clicking into an empty row lists well-known feeds by topic, and typing narrows them. Typing a site's address instead, `theverge.com` say, finds the feeds that site has and offers them.
 - *RSS*: a site's address saved where a feed goes is read through the feed the page links to; when that feed is on another site, the widget says its address rather than *not a valid RSS or Atom feed*.
 - *RSS*: the *Developer blogs* template reads the GitHub Blog again; its feed had moved to another address.
+- *Service status*: *Other status pages* lists about 85 more services by topic (Zoom, Notion, Figma, Mistral AI, Sentry, Shopify…) when you click into an empty row, and typing narrows them. Typing a company's name or site instead, `zoom.us` say, finds its status page. A *Work apps* template; *AI services* also shows Mistral AI, Perplexity and Groq.
+- *Service status*: a page added by its address is named as the service is, not *Groq Status: Real-Time Visibility…* or *Service Status | Grammarly*.
+- *Monitor*: clicking into an empty URL of a target lists the web servers on this PC (a dev server, by its project's folder) and on your network (the router, a NAS), beside well-known services and Vietnamese sites; picking one fills the target's name too. An address typed without `http://`, `192.168.1.10:8006` say, is offered written out.
 
 ### Settings
 
 - *Add widget* is done once you pick a size: the widget keeps its own name as its title and its settings no longer open at the *Title* field. They open only when the widget needs something filled in first (a monitor's target, a token), at that field.
 - A widget's settings have *Remove* as a button of its own beside *Actions*, no longer inside that menu.
-- *Service status*: *Other status pages* lists about 85 more services by topic (Zoom, Notion, Figma, Mistral AI, Sentry, Shopify…) when you click into an empty row, and typing narrows them. Typing a company's name or site instead, `zoom.us` say, finds its status page. A *Work apps* template; *AI services* also shows Mistral AI, Perplexity and Groq.
-- *Service status*: a page added by its address is named as the service is, not *Groq Status: Real-Time Visibility…* or *Service Status | Grammarly*.
-- *Monitor*: clicking into an empty URL of a target lists the web servers on this PC (a dev server, by its project's folder) and on your network (the router, a NAS), beside well-known services and Vietnamese sites; picking one fills the target's name too. An address typed without `http://`, `192.168.1.10:8006` say, is offered written out.
 
 ## [1.4.5] - 2026-12-17
 

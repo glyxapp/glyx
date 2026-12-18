@@ -578,7 +578,7 @@ The initial design (the sketch above and the table below); what was actually bui
   - *Duplicate:* inserts a copy (with the draft changes, a new `id` `<plugin>-<n>`, without `stack`/`hidden`/`y`) right after the widget in the list, after the widgets of the same stack; the copy takes the first place that fits, then its settings open. Secrets cannot be copied (Settings cannot read them back), so the user is told to enter them again.
   - *Move to page:* moves the widget to the end of the other page's list with a `move` patch, dropping `y` so it takes the first place that fits. Writes `id` if missing so that the tray, pills and secrets still find it; leaves the stack (a stack left with one widget loses its name).
   - *Turn off / Turn on:* writes or removes `hidden: true` (§3.2). A turned-off widget builds no iframe, does not refresh, and does not count toward the `keys` permission; the dashboard skips it. Edit layout still draws it, faded, with a dashed border, an *Off* label and a *Turn on* button.
-  - *Remove:* asks for confirmation, saying more if the widget has secrets.
+- **Remove** (beside *Actions*): asks for confirmation in the footer, saying more if the widget has secrets.
 
 ### 7.4 Adding a widget
 
@@ -596,8 +596,8 @@ The **+** button in the title bar (after the Mini apps button; formerly a *+ Add
   - `icon`: the name of a built-in icon (`clock`, `calendar`, `hourglass`, `rss`, `flame`, `tag`, `news`, `chart`, `cloud-sun`, `cpu`, `pulse`, `keyboard`, `sparkle`, `chat`, `bookmark`, `checklist`; these are the `w-<name>` symbols in `src/index.html`), or an emoji. Without it, the first letter of the name is used.
   - `category`: `time`, `news`, `data` (markets and weather), `system` (system and AI) or `productivity`. Any other value or none goes to *Other*.
 - The next step chooses the size (`src/add-size.js`): the plugin's sizes on the 24-cell grid, with the widget running at the selected size; the default is the plugin's `size.default`. Choosing another size makes the widget *Fixed*.
-- Once chosen, the widget is inserted at the end of the page's list with a new `id` (`<plugin-short>-<n>`), without `y` so it takes the first place that fits, and its settings drawer opens right after the dashboard reloads.
-- That way a plugin with a `required` field (for example monitor needing a target) is filled in right away, and closing the drawer before filling it keeps the widget in the *setup* state.
+- Once chosen, the widget is inserted at the end of the page's list with a new `id` (`<plugin-short>-<n>`), without `y` so it takes the first place that fits, and that is all: its title is the plugin's name (or the setup's), its options the defaults, and nothing more is asked.
+- Only a widget left in the *setup* state, a `required` field empty (for example monitor needing a target) or a secret missing, opens its settings drawer right after the dashboard reloads, at the *Options* tab and that field, so it is filled in right away; closing the drawer before filling it keeps the widget in the *setup* state.
 
 ### 7.5 Edit layout
 
