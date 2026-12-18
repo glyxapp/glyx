@@ -1,6 +1,6 @@
 [package]
 name = "glyx"
-version = "1.4.6"
+version = "1.4.7"
 description = "Ultra-light desktop dashboard with sandboxed plugins"
 authors = ["Cleon"]
 license = "MIT"

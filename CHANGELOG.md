@@ -2,7 +2,7 @@
 
 All notable changes to Glyx. The release workflow publishes the section of a version as its release notes, so write each one for people installing Glyx.
 
-## [Unreleased]
+## [1.4.7] - 2026-12-18
 
 ### Settings
 
