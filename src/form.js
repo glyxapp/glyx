@@ -135,6 +135,10 @@ export function renderForm(schema, value, onChange, lang = navigator.language, s
     const row = h("div", { class: `f-row${inline ? " f-inline" : ""}`, "data-key": key }, label, shown);
     if (spec.description) row.append(h("div", { class: "f-desc" }, text(spec.description, lang)));
     row.append(msg);
+    // An error that comes while the user is typing here waits until they leave the field.
+    row.addEventListener("focusout", (e) => {
+      if (!row.contains(e.relatedTarget)) showError(key, true);
+    });
     return { row, msg };
   }
 
@@ -330,16 +334,33 @@ export function renderForm(schema, value, onChange, lang = navigator.language, s
     }
   }
 
+  /** The host's errors last given, keyed by top-level option name. */
+  let errors = {};
+  /** Whether the user is typing in `row`: a text box of it has the focus. */
+  const typing = (row) => {
+    const a = document.activeElement;
+    return !!a && row.contains(a) && (a.tagName === "TEXTAREA" || (a.tagName === "INPUT" && !["checkbox", "radio", "color", "range"].includes(a.type)));
+  };
+  /** Shows `key`'s error. A new one is held while its field is being typed in ("zoom.us" is no URL
+   *  yet, a suggestion may still come); one already shown follows the typing, and goes once fixed.
+   *  `left`: the user has just left the field, so whatever it is shows. */
+  function showError(key, left = false) {
+    const f = fields.get(key);
+    if (!f) return;
+    const m = errors[key];
+    if (m && f.msg.hidden && !left && typing(f.row)) return;
+    f.msg.hidden = !m;
+    f.msg.textContent = m || "";
+    f.row.classList.toggle("bad", !!m);
+  }
+
   return {
     el,
-    /** Shows host errors, keyed by top-level option name. */
+    /** Shows host errors, keyed by top-level option name; the field being typed in keeps a new one
+     *  until the user leaves it. */
     setErrors(byKey) {
-      for (const [key, f] of fields) {
-        const m = byKey[key];
-        f.msg.hidden = !m;
-        f.msg.textContent = m || "";
-        f.row.classList.toggle("bad", !!m);
-      }
+      errors = byKey || {};
+      for (const key of fields.keys()) showError(key);
     },
   };
 }

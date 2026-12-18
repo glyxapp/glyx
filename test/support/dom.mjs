@@ -99,6 +99,8 @@ export function fakeDom({ width = 1000, height = 700, layout = null } = {}) {
     set className(v) { this.setAttribute("class", v); }
     get id() { return this.attrs.get("id") ?? ""; }
     set id(v) { this.setAttribute("id", v); }
+    /** An input's kind, as a browser reflects it ("text" when none is given). */
+    get type() { return this.attrs.get("type") ?? (this.tagName === "INPUT" ? "text" : undefined); }
     get hidden() { return this.attrs.has("hidden"); }
     set hidden(on) { on ? this.attrs.set("hidden", "") : this.attrs.delete("hidden"); }
     get disabled() { return this.attrs.has("disabled"); }

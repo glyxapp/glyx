@@ -2,6 +2,12 @@
 
 All notable changes to Glyx. The release workflow publishes the section of a version as its release notes, so write each one for people installing Glyx.
 
+## [Unreleased]
+
+### Settings
+
+- An option no longer says its address is not valid while you are still typing it (`zoom.us`, before a suggestion comes): the message waits until you leave the field.
+
 ## [1.4.6] - 2026-12-18
 
 ### Widgets and apps

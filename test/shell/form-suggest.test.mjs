@@ -161,3 +161,39 @@ test("in a list of objects, a pick fills its field and the item's fields still e
   assert.deepEqual(changes.at(-1).targets[1], { name: "Mine", url: "https://github.com" });
   assert.equal(names[1].value, "Mine");
 });
+
+test("a field's new error waits while it is typed in, shows once the user leaves it, and one shown goes once fixed", (t) => {
+  const { f, restore } = form({ feed: { type: "url" }, other: { type: "url" }, on: { type: "boolean" } });
+  t.after(restore);
+  const [feed, other, on] = f.el.querySelectorAll("input");
+  const row = (input) => input.closest(".f-row");
+  const msg = (input) => row(input).querySelector(".f-msg");
+  // "zoom.us" is no URL yet, but the user is still typing (a suggestion may come).
+  feed.focus();
+  type(feed, "zoom.us");
+  f.setErrors({ feed: '"zoom.us" is not a valid URL', other: "Required", on: "Wrong" });
+  assert.equal(msg(feed).hidden, true);
+  assert.equal(row(feed).classList.contains("bad"), false);
+  // Another field's error shows at once.
+  assert.equal(msg(other).hidden, false);
+  assert.equal(msg(on).hidden, false);
+  // Leaving the field shows it; moving within the field does not.
+  row(feed).fire("focusout", { relatedTarget: feed });
+  assert.equal(msg(feed).hidden, true);
+  other.focus();
+  row(feed).fire("focusout", { relatedTarget: other });
+  assert.equal(msg(feed).hidden, false);
+  assert.equal(msg(feed).textContent, '"zoom.us" is not a valid URL');
+  // Back in it, a shown error follows the typing and goes once fixed.
+  feed.focus();
+  type(feed, "zoom.usx");
+  f.setErrors({ feed: '"zoom.usx" is not a valid URL' });
+  assert.equal(msg(feed).textContent, '"zoom.usx" is not a valid URL');
+  type(feed, "https://www.zoomstatus.com");
+  f.setErrors({});
+  assert.equal(msg(feed).hidden, true);
+  // A switch is not typed in: its error shows while it has the focus.
+  on.focus();
+  f.setErrors({ on: "Wrong" });
+  assert.equal(msg(on).hidden, false);
+});
