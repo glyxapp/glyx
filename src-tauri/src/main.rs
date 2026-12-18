@@ -15,6 +15,8 @@ mod feedback;
 mod files;
 mod health;
 mod sealed;
+mod server_find;
+mod status_find;
 mod import;
 mod installer;
 mod label;
@@ -325,6 +327,8 @@ fn main() {
             import::gallery_open,
             import::gallery_widget,
             feed_find::feed_find,
+            status_find::status_find,
+            server_find::server_find,
             packs::packs_list,
             packs::packs_get,
             packs::packs_remove,

@@ -40,7 +40,7 @@ const STR = {
   nSlow: { en: "{n} slow", vi: "{n} chậm" },
   upOf: { en: "{n} / {total} up", vi: "{n} / {total} chạy" },
   checked: { en: "checked {time}", vi: "kiểm tra lúc {time}" },
-  howTo: { en: "Add targets in glyx.yml: config.targets: [{ name, url }]", vi: "Thêm địa chỉ trong glyx.yml: config.targets: [{ name, url }]" },
+  howTo: { en: "Add targets in the widget's settings: a well-known service, a server on this PC or your network, or any address", vi: "Thêm địa chỉ trong cài đặt widget: một dịch vụ quen thuộc, một máy chủ trên máy này hay trong mạng, hoặc địa chỉ bất kỳ" },
 };
 const T = host.strings(STR);
 const el = host.el;

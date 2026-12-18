@@ -52,8 +52,49 @@
         "url": {
           "type": "url",
           "label": "URL",
-          "required": true
+          "required": true,
+          "suggest": "server",
+          "choices": [
+            { "value": "https://www.google.com", "label": "Google", "detail": { "en": "Internet", "vi": "Internet" }, "set": { "name": "Google" } },
+            { "value": "https://1.1.1.1", "label": "Cloudflare DNS", "detail": { "en": "Internet", "vi": "Internet" }, "set": { "name": "Cloudflare DNS" } },
+            { "value": "https://dns.google", "label": "Google DNS", "detail": { "en": "Internet", "vi": "Internet" }, "set": { "name": "Google DNS" } },
+            { "value": "https://www.cloudflare.com", "label": "Cloudflare", "detail": { "en": "Internet", "vi": "Internet" }, "set": { "name": "Cloudflare" } },
+            { "value": "https://www.youtube.com", "label": "YouTube", "detail": { "en": "Social and video", "vi": "Mạng xã hội và video" }, "set": { "name": "YouTube" } },
+            { "value": "https://www.facebook.com", "label": "Facebook", "detail": { "en": "Social and video", "vi": "Mạng xã hội và video" }, "set": { "name": "Facebook" } },
+            { "value": "https://www.messenger.com", "label": "Messenger", "detail": { "en": "Social and video", "vi": "Mạng xã hội và video" }, "set": { "name": "Messenger" } },
+            { "value": "https://www.tiktok.com", "label": "TikTok", "detail": { "en": "Social and video", "vi": "Mạng xã hội và video" }, "set": { "name": "TikTok" } },
+            { "value": "https://open.spotify.com", "label": "Spotify", "detail": { "en": "Social and video", "vi": "Mạng xã hội và video" }, "set": { "name": "Spotify" } },
+            { "value": "https://mail.google.com", "label": "Gmail", "detail": { "en": "Work", "vi": "Công việc" }, "set": { "name": "Gmail" } },
+            { "value": "https://drive.google.com", "label": "Google Drive", "detail": { "en": "Work", "vi": "Công việc" }, "set": { "name": "Google Drive" } },
+            { "value": "https://outlook.office.com", "label": "Outlook", "detail": { "en": "Work", "vi": "Công việc" }, "set": { "name": "Outlook" } },
+            { "value": "https://teams.microsoft.com", "label": "Microsoft Teams", "detail": { "en": "Work", "vi": "Công việc" }, "set": { "name": "Microsoft Teams" } },
+            { "value": "https://zoom.us", "label": "Zoom", "detail": { "en": "Work", "vi": "Công việc" }, "set": { "name": "Zoom" } },
+            { "value": "https://slack.com", "label": "Slack", "detail": { "en": "Work", "vi": "Công việc" }, "set": { "name": "Slack" } },
+            { "value": "https://www.notion.so", "label": "Notion", "detail": { "en": "Work", "vi": "Công việc" }, "set": { "name": "Notion" } },
+            { "value": "https://chatgpt.com", "label": "ChatGPT", "detail": { "en": "AI", "vi": "AI" }, "set": { "name": "ChatGPT" } },
+            { "value": "https://claude.ai", "label": "Claude", "detail": { "en": "AI", "vi": "AI" }, "set": { "name": "Claude" } },
+            { "value": "https://gemini.google.com", "label": "Gemini", "detail": { "en": "AI", "vi": "AI" }, "set": { "name": "Gemini" } },
+            { "value": "https://github.com", "label": "GitHub", "detail": { "en": "Developer", "vi": "Lập trình" }, "set": { "name": "GitHub" } },
+            { "value": "https://gitlab.com", "label": "GitLab", "detail": { "en": "Developer", "vi": "Lập trình" }, "set": { "name": "GitLab" } },
+            { "value": "https://registry.npmjs.org", "label": "npm", "detail": { "en": "Developer", "vi": "Lập trình" }, "set": { "name": "npm" } },
+            { "value": "https://pypi.org", "label": "PyPI", "detail": { "en": "Developer", "vi": "Lập trình" }, "set": { "name": "PyPI" } },
+            { "value": "https://hub.docker.com", "label": "Docker Hub", "detail": { "en": "Developer", "vi": "Lập trình" }, "set": { "name": "Docker Hub" } },
+            { "value": "https://console.aws.amazon.com", "label": "AWS Console", "detail": { "en": "Cloud consoles", "vi": "Bảng điều khiển đám mây" }, "set": { "name": "AWS Console" } },
+            { "value": "https://portal.azure.com", "label": "Azure Portal", "detail": { "en": "Cloud consoles", "vi": "Bảng điều khiển đám mây" }, "set": { "name": "Azure Portal" } },
+            { "value": "https://console.cloud.google.com", "label": "Google Cloud Console", "detail": { "en": "Cloud consoles", "vi": "Bảng điều khiển đám mây" }, "set": { "name": "Google Cloud Console" } },
+            { "value": "https://chat.zalo.me", "label": "Zalo", "detail": { "en": "Vietnam", "vi": "Việt Nam" }, "set": { "name": "Zalo" } },
+            { "value": "https://vnexpress.net", "label": "VnExpress", "detail": { "en": "Vietnam", "vi": "Việt Nam" }, "set": { "name": "VnExpress" } },
+            { "value": "https://tuoitre.vn", "label": "Tuổi Trẻ", "detail": { "en": "Vietnam", "vi": "Việt Nam" }, "set": { "name": "Tuổi Trẻ" } },
+            { "value": "https://dantri.com.vn", "label": "Dân Trí", "detail": { "en": "Vietnam", "vi": "Việt Nam" }, "set": { "name": "Dân Trí" } },
+            { "value": "https://shopee.vn", "label": "Shopee", "detail": { "en": "Vietnam", "vi": "Việt Nam" }, "set": { "name": "Shopee" } },
+            { "value": "https://www.lazada.vn", "label": "Lazada", "detail": { "en": "Vietnam", "vi": "Việt Nam" }, "set": { "name": "Lazada" } },
+            { "value": "https://tiki.vn", "label": "Tiki", "detail": { "en": "Vietnam", "vi": "Việt Nam" }, "set": { "name": "Tiki" } }
+          ]
         }
+      },
+      "description": {
+        "en": "Click an empty URL to pick a well-known service or a server found on this PC or your network (its name comes with it), or type an address: 192.168.1.10:8006, example.com.",
+        "vi": "Bấm vào một ô URL trống để chọn một dịch vụ quen thuộc hoặc một máy chủ tìm thấy trên máy này hay trong mạng (tên điền sẵn theo), hoặc gõ một địa chỉ: 192.168.1.10:8006, example.com."
       }
     },
     "method": {

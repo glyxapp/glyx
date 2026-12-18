@@ -4,8 +4,6 @@
 // (feed_find, src-tauri/src/feed_find.rs), not the widget, which may reach only the addresses in
 // its options; the feed picked becomes one of them.
 
-import { placeSuggest } from "./place-suggest.js";
-
 const WORDS = {
   looking: { en: "Looking for feeds on {site}…", vi: "Đang tìm feed trên {site}…" },
   none: { en: "No feed found on {site}", vi: "Không tìm thấy feed nào trên {site}" },
@@ -70,6 +68,7 @@ export function joinSuggest(...parts) {
   };
   return {
     linked: (key, spec) => parts.flatMap((p) => p.linked?.(key, spec) || []),
+    min: (key, spec) => first("min", [key, spec]) ?? undefined,
     delay: (key, spec) => first("delay", [key, spec]) ?? undefined,
     busy: (key, spec, text) => first("busy", [key, spec, text]),
     async find(key, spec, text) {
@@ -77,9 +76,4 @@ export function joinSuggest(...parts) {
       return all.flat();
     },
   };
-}
-
-/** The settings drawer's `suggest` for widget `instanceId`: places (place-suggest.js) and feeds. */
-export function formSuggest(invoke, instanceId, lang = navigator.language) {
-  return joinSuggest(placeSuggest(invoke, instanceId, lang), feedSuggest(invoke, lang));
 }

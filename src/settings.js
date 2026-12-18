@@ -37,13 +37,14 @@ let packCache = null;
 /**
  * Opens the settings drawer of widget `id`. A drawer open on another widget closes first, saving
  * its changes (docs/settings.md §7.3), unless they cannot be saved yet.
- * @param {string} id widget instance id @param {Env} env
+ * `opts.setup`: opened for a widget just added that needs setup, at its first required option.
+ * @param {string} id widget instance id @param {Env} env @param {{ setup?: boolean }} [opts]
  */
-export async function openWidgetSettings(id, env) {
+export async function openWidgetSettings(id, env, opts = {}) {
   await current?.done();
   if (current) return;
   const s = await read(env);
-  if (s) current = drawer(id, s, env);
+  if (s) current = drawer(id, s, env, opts);
 }
 
 /**
@@ -79,7 +80,9 @@ export async function openAddWidget(pi, env, query = "") {
       if (there?.name !== page.name || (now !== s && takenIds(now).includes(widget.id))) return env.notify(t("glyx.yml changed in the meantime: add the widget again.")), false;
       return [there.widgets ? { op: "insert", path: `/pages/${pi}/widgets/-`, value: widget } : { op: "set", path: `/pages/${pi}/widgets`, value: [widget] }];
     }, { from: s });
-    if (ok) env.afterReload(() => openWidgetSettings(widget.id, env));
+    // Done once added: its title is the plugin's name (or the setup's) and its options the
+    // defaults. The drawer opens only when a required option still needs filling, at that field.
+    if (ok) env.afterReload(() => env.statusOf?.(widget.id) === "setup" && openWidgetSettings(widget.id, env, { setup: true }));
   }, where, env, query);
 }
 
@@ -458,7 +461,7 @@ function retarget(id, at) {
   };
 }
 
-function drawer(id, s, env) {
+function drawer(id, s, env, opts = {}) {
   const rev = s.rev;
   const at = locate(s, id);
   const root = document.getElementById("win");
@@ -579,7 +582,7 @@ function drawer(id, s, env) {
   // One tab at a time: what the widget shows, how it looks, its place on the grid, what it may reach.
   const tabBar = h("div", { class: "d-tabs", role: "tablist", "aria-label": t("Sections") });
   let tab = "options";
-  try { tab = localStorage.getItem(DRAWER_TAB) || tab; } catch {}
+  if (!opts.setup) try { tab = localStorage.getItem(DRAWER_TAB) || tab; } catch {}
   // The template last applied here, named in the Templates box until the drawer closes.
   let applied = "";
   const heading = h("h2", {}, draft.title || defaultTitle);
@@ -589,12 +592,15 @@ function drawer(id, s, env) {
   // putting everything back as it was when the drawer opened. Save is off until something changed:
   // a drawer just opened offers nothing to save or put back (docs/settings.md §7.3).
   const btnSave = h("button", { class: "btn primary", title: t("Save the changes and close (Ctrl+S)"), disabled: true, onclick: () => save() }, t("Save"));
-  // What else can be done with the widget: copy it, move it to another page, turn it off, remove it.
+  // What else can be done with the widget: copy it, move it to another page, turn it off.
   const btnMore = h("button", { type: "button", class: "btn d-more", "aria-haspopup": "menu", "aria-expanded": "false", onclick: () => (menu ? closeMenu() : openMenu()) },
     t("Actions"), svgIcon("down"));
+  // Remove is a button of its own beside Actions, not in the menu; it asks first (confirmRemove).
+  const btnRemove = h("button", { type: "button", class: "btn danger d-remove", onclick: () => (closeMenu(), confirmRemove()) }, svgIcon("m-trash"), t("Remove"));
   let menu = null;
   const footer = h("footer", { class: "d-foot" },
     btnMore,
+    btnRemove,
     h("span", { class: "spacer" }),
     h("button", { class: "btn", title: t("Close without saving (Esc)"), onclick: () => cancel() }, t("Cancel")),
     btnSave,
@@ -626,7 +632,10 @@ function drawer(id, s, env) {
   });
   build();
   if (orig.hidden) show(t("This widget is off: it stays in glyx.yml with its settings, but does not run or show on the dashboard."), [[t("Turn on"), "primary", () => setHidden(false)]]);
-  (body.querySelector(".d-pane:not([hidden]) .f-input") || tabBar.querySelector('[aria-selected="true"]'))?.focus();
+  // A widget that needs setup opens at its first required option left empty, not at its title.
+  const required = opts.setup ? [...body.querySelectorAll(".d-pane:not([hidden]) .f-row")].filter((r) => r.querySelector(".f-req") && r.querySelector(".f-input")) : [];
+  const missing = required.find((r) => r.querySelector(".f-input").value === "") || required[0];
+  (missing?.querySelector(".f-input") || body.querySelector(".d-pane:not([hidden]) .f-input") || tabBar.querySelector('[aria-selected="true"]'))?.focus();
   if (manifest) preview();
 
   /** (Re)builds every tab from `draft`; a template replaces the draft and calls this again. */
@@ -1274,9 +1283,7 @@ function drawer(id, s, env) {
         ...pages.map(([pi, p]) => item(p.name || t("Page {n}", { n: pi + 1 }), () => moveTo(pi), "", "d-mi-page"))] : []),
       orig.hidden
         ? item(t("Turn on"), () => setHidden(false), t("Show and run it again"))
-        : item(t("Turn off"), () => setHidden(true), t("Keep it and its settings without running it")),
-      h("hr"),
-      item(t("Remove"), confirmRemove, "", "danger"));
+        : item(t("Turn off"), () => setHidden(true), t("Keep it and its settings without running it")));
     menu.addEventListener("keydown", (e) => {
       const items = [...menu.querySelectorAll("button")];
       const d = { ArrowDown: 1, ArrowUp: -1 }[e.key];
@@ -1366,7 +1373,7 @@ function drawer(id, s, env) {
     const shown = named.includes(id) || (ofPlugin.length === 1 && named.includes(orig.plugin));
     const note = (savedSecrets.length ? ` ${t("Its saved secrets are deleted too.")}` : "") + (shown ? ` ${t("It leaves the tray and pills too.")}` : "");
     const name = draft.title || defaultTitle;
-    // It asks in the footer, where More was clicked, not at the top of the tab above the fold.
+    // It asks in the footer, where Remove was clicked, not at the top of the tab above the fold.
     const kept = [...footer.childNodes];
     const esc = (e) => {
       if (e.key !== "Escape") return;
@@ -1377,7 +1384,7 @@ function drawer(id, s, env) {
       footer.removeEventListener("keydown", esc);
       footer.classList.remove("ask");
       footer.replaceChildren(...kept);
-      btnMore.focus();
+      btnRemove.focus();
     };
     const btnKeep = h("button", { class: "btn", onclick: keep }, t("Keep"));
     footer.classList.add("ask");

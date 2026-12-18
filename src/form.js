@@ -116,7 +116,9 @@ export function renderForm(schema, value, onChange, lang = navigator.language, s
     const control = spec.type === "secret"
       ? renderSecret(key, current[key], secrets, () => set(key, spec, undefined), lang)
       : spec.type === "list"
-        ? renderList(spec, Array.isArray(effective(key, spec)) ? effective(key, spec) : [], (v) => set(key, spec, v), lang, { list: key, secrets })
+        ? renderList(spec, Array.isArray(effective(key, spec)) ? effective(key, spec) : [], (v) => set(key, spec, v), lang, {
+          list: key, secrets, attach: (input, sub, row) => (suggests(sub) ? suggesting(input, key, sub, row) : input),
+        })
         : (spec.type === "url[]" || spec.type === "string[]") && suggests(spec)
           ? renderStrings(spec, Array.isArray(effective(key, spec)) ? effective(key, spec) : [], (v) => set(key, spec, v), lang, (input, put, others) => suggesting(input, key, spec, { put, others }))
           : renderControl(spec, effective(key, spec), (v) => set(key, spec, v), lang);
@@ -160,7 +162,9 @@ export function renderForm(schema, value, onChange, lang = navigator.language, s
    * with the arrows and Enter. The option's `choices` show at once (every one when the field is
    * empty and gets the focus), the app's (`suggest`) once the typing pauses, first. Typing by hand
    * empties the options a pick fills (they belonged to the place picked before). In a list's row
-   * (`row`), a pick goes in that row (`put`), and choices other rows hold (`others`) are left out.
+   * (`row`), a pick goes in that row (`put`), what it fills goes in the row's fields still empty
+   * (`fill`), and choices other rows hold (`others`) are left out. An app's suggest whose `min` is
+   * 0 is asked as soon as the empty field gets the focus (the servers found nearby).
    */
   function suggesting(input, key, spec, row = null) {
     const list = h("div", { class: "f-sugg", role: "listbox", id: `f-${++uid}`, hidden: true });
@@ -194,13 +198,19 @@ export function renderForm(schema, value, onChange, lang = navigator.language, s
     };
     const pick = (item) => {
       if (item.note) return;
+      // An answer still to come is for what was typed before the pick.
+      clearTimeout(timer);
+      asked++;
       if (item.value !== undefined) {
         input.value = item.value ?? "";
         if (row) row.put(item.value);
         else set(key, spec, item.value);
       }
       for (const [k, v] of Object.entries(item.set || {})) {
-        if (row) continue;
+        if (row) {
+          row.fill?.(k, v);
+          continue;
+        }
         if (k === key) {
           input.value = v ?? "";
           set(k, spec, v);
@@ -233,13 +243,34 @@ export function renderForm(schema, value, onChange, lang = navigator.language, s
       return (spec.choices || [])
         .filter((c) => c && typeof c.value === "string" && !held.has(c.value))
         .filter((c) => words.every((w) => fold(`${allText(c.label)} ${allText(c.detail)} ${c.value}`).includes(w)))
-        .map((c) => ({ label: text(c.label, lang) || c.value, detail: [text(c.detail, lang), hostOf(c.value)].filter(Boolean).join(" · "), value: c.value }));
+        .map((c) => ({ label: text(c.label, lang) || c.value, detail: [text(c.detail, lang), hostOf(c.value)].filter(Boolean).join(" · "), value: c.value, set: c.set }));
     };
     /** Its choices and the app's together, the app's first, each value once. */
     const merged = (found, mine) => [...found, ...mine.filter((c) => !found.some((f) => f.value !== undefined && f.value === c.value))];
 
+    // The fewest characters before the app is asked: 2, or what its suggest says.
+    const least = () => remote?.min?.(key, spec) ?? 2;
+    /** Suggestions for `q`: the choices that match at once, the app's after a pause. */
+    const ask = (q) => {
+      clearTimeout(timer);
+      const mine = local(q);
+      const n = ++asked;
+      if (!remote || q.length < least()) return mine.length ? show(mine) : close();
+      const busy = remote.busy?.(key, spec, q);
+      if (busy || mine.length) show(merged(busy ? [{ label: busy, note: true }] : [], mine));
+      else close();
+      timer = setTimeout(() => {
+        Promise.resolve(remote.find(key, spec, q)).then(
+          (found) => n === asked && document.activeElement === input && ((all) => (all.length ? show(all) : close()))(merged(Array.isArray(found) ? found : [], mine)),
+          () => n === asked && (mine.length ? show(mine) : close()),
+        );
+      }, remote.delay?.(key, spec) ?? 250);
+    };
+
     input.addEventListener("focus", () => {
-      if (!input.value.trim() && spec.choices?.length) show(local(""));
+      if (input.value.trim()) return;
+      if (remote && least() === 0) ask("");
+      else if (spec.choices?.length) show(local(""));
     });
     input.addEventListener("input", () => {
       if (!row) {
@@ -250,20 +281,7 @@ export function renderForm(schema, value, onChange, lang = navigator.language, s
           }
         }
       }
-      clearTimeout(timer);
-      const q = input.value.trim();
-      const mine = local(q);
-      const n = ++asked;
-      if (!remote || q.length < 2) return mine.length ? show(mine) : close();
-      const busy = remote.busy?.(key, spec, q);
-      if (busy || mine.length) show(merged(busy ? [{ label: busy, note: true }] : [], mine));
-      else close();
-      timer = setTimeout(() => {
-        Promise.resolve(remote.find(key, spec, q)).then(
-          (found) => n === asked && document.activeElement === input && ((all) => (all.length ? show(all) : close()))(merged(Array.isArray(found) ? found : [], mine)),
-          () => n === asked && (mine.length ? show(mine) : close()),
-        );
-      }, remote.delay?.(key, spec) ?? 250);
+      ask(input.value.trim());
     });
     input.addEventListener("keydown", (e) => {
       if (list.hidden) return;
@@ -576,7 +594,10 @@ const SHORT = new Set(["string", "url", "number", "enum", "boolean", "timezone",
 
 /**
  * List of objects. Up to three short fields per item: one line each under column names, like a
- * table. More: a summary line each that opens into the item's fields.
+ * table. More: a summary line each that opens into the item's fields. `ctx.attach(input, sub,
+ * row)`, when given, puts the suggestions of a field that has them under its input: `row.put(v)`
+ * fills that field, `row.fill(k, v)` the item's field `k` when still empty, `row.others()` is what
+ * the other items hold in that field.
  */
 function renderList(spec, initial, change, lang, ctx = null) {
   const items = initial.map((x) => (x && typeof x === "object" ? clone(x) : {}));
@@ -593,6 +614,8 @@ function renderList(spec, initial, change, lang, ctx = null) {
   const emit = () => change(items.map(clone));
   // Items opened in the summary view, by object, so they stay open when the order changes.
   const opened = new Set();
+  // Each item's inputs by field, so a pick can fill another field of its item.
+  const inputs = new WeakMap();
   let summaries = [];
   if (table) {
     box.style.setProperty("--cols", fields.map(([, f]) =>
@@ -615,7 +638,28 @@ function renderList(spec, initial, change, lang, ctx = null) {
     }, lang, table);
     control.setAttribute?.("aria-label", names[j].full);
     if (table && (control.placeholder === "" || control.placeholder == null)) control.placeholder = names[j].short;
-    return control;
+    if (!inputs.has(item)) inputs.set(item, {});
+    inputs.get(item)[k] = control;
+    if (!ctx?.attach || control.tagName !== "INPUT") return control;
+    const changed = () => {
+      summaries[i]?.replaceChildren(...summary(item));
+      emit();
+    };
+    return ctx.attach(control, sub, {
+      put: (v) => {
+        control.value = v;
+        item[k] = v;
+        changed();
+      },
+      fill: (f, v) => {
+        if (!fields.some(([name]) => name === f) || (item[f] != null && item[f] !== "") || v == null || v === "") return;
+        item[f] = v;
+        const other = inputs.get(item)?.[f];
+        if (other && "value" in other) other.value = v;
+        changed();
+      },
+      others: () => items.filter((x) => x !== item).map((x) => x[k]).filter((x) => typeof x === "string" && x),
+    });
   };
   const draw = () => {
     summaries = [];

@@ -30,7 +30,7 @@ import { measureRequests, profileRows } from "./measure.js";
 import { refreshFeedback } from "./refresh-ui.js";
 import { watchDrops } from "./import-drop.js";
 import { appVars, readVars } from "./theme-vars.js";
-import { formSuggest } from "./feed-suggest.js";
+import { formSuggest } from "./site-suggest.js";
 import { watchErrors } from "./error-report.js";
 import { invoke, listen, notify, appWindow, LOCALE, TIME_ZONE } from "./host.js";
 import { t } from "./i18n.js";
@@ -1341,7 +1341,7 @@ netState();
 
 /** What the widget settings drawer may do to the dashboard while it previews changes. */
 const settingsEnv = {
-  invoke, suggest: (id) => formSuggest(invoke, id, LOCALE), // a place or feed option's suggestions (feed-suggest.js)
+  invoke, suggest: (id) => formSuggest(invoke, id, LOCALE), // a place, feed, status page or server option's suggestions (site-suggest.js)
   openPermissions: (plugin) => openAppSettings(appSettingsEnv, { page: "access", plugin }), // Settings › Permissions (access-settings.js)
   /** This computer's wallpaper (wallpaper.rs): with an argument, shows that one (null: none). */
   wallpaper(w) {
@@ -1367,6 +1367,8 @@ const settingsEnv = {
     const el = document.querySelector(`.widget[data-id="${CSS.escape(id)}"] .t`);
     if (el) el.textContent = title;
   },
+  /** A card's status on the dashboard: "setup" when required options are missing, "invalid", "error", or null. */
+  statusOf: (id) => document.querySelector(`.widget[data-id="${CSS.escape(id)}"]`)?.dataset.status || null,
   /**
    * Shows draft look settings ({ variant, fixed, height, span, style }) without saving;
    * null goes back to the saved ones. A new variant, or switching between a fixed and an

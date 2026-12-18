@@ -28,6 +28,99 @@ const SERVICES = {
   discord: { name: "Discord", base: "https://discordstatus.com" },
   reddit: { name: "Reddit", base: "https://www.redditstatus.com" },
 };
+// More pages, offered in the settings under "Other status pages" (the manifest's `choices` for
+// `custom`, by topic), each checked on 2026-12-18 to answer /api/v2/summary.json at this address
+// with no redirect: [address, name, topic]. A page added by its address takes its name from here
+// when it is one of these, else from the page itself (nameOf).
+const PAGES = [
+  ["https://status.mistral.ai", "Mistral AI", "ai"],
+  ["https://status.perplexity.com", "Perplexity", "ai"],
+  ["https://status.cohere.com", "Cohere", "ai"],
+  ["https://groqstatus.com", "Groq", "ai"],
+  ["https://status.windsurf.com", "Windsurf", "ai"],
+  ["https://status.elevenlabs.io", "ElevenLabs", "ai"],
+  ["https://status.deepgram.com", "Deepgram", "ai"],
+  ["https://status.pinecone.io", "Pinecone", "ai"],
+  ["https://www.zoomstatus.com", "Zoom", "work"],
+  ["https://www.notion-status.com", "Notion", "work"],
+  ["https://status.figma.com", "Figma", "work"],
+  ["https://www.canvastatus.com", "Canva", "work"],
+  ["https://status.dropbox.com", "Dropbox", "work"],
+  ["https://status.box.com", "Box", "work"],
+  ["https://status.asana.com", "Asana", "work"],
+  ["https://trello.status.atlassian.com", "Trello", "work"],
+  ["https://loom.status.atlassian.com", "Loom", "work"],
+  ["https://status.miro.com", "Miro", "work"],
+  ["https://status.airtable.com", "Airtable", "work"],
+  ["https://status.clickup.com", "ClickUp", "work"],
+  ["https://status.monday.com", "monday.com", "work"],
+  ["https://calendlystatus.com", "Calendly", "work"],
+  ["https://status.zapier.com", "Zapier", "work"],
+  ["https://status.hubspot.com", "HubSpot", "work"],
+  ["https://status.typeform.com", "Typeform", "work"],
+  ["https://status.grammarly.com", "Grammarly", "work"],
+  ["https://www.37status.com", "Basecamp (37signals)", "work"],
+  ["https://status.1password.com", "1Password", "work"],
+  ["https://status.lastpass.com", "LastPass", "work"],
+  ["https://status.postman.com", "Postman", "dev"],
+  ["https://status.circleci.com", "CircleCI", "dev"],
+  ["https://www.buildkitestatus.com", "Buildkite", "dev"],
+  ["https://status.browserstack.com", "BrowserStack", "dev"],
+  ["https://status.saucelabs.com", "Sauce Labs", "dev"],
+  ["https://status.sentry.io", "Sentry", "dev"],
+  ["https://status.snyk.io", "Snyk", "dev"],
+  ["https://status.codecov.com", "Codecov", "dev"],
+  ["https://status.crates.io", "crates.io", "dev"],
+  ["https://status.rubygems.org", "RubyGems", "dev"],
+  ["https://status.expo.dev", "Expo", "dev"],
+  ["https://status.ngrok.com", "ngrok", "dev"],
+  ["https://status.tailscale.com", "Tailscale", "dev"],
+  ["https://status.hashicorp.com", "HashiCorp", "dev"],
+  ["https://status.pulumi.com", "Pulumi", "dev"],
+  ["https://status.launchdarkly.com", "LaunchDarkly", "dev"],
+  ["https://status.statsig.com", "Statsig", "dev"],
+  ["https://status.rollbar.com", "Rollbar", "dev"],
+  ["https://bugsnag.status.smartbear.com", "BugSnag", "dev"],
+  ["https://status.honeycomb.io", "Honeycomb", "dev"],
+  ["https://status.grafana.com", "Grafana Cloud", "dev"],
+  ["https://status.newrelic.com", "New Relic", "dev"],
+  ["https://status.render.com", "Render", "cloud"],
+  ["https://status.linode.com", "Linode (Akamai)", "cloud"],
+  ["https://status.scaleway.com", "Scaleway", "cloud"],
+  ["https://status.redhat.com", "Red Hat", "cloud"],
+  ["https://status.bunny.net", "bunny.net", "cloud"],
+  ["https://status.wasabi.com", "Wasabi", "cloud"],
+  ["https://status.cloudinary.com", "Cloudinary", "cloud"],
+  ["https://status.mongodb.com", "MongoDB Atlas", "cloud"],
+  ["https://status.elastic.co", "Elastic Cloud", "cloud"],
+  ["https://status.upstash.com", "Upstash", "cloud"],
+  ["https://status.convex.dev", "Convex", "cloud"],
+  ["https://status.clerk.com", "Clerk", "cloud"],
+  ["https://www.prisma-status.com", "Prisma", "cloud"],
+  ["https://www.sanity-status.com", "Sanity", "cloud"],
+  ["https://www.contentfulstatus.com", "Contentful", "cloud"],
+  ["https://status.twilio.com", "Twilio (SendGrid)", "cloud"],
+  ["https://status.mailgun.com", "Mailgun", "cloud"],
+  ["https://status.segment.com", "Segment", "cloud"],
+  ["https://www.mixpanelstatus.com", "Mixpanel", "cloud"],
+  ["https://status.fullstory.com", "Fullstory", "cloud"],
+  ["https://status.hotjar.com", "Hotjar", "cloud"],
+  ["https://status.logrocket.com", "LogRocket", "cloud"],
+  ["https://www.shopifystatus.com", "Shopify", "sites"],
+  ["https://status.squarespace.com", "Squarespace", "sites"],
+  ["https://status.wix.com", "Wix", "sites"],
+  ["https://status.webflow.com", "Webflow", "sites"],
+  ["https://ghoststatus.org", "Ghost", "sites"],
+  ["https://status.medium.com", "Medium", "sites"],
+  ["https://substack.statuspage.io", "Substack", "sites"],
+  ["https://status.wise.com", "Wise", "money"],
+  ["https://status.coinbase.com", "Coinbase", "money"],
+  ["https://status.kraken.com", "Kraken", "money"],
+  ["https://status.epicgames.com", "Epic Games", "fun"],
+  ["https://status.twitch.com", "Twitch", "fun"],
+];
+// The names of the pages known, by address: the built-ins' and the others'.
+const KNOWN = new Map([...Object.values(SERVICES).map((s) => [s.base, s.name]), ...PAGES.map(([base, name]) => [base, name])]);
 // Incidents and maintenance kept per page, and shown per page on the card.
 const KEEP_INCIDENTS = 8;
 const KEEP_MAINT = 5;
@@ -109,8 +202,21 @@ function pagesOf(cfg) {
   };
   const chosen = Array.isArray(cfg.services) ? cfg.services : ["claude", "github", "cloudflare", "npm"];
   for (const id of chosen) if (SERVICES[id]) add(SERVICES[id].base, SERVICES[id].name);
-  for (const url of Array.isArray(cfg.custom) ? cfg.custom : []) add(baseOf(url), null);
+  for (const url of Array.isArray(cfg.custom) ? cfg.custom : []) add(baseOf(url), KNOWN.get(baseOf(url)) || null);
   return out;
+}
+
+/**
+ * A page's own name without the "status" around it: "Cloudflare Status", "LastPass | Status",
+ * "Service Status | Grammarly", "Cohere Status Page", "Groq Status: Real-Time Visibility…".
+ */
+function pageName(raw) {
+  const s = String(raw || "").replace(/\s+/g, " ").trim();
+  const out = s
+    .replace(/^(service |system )?status( page)?\s*[|:–-]\s*/i, "")
+    .replace(/\s*[|:–-]?\s*\bstatus( page)?\b(\s*[|:–-].*)?$/i, "")
+    .trim();
+  return out || s;
 }
 
 /** Text of an update for one line or two: tags gone, spaces collapsed, cut at `max`. */
@@ -177,7 +283,7 @@ function parseSummary(d, base, now = Date.now()) {
     .sort((a, b) => COMPONENT[b.status] - COMPONENT[a.status]);
   const indicator = ["none", "minor", "major", "critical", "maintenance"].includes(d.status.indicator) ? d.status.indicator : "none";
   return {
-    name: String(d.page.name || "").replace(/\s+status$/i, "").trim() || hostOf(base),
+    name: pageName(d.page.name) || hostOf(base),
     url: pageUrl,
     indicator,
     description: clean(d.status.description, 80),

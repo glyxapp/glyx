@@ -117,3 +117,47 @@ test("without choices or the app's suggestions a field is plain", (t) => {
   t.after(restore);
   assert.equal(f.el.querySelector(".f-suggest"), null);
 });
+
+test("in a list of objects, a pick fills its field and the item's fields still empty; others' values are not offered", async (t) => {
+  const SERVICES = [
+    { value: "https://github.com", label: "GitHub", set: { name: "GitHub" } },
+    { value: "https://pypi.org", label: "PyPI", set: { name: "PyPI" } },
+  ];
+  // The app's servers, asked as soon as an empty field gets the focus (its `min` is 0).
+  const asked = [];
+  const suggest = {
+    linked: () => [],
+    min: () => 0,
+    delay: () => 0,
+    async find(key, spec, text) {
+      asked.push([key, spec.suggest, text]);
+      return [{ label: "shop", detail: "This PC · localhost:5173", value: "http://localhost:5173", set: { name: "shop" } }];
+    },
+  };
+  const schema = { targets: { type: "list", item: { name: { type: "string" }, url: { type: "url", suggest: "server", choices: SERVICES } } } };
+  const { f, changes, restore, items } = form(schema, { targets: [{ url: "https://pypi.org" }, { name: "Mine" }, {}] }, suggest);
+  t.after(restore);
+  const urls = f.el.querySelectorAll(".f-item input[type=url]");
+  const names = f.el.querySelectorAll(".f-item input[type=text]");
+  assert.equal(urls.length, 3);
+
+  // The third row: on focus, its choices at once (not PyPI, the first row's), then the app's first.
+  urls[2].focus();
+  urls[2].fire("focus");
+  assert.deepEqual(items().map((i) => i.querySelector("b").textContent), ["GitHub"]);
+  await new Promise((r) => setTimeout(r, 5));
+  assert.deepEqual(asked, [["targets", "server", ""]]);
+  assert.deepEqual(items().map((i) => i.querySelector("b").textContent), ["shop", "GitHub"]);
+  items()[0].click();
+  assert.equal(urls[2].value, "http://localhost:5173");
+  assert.equal(names[2].value, "shop");
+  assert.deepEqual(changes.at(-1).targets[2], { url: "http://localhost:5173", name: "shop" });
+
+  // The second row has a name of its own: the pick keeps it.
+  urls[1].focus();
+  urls[1].fire("focus");
+  type(urls[1], "git");
+  items().find((i) => i.querySelector("b").textContent === "GitHub").click();
+  assert.deepEqual(changes.at(-1).targets[1], { name: "Mine", url: "https://github.com" });
+  assert.equal(names[1].value, "Mine");
+});

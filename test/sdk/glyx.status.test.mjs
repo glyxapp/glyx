@@ -92,6 +92,44 @@ test("status: the pages a widget shows: the chosen built-ins in order, then its 
   assert.equal(pages({ services: [], custom: ["https://status.example.com"] })[0].name, null);
 });
 
+test("status: the other pages offered are the catalog's, each once, named and by topic; a page added by its address keeps the catalog's name", () => {
+  const { run } = load(FILES);
+  const m = JSON.parse(read("../../plugins/glyx.status/manifest.json"));
+  const PAGES = run("PAGES");
+  const SERVICES = run("SERVICES");
+  const custom = m.config.custom;
+  assert.equal(custom.suggest, "status");
+  assert.deepEqual(custom.choices.map((c) => [c.value, c.label]), PAGES.map(([base, name]) => [base, name]));
+  const builtIn = new Set(Object.values(SERVICES).map((s) => s.base));
+  for (const c of custom.choices) {
+    // An origin, as pagesOf keeps a page; none a built-in, which the Services list offers.
+    assert.equal(new URL(c.value).origin, c.value);
+    assert.ok(!builtIn.has(c.value), c.value);
+    assert.ok(c.detail.en && c.detail.vi, c.value);
+  }
+  assert.equal(new Set(custom.choices.map((c) => c.value)).size, custom.choices.length);
+  // The templates' own pages are the catalog's.
+  const known = new Set([...builtIn, ...PAGES.map(([base]) => base)]);
+  for (const p of m.presets) for (const u of p.config.custom || []) assert.ok(known.has(u), u);
+  const pages = run("pagesOf")({ services: [], custom: ["https://www.zoomstatus.com/", "https://www.githubstatus.com", "https://status.example.com"] });
+  assert.deepEqual(pages.map((p) => p.name), ["Zoom", "GitHub", null]);
+});
+
+test("status: a page's own name loses the \"status\" around it", () => {
+  const { run } = load(FILES);
+  const name = run("pageName");
+  for (const [raw, want] of [
+    ["Cloudflare Status", "Cloudflare"],
+    ["LastPass | Status", "LastPass"],
+    ["Service Status | Grammarly", "Grammarly"],
+    ["Cohere Status Page", "Cohere"],
+    ["Groq Status: Real-Time Visibility Into GroqCloud", "Groq"],
+    ["GitHub", "GitHub"],
+    ["Status", "Status"],
+    ["Statusfy", "Statusfy"],
+  ]) assert.equal(name(raw), want, raw);
+});
+
 test("status: a Statuspage summary: indicator, open incidents with their last update, maintenance of the week, broken components", () => {
   const { run } = load(FILES);
   const s = run("parseSummary")(fixture("cloudflare"), CF, NOW);

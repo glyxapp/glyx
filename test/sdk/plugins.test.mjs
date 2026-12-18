@@ -251,6 +251,21 @@ test("RSS: an address that is a web page reads the feed the page links to; one e
   await assert.rejects(feedText(fetch, "https://missing.example/"), /HTTP 404/);
 });
 
+test("Monitor: a target's URL offers well-known services, each named, and the servers the app finds", () => {
+  const m = JSON.parse(read("../../plugins/glyx.monitor/manifest.json"));
+  const url = m.config.targets.item.url;
+  assert.equal(url.suggest, "server");
+  const values = url.choices.map((c) => c.value);
+  assert.equal(new Set(values).size, values.length);
+  for (const c of url.choices) {
+    // An address of its own, reached by $config.targets.url; the pick names the target as the choice is named.
+    assert.ok(new URL(c.value).protocol === "https:" && c.label && c.detail.en && c.detail.vi, c.value);
+    assert.deepEqual(c.set, { name: c.label });
+  }
+  assert.ok(m.permissions.net.includes("$config.targets.url") && m.permissions["net.lan"]);
+  assert.ok(m.config.targets.description.en && m.config.targets.description.vi);
+});
+
 const HN = ["../../plugins/glyx.hackernews/main.js"];
 const hnStory = (id, extra = {}) => ({ id, type: "story", title: `HN ${id}`, url: `https://x.example/${id}`, score: id * 10, descendants: id, by: "pg", time: 1_700_000_000 + id, ...extra });
 
