@@ -1,6 +1,6 @@
 {
   "name": "glyx",
-  "version": "1.4.5",
+  "version": "1.4.6",
   "private": true,
   "description": "Ultra-light desktop dashboard with sandboxed plugins",
   "license": "MIT",
