@@ -189,6 +189,68 @@ test("RSS: the manifest declares saved, later and seed as Settings shows them", 
   for (const id of ["save", "unsave", "later", "unlater", "hide", "unhide"]) assert.ok(m.itemActions[id], id);
 });
 
+test("RSS: a world topic and one site come from the catalog, each story named by its site", () => {
+  const { run } = load(RSS, { states: rssStates() });
+  const resolve = run("resolveFeeds");
+  const science = resolve({ source: "world", world: "science" });
+  assert.deepEqual(science.map((f) => f.name), ["NASA", "ScienceDaily", "Quanta", "New Scientist", "BBC News", "The Guardian"]);
+  assert.deepEqual(JSON.parse(JSON.stringify(resolve({ source: "site", site: "theverge" }))), [{ url: "https://www.theverge.com/rss/index.xml", name: "The Verge" }]);
+  assert.deepEqual(JSON.parse(JSON.stringify(resolve({ source: "site", site: "nope" }))), []);
+  assert.deepEqual(JSON.parse(JSON.stringify(resolve({ source: "world", world: "nope" }))), []);
+});
+
+test("RSS: the manifest offers every topic and site of the catalog, may reach each feed's host, and has each as a choice of Feed URLs", () => {
+  const m = JSON.parse(read("../../plugins/glyx.rss/manifest.json"));
+  const { run } = load(RSS, { states: rssStates() });
+  const [PAPERS, SITES, WORLD, CATEGORIES, TOPICS] = ["PAPERS", "SITES", "WORLD", "CATEGORIES", "TOPICS"].map((n) => run(n));
+  assert.deepEqual(m.config.world.values, Object.keys(WORLD));
+  assert.deepEqual(m.config.site.values, Object.keys(SITES));
+  assert.deepEqual(Object.keys(m.config.site.labels), Object.keys(SITES));
+  for (const v of ["world", "site"]) assert.ok(m.config.source.values.includes(v) && m.config.source.labels[v], v);
+  const feeds = [
+    ...Object.values(PAPERS).map((p) => p.home),
+    ...Object.values(SITES).map((s) => s.home),
+    ...[WORLD, CATEGORIES, TOPICS].flatMap((group) => Object.values(group).flat().map(([, url]) => url)),
+  ];
+  const net = new Set(m.permissions.net);
+  for (const url of feeds) assert.ok(net.has(new URL(url).hostname), `${new URL(url).hostname} is not in net`);
+  // Every paper's and site's feed is a choice, and each choice once, with a name.
+  const choices = m.config.feeds.choices;
+  const values = choices.map((c) => c.value);
+  assert.equal(new Set(values).size, values.length);
+  for (const url of [...Object.values(PAPERS).map((p) => p.home), ...Object.values(WORLD).flat().map(([, u]) => u)]) assert.ok(values.includes(url), url);
+  for (const c of choices) assert.ok(c.label && new URL(c.value).protocol === "https:", c.value);
+  assert.equal(m.config.feeds.suggest, "feed");
+});
+
+test("RSS: an address that is a web page reads the feed the page links to; one elsewhere is named", async () => {
+  const { run } = load(RSS, { states: rssStates() });
+  const page = (head) => `<!DOCTYPE html><html><head>${head}</head><body><link rel="alternate" type="application/rss+xml" href="/not-this"></body></html>`;
+  const pageFeed = run("pageFeed");
+  assert.equal(pageFeed(page(`<link rel="stylesheet" href="/a.css"><link rel='alternate home' type='application/atom+xml' href='feed.xml?a=1&amp;b=2'>`), "https://site.example/news/"), "https://site.example/news/feed.xml?a=1&b=2");
+  assert.equal(pageFeed(page(`<link rel="alternate" type="application/json+oembed" href="/o">`), "https://site.example/"), null);
+  assert.equal(run("isPage")("﻿ <!doctype html><html>"), true);
+  assert.equal(run("isPage")(`<?xml version="1.0"?><rss>`), false);
+
+  const feedText = run("feedText");
+  const sites = {
+    "https://site.example/": { status: 200, text: page(`<link rel="alternate" type="application/rss+xml" href="/rss">`), url: "https://site.example/" },
+    "https://site.example/rss": { status: 200, text: "<rss><channel></channel></rss>" },
+    "https://other.example/": { status: 200, text: page(`<link rel="alternate" type="application/rss+xml" href="https://feeds.elsewhere.example/x">`) },
+    "https://plain.example/": { status: 200, text: page("") },
+    "https://feed.example/rss": { status: 200, text: "<rss></rss>" },
+  };
+  const fetch = async (url) => {
+    if (url.includes("elsewhere")) throw Object.assign(new Error("blocked"), { code: "NET_BLOCKED" });
+    return sites[url] || { status: 404, text: "" };
+  };
+  assert.equal(await feedText(fetch, "https://feed.example/rss"), "<rss></rss>");
+  assert.equal(await feedText(fetch, "https://site.example/"), "<rss><channel></channel></rss>");
+  await assert.rejects(feedText(fetch, "https://other.example/"), /https:\/\/feeds\.elsewhere\.example\/x/);
+  await assert.rejects(feedText(fetch, "https://plain.example/"), /a web page, not a feed/);
+  await assert.rejects(feedText(fetch, "https://missing.example/"), /HTTP 404/);
+});
+
 const HN = ["../../plugins/glyx.hackernews/main.js"];
 const hnStory = (id, extra = {}) => ({ id, type: "story", title: `HN ${id}`, url: `https://x.example/${id}`, score: id * 10, descendants: id, by: "pg", time: 1_700_000_000 + id, ...extra });
 

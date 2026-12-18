@@ -63,6 +63,8 @@ export function fakeDom({ width = 1000, height = 700, layout = null } = {}) {
       fire(type, event = {}) {
         const e = { type, preventDefault() { e.defaultPrevented = true; }, stopPropagation() {}, ...event };
         for (const [t, fn] of [...own]) if (t === type) fn(e);
+        // A handler set as a property (`input.oninput = …`), as a browser calls it too.
+        if (typeof this?.[`on${type}`] === "function") this[`on${type}`](e);
         return e;
       },
     };
@@ -96,6 +98,7 @@ export function fakeDom({ width = 1000, height = 700, layout = null } = {}) {
     get className() { return this.attrs.get("class") ?? ""; }
     set className(v) { this.setAttribute("class", v); }
     get id() { return this.attrs.get("id") ?? ""; }
+    set id(v) { this.setAttribute("id", v); }
     get hidden() { return this.attrs.has("hidden"); }
     set hidden(on) { on ? this.attrs.set("hidden", "") : this.attrs.delete("hidden"); }
     get disabled() { return this.attrs.has("disabled"); }
@@ -170,6 +173,7 @@ export function fakeDom({ width = 1000, height = 700, layout = null } = {}) {
     get value() { return this.typed ?? this.attrs.get("value") ?? ""; }
     set value(v) { this.typed = String(v); }
     select() {}
+    scrollIntoView() {}
     click() { this.fire("click", { target: this }); }
   }
 

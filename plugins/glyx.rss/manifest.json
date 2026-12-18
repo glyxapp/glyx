@@ -11,14 +11,26 @@
     "net": [
       "$config.feeds",
       "baochinhphu.vn",
+      "blog.github.com",
       "bongda24h.vn",
       "cafebiz.vn",
       "cafef.vn",
       "cdn.24h.com.vn",
       "dantri.com.vn",
+      "dev.to",
       "e.vnexpress.net",
+      "feeds.arstechnica.com",
+      "feeds.bbci.co.uk",
+      "feeds.feedburner.com",
+      "feeds.npr.org",
       "genk.vn",
+      "hnrss.org",
+      "huggingface.co",
       "kenh14.vn",
+      "lobste.rs",
+      "rss.dw.com",
+      "stackoverflow.blog",
+      "techcrunch.com",
       "thanhnien.vn",
       "thethao247.vn",
       "tinhte.vn",
@@ -30,7 +42,19 @@
       "vneconomy.vn",
       "vnexpress.net",
       "vtv.vn",
-      "www.sggp.org.vn"
+      "www.aljazeera.com",
+      "www.cnbc.com",
+      "www.espn.com",
+      "www.france24.com",
+      "www.nasa.gov",
+      "www.newscientist.com",
+      "www.quantamagazine.org",
+      "www.sciencedaily.com",
+      "www.sggp.org.vn",
+      "www.technologyreview.com",
+      "www.theguardian.com",
+      "www.theverge.com",
+      "www.wired.com"
     ],
     "images": ["*"],
     "storage": true
@@ -82,7 +106,9 @@
         "all",
         "category",
         "topic",
-        "paper"
+        "paper",
+        "world",
+        "site"
       ],
       "default": "feeds",
       "label": {
@@ -109,6 +135,14 @@
         "paper": {
           "en": "Vietnam: one paper",
           "vi": "Việt Nam: theo báo"
+        },
+        "world": {
+          "en": "World: by topic",
+          "vi": "Quốc tế: theo chủ đề"
+        },
+        "site": {
+          "en": "World: one site",
+          "vi": "Quốc tế: theo trang"
         }
       }
     },
@@ -118,6 +152,67 @@
         "https://hnrss.org/frontpage"
       ],
       "label": { "en": "Feed URLs", "vi": "URL nguồn tin" },
+      "description": {
+        "en": "Click a row for well-known feeds, or type a site's address (theverge.com) to find its feed",
+        "vi": "Bấm vào một dòng để chọn nguồn có sẵn, hoặc gõ địa chỉ trang (vnexpress.net) để tìm feed của nó"
+      },
+      "suggest": "feed",
+      "choices": [
+        { "value": "https://www.theverge.com/rss/index.xml", "label": "The Verge", "detail": { "en": "Tech", "vi": "Công nghệ" } },
+        { "value": "https://feeds.arstechnica.com/arstechnica/index", "label": "Ars Technica", "detail": { "en": "Tech", "vi": "Công nghệ" } },
+        { "value": "https://techcrunch.com/feed/", "label": "TechCrunch", "detail": { "en": "Tech", "vi": "Công nghệ" } },
+        { "value": "https://www.wired.com/feed/rss", "label": "Wired", "detail": { "en": "Tech", "vi": "Công nghệ" } },
+        { "value": "https://feeds.bbci.co.uk/news/technology/rss.xml", "label": "BBC News", "detail": { "en": "Tech", "vi": "Công nghệ" } },
+        { "value": "https://www.theguardian.com/technology/rss", "label": "The Guardian", "detail": { "en": "Tech", "vi": "Công nghệ" } },
+        { "value": "https://feeds.bbci.co.uk/news/world/rss.xml", "label": "BBC News", "detail": { "en": "World news", "vi": "Tin thế giới" } },
+        { "value": "https://www.theguardian.com/world/rss", "label": "The Guardian", "detail": { "en": "World news", "vi": "Tin thế giới" } },
+        { "value": "https://www.aljazeera.com/xml/rss/all.xml", "label": "Al Jazeera", "detail": { "en": "World news", "vi": "Tin thế giới" } },
+        { "value": "https://feeds.npr.org/1004/rss.xml", "label": "NPR", "detail": { "en": "World news", "vi": "Tin thế giới" } },
+        { "value": "https://rss.dw.com/rdf/rss-en-all", "label": "DW", "detail": { "en": "World news", "vi": "Tin thế giới" } },
+        { "value": "https://www.france24.com/en/rss", "label": "France 24", "detail": { "en": "World news", "vi": "Tin thế giới" } },
+        { "value": "https://feeds.bbci.co.uk/news/business/rss.xml", "label": "BBC News", "detail": { "en": "Business", "vi": "Kinh doanh" } },
+        { "value": "https://www.theguardian.com/business/rss", "label": "The Guardian", "detail": { "en": "Business", "vi": "Kinh doanh" } },
+        { "value": "https://www.cnbc.com/id/100003114/device/rss/rss.html", "label": "CNBC", "detail": { "en": "Business", "vi": "Kinh doanh" } },
+        { "value": "https://www.nasa.gov/news-release/feed/", "label": "NASA", "detail": { "en": "Science", "vi": "Khoa học" } },
+        { "value": "https://www.sciencedaily.com/rss/top/science.xml", "label": "ScienceDaily", "detail": { "en": "Science", "vi": "Khoa học" } },
+        { "value": "https://www.quantamagazine.org/feed/", "label": "Quanta", "detail": { "en": "Science", "vi": "Khoa học" } },
+        { "value": "https://www.newscientist.com/feed/", "label": "New Scientist", "detail": { "en": "Science", "vi": "Khoa học" } },
+        { "value": "https://feeds.bbci.co.uk/news/science_and_environment/rss.xml", "label": "BBC News", "detail": { "en": "Science", "vi": "Khoa học" } },
+        { "value": "https://www.theguardian.com/science/rss", "label": "The Guardian", "detail": { "en": "Science", "vi": "Khoa học" } },
+        { "value": "https://www.theverge.com/rss/ai-artificial-intelligence/index.xml", "label": "The Verge", "detail": "AI" },
+        { "value": "https://www.technologyreview.com/feed/", "label": "MIT Technology Review", "detail": "AI" },
+        { "value": "https://huggingface.co/blog/feed.xml", "label": "Hugging Face", "detail": "AI" },
+        { "value": "https://hnrss.org/frontpage", "label": "Hacker News", "detail": { "en": "Programming", "vi": "Lập trình" } },
+        { "value": "https://blog.github.com/feed/", "label": "GitHub Blog", "detail": { "en": "Programming", "vi": "Lập trình" } },
+        { "value": "https://lobste.rs/rss", "label": "Lobsters", "detail": { "en": "Programming", "vi": "Lập trình" } },
+        { "value": "https://dev.to/feed", "label": "DEV", "detail": { "en": "Programming", "vi": "Lập trình" } },
+        { "value": "https://stackoverflow.blog/feed/", "label": "Stack Overflow Blog", "detail": { "en": "Programming", "vi": "Lập trình" } },
+        { "value": "https://feeds.bbci.co.uk/sport/rss.xml", "label": "BBC News", "detail": { "en": "Sports", "vi": "Thể thao" } },
+        { "value": "https://www.espn.com/espn/rss/news", "label": "ESPN", "detail": { "en": "Sports", "vi": "Thể thao" } },
+        { "value": "https://www.theguardian.com/football/rss", "label": "The Guardian", "detail": { "en": "Sports", "vi": "Thể thao" } },
+        { "value": "https://feeds.feedburner.com/ign/all", "label": "IGN", "detail": { "en": "Games", "vi": "Trò chơi" } },
+        { "value": "https://vnexpress.net/rss/tin-moi-nhat.rss", "label": "VnExpress", "detail": { "en": "Vietnam", "vi": "Việt Nam" } },
+        { "value": "https://tuoitre.vn/rss/tin-moi-nhat.rss", "label": "Tuổi Trẻ", "detail": { "en": "Vietnam", "vi": "Việt Nam" } },
+        { "value": "https://thanhnien.vn/rss/home.rss", "label": "Thanh Niên", "detail": { "en": "Vietnam", "vi": "Việt Nam" } },
+        { "value": "https://dantri.com.vn/rss/home.rss", "label": "Dân Trí", "detail": { "en": "Vietnam", "vi": "Việt Nam" } },
+        { "value": "https://vietnamnet.vn/rss/thoi-su.rss", "label": "VietNamNet", "detail": { "en": "Vietnam", "vi": "Việt Nam" } },
+        { "value": "https://vtv.vn/rss/home.rss", "label": "VTV", "detail": { "en": "Vietnam", "vi": "Việt Nam" } },
+        { "value": "https://www.sggp.org.vn/rss/home.rss", "label": "SGGP", "detail": { "en": "Vietnam", "vi": "Việt Nam" } },
+        { "value": "https://baochinhphu.vn/rss", "label": "Báo Chính phủ", "detail": { "en": "Vietnam", "vi": "Việt Nam" } },
+        { "value": "https://cdn.24h.com.vn/upload/rss/tintuctrongngay.rss", "label": "24h", "detail": { "en": "Vietnam", "vi": "Việt Nam" } },
+        { "value": "https://kenh14.vn/rss/home.rss", "label": "Kênh 14", "detail": { "en": "Vietnam", "vi": "Việt Nam" } },
+        { "value": "https://cafef.vn/home.rss", "label": "CafeF", "detail": { "en": "Vietnam", "vi": "Việt Nam" } },
+        { "value": "https://vneconomy.vn/tin-moi.rss", "label": "VnEconomy", "detail": { "en": "Vietnam", "vi": "Việt Nam" } },
+        { "value": "https://cafebiz.vn/rss/home.rss", "label": "CafeBiz", "detail": { "en": "Vietnam", "vi": "Việt Nam" } },
+        { "value": "https://vietstock.vn/830/chung-khoan/co-phieu.rss", "label": "Vietstock", "detail": { "en": "Vietnam", "vi": "Việt Nam" } },
+        { "value": "https://genk.vn/rss/home.rss", "label": "Genk", "detail": { "en": "Vietnam", "vi": "Việt Nam" } },
+        { "value": "https://tinhte.vn/rss", "label": "Tinh tế", "detail": { "en": "Vietnam", "vi": "Việt Nam" } },
+        { "value": "https://viblo.asia/rss", "label": "Viblo", "detail": { "en": "Vietnam", "vi": "Việt Nam" } },
+        { "value": "https://thethao247.vn/trang-chu.rss", "label": "Thể Thao 247", "detail": { "en": "Vietnam", "vi": "Việt Nam" } },
+        { "value": "https://bongda24h.vn/RSS/1.rss", "label": "Bóng đá 24h", "detail": { "en": "Vietnam", "vi": "Việt Nam" } },
+        { "value": "https://e.vnexpress.net/rss/news.rss", "label": "VnExpress International", "detail": { "en": "Vietnam", "vi": "Việt Nam" } },
+        { "value": "https://tuoitrenews.vn/rss", "label": "Tuoi Tre News", "detail": { "en": "Vietnam", "vi": "Việt Nam" } }
+      ],
       "when": {
         "source": "feeds"
       }
@@ -317,6 +412,60 @@
       },
       "when": {
         "source": "paper"
+      }
+    },
+    "world": {
+      "type": "enum",
+      "values": ["tech", "news", "business", "science", "ai", "dev", "sports", "games"],
+      "default": "tech",
+      "label": { "en": "Topic", "vi": "Chủ đề" },
+      "labels": {
+        "tech": { "en": "Tech: The Verge, Ars Technica, TechCrunch, Wired, BBC, The Guardian", "vi": "Công nghệ: The Verge, Ars Technica, TechCrunch, Wired, BBC, The Guardian" },
+        "news": { "en": "World news: BBC, The Guardian, Al Jazeera, NPR, DW, France 24", "vi": "Tin thế giới: BBC, The Guardian, Al Jazeera, NPR, DW, France 24" },
+        "business": { "en": "Business: BBC, The Guardian, CNBC", "vi": "Kinh doanh: BBC, The Guardian, CNBC" },
+        "science": { "en": "Science: NASA, ScienceDaily, Quanta, New Scientist, BBC, The Guardian", "vi": "Khoa học: NASA, ScienceDaily, Quanta, New Scientist, BBC, The Guardian" },
+        "ai": { "en": "AI: The Verge, MIT Technology Review, Hugging Face", "vi": "AI: The Verge, MIT Technology Review, Hugging Face" },
+        "dev": { "en": "Programming: Hacker News, GitHub Blog, Lobsters, DEV, Stack Overflow", "vi": "Lập trình: Hacker News, GitHub Blog, Lobsters, DEV, Stack Overflow" },
+        "sports": { "en": "Sports: BBC Sport, ESPN, The Guardian football", "vi": "Thể thao: BBC Sport, ESPN, bóng đá The Guardian" },
+        "games": { "en": "Games: IGN", "vi": "Trò chơi: IGN" }
+      },
+      "when": {
+        "source": "world"
+      }
+    },
+    "site": {
+      "type": "enum",
+      "values": ["hackernews", "theverge", "arstechnica", "techcrunch", "wired", "bbc", "guardian", "aljazeera", "npr", "dw", "france24", "cnbc", "nasa", "sciencedaily", "quanta", "newscientist", "techreview", "huggingface", "github", "lobsters", "devto", "stackoverflow", "espn", "ign"],
+      "default": "hackernews",
+      "label": { "en": "Site", "vi": "Trang" },
+      "labels": {
+        "hackernews": "Hacker News",
+        "theverge": "The Verge",
+        "arstechnica": "Ars Technica",
+        "techcrunch": "TechCrunch",
+        "wired": "Wired",
+        "bbc": "BBC News",
+        "guardian": "The Guardian",
+        "aljazeera": "Al Jazeera",
+        "npr": "NPR",
+        "dw": "DW",
+        "france24": "France 24",
+        "cnbc": "CNBC",
+        "nasa": "NASA",
+        "sciencedaily": "ScienceDaily",
+        "quanta": "Quanta Magazine",
+        "newscientist": "New Scientist",
+        "techreview": "MIT Technology Review",
+        "huggingface": "Hugging Face",
+        "github": "GitHub Blog",
+        "lobsters": "Lobsters",
+        "devto": "DEV",
+        "stackoverflow": "Stack Overflow Blog",
+        "espn": "ESPN",
+        "ign": "IGN"
+      },
+      "when": {
+        "source": "site"
       }
     },
     "papers": {
@@ -535,13 +684,23 @@
       }
     },
     {
+      "name": { "en": "World news", "vi": "Tin thế giới" },
+      "description": { "en": "BBC, The Guardian, Al Jazeera, NPR, DW and France 24", "vi": "BBC, The Guardian, Al Jazeera, NPR, DW và France 24" },
+      "title": { "en": "World news", "vi": "Tin thế giới" },
+      "variant": "grid",
+      "config": {
+        "source": "world",
+        "world": "news"
+      }
+    },
+    {
       "name": { "en": "Developer blogs", "vi": "Blog lập trình" },
       "description": { "en": "GitHub Blog, Hacker News Show and Viblo", "vi": "GitHub Blog, Hacker News Show và Viblo" },
       "title": "Dev",
       "variant": "headlines",
       "config": {
         "feeds": [
-          "https://github.blog/feed/",
+          "https://blog.github.com/feed/",
           "https://hnrss.org/show",
           "https://viblo.asia/rss"
         ],

@@ -1,6 +1,8 @@
 const STR = {
   untitled: { en: "(untitled)", vi: "(không có tiêu đề)" },
   badFeed: { en: "not a valid RSS or Atom feed", vi: "không phải nguồn RSS hay Atom hợp lệ" },
+  aPage: { en: "a web page, not a feed; in Settings, type the site's address and pick its feed", vi: "đây là trang web, không phải feed; trong Cài đặt, gõ địa chỉ trang rồi chọn feed của nó" },
+  feedElsewhere: { en: "a web page whose feed is at {url}; put that address in Settings", vi: "đây là trang web, feed của nó ở {url}; dùng địa chỉ đó trong Cài đặt" },
   noFeeds: { en: "No feeds for this source; pick another one in Settings", vi: "Không có nguồn tin nào cho lựa chọn này; chọn lại trong Cài đặt" },
   failed: { en: "{n} feeds failed: {list}", vi: "{n} nguồn không tải được: {list}" },
   failed1: { en: "1 feed failed: {list}", vi: "1 nguồn không tải được: {list}" },
@@ -140,6 +142,49 @@ function feedName(doc) {
 function story(fields, raw) {
   const extra = summaryOf(raw, fields.title);
   return { ...fields, ...extra, comments: extra.comments ?? fields.comments, site: siteOf(fields.link) };
+}
+
+/** Whether `body` is a web page rather than a feed (an address the user typed for a site). */
+function isPage(body) {
+  return /^\s*(<!doctype html|<html)/i.test(body.replace(/^\uFEFF/, "").slice(0, 512));
+}
+
+/** The first feed a web page links to with `<link rel="alternate" type="…">`, absolute against
+ * `base`, or null. */
+function pageFeed(html, base) {
+  const head = html.split(/<body[\s>]/i)[0];
+  for (const [tag] of head.matchAll(/<link\b[^>]*>/gi)) {
+    const attr = (name) => {
+      const m = new RegExp(`\\s${name}\\s*=\\s*(?:"([^"]*)"|'([^']*)'|([^\\s>]+))`, "i").exec(tag);
+      return m ? (m[1] ?? m[2] ?? m[3]).replace(/&amp;/g, "&") : "";
+    };
+    if (!/(^|\s)alternate(\s|$)/i.test(attr("rel"))) continue;
+    if (!/^application\/(rss|atom|rdf)\+xml$|^application\/feed\+json$/i.test(attr("type").trim())) continue;
+    try {
+      const url = new URL(attr("href").trim(), base);
+      if (/^https?:$/.test(url.protocol)) return url.href;
+    } catch {}
+  }
+  return null;
+}
+
+/** The feed's text at `url`: when the address is a web page, the feed the page links to, if this
+ * widget may reach it (one on the page's own site), else an error that names it. */
+async function feedText(fetch, url) {
+  const r = await fetch(url, { cacheTtl: "10m" });
+  if (r.status >= 400) throw Object.assign(new Error(`HTTP ${r.status}`), { code: "HTTP_ERROR" });
+  if (!isPage(r.text)) return r.text;
+  const link = pageFeed(r.text, r.url || url);
+  if (!link || link === url) throw new Error(T("aPage"));
+  try {
+    const f = await fetch(link, { cacheTtl: "10m" });
+    if (f.status >= 400) throw Object.assign(new Error(`HTTP ${f.status}`), { code: "HTTP_ERROR" });
+    if (isPage(f.text)) throw new Error(T("aPage"));
+    return f.text;
+  } catch (e) {
+    if (e && e.code === "NET_BLOCKED") throw new Error(T("feedElsewhere", { url: link }));
+    throw e;
+  }
 }
 
 /** { name, items } of an RSS, Atom or JSON feed. */
@@ -1211,9 +1256,7 @@ const w = host.widget({
   source: {
     each: (cfg) => feedsOf(cfg).map((f) => ({ key: f.url })),
     async load({ part, fetch }) {
-      const r = await fetch(part.key, { cacheTtl: "10m" });
-      if (r.status >= 400) throw Object.assign(new Error(`HTTP ${r.status}`), { code: "HTTP_ERROR" });
-      const feed = parseFeed(r.text);
+      const feed = parseFeed(await feedText(fetch, part.key));
       return feed.items.map((it) => ({ ...it, date: Number.isFinite(+it.date) ? +it.date : null, feedName: feed.name || null }));
     },
     keep: "1d",

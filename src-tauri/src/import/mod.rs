@@ -272,6 +272,11 @@ fn decode_inline(c: &str) -> Result<String, String> {
 /// HTTPS only, public hosts only (also after redirects), at most `max` bytes. Names are
 /// checked where they are resolved, so one that resolves to a private address is refused too.
 pub(crate) async fn download(url: &str, max: usize) -> Result<Vec<u8>, String> {
+    download_from(url, max).await.map(|(_, bytes)| bytes)
+}
+
+/// [`download`], with the address the bytes came from after any redirects.
+pub(crate) async fn download_from(url: &str, max: usize) -> Result<(Url, Vec<u8>), String> {
     let u = Url::parse(url).map_err(|_| "The link has an invalid download address.")?;
     let public = |u: &Url| u.scheme() == "https" && !is_local_host(u.host());
     if !public(&u) {
@@ -298,6 +303,7 @@ pub(crate) async fn download(url: &str, max: usize) -> Result<Vec<u8>, String> {
     if !resp.status().is_success() {
         return Err(format!("{host} answered {} for this download.", resp.status()));
     }
+    let at = resp.url().clone();
     let mut out = Vec::new();
     while let Some(chunk) = resp.chunk().await.map_err(|e| format!("Download from {host} failed: {e}"))? {
         out.extend_from_slice(&chunk);
@@ -305,7 +311,7 @@ pub(crate) async fn download(url: &str, max: usize) -> Result<Vec<u8>, String> {
             return Err(format!("The download is larger than {} KB.", max / 1024));
         }
     }
-    Ok(out)
+    Ok((at, out))
 }
 
 /// The text of a file without the byte order mark an editor may have put first (Notepad's

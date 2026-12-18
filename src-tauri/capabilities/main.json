@@ -168,6 +168,7 @@
     "allow-plugin-uninstall",
     "allow-gallery-open",
     "allow-gallery-widget",
+    "allow-feed-find",
     "allow-packs-list",
     "allow-packs-get",
     "allow-packs-remove"

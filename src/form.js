@@ -14,12 +14,18 @@
 //   packs     in the app only: (key, value) -> a note such as "1.2 MB download" for a value of an
 //             option marked `"packs": true` whose pack is not on this computer (docs/packs.md)
 //   suggest   in the app only, for a text option with `"suggest"` (docs/settings.md §4.2):
-//             { find(key, spec, text) -> Promise<[{ label, detail?, set: { option: value } }]>,
-//               linked(key, spec) -> [options a pick fills, which typing by hand empties] }.
+//             { find(key, spec, text) -> Promise<[{ label, detail?, value?, set?, note? }]>,
+//               linked(key, spec) -> [options a pick fills, which typing by hand empties],
+//               busy?(key, spec, text) -> words shown while it looks, or null,
+//               delay?(key, spec) -> ms of typing paused before it asks }.
 //             The form asks as the user types and shows what comes back under the field; picking
-//             one sets every option of its `set`. Without it the field is plain text.
+//             one puts its `value` in the field and sets every option of its `set`; a `note` is
+//             said, not picked. Without it the field is plain text, with the option's own
+//             `choices` (a list of { value, label, detail? }) under it still, in the web
+//             configurator too: all of them when the empty field gets the focus, those that match
+//             what is typed after.
 
-import { text, equal } from "./text.js";
+import { text, allText, equal } from "./text.js";
 
 let uid = 0;
 
@@ -111,7 +117,9 @@ export function renderForm(schema, value, onChange, lang = navigator.language, s
       ? renderSecret(key, current[key], secrets, () => set(key, spec, undefined), lang)
       : spec.type === "list"
         ? renderList(spec, Array.isArray(effective(key, spec)) ? effective(key, spec) : [], (v) => set(key, spec, v), lang, { list: key, secrets })
-        : renderControl(spec, effective(key, spec), (v) => set(key, spec, v), lang);
+        : (spec.type === "url[]" || spec.type === "string[]") && suggests(spec)
+          ? renderStrings(spec, Array.isArray(effective(key, spec)) ? effective(key, spec) : [], (v) => set(key, spec, v), lang, (input, put, others) => suggesting(input, key, spec, { put, others }))
+          : renderControl(spec, effective(key, spec), (v) => set(key, spec, v), lang);
     if (/^(INPUT|SELECT|TEXTAREA)$/.test(control.tagName)) {
       control.id = `f-${++uid}`;
       label.htmlFor = control.id;
@@ -119,7 +127,7 @@ export function renderForm(schema, value, onChange, lang = navigator.language, s
       control.setAttribute("role", control.getAttribute("role") || "group");
       control.setAttribute("aria-label", label.textContent.replace(/ \*$/, ""));
     }
-    const shown = spec.suggest && suggest && control.tagName === "INPUT" ? suggesting(control, key, spec) : control;
+    const shown = suggests(spec) && control.tagName === "INPUT" ? suggesting(control, key, spec) : control;
     // A switch, a number or a few choices sits on its label's line; text and lists go below it.
     const inline = spec.type === "boolean" || spec.type === "number" || (spec.type === "enum" && (spec.values || []).length <= 4);
     const row = h("div", { class: `f-row${inline ? " f-inline" : ""}`, "data-key": key }, label, shown);
@@ -142,12 +150,19 @@ export function renderForm(schema, value, onChange, lang = navigator.language, s
     fields.set(key, f);
   }
 
+  /** Whether option `spec` has suggestions: its own `choices`, or the app's (`suggest`). */
+  function suggests(spec) {
+    return (Array.isArray(spec.choices) && spec.choices.length > 0) || !!(spec.suggest && suggest);
+  }
+
   /**
-   * `input` with suggestions under it as the user types (`suggest`): a combobox, its list a
-   * listbox, picked with the mouse or with the arrows and Enter. Typing by hand empties the
-   * options a pick fills (they belonged to the place picked before).
+   * `input` with suggestions under it: a combobox, its list a listbox, picked with the mouse or
+   * with the arrows and Enter. The option's `choices` show at once (every one when the field is
+   * empty and gets the focus), the app's (`suggest`) once the typing pauses, first. Typing by hand
+   * empties the options a pick fills (they belonged to the place picked before). In a list's row
+   * (`row`), a pick goes in that row (`put`), and choices other rows hold (`others`) are left out.
    */
-  function suggesting(input, key, spec) {
+  function suggesting(input, key, spec, row = null) {
     const list = h("div", { class: "f-sugg", role: "listbox", id: `f-${++uid}`, hidden: true });
     const box = h("div", { class: "f-suggest" }, input, list);
     Object.assign(input, { autocomplete: "off" });
@@ -155,6 +170,7 @@ export function renderForm(schema, value, onChange, lang = navigator.language, s
     input.setAttribute("aria-autocomplete", "list");
     input.setAttribute("aria-controls", list.id);
     input.setAttribute("aria-expanded", "false");
+    const remote = spec.suggest && suggest ? suggest : null;
     let items = [];
     let active = -1;
     let asked = 0;
@@ -177,7 +193,14 @@ export function renderForm(schema, value, onChange, lang = navigator.language, s
       }
     };
     const pick = (item) => {
+      if (item.note) return;
+      if (item.value !== undefined) {
+        input.value = item.value ?? "";
+        if (row) row.put(item.value);
+        else set(key, spec, item.value);
+      }
       for (const [k, v] of Object.entries(item.set || {})) {
+        if (row) continue;
         if (k === key) {
           input.value = v ?? "";
           set(k, spec, v);
@@ -191,40 +214,66 @@ export function renderForm(schema, value, onChange, lang = navigator.language, s
     const show = (found) => {
       items = found;
       list.replaceChildren(...found.map((item, i) => {
-        const el = h("div", { class: "f-sugg-item", role: "option", id: `${list.id}-${i}`, "aria-selected": "false" },
+        const el = h("div", { class: `f-sugg-item${item.note ? " f-sugg-note" : ""}`, role: "option", id: `${list.id}-${i}`, "aria-selected": "false", "aria-disabled": item.note ? "true" : null },
           h("b", {}, item.label), item.detail ? h("span", {}, item.detail) : "");
         // Before the input's blur, so the pick is not lost when the list closes.
         el.onmousedown = (e) => e.preventDefault();
         el.onclick = () => pick(item);
-        el.onmousemove = () => active !== i && mark(i);
+        el.onmousemove = () => active !== i && !item.note && mark(i);
         return el;
       }));
       list.hidden = !found.length;
       input.setAttribute("aria-expanded", String(!!found.length));
       active = -1;
     };
+    /** The option's own choices that match `q`, every word of it, as suggestions. */
+    const local = (q) => {
+      const held = new Set(row?.others() || []);
+      const words = fold(q).split(/\s+/).filter(Boolean);
+      return (spec.choices || [])
+        .filter((c) => c && typeof c.value === "string" && !held.has(c.value))
+        .filter((c) => words.every((w) => fold(`${allText(c.label)} ${allText(c.detail)} ${c.value}`).includes(w)))
+        .map((c) => ({ label: text(c.label, lang) || c.value, detail: [text(c.detail, lang), hostOf(c.value)].filter(Boolean).join(" · "), value: c.value }));
+    };
+    /** Its choices and the app's together, the app's first, each value once. */
+    const merged = (found, mine) => [...found, ...mine.filter((c) => !found.some((f) => f.value !== undefined && f.value === c.value))];
 
+    input.addEventListener("focus", () => {
+      if (!input.value.trim() && spec.choices?.length) show(local(""));
+    });
     input.addEventListener("input", () => {
-      for (const k of suggest.linked?.(key, spec) || []) {
-        if (k in current && schema[k]) {
-          set(k, schema[k], undefined);
-          redraw(k);
+      if (!row) {
+        for (const k of remote?.linked?.(key, spec) || []) {
+          if (k in current && schema[k]) {
+            set(k, schema[k], undefined);
+            redraw(k);
+          }
         }
       }
       clearTimeout(timer);
       const q = input.value.trim();
-      if (q.length < 2) return close();
+      const mine = local(q);
+      const n = ++asked;
+      if (!remote || q.length < 2) return mine.length ? show(mine) : close();
+      const busy = remote.busy?.(key, spec, q);
+      if (busy || mine.length) show(merged(busy ? [{ label: busy, note: true }] : [], mine));
+      else close();
       timer = setTimeout(() => {
-        const n = ++asked;
-        Promise.resolve(suggest.find(key, spec, q)).then((found) => n === asked && document.activeElement === input && show(Array.isArray(found) ? found : []), () => n === asked && close());
-      }, 250);
+        Promise.resolve(remote.find(key, spec, q)).then(
+          (found) => n === asked && document.activeElement === input && ((all) => (all.length ? show(all) : close()))(merged(Array.isArray(found) ? found : [], mine)),
+          () => n === asked && (mine.length ? show(mine) : close()),
+        );
+      }, remote.delay?.(key, spec) ?? 250);
     });
     input.addEventListener("keydown", (e) => {
       if (list.hidden) return;
+      const pickable = items.map((it, i) => (it.note ? -1 : i)).filter((i) => i >= 0);
       if (e.key === "ArrowDown" || e.key === "ArrowUp") {
         e.preventDefault();
-        const n = items.length;
-        mark(e.key === "ArrowDown" ? (active + 1) % n : (active - 1 + n) % n);
+        if (!pickable.length) return;
+        const at = pickable.indexOf(active);
+        const next = e.key === "ArrowDown" ? (at + 1) % pickable.length : at < 0 ? pickable.length - 1 : (at - 1 + pickable.length) % pickable.length;
+        mark(pickable[next]);
       } else if (e.key === "Enter" && active >= 0) {
         e.preventDefault();
         pick(items[active]);
@@ -492,8 +541,12 @@ function dropRowSecrets(item, fields, ctx) {
   }
 }
 
-/** Editable list of strings or URLs: one input per line, dragged by its grip to reorder, add at the end. */
-function renderStrings(spec, initial, change, lang) {
+/**
+ * Editable list of strings or URLs: one input per line, dragged by its grip to reorder, add at the
+ * end. `attach(input, put, others)`, when given, puts suggestions under each row's input: `put(v)`
+ * fills that row, `others()` is what the other rows hold.
+ */
+function renderStrings(spec, initial, change, lang, attach = null) {
   const items = [...initial];
   const box = h("div", { class: "f-list" });
   const rows = h("div", { class: "f-rows" });
@@ -503,7 +556,9 @@ function renderStrings(spec, initial, change, lang) {
       const input = h("input", { class: "f-input", type: spec.type === "url[]" ? "url" : "text", spellcheck: "false" });
       input.value = s;
       input.oninput = () => { items[i] = input.value; emit(); };
-      return h("div", { class: "f-item", "data-i": i }, grip(items, i, rows, draw, emit, lang), input, removeButton(items, i, draw, emit, null, lang));
+      const put = (v) => { input.value = v; items[i] = v; emit(); };
+      const field = attach ? attach(input, put, () => items.filter((_, j) => j !== i)) : input;
+      return h("div", { class: "f-item", "data-i": i }, grip(items, i, rows, draw, emit, lang), field, removeButton(items, i, draw, emit, null, lang));
     }));
   };
   draw();
@@ -664,6 +719,20 @@ function chevron() {
   path.setAttribute("d", "M7 10l5 5 5-5");
   svg.append(path);
   return svg;
+}
+
+/** Lowercase, without accents, so "khoa hoc" finds "Khoa học" and "dan tri" "Dân Trí". */
+function fold(v) {
+  return String(v ?? "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/đ/g, "d").replace(/Đ/g, "d").toLowerCase();
+}
+
+/** The site of an address, without "www.", or "". */
+function hostOf(v) {
+  try {
+    return new URL(v).hostname.replace(/^www\./, "");
+  } catch {
+    return "";
+  }
 }
 
 function isBlank(v) {

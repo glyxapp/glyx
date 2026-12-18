@@ -360,6 +360,8 @@ select.f-input:disabled{opacity:.5;cursor:default}
 .f-sugg-item b{font-weight:500;font-size:13px;color:var(--text)}
 .f-sugg-item span{font-size:11.5px;color:var(--dim)}
 .f-sugg-item[aria-selected="true"]{background:var(--accent-soft)}
+.f-sugg-note{cursor:default}
+.f-sugg-note b{font-weight:400;color:var(--dim)}
 .f-unit{display:flex;align-items:center;gap:8px}
 .f-unit span{font-size:12.5px;color:var(--dim)}
 .f-secret{display:flex;align-items:center;gap:8px;min-height:32px}
@@ -410,7 +412,7 @@ select.f-input:disabled{opacity:.5;cursor:default}
 .f-list{display:flex;flex-direction:column;gap:6px}
 .f-rows{display:flex;flex-direction:column;gap:6px}
 .f-item{display:flex;align-items:center;gap:4px}
-.f-item>.f-input{flex:1;min-width:0}
+.f-item>.f-input,.f-item>.f-suggest{flex:1;min-width:0}
 .f-cells{flex:1;display:flex;flex-direction:column;gap:4px;min-width:0}
 /* Lists (form.js renderList): a grip to drag each row, short items as table rows under column
    names, longer ones as a summary line that opens into the item's fields. */

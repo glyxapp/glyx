@@ -2,6 +2,15 @@
 
 All notable changes to Glyx. The release workflow publishes the section of a version as its release notes, so write each one for people installing Glyx.
 
+## [Unreleased]
+
+### Widgets and apps
+
+- *RSS*: news from sites in English without knowing a feed's address. *Source* has *World: by topic* (tech, world news, business, science, AI, programming, sports, games) and *World: one site* (BBC, The Guardian, The Verge, NASA and 20 more), beside the Vietnamese papers; a *World news* setup is among the templates.
+- *RSS*: with *Feed URLs*, clicking into an empty row lists well-known feeds by topic, and typing narrows them. Typing a site's address instead, `theverge.com` say, finds the feeds that site has and offers them.
+- *RSS*: a site's address saved where a feed goes is read through the feed the page links to; when that feed is on another site, the widget says its address rather than *not a valid RSS or Atom feed*.
+- *RSS*: the *Developer blogs* template reads the GitHub Blog again; its feed had moved to another address.
+
 ## [1.4.5] - 2026-12-17
 
 ### Data

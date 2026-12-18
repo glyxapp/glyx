@@ -1,5 +1,7 @@
-// Vietnamese news feeds behind the `source` option. Keys match the enum values in manifest.json,
-// and every host here is listed in its net permission. Feeds were checked for fresh items in
+// News feeds behind the `source` option: Vietnamese papers, then sites from elsewhere (SITES,
+// WORLD). Keys match the enum values in manifest.json, every host here is listed in its net
+// permission, and every paper's and site's feed is also one of the `feeds` option's choices
+// (test/sdk/plugins.test.mjs). Feeds were checked for fresh items in
 // October 2026; papers whose feeds stopped updating (Người Lao Động, Lao Động, Tiền Phong) are left out.
 
 const PAPERS = {
@@ -168,10 +170,91 @@ const TOPICS = {
   ],
 };
 
+// Sites in English from elsewhere, behind the `world` and `site` sources, so a reader who does not
+// know a feed's address still has the well-known ones. Checked for fresh items in December 2026;
+// none of them redirects to another host, which the net permission would refuse.
+const SITES = {
+  hackernews: { name: "Hacker News", home: "https://hnrss.org/frontpage" },
+  theverge: { name: "The Verge", home: "https://www.theverge.com/rss/index.xml" },
+  arstechnica: { name: "Ars Technica", home: "https://feeds.arstechnica.com/arstechnica/index" },
+  techcrunch: { name: "TechCrunch", home: "https://techcrunch.com/feed/" },
+  wired: { name: "Wired", home: "https://www.wired.com/feed/rss" },
+  bbc: { name: "BBC News", home: "https://feeds.bbci.co.uk/news/world/rss.xml" },
+  guardian: { name: "The Guardian", home: "https://www.theguardian.com/world/rss" },
+  aljazeera: { name: "Al Jazeera", home: "https://www.aljazeera.com/xml/rss/all.xml" },
+  npr: { name: "NPR", home: "https://feeds.npr.org/1004/rss.xml" },
+  dw: { name: "DW", home: "https://rss.dw.com/rdf/rss-en-all" },
+  france24: { name: "France 24", home: "https://www.france24.com/en/rss" },
+  cnbc: { name: "CNBC", home: "https://www.cnbc.com/id/100003114/device/rss/rss.html" },
+  nasa: { name: "NASA", home: "https://www.nasa.gov/news-release/feed/" },
+  sciencedaily: { name: "ScienceDaily", home: "https://www.sciencedaily.com/rss/top/science.xml" },
+  quanta: { name: "Quanta", home: "https://www.quantamagazine.org/feed/" },
+  newscientist: { name: "New Scientist", home: "https://www.newscientist.com/feed/" },
+  techreview: { name: "MIT Technology Review", home: "https://www.technologyreview.com/feed/" },
+  huggingface: { name: "Hugging Face", home: "https://huggingface.co/blog/feed.xml" },
+  github: { name: "GitHub Blog", home: "https://blog.github.com/feed/" },
+  lobsters: { name: "Lobsters", home: "https://lobste.rs/rss" },
+  devto: { name: "DEV", home: "https://dev.to/feed" },
+  stackoverflow: { name: "Stack Overflow Blog", home: "https://stackoverflow.blog/feed/" },
+  espn: { name: "ESPN", home: "https://www.espn.com/espn/rss/news" },
+  ign: { name: "IGN", home: "https://feeds.feedburner.com/ign/all" },
+};
+
+// Subjects across those sites, as [site, feed URL].
+const WORLD = {
+  tech: [
+    ["theverge", "https://www.theverge.com/rss/index.xml"],
+    ["arstechnica", "https://feeds.arstechnica.com/arstechnica/index"],
+    ["techcrunch", "https://techcrunch.com/feed/"],
+    ["wired", "https://www.wired.com/feed/rss"],
+    ["bbc", "https://feeds.bbci.co.uk/news/technology/rss.xml"],
+    ["guardian", "https://www.theguardian.com/technology/rss"],
+  ],
+  news: [
+    ["bbc", "https://feeds.bbci.co.uk/news/world/rss.xml"],
+    ["guardian", "https://www.theguardian.com/world/rss"],
+    ["aljazeera", "https://www.aljazeera.com/xml/rss/all.xml"],
+    ["npr", "https://feeds.npr.org/1004/rss.xml"],
+    ["dw", "https://rss.dw.com/rdf/rss-en-all"],
+    ["france24", "https://www.france24.com/en/rss"],
+  ],
+  business: [
+    ["bbc", "https://feeds.bbci.co.uk/news/business/rss.xml"],
+    ["guardian", "https://www.theguardian.com/business/rss"],
+    ["cnbc", "https://www.cnbc.com/id/100003114/device/rss/rss.html"],
+  ],
+  science: [
+    ["nasa", "https://www.nasa.gov/news-release/feed/"],
+    ["sciencedaily", "https://www.sciencedaily.com/rss/top/science.xml"],
+    ["quanta", "https://www.quantamagazine.org/feed/"],
+    ["newscientist", "https://www.newscientist.com/feed/"],
+    ["bbc", "https://feeds.bbci.co.uk/news/science_and_environment/rss.xml"],
+    ["guardian", "https://www.theguardian.com/science/rss"],
+  ],
+  ai: [
+    ["theverge", "https://www.theverge.com/rss/ai-artificial-intelligence/index.xml"],
+    ["techreview", "https://www.technologyreview.com/feed/"],
+    ["huggingface", "https://huggingface.co/blog/feed.xml"],
+  ],
+  dev: [
+    ["hackernews", "https://hnrss.org/frontpage"],
+    ["github", "https://blog.github.com/feed/"],
+    ["lobsters", "https://lobste.rs/rss"],
+    ["devto", "https://dev.to/feed"],
+    ["stackoverflow", "https://stackoverflow.blog/feed/"],
+  ],
+  sports: [
+    ["bbc", "https://feeds.bbci.co.uk/sport/rss.xml"],
+    ["espn", "https://www.espn.com/espn/rss/news"],
+    ["guardian", "https://www.theguardian.com/football/rss"],
+  ],
+  games: [["ign", "https://feeds.feedburner.com/ign/all"]],
+};
+
 /** The feeds a widget reads, as { url, name } with `name` shown on each item. */
 function resolveFeeds(cfg) {
   const hostName = (url) => new URL(url).hostname.replace(/^www\./, "");
-  const named = ([paper, url]) => ({ url, name: PAPERS[paper]?.name || hostName(url) });
+  const named = ([paper, url]) => ({ url, name: PAPERS[paper]?.name || SITES[paper]?.name || hostName(url) });
   const only = new Set(cfg.papers || []);
   const pick = (list) => list.filter(([paper]) => !only.size || only.has(paper)).map(named);
   const homes = (keep) => Object.entries(PAPERS).filter(keep).map(([id, p]) => [id, p.home]);
@@ -184,6 +267,10 @@ function resolveFeeds(cfg) {
       return pick(TOPICS[cfg.topic] || []);
     case "paper":
       return PAPERS[cfg.paper] ? [named([cfg.paper, PAPERS[cfg.paper].home])] : [];
+    case "world":
+      return (WORLD[cfg.world] || []).map(named);
+    case "site":
+      return SITES[cfg.site] ? [named([cfg.site, SITES[cfg.site].home])] : [];
     default:
       return (cfg.feeds || []).filter(Boolean).map((url) => ({ url, name: hostName(url) }));
   }

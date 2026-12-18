@@ -263,13 +263,13 @@ Mở rộng `manifest.config` hiện có (DESIGN §4.2). Thứ tự key trong ma
 
 | `type` | Giá trị | Control trên form | Thuộc tính riêng |
 |---|---|---|---|
-| `string` | chuỗi | text input | `placeholder`, `maxLength`, `multiline`, `suggest` (`pattern`: dự kiến, chưa làm, host không kiểm) |
+| `string` | chuỗi | text input | `placeholder`, `maxLength`, `multiline`, `suggest`, `choices` (`pattern`: dự kiến, chưa làm, host không kiểm) |
 | `number` | số | number input (slider khi có cả `min` và `max`: dự kiến, chưa làm) | `min`, `max`, `step`, `unit` |
 | `boolean` | bool | switch | |
 | `enum` | một giá trị | segmented (≤ 4) / dropdown | `values`, `labels` |
 | `enum[]` | nhiều giá trị | checkbox group | `values`, `labels` |
-| `string[]` | mảng chuỗi | danh sách thêm/xoá/kéo | `maxItems` |
-| `url` / `url[]` | http(s) URL | như string / string[], kiểm tra URL | `schemes` (mặc định `["https","http"]`) |
+| `string[]` | mảng chuỗi | danh sách thêm/xoá/kéo | `maxItems`, `suggest`, `choices` (cho từng dòng) |
+| `url` / `url[]` | http(s) URL | như string / string[], kiểm tra URL | `schemes` (mặc định `["https","http"]`), `suggest`, `choices` |
 | `duration` | `30s`, `5m`… | input + gợi ý | `min` |
 | `color` | `#rrggbb` | color picker | |
 | `timezone` | IANA tz | combobox có tìm kiếm | |
@@ -306,6 +306,10 @@ Mở rộng `manifest.config` hiện có (DESIGN §4.2). Thứ tự key trong ma
 | `when` | Chỉ hiện khi field khác có giá trị, ví dụ `{ "units": "fahrenheit" }`. Mảng nghĩa là một trong các giá trị, ví dụ `{ "source": ["all", "topic"] }`. Chỉ hỗ trợ so bằng, không có biểu thức |
 
 `suggest` (chỉ `string`) cho ô gợi ý khi gõ. Hiện có một loại, `"place"`: từ chữ thứ hai, app hỏi geocoding của Open-Meteo và hiện tối đa 8 nơi khớp dưới ô (tên, tỉnh, nước, theo ngôn ngữ của máy). Chọn một nơi (chuột, hoặc ↑↓ rồi Enter) thì điền tên nơi đó vào ô và toạ độ vào hai option `latitude`, `longitude` của widget nếu có. Gõ tay một tên mới thì hai option ấy được xoá, vì chúng thuộc về nơi chọn trước. Yêu cầu đi bằng `plugin_call` `fetch` dưới danh nghĩa widget đang được chỉnh (`src/place-suggest.js`), nên chỉ widget có `geocoding-api.open-meteo.com` trong `net` mới có gợi ý; còn lại ô là chữ thường. `form.js` không tự gọi mạng: app đưa hàm gợi ý vào `renderForm` (tham số `suggest`). Weather, Weather scene và Air quality dùng nó cho `location`.
+
+Loại thứ hai, `"feed"`, cho ô địa chỉ feed (`url`, `url[]`): gõ địa chỉ một trang (`theverge.com`, `https://vnexpress.net`) thì sau khi ngừng gõ một chút, app đọc trang đó và gợi ý các feed nó liên kết bằng `<link rel="alternate" type="application/rss+xml">` (cả Atom, RDF, JSON Feed); địa chỉ gõ vào đã là feed thì không gợi ý gì; trang không link feed nào thì thử các chỗ quen thuộc (`/feed`, `/rss`, `/feed.xml`, `/rss.xml`, `/atom.xml`, `/index.xml`). Trong lúc tìm, dưới ô hiện *Đang tìm feed trên …*; không thấy hoặc không mở được trang thì cũng nói vậy. Trang do app đọc (lệnh `feed_find`, `src-tauri/src/feed_find.rs`), không phải widget: widget chỉ được gọi tới host của các URL trong option của nó, và feed được chọn trở thành một URL như thế. Như khi nhập một import, app chỉ đọc trang HTTPS công khai, không đọc địa chỉ trong mạng LAN. RSS dùng nó cho `feeds`.
+
+`choices` (`string`, `url`, `string[]`, `url[]`) là danh sách giá trị có sẵn, mỗi mục `{ "value", "label", "detail"? }` (`label`, `detail` có thể là `{ "en", "vi" }`). Bấm vào ô trống thì hiện tất cả dưới ô, kèm `detail` và tên trang của giá trị; gõ thì lọc theo tên, `detail` (cả hai ngôn ngữ) và giá trị, không phân biệt dấu và hoa thường. Chọn một mục thì điền `value` vào ô; trong danh sách, mục đã có ở dòng khác không hiện lại. Gợi ý của `suggest` hiện trước các mục khớp của `choices`. Khác `suggest`, `choices` nằm trong manifest nên form tự hiện, cả ở trang cấu hình trên web. RSS dùng nó cho `feeds`: các feed của danh mục, theo chủ đề.
 
 ### 4.3 Kênh nhãn
 
@@ -373,7 +377,7 @@ Built-in hiện có:
 
 Tên preset ghi ở đây là `name` tiếng Anh (hay chuỗi duy nhất) trong manifest.
 
-`glyx.rss` có option `source`: `feeds` (tự nhập URL, mặc định), hoặc lấy từ danh sách báo Việt Nam trong `plugins/glyx.rss/catalog.js`: `all` (tổng hợp tin mới), `category` (theo danh mục: thời sự, kinh doanh, thể thao…), `topic` (theo chủ đề: chứng khoán, bất động sản, bóng đá…), `paper` (một báo). `papers` lọc chỉ lấy từ một số báo. Domain trong catalog được khai báo sẵn trong `permissions.net`.
+`glyx.rss` có option `source`: `feeds` (tự nhập URL, mặc định), hoặc lấy từ danh sách báo Việt Nam trong `plugins/glyx.rss/catalog.js`: `all` (tổng hợp tin mới), `category` (theo danh mục: thời sự, kinh doanh, thể thao…), `topic` (theo chủ đề: chứng khoán, bất động sản, bóng đá…), `paper` (một báo); hoặc từ các trang quốc tế (tiếng Anh) cũng trong catalog: `world` (theo chủ đề: công nghệ, tin thế giới, kinh doanh, khoa học, AI, lập trình, thể thao, trò chơi), `site` (một trang: BBC, The Guardian, The Verge…). `papers` lọc chỉ lấy từ một số báo Việt Nam. Domain trong catalog được khai báo sẵn trong `permissions.net`.
 
 Variant *Slides* của RSS hiện từng tin một, ảnh lớn phủ kín, tiêu đề đè lên ảnh, nút ‹ › và một vạch cho mỗi tin, tự chuyển sau 8 giây (grid.md §6). Tin RSS chia trang: `limit` là số tin mỗi trang, `pages` là số trang hiện lúc đầu (mặc định 3). Bộ chuyển trang nằm cả trên và dưới danh sách; còn tin thì trang cuối có *More stories* để mở thêm một trang (số tin vẫn giới hạn bởi những gì feed trả về, thường 20–50 tin mỗi feed). Nút đổi chế độ (List/Grid, refresh, tin đã ẩn) ở thanh trên. Mỗi lần tải, tin chưa thấy ở lần trước (nhớ theo bộ feed, tối đa 400 tin) có chấm màu nhấn và được đếm ở "N new"; bấm vào thì về trang đầu và ẩn bộ đếm, chấm còn tới lần tải sau hoặc khi mở tin. Lần tải đầu của một widget không đánh dấu gì. Mọi trang cao bằng trang cao nhất, nên lật trang không làm các widget bên dưới nhảy. Nút × ở mỗi tin ẩn tin đó (có *Undo*; "N hidden" mở danh sách tin đã ẩn để hiện lại), tin bị ẩn nhường chỗ cho tin tiếp theo. `mute` ẩn tin có từ hoặc cụm từ cho trước, không phân biệt dấu và hoa thường. Tin trùng tiêu đề giữa các báo chỉ giữ bản mới nhất, kèm "+N". Tin đã ẩn và tin đã mở (hiện mờ) lưu trong storage của plugin, dùng chung cho mọi widget RSS, giữ 30 ngày.
 

@@ -10,6 +10,7 @@ mod config;
 mod developer;
 mod device_options;
 mod error;
+mod feed_find;
 mod feedback;
 mod files;
 mod health;
@@ -323,6 +324,7 @@ fn main() {
             import::plugin_uninstall,
             import::gallery_open,
             import::gallery_widget,
+            feed_find::feed_find,
             packs::packs_list,
             packs::packs_get,
             packs::packs_remove,
