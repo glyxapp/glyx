@@ -1749,9 +1749,16 @@ watchMoreButton($("#btnMore"), {
   editing: isEditing, mode: () => dash.layout.window.mode, skin: () => skinOf(root.dataset.skin), dark: () => root.dataset.theme === "dark",
   settings: () => openAppSettings(appSettingsEnv), editLayout, cycleMode, switchTheme,
 });
+// Esc leaves full screen (its title bar hidden there) when nothing was open to take the key, noted
+// as it came in: a menu, dialog, drawer, screen or panel closes on it before it bubbles there.
+let escOver = false;
+addEventListener("keydown", (e) => e.key === "Escape"
+  && (escOver = !!document.querySelector(".act-menu, .modal, .scrim, .appset, .gal, .lab, .pl, .lnv, .wpanel, .wscreen:not([hidden]), .adrawer:not([hidden])")), true);
 document.addEventListener("keydown", (e) => {
   // Esc leaves Focus, unless a drawer or dialog over it takes the key.
   if (e.key === "Escape" && inFocus() && !e.defaultPrevented && !document.querySelector(".scrim")) leaveFocus();
+  else if (e.key === "Escape" && document.body.matches(".fullscreen:not(.editing)") && !escOver && !e.defaultPrevented
+    && !e.target.matches?.("input, textarea, select, [contenteditable]")) toggleFullscreen();
   if (e.key === "F11") {
     e.preventDefault();
     toggleFullscreen();

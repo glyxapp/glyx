@@ -2,6 +2,12 @@
 
 All notable changes to Glyx. The release workflow publishes the section of a version as its release notes, so write each one for people installing Glyx.
 
+## [Unreleased]
+
+### Dashboard
+
+- Full screen (⤢ or F11) hides the title bar, so the dashboard has the whole screen. Move the mouse to the top edge of the screen to bring it back; F11 or Esc returns to a window.
+
 ## [1.4.7] - 2026-12-18
 
 ### Settings
