@@ -23,6 +23,8 @@ const GitScreen = (() => {
     // The list of repositories in place of the tabs (the bar's Home).
     home: false,
     homeView: "grid",
+    // The history of a file, a folder or a branch, a commit a line (true) or two.
+    histDense: false,
     // Files: the branch read (null: the one checked out), what is seen of the file picked
     // (content, history, compare, blame), the folders open and those read, the file picked.
     fs: { ref: null, it: "content", open: new Set(), dirs: new Map(), sel: null, turn: 0 },
@@ -1102,15 +1104,25 @@ const GitScreen = (() => {
       }
       if (F.histKey !== key) return;
       F.hist = r.commits || [];
+      F.histMore = r.more;
       // The list alone at first: a commit's diff shows once one is clicked.
       F.histSel = null;
     }
     const list = F.hist || [];
     // A click opens its diff below; the same click again closes it.
     const pick = (c) => ((F.histSel = F.histSel === c.id ? null : c.id), fileHistory(path));
-    const rows = list.map((c) => commitRow(c, null, 0, c.id === F.histSel, pick));
+    const rows = list.map((c) => commitRow(c, null, 0, c.id === F.histSel, pick, { icons: true }));
     if (!rows.length) rows.push(el("div", "dm", T("noFileHistory")));
-    host.ui.keepFocus(h.list, () => h.list.replaceChildren(el("div", "rv-h", T("fileCommitsN", { n: list.length, ref: fsLabel(), name: path ? GitDiff.split(path)[0] : T("theRepo") })), ...rows));
+    h.list.classList.toggle("dense", V.histDense);
+    host.ui.keepFocus(h.list, () => h.list.replaceChildren(histHead(T(F.histMore ? "fileCommitsMore" : "fileCommitsN", { n: list.length, ref: fsLabel(), name: path ? GitDiff.split(path)[0] : T("theRepo") })), ...rows));
+    // Past the first 200: the next, as the list is scrolled to its end or Load more is clicked.
+    moreAtEnd(h.list, F.histMore && list.length > 0, async () => {
+      const r = await host.git.log({ repo: repo(), ref: fsRef(), ...(path ? { paths: [path] } : {}), skip: list.length, limit: 200 });
+      if (F.histKey !== key) return;
+      F.hist = [...list, ...(r.commits || [])];
+      F.histMore = r.more;
+      fileHistory(path);
+    });
     const c = list.find((x) => x.id === F.histSel);
     const [name] = GitDiff.split(path);
     h.node.classList.toggle("open", !!c);
@@ -1255,7 +1267,12 @@ const GitScreen = (() => {
         if (st.behind) pills.push(el("span", "pl hot", `↓${st.behind}`));
         if (st.doing) pills.push(el("span", "pl err", T("doing", { what: st.doing })));
       }
-      const where = sum?.remote ? `${r.path}  ·  ${sum.remote.replace(/^[a-z]+:\/\//, "")}` : r.path;
+      // Where it is pushed, read as a person would: no scheme, user or .git, %2F and the like decoded.
+      let remote = sum?.remote ? sum.remote.replace(/^[a-z+]+:\/\//i, "").replace(/^[^@/]+@/, "").replace(/\.git$/, "") : "";
+      try {
+        remote = decodeURIComponent(remote);
+      } catch {}
+      const where = remote ? `${r.path}  ·  ${remote}` : r.path;
       const more = U.iconBtn("dots", T("more"), (e, b) =>
         U.menu(b, [
           { label: T("showFolder"), icon: "folder", disabled: r.missing, run: () => host.git.open({ repo: r.id }).catch(U.fail) },
@@ -1275,8 +1292,10 @@ const GitScreen = (() => {
           stat("file", sum.files, "statFiles"),
           sum.size != null ? el("span", "hm-st", U.ico("disk"), el("b", "", size(sum.size)), T("statSize")) : null,
         ].filter(Boolean) : [];
-        const last = sum?.last ? el("div", "hm-last", el("span", "hm-ls", sum.last.subject), el("span", "", `${sum.last.author} · ${U.rel(sum.last.time)}`)) : null;
-        row = el("div", `hm-c${r.missing ? " gone" : ""}`, el("div", "hm-n", letter, name, more), el("div", "hm-pl", ...pills), stats.length ? el("div", "hm-sts", ...stats) : null, last);
+        // When it last changed, at the end of the branch's row; the commit's message on hover only.
+        const last = sum?.last ? el("span", "hm-lw", U.ico("clock"), U.rel(sum.last.time)) : null;
+        if (last) last.title = `${sum.last.subject}\n${sum.last.author} · ${U.when(sum.last.time)}`;
+        row = el("div", `hm-c${r.missing ? " gone" : ""}`, el("div", "hm-n", letter, name, more), el("div", "hm-pl", ...pills, last), stats.length ? el("div", "hm-sts", ...stats) : null);
       } else {
         // A table: each number in its own column, right-aligned, under its heading.
         const num = (n) => el("span", "hm-num", fmt(n));
@@ -1615,13 +1634,62 @@ const GitScreen = (() => {
   }
 
   /** A row of a list of commits. `hl`: what a search matched, marked: `{ subject, author, id }`, each lower case. */
+  /**
+   * The head of a history's list: what it holds, then the switch between a commit on two lines
+   * and on one (V.histDense, kept), which every such list follows at once.
+   */
+  /**
+   * The end of a history's list when there is more: Load more, and the next commits fetched by
+   * themselves once the list is scrolled near its end. `load` fetches and draws them.
+   */
+  function moreAtEnd(list, more, load) {
+    if (!more) return;
+    let busy = false;
+    const go = async () => {
+      if (busy) return;
+      busy = true;
+      b.disabled = true;
+      b.textContent = T("loading");
+      try {
+        await load();
+      } catch (e) {
+        U.fail(e);
+        busy = false;
+        b.disabled = false;
+        b.textContent = T("loadMore");
+      }
+    };
+    const b = U.btn(T("loadMore"), go, "hs-more fh-more");
+    list.append(b);
+    list.addEventListener("scroll", () => list.scrollTop + list.clientHeight >= list.scrollHeight - 200 && go());
+  }
+
+  function histHead(text) {
+    const seg = el("div", "g-seg fh-v");
+    for (const [k, icon] of [[false, "rows"], [true, "list"]]) {
+      const b = U.iconBtn(icon, T(k ? "histDense" : "histFull"), () => {
+        V.histDense = k;
+        host.storage.set("histDense", k).catch(() => {});
+        for (const l of document.querySelectorAll(".fh-l")) l.classList.toggle("dense", k);
+        for (const x of document.querySelectorAll(".fh-v button")) x.setAttribute("aria-pressed", String((x.dataset.dense === "1") === k));
+      });
+      b.dataset.dense = k ? "1" : "0";
+      b.setAttribute("aria-pressed", String(V.histDense === k));
+      seg.append(b);
+    }
+    return el("div", "rv-h fh-hd", el("span", "", text), seg);
+  }
+
   function commitRow(c, g, lanes, selected, onPick, hl = {}) {
     const id = c.id.slice(0, 7);
     const row = el(
       "div",
       "cr",
       g ? graphCell(g, lanes) : null,
-      el("div", "cr-b", el("div", "cr-s", ...c.refs.slice(0, 3).map(refChip), c.refs.length > 3 ? el("span", "rc", `+${c.refs.length - 3}`) : null, marked("cr-t", c.subject, hl.subject)), el("div", "cr-m", marked("", c.author, hl.author), el("span", "", U.rel(c.time)), marked("mono", id, hl.id && c.id.startsWith(hl.id) ? hl.id.slice(0, 7) : ""))),
+      el("div", "cr-b", el("div", "cr-s", ...c.refs.slice(0, 3).map(refChip), c.refs.length > 3 ? el("span", "rc", `+${c.refs.length - 3}`) : null, marked("cr-t", c.subject, hl.subject)), hl.icons
+        // A history's row: who, when and which, each after its icon, in columns of their own.
+        ? el("div", "cr-m cr-mi", el("span", "cr-a", U.ico("user"), el("span", "", c.author)), el("span", "cr-w", U.ico("clock"), el("span", "", U.rel(c.time))), el("span", "cr-h", U.ico("hash"), el("span", "mono", id)))
+        : el("div", "cr-m", marked("", c.author, hl.author), el("span", "", U.rel(c.time)), marked("mono", id, hl.id && c.id.startsWith(hl.id) ? hl.id.slice(0, 7) : ""))),
     );
     row.setAttribute("role", "option");
     row.setAttribute("aria-selected", String(selected));
@@ -2226,11 +2294,19 @@ const GitScreen = (() => {
       B.logMore = r.more;
     }
     if (!B.log) return;
-    const list = el("div", "fh-l");
+    const list = el("div", `fh-l${V.histDense ? " dense" : ""}`);
     list.setAttribute("role", "listbox");
     U.listKeys(list, ".cr");
     const pick = (c) => ((B.logSel = B.logSel === c.id ? null : c.id), branchLog(x, tabs));
-    list.append(el("div", "rv-h", T(B.logMore ? "branchCommitsMore" : "branchCommitsN", { n: B.log.length, branch: x.name })), ...B.log.map((c) => commitRow(c, null, 0, c.id === B.logSel, pick)));
+    list.append(histHead(T(B.logMore ? "branchCommitsMore" : "branchCommitsN", { n: B.log.length, branch: x.name })), ...B.log.map((c) => commitRow(c, null, 0, c.id === B.logSel, pick, { icons: true })));
+    // Past the first 200: the next, as the list is scrolled to its end or Load more is clicked.
+    moreAtEnd(list, B.logMore, async () => {
+      const r = await host.git.log({ repo: repo(), ref: x.name, skip: B.log.length, limit: 200 });
+      if (B.logKey !== key) return;
+      B.log = [...B.log, ...(r.commits || [])];
+      B.logMore = r.more;
+      branchLog(x, tabs);
+    });
     const c = B.log.find((y) => y.id === B.logSel);
     const wrap = el("div", `fh${c ? " open" : ""}`, list);
     const close = () => ((B.logSel = null), branchLog(x, tabs));
@@ -2779,8 +2855,9 @@ const GitScreen = (() => {
     let beat = 0;
     host.onTick("second", () => ++beat % (POLL / 1000) === 0 && tick());
     host.onVisibility?.((v) => v && tick());
-    Promise.all([host.storage.get("view").catch(() => null), host.storage.get("tab").catch(() => null), host.storage.get("homeView").catch(() => null)]).then(([view, tab, homeView]) => {
+    Promise.all([host.storage.get("view").catch(() => null), host.storage.get("tab").catch(() => null), host.storage.get("homeView").catch(() => null), host.storage.get("histDense").catch(() => null)]).then(([view, tab, homeView, dense]) => {
       if (homeView === "list" || homeView === "grid") V.homeView = homeView;
+      if (typeof dense === "boolean") V.histDense = dense;
       if (view && typeof view.split === "boolean") V.split = view.split;
       // Stashes had a tab of their own; they are under Changes now.
       if (tab === "stashes") V.tab = "changes";

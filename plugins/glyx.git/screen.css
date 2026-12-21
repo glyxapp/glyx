@@ -46,7 +46,7 @@ html[data-scheme=light] :is(.gs,.gm,.ga){color-scheme:light}
 .gh-s.err{color:var(--err)}
 /* The rail: a repository's places as icons down the left edge (Files, Changes, Commits,
    Branches), named on hover; Changes carries its count. */
-.gw{min-height:0;display:grid;grid-template-columns:48px minmax(0,1fr)}
+.gw{min-height:0;display:grid;grid-template-columns:49px minmax(0,1fr)}
 .gw.norail{grid-template-columns:minmax(0,1fr)}
 .gr{display:flex;flex-direction:column;align-items:center;gap:4px;padding:8px 0;border-right:1px solid var(--line);background:color-mix(in srgb,var(--text) 3%,var(--surface))}
 .gr[hidden]{display:none}
@@ -574,3 +574,33 @@ dialog.ga::backdrop{background:rgb(0 0 0 / .42)}
 .hx-b .hs-n{margin-left:auto}
 .hx-b>.g-grow{display:none}
 .hx-b .hx-il:has(.hx-i:not(:placeholder-shown)){border-color:color-mix(in srgb,var(--accent) 65%,transparent)}
+
+/* ---- A history's list (a file's, a folder's, a branch's): who, when and which after their icons,
+   in columns that line up; the head with the switch to a commit a line (.dense). */
+.fh-hd{display:flex;align-items:center;gap:8px;padding:8px 8px 6px 10px}
+.fh-hd>span{flex:1 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.fh-v{flex:none}
+.fh-v .g-icon-btn{width:26px;height:22px}
+.gs .fh-v svg{width:13px;height:13px}
+.fh-l .cr{height:48px;padding:0 10px 0 2px}
+.fh-l .cr-b{gap:4px}
+.cr-mi{display:grid;grid-template-columns:minmax(0,max-content) max-content max-content;gap:16px;align-items:center}
+.cr-mi>span{display:inline-flex;align-items:center;gap:5px;min-width:0}
+.cr-mi>span>span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.gs .cr-mi svg{flex:none;width:12px;height:12px;opacity:.75}
+.fh-l.dense .cr{height:30px}
+.fh-l.dense .cr-b{flex-direction:row;align-items:center;gap:16px}
+.fh-l.dense .cr-s{flex:1 1 auto;min-width:0}
+.fh-l.dense .cr-mi{flex:none;grid-template-columns:170px 120px 76px}
+@media (max-width:900px){.fh-l.dense .cr-mi{grid-template-columns:120px 96px 70px}}
+
+/* Home's card: the counts in three columns that line up from card to card; when it last changed
+   at the end of the branch's row. */
+.hm-c .hm-sts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px 12px;padding-top:10px;border-top:1px solid var(--line)}
+.hm-c .hm-st{min-width:0;overflow:hidden;text-overflow:ellipsis}
+.hm-c .hm-pl{align-items:center}
+.hm-c .hm-lw{display:inline-flex;align-items:center;gap:5px;margin-left:auto;font-size:12px;color:var(--faint);white-space:nowrap}
+.gs .hm-c .hm-lw svg{width:12px;height:12px}
+
+/* A history's Load more. */
+.fh-more{display:block;margin:8px auto 4px}

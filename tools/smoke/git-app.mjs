@@ -299,6 +299,14 @@ check(inText.taken && inText.menu[0] === "Copy line" && ["Edit", "Copy file name
 await click(".cols:not([hidden]) .it-b", "History");
 check(await until(async () => (await page.run(`document.querySelectorAll(".cols:not([hidden]) .fh-l .cr").length`)) === 2 && /Change line five/.test(await text(".cols:not([hidden]) .fh-l")), 8000), "History: the two commits that changed it", await text(".cols:not([hidden]) .fh-l"));
 check((await page.run(`document.querySelector(".cols:not([hidden]) .fh > .dv").hidden`)) === true, "the list alone: no diff until a commit is clicked");
+// Who, when and which after their icons; then a commit a line, and back.
+check((await page.run(`document.querySelectorAll(".cols:not([hidden]) .fh-l .cr .cr-mi svg").length`)) === 6, "History's rows: who, when and which after their icons");
+await shot("git-file-history");
+await page.run(`document.querySelector(".cols:not([hidden]) .fh-v button[data-dense='1']").click()`);
+const dense = JSON.parse(await page.run(`JSON.stringify({ on: document.querySelector(".cols:not([hidden]) .fh-l").classList.contains("dense"), h: Math.round(document.querySelector(".cols:not([hidden]) .fh-l .cr").getBoundingClientRect().height) })`));
+check(dense.on && dense.h <= 32, "One line a commit: each row one line", dense);
+await shot("git-file-history-dense");
+await page.run(`document.querySelector(".cols:not([hidden]) .fh-v button[data-dense='0']").click()`);
 await click(".cols:not([hidden]) .fh-l .cr", "Change line five");
 check(await until(async () => /line five/.test(await text(".cols:not([hidden]) .fh .dl.add")), 8000), "a commit clicked: what it did to the file, below", await text(".cols:not([hidden]) .fh .dv-b"));
 await shot("git-file-history");
