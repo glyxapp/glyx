@@ -394,11 +394,16 @@ pub struct WindowCfg {
     /// backdrop and picture as in the other modes). `cards` is not written.
     #[serde(skip_serializing_if = "is_cards_desktop")]
     pub desktop: String,
+    /// The title bar out of the way in every mode, as in full screen: it lies over the page and
+    /// comes down while the mouse is at the window's top edge (the ⋯ menu's switch). Off: it is
+    /// shown, but in full screen. Not written while off.
+    #[serde(rename = "autoHideTitle", skip_serializing_if = "std::ops::Not::not")]
+    pub auto_hide_title: bool,
 }
 
 impl Default for WindowCfg {
     fn default() -> Self {
-        Self { mode: "normal".into(), opacity: 1.0, backdrop: "auto".into(), frames: "fade".into(), desktop: "cards".into() }
+        Self { mode: "normal".into(), opacity: 1.0, backdrop: "auto".into(), frames: "fade".into(), desktop: "cards".into(), auto_hide_title: false }
     }
 }
 
@@ -1497,6 +1502,14 @@ mod tests {
         assert!(err("profiles: [{ id: a, name: A }, { id: a, name: B }]").contains("used twice"));
         assert!(err("profiles: [{ id: 'a b', name: A }]").contains("profiles[0].id"));
         assert!(err("profiles: [{ id: a, name: ' ' }]").contains("profiles[0].name"));
+    }
+
+    #[test]
+    fn the_title_bar_hidden_in_every_mode_is_kept_and_not_written_while_off() {
+        assert!(parse("window: { autoHideTitle: true }\npages: []").unwrap().window.auto_hide_title);
+        let off = parse("pages: []").unwrap();
+        assert!(!off.window.auto_hide_title);
+        assert!(!to_yaml(&serde_json::to_value(&off).unwrap()).unwrap().contains("autoHideTitle"));
     }
 
     #[test]

@@ -186,7 +186,7 @@ function applyTheme() {
   } else if (!scheme) appliedScheme = null;
   // The app's accent goes with the app's skin, a moment's with its own (moments.js layered).
   paintAccent(root, look.accent, true);
-  document.body.classList.toggle("mode-widget", win.mode === "widget");
+  document.body.classList.toggle("mode-widget", win.mode === "widget"); document.body.classList.toggle("title-auto", !!win.autoHideTitle);
   document.body.classList.toggle("mode-tray", win.mode === "tray");
   for (const w of [...byId.values(), ...headless.values()]) if (w.ready) tellTheme(w);
   // The line of a card in alert is the skin's (themes/index.js flavor).
@@ -1747,7 +1747,9 @@ function switchTheme() {
 // The title bar's ⋯ (context-menu.js): Edit layout, the window's mode, light or dark, Settings.
 watchMoreButton($("#btnMore"), {
   editing: isEditing, mode: () => dash.layout.window.mode, skin: () => skinOf(root.dataset.skin), dark: () => root.dataset.theme === "dark",
-  settings: () => openAppSettings(appSettingsEnv), editLayout, cycleMode, switchTheme,
+  settings: () => openAppSettings(appSettingsEnv), editLayout, cycleMode, switchTheme, autoHide: () => !!dash.layout.window.autoHideTitle,
+  // The title bar hidden in every mode, as in full screen (shell.css), or shown: kept in glyx.yml.
+  toggleAutoHide: () => ((dash.layout.window.autoHideTitle = !dash.layout.window.autoHideTitle), applyTheme(), saveApp("/window/autoHideTitle", dash.layout.window.autoHideTitle)),
 });
 // Esc leaves full screen (its title bar hidden there) when nothing was open to take the key, noted
 // as it came in: a menu, dialog, drawer, screen or panel closes on it before it bubbles there.

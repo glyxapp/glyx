@@ -138,13 +138,16 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
    a skin gives it its own (:where keeps this one below the skins'). Only full screen hides it:
    pinned to the desktop it stays (below), and the page's right-click menu changes the mode too. */
 .fs-edge{display:none}
-body.fullscreen .fs-edge{display:block;position:absolute;top:0;left:0;right:0;height:4px;z-index:9}
+/* The ⋯ menu's Hide the title bar (window.autoHideTitle, title-auto) does the same in every mode;
+   a window not at the screen's edge gets a strip easier to find. Not in the tray popup. */
+:is(body.fullscreen,body.title-auto:not(.mode-tray)) .fs-edge{display:block;position:absolute;top:0;left:0;right:0;height:4px;z-index:9}
+body.title-auto:not(.fullscreen) .fs-edge{height:10px}
 body.fullscreen .window{border-radius:0;border-color:transparent}
-body.fullscreen .titlebar{position:absolute;top:0;left:0;right:0;z-index:9;opacity:0;transform:translateY(calc(-100% - 12px));
+:is(body.fullscreen,body.title-auto:not(.mode-tray)) .titlebar{position:absolute;top:0;left:0;right:0;z-index:9;opacity:0;transform:translateY(calc(-100% - 12px));
   transition:transform .18s ease .25s,opacity .18s ease .25s}
-:where(body.fullscreen) .titlebar{background:var(--bg-solid);box-shadow:0 6px 18px rgb(0 0 0 / .18)}
-body.fullscreen :is(.fs-edge:hover + .titlebar,.titlebar:hover,.titlebar:has(:focus-visible,[aria-expanded="true"])){opacity:1;transform:none;transition-delay:0s}
-@media (prefers-reduced-motion:reduce){body.fullscreen .titlebar{transition:opacity .1s linear .25s}}
+:where(body.fullscreen,body.title-auto:not(.mode-widget)) .titlebar{background:var(--bg-solid);box-shadow:0 6px 18px rgb(0 0 0 / .18)}
+:is(body.fullscreen,body.title-auto:not(.mode-tray)) :is(.fs-edge:hover + .titlebar,.titlebar:hover,.titlebar:has(:focus-visible,[aria-expanded="true"])){opacity:1;transform:none;transition-delay:0s}
+@media (prefers-reduced-motion:reduce){:is(body.fullscreen,body.title-auto:not(.mode-tray)) .titlebar{transition:opacity .1s linear .25s}}
 
 .banner{display:flex;align-items:flex-start;gap:8px;margin:12px 14px 0;padding:10px 6px 10px 12px;border-radius:8px;background:var(--err-soft);color:var(--err);font-size:13px;white-space:pre-wrap;user-select:text}
 #toast>span{flex:1;min-width:0;overflow-wrap:anywhere}

@@ -8,6 +8,8 @@ export default {
   "{name} has only a light look": "{name} chỉ có giao diện sáng",
   "Pin to desktop": "Ghim xuống màn hình nền",
   "Unpin from the desktop": "Bỏ ghim khỏi màn hình nền",
+  "Hide the title bar": "Ẩn thanh tiêu đề",
+  "It comes down when the mouse is at the window's top edge": "Nó hiện xuống khi đưa chuột lên mép trên của cửa sổ",
   "Keep on top of other apps": "Luôn nằm trên các ứng dụng khác",
   "Switch to light mode": "Chuyển sang chế độ sáng",
   "Switch to dark mode": "Chuyển sang chế độ tối",

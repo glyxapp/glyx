@@ -75,7 +75,8 @@ const modeName = (mode) => ({ top: t("Pin to desktop"), widget: t("Unpin from th
  * it switches to). A skin with one look says so, its row off. While the layout is edited only
  * light or dark is there; in the tray popup, not the mode.
  * `env`: { editing(), mode() ("normal", "top", "widget", "tray"), skin() ({ name, schemes }),
- * dark(), settings(), editLayout(), cycleMode(), switchTheme() }.
+ * dark(), settings(), editLayout(), cycleMode(), switchTheme(), autoHide() and toggleAutoHide():
+ * the title bar hidden in every mode as in full screen, a switch (not in the tray popup) }.
  */
 export function moreRows(env) {
   const [editing, mode, skin, dark] = [env.editing(), env.mode(), env.skin(), env.dark()];
@@ -86,6 +87,8 @@ export function moreRows(env) {
   return [
     ...(editing ? [] : [row(t("Edit layout"), env.editLayout, "layout", "layout")]),
     ...(editing || mode === "tray" ? [] : [row(modeName(mode), env.cycleMode, pinned ? "pin" : "ontop", "mode")]),
+    ...(editing || mode === "tray" || !env.toggleAutoHide ? [] : [row(t("Hide the title bar"), env.toggleAutoHide, null, "autohide",
+      { role: "menuitemcheckbox", "aria-checked": String(!!env.autoHide()), title: t("It comes down when the mouse is at the window's top edge") })]),
     row(one ? only : dark ? t("Switch to light mode") : t("Switch to dark mode"), env.switchTheme, dark ? "sun" : "moon", "theme", { disabled: one }),
     ...(editing ? [] : [h("div", { class: "am-sep" }), row(t("Settings"), env.settings, "gear", "settings")]),
   ];
