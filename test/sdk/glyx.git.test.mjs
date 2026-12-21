@@ -115,6 +115,9 @@ test("the screen lists what is staged and what is not, and a file moves between 
   assert.deepEqual(lists()[0], ["src/lan-settings.js", "docs/lan-drop.md"]);
   // Staged and changed again: the file is in both lists.
   assert.ok(lists()[1].includes("docs/lan-drop.md"));
+  // The screen opens on Files; Changes is the next tab.
+  p.run('GitScreen.act.tab("changes")');
+  await p.settle();
   const text = p.run('document.getElementById("root").textContent');
   for (const want of [/glyx-demo/, /dev/, /Staged2/, /Changes6/, /Commit 2 staged/, /Push 1/, /Changes7History/, /Branches/, /Stashes1/]) assert.match(text, want);
   // Up to the diff, whose own lines may say anything.
@@ -126,6 +129,50 @@ test("the screen lists what is staged and what is not, and a file moves between 
   await wait(p, 'await Git.run(null, (repo) => host.git.unstage({ repo, all: true }))');
   assert.deepEqual(lists()[0], []);
   assert.match(p.run('document.getElementById("root").textContent'), /Commit all/);
+});
+
+test("Files shows the branch checked out, a folder opened, a file read, and another branch picked beside them", async () => {
+  const p = await mockHost(DIR, { mode: "panel", locale: "en-US" });
+  await p.settle();
+  const root = () => p.run('document.getElementById("root").textContent');
+  const rows = () => json(p, '[...document.querySelectorAll(".fs-l .tr")].map((r) => r.dataset.key)');
+  assert.equal(json(p, "GitScreen.state.tab"), "files");
+  assert.match(root(), /Files of dev/);
+  // Folders first, then files, by name.
+  assert.deepEqual(rows(), ["docs", "src", "CHANGELOG.md", "package.json", "README.md"]);
+  await wait(p, 'await GitScreen.act.open("src")');
+  await p.settle();
+  assert.ok(rows().includes("src/main.js") && rows().includes("src/locales") && !rows().includes("src/sync"), rows().join());
+  p.run('GitScreen.act.pick("src/main.js")');
+  await p.settle();
+  assert.match(p.run('document.querySelector(".fv").textContent'), /src\/main\.js on dev/);
+
+  // Branches beside the files: feature/sync-queue has a sync folder and no locales; the folder
+  // open stays open where the branch still has it.
+  await wait(p, 'await GitScreen.act.side("branches")');
+  await p.settle();
+  await wait(p, 'await GitScreen.act.browse("feature/sync-queue")');
+  await p.settle();
+  assert.match(root(), /Files of feature\/sync-queue/);
+  assert.ok(rows().includes("src/sync") && !rows().includes("src/locales"), rows().join());
+  assert.match(root(), /Back to dev/);
+  // Nothing was checked out.
+  assert.equal(json(p, "Git.state.status.branch"), "dev");
+});
+
+test("Home lists the repositories and opens the one picked", async () => {
+  const p = await mockHost(DIR, { mode: "panel", locale: "en-US" });
+  await p.settle();
+  p.run('GitScreen.act.home(true)');
+  await p.settle();
+  const names = json(p, '[...document.querySelectorAll(".hm-r .hm-n b")].map((b) => b.textContent)');
+  assert.deepEqual(names, ["glyx-demo", "website"]);
+  assert.ok(p.run('document.querySelector(".gh-tabs").hidden'), "no tabs over the list");
+  await wait(p, 'GitScreen.state.home = false; await Git.select(Git.state.repos[1].id)');
+  await p.settle();
+  assert.equal(json(p, "Git.current().name"), "website");
+  assert.ok(!p.run('document.querySelector(".hm")'), "back to the repository");
+  assert.match(p.run('document.getElementById("root").textContent'), /Files of main/);
 });
 
 test("a commit takes what is staged and waits to be pushed", async () => {

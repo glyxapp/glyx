@@ -309,6 +309,40 @@ pub fn stashes(out: &[u8]) -> Vec<Stash> {
         .collect()
 }
 
+/// One entry of a folder as a commit has it (`git ls-tree -z -l`).
+#[derive(Debug, PartialEq, Eq, Serialize)]
+pub struct Entry {
+    pub name: String,
+    /// `dir`, `file`, `link` (a symbolic link) or `module` (a submodule's commit).
+    pub kind: &'static str,
+    /// Bytes, for a file or a link.
+    pub size: Option<u64>,
+}
+
+/// `git ls-tree -z -l <tree>`: `<mode> <type> <object> <size>\t<name>\0` each. Folders first, then
+/// the rest, each by name as a reader sorts them (case aside).
+pub fn tree(out: &[u8]) -> Vec<Entry> {
+    let mut list: Vec<Entry> = out
+        .split(|b| *b == 0)
+        .filter_map(|rec| {
+            let rec = String::from_utf8_lossy(rec);
+            let (meta, name) = rec.split_once('\t')?;
+            let mut f = meta.split_whitespace();
+            let mode = f.next()?;
+            let kind = match (f.next()?, mode) {
+                ("tree", _) => "dir",
+                ("commit", _) => "module",
+                (_, "120000") => "link",
+                _ => "file",
+            };
+            let size = f.nth(1).and_then(|s| s.parse().ok());
+            Some(Entry { name: name.to_string(), kind, size })
+        })
+        .collect();
+    list.sort_by(|a, b| (a.kind != "dir").cmp(&(b.kind != "dir")).then_with(|| a.name.to_lowercase().cmp(&b.name.to_lowercase())).then_with(|| a.name.cmp(&b.name)));
+    list
+}
+
 /// A path inside the repository, as git names it (`/` between folders): never one that leaves
 /// the folder, never an absolute one.
 pub fn rel_path(p: &str) -> Result<&str, String> {
@@ -341,6 +375,14 @@ pub fn branch_name(n: &str) -> Result<&str, String> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_folder_lists_its_folders_first_then_its_files_by_name() {
+        let out = b"100644 blob aaa      12\tb.txt\x00040000 tree bbb       -\tsrc\x00100644 blob ccc       3\tA file.md\x00120000 blob ddd       7\tlink\x00160000 commit eee       -\tvendor\x00040000 tree fff       -\tDocs\0";
+        let list = tree(out);
+        let shown: Vec<(&str, &str, Option<u64>)> = list.iter().map(|e| (e.name.as_str(), e.kind, e.size)).collect();
+        assert_eq!(shown, [("Docs", "dir", None), ("src", "dir", None), ("A file.md", "file", Some(3)), ("b.txt", "file", Some(12)), ("link", "link", Some(7)), ("vendor", "module", None)]);
+    }
 
     #[test]
     fn a_status_names_the_branch_its_upstream_and_every_file() {

@@ -387,3 +387,35 @@ fn a_folder_inside_a_repository_names_its_top_and_one_outside_names_none() {
     }
     let _ = std::fs::remove_dir_all(&outside);
 }
+
+#[test]
+fn a_branch_shows_its_folders_and_files_as_committed() {
+    let Some(r) = Repo::new("tree") else { return };
+    assert_eq!(tree(r.dir(), &json!({})).unwrap()["entries"], json!([]), "no commit yet");
+    r.write("README.md", "hello\n");
+    r.write("src/main.rs", "fn main() {}\n");
+    r.write("bin.dat", "a\0b");
+    r.commit_all("first");
+    r.git(&["checkout", "-q", "-b", "other"]);
+    r.write("src/main.rs", "changed\n");
+    r.commit_all("second");
+    r.write("src/main.rs", "not committed\n");
+
+    let top = tree(r.dir(), &json!({ "ref": "main" })).unwrap();
+    let names: Vec<&str> = top["entries"].as_array().unwrap().iter().map(|e| e["name"].as_str().unwrap()).collect();
+    assert_eq!(names, ["src", "bin.dat", "README.md"]);
+    let src = tree(r.dir(), &json!({ "ref": "main", "path": "src" })).unwrap();
+    assert_eq!(src["entries"][0]["name"], "main.rs");
+    assert_eq!(src["entries"][0]["size"], 13);
+
+    assert_eq!(file(r.dir(), &json!({ "ref": "main", "path": "src/main.rs" })).unwrap()["text"], "fn main() {}\n");
+    // HEAD (other) as committed, not as the working folder has it.
+    assert_eq!(file(r.dir(), &json!({ "path": "src/main.rs" })).unwrap()["text"], "changed\n");
+    let bin = file(r.dir(), &json!({ "path": "bin.dat" })).unwrap();
+    assert_eq!((bin["binary"].clone(), bin["text"].clone()), (json!(true), Value::Null));
+
+    // A revision that is a path, a path that leaves the folder: refused before git runs.
+    assert!(matches!(file(r.dir(), &json!({ "ref": "main:src", "path": "main.rs" })), Err(Error::Bad(_))));
+    assert!(matches!(tree(r.dir(), &json!({ "path": "../x" })), Err(Error::Bad(_))));
+    assert!(matches!(file(r.dir(), &json!({ "path": "nope.txt" })), Err(Error::Git(_))));
+}

@@ -589,6 +589,52 @@ pub fn stash(dir: &Path, args: &Value) -> Res {
     Ok(json!({ "said": said(&out) }))
 }
 
+/// `ref:path` for git: a commit's folder or file, both checked apart (a revision has no `:`).
+fn at(args: &Value, path: Option<&str>) -> Res<String> {
+    let r = opt_rev(args, "ref")?.unwrap_or("HEAD");
+    Ok(match path {
+        Some(p) => format!("{r}:{}", parse::rel_path(p).map_err(bad)?.replace('\\', "/").trim_end_matches('/')),
+        None => format!("{r}:"),
+    })
+}
+
+/// One folder of a commit, as it was committed: `{ ref?, path? }` (HEAD's top folder with
+/// neither). `{ entries, more }`: its folders first, then its files (parse.rs `tree`). Before
+/// the first commit, none.
+pub fn tree(dir: &Path, args: &Value) -> Res {
+    let path = text_arg(args, "path");
+    let what = at(args, path)?;
+    if opt_rev(args, "ref")?.is_none() && !has_head(dir) {
+        return Ok(json!({ "entries": [], "more": false }));
+    }
+    let out = need(Run::read(dir, ["ls-tree", "-z", "-l", &what]).go()?)?;
+    let mut entries = parse::tree(&out.stdout);
+    let more = entries.len() > MAX_FILES || out.cut;
+    entries.truncate(MAX_FILES);
+    Ok(json!({ "entries": entries, "more": more }))
+}
+
+/// One file of a commit, as it was committed: `{ ref?, path }`. `{ text, size, binary, cut,
+/// exact }`: its text (no filter, no textconv: `cat-file blob` gives the bytes git keeps), none
+/// for a file that holds a NUL near its start; `cut` past what a page draws; `exact: false` when
+/// it is not UTF-8 throughout.
+pub fn file(dir: &Path, args: &Value) -> Res {
+    let path = text_arg(args, "path").ok_or_else(|| Error::Bad("path: a file of the repository".into()))?;
+    let what = at(args, Some(path))?;
+    let size = need(Run::read(dir, ["cat-file", "-s", &what]).go()?)?.text().trim().parse::<u64>().unwrap_or(0);
+    let out = need(Run::read(dir, ["cat-file", "blob", &what]).max(MAX_DIFF).go()?)?;
+    let head = &out.stdout[..out.stdout.len().min(8000)];
+    if head.contains(&0) {
+        return Ok(json!({ "text": null, "size": size, "binary": true, "cut": false, "exact": true }));
+    }
+    // A cut that fell inside a character is no fault of the file's.
+    let exact = match std::str::from_utf8(&out.stdout) {
+        Ok(_) => true,
+        Err(e) => out.cut && e.error_len().is_none(),
+    };
+    Ok(json!({ "text": String::from_utf8_lossy(&out.stdout), "size": size, "binary": false, "cut": out.cut, "exact": exact }))
+}
+
 /// Where `{ path }` of the repository is on this computer (the repository's folder with none):
 /// for Explorer or the program that opens it, never for a page.
 pub fn place(dir: &Path, args: &Value) -> Res<PathBuf> {

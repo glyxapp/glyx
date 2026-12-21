@@ -1,6 +1,7 @@
 // The Git app's screen (host.mode "panel", on a page of the dashboard or in a window of its own):
-// one bar (the repository, the branch, what waits to be pushed and pulled, the tabs) over four
-// tabs. Changes: what is staged and what is not, the diff of the file picked, the commit.
+// one bar (Home, the repository, the branch, what waits to be pushed and pulled, the tabs) over
+// five tabs. Files: a branch's folders and files as committed, the branch picked beside them.
+// Changes: what is staged and what is not, the diff of the file picked, the commit.
 // History: the commits with their graph, and what one changed. Branches: every branch and tag,
 // and one compared with another as a pull request shows it. Stashes. Data: store.js (`Git`);
 // pieces: ui.js (`GitUi`); the diff's reading: diff.js. Global `GitScreen`.
@@ -10,12 +11,17 @@ const GitScreen = (() => {
   const T = GitT;
   const U = GitUi;
   const S = Git.state;
-  const TABS = ["changes", "history", "branches", "stashes"];
+  const TABS = ["files", "changes", "history", "branches", "stashes"];
   /** Milliseconds between two readings of the status while the screen is seen. */
   const POLL = 3000;
 
   const V = {
-    tab: "changes",
+    tab: "files",
+    // The list of repositories in place of the tabs (the bar's Home).
+    home: false,
+    // Files: the branch read (null: the one checked out), the side shown, the folders open and
+    // those read, the file picked.
+    fs: { ref: null, side: "files", open: new Set(), dirs: new Map(), sel: null, filter: "", turn: 0 },
     // How a diff is shown, in every tab.
     split: false,
     space: false,
@@ -194,6 +200,8 @@ const GitScreen = (() => {
     const st = S.status;
     const busy = !!S.busy;
     P.repo.replaceChildren(U.ico("repo"), el("span", "gh-l", r ? r.name : T("repos")), U.ico("chevron"));
+    P.home.setAttribute("aria-pressed", String(V.home));
+    P.home.hidden = !S.repos.length;
     P.branch.hidden = !r || !st;
     P.branch.replaceChildren(U.ico("branch"), el("span", "gh-l", Git.branchOf(st)), U.ico("chevron"));
     P.branch.disabled = busy;
@@ -228,7 +236,7 @@ const GitScreen = (() => {
     }
     P.counts.changes.textContent = st?.files?.length ? String(st.files.length + (st.more || 0)) : "";
     P.counts.stashes.textContent = st?.stashes ? String(st.stashes) : "";
-    P.tabs.hidden = !r || !st;
+    P.tabs.hidden = !r || !st || V.home;
   }
 
   async function syncNow(what, more = {}) {
@@ -245,7 +253,7 @@ const GitScreen = (() => {
   function repoMenu(e, b) {
     const cur = Git.current();
     U.menu(b, [
-      ...S.repos.map((r) => ({ label: r.name, hint: r.missing ? T("missing") : r.path, checked: r.id === S.repo, run: () => Git.select(r.id) })),
+      ...S.repos.map((r) => ({ label: r.name, hint: r.missing ? T("missing") : r.path, checked: r.id === S.repo, run: () => ((V.home = false), r.id === S.repo ? (draw(), openTab()) : Git.select(r.id)) })),
       S.repos.length ? "-" : null,
       { label: T("addRepo"), icon: "plus", run: addRepo },
       cur && { label: T("showFolder"), icon: "folder", disabled: cur.missing, run: () => host.git.open({ repo: cur.id }).catch(U.fail) },
@@ -333,6 +341,321 @@ const GitScreen = (() => {
       ? await op(null, (id) => host.git.branch({ repo: id, do: "create", name, ...(from ? { from } : {}) }))
       : await op(null, (id) => host.git.checkout({ repo: id, create: name, ...(from ? { ref: from } : {}) }), () => T("switched", { branch: name }));
     if (done) stale();
+  }
+
+  // ---- Files: a branch's folders and files, as committed ----
+  /** Bytes as a reader says them: 820 B, 14 KB, 2.1 MB. */
+  function size(n) {
+    if (n == null) return "";
+    if (n < 1024) return `${n} B`;
+    const [v, u] = n < 1 << 20 ? [n / 1024, "KB"] : [n / (1 << 20), "MB"];
+    return `${host.format?.number ? host.format.number(v, { digits: v < 10 ? 1 : 0 }) : v.toFixed(v < 10 ? 1 : 0)} ${u}`;
+  }
+  /** The branch Files reads: the one picked, else the one checked out (HEAD). */
+  const fsRef = () => V.fs.ref || S.status?.branch || "HEAD";
+  const fsLabel = () => V.fs.ref || Git.branchOf(S.status);
+
+  function buildFiles() {
+    const side = el("div", "g-seg fs-side");
+    for (const [k, label] of [["files", T("sideFiles")], ["branches", T("sideBranches")]]) {
+      const b = el("button", "", label);
+      b.type = "button";
+      b.dataset.side = k;
+      b.addEventListener("click", () => ((V.fs.side = k), drawFiles(), k === "branches" && !V.br.list && branches().then(drawFiles)));
+      side.append(b);
+    }
+    const find = el("input", "hs-f");
+    find.type = "search";
+    find.placeholder = T("findBranch");
+    find.setAttribute("aria-label", T("findBranch"));
+    find.addEventListener("input", () => ((V.fs.filter = find.value.trim().toLowerCase()), drawFiles()));
+    const ref = el("div", "fs-ref");
+    const list = el("div", "hs-l fs-l");
+    list.setAttribute("role", "tree");
+    U.listKeys(list, ".tr,.br");
+    // Left and right fold and open a folder, as in Explorer's tree.
+    list.addEventListener("keydown", (e) => {
+      if (e.key !== "ArrowRight" && e.key !== "ArrowLeft") return;
+      const row = e.target.closest(".tr.dir");
+      if (!row) return;
+      const open = V.fs.open.has(row.dataset.key);
+      if ((e.key === "ArrowRight") !== open) (e.preventDefault(), row.click());
+    });
+    const title = el("div", "dv-t");
+    const tools = el("div", "dv-x");
+    const box = el("div", "dv-b fv");
+    box.tabIndex = 0;
+    const view = el("section", "dv", el("header", "dv-h", title, tools), box);
+    return { node: el("div", "cols", el("aside", "hs", el("div", "hs-h fs-h", side), ref, find, list), view), side, find, ref, list, title, tools, box };
+  }
+
+  /** Reads folder `path` ("" the top) of the branch read, once; `force` again. */
+  async function readDir(path, force) {
+    const F = V.fs;
+    if (F.dirs.has(path) && !force) return F.dirs.get(path);
+    const turn = F.turn;
+    const id = repo();
+    let got;
+    try {
+      got = await host.git.tree({ repo: id, ref: fsRef(), ...(path ? { path } : {}) });
+    } catch (e) {
+      got = { entries: [], error: e?.message || String(e) };
+    }
+    // Another branch or repository was put in front meanwhile.
+    if (turn !== F.turn || id !== repo()) return null;
+    F.dirs.set(path, got);
+    return got;
+  }
+
+  /** Files from the start: the branch changed, or HEAD moved under the branch checked out. */
+  function resetFiles(keepOpen) {
+    const F = V.fs;
+    F.turn++;
+    F.dirs = new Map();
+    if (!keepOpen) (F.open = new Set()), (F.sel = null);
+  }
+
+  async function loadFiles() {
+    const F = V.fs;
+    if (!F.dirs.has("")) {
+      drawFiles();
+      if (!(await readDir(""))) return;
+      // The folders that were open stay open, if the branch still has them.
+      for (const p of [...F.open].sort()) if (!(await readDir(p))) return;
+    }
+    drawFiles();
+    showTreeFile();
+  }
+
+  function drawFiles() {
+    const F = V.fs;
+    const p = P.files;
+    for (const b of p.side.children) b.setAttribute("aria-pressed", String(b.dataset.side === F.side));
+    const onBranches = F.side === "branches";
+    p.find.hidden = !onBranches;
+    // Which branch is read, and the way back to the one checked out.
+    const cur = S.status?.branch;
+    U.put(
+      p.ref,
+      U.ico("branch"),
+      el("span", "fs-rn", T("browsing", { ref: fsLabel() })),
+      F.ref && F.ref !== cur ? U.btn(T("backToCurrent", { branch: Git.branchOf(S.status) }), () => browse(null), "xs quiet") : null,
+    );
+    p.ref.title = T("browsingHint");
+    const out = onBranches ? branchRows() : treeRows();
+    const top = p.list.scrollTop;
+    host.ui.keepFocus(p.list, () => p.list.replaceChildren(...out));
+    p.list.scrollTop = top;
+  }
+
+  function treeRows() {
+    const F = V.fs;
+    const top = F.dirs.get("");
+    if (!top) return [el("div", "dm", T("loading"))];
+    if (top.error) return [el("div", "dm warn", top.error)];
+    if (!top.entries.length) return [el("div", "dm", T("emptyTree"))];
+    const rows = [];
+    const walk = (dir, depth) => {
+      const got = F.dirs.get(dir);
+      if (!got) return rows.push(Object.assign(el("div", "tr-wait", T("loading")), { style: `--d:${depth}` }));
+      if (got.error) return rows.push(el("div", "dm warn", got.error));
+      for (const e of got.entries) {
+        const path = dir ? `${dir}/${e.name}` : e.name;
+        const isDir = e.kind === "dir";
+        const open = isDir && F.open.has(path);
+        const row = el(
+          "div",
+          `tr${isDir ? " dir" : ""}`,
+          isDir ? twisty(open) : el("span", "tr-tw"),
+          U.ico(isDir ? "folder" : e.kind === "link" ? "link" : e.kind === "module" ? "repo" : "file"),
+          el("span", "tr-n", e.name),
+          !isDir && e.size != null ? el("span", "tr-s", size(e.size)) : null,
+        );
+        row.style.setProperty("--d", depth);
+        row.setAttribute("role", "treeitem");
+        if (isDir) row.setAttribute("aria-expanded", String(open));
+        const picked = !isDir && F.sel === path;
+        row.setAttribute("aria-selected", String(picked));
+        row.tabIndex = picked || (!F.sel && !rows.length) ? 0 : -1;
+        row.dataset.key = path;
+        row.title = path;
+        row.addEventListener("click", () => (isDir ? toggleDir(path) : pickTreeFile(path, e)));
+        rows.push(row);
+        if (open) walk(path, depth + 1);
+      }
+      if (got.more) rows.push(el("div", "cl-more", T("moreEntries")));
+    };
+    walk("", 0);
+    return rows;
+  }
+
+  function twisty(open) {
+    const s = U.ico("right");
+    s.setAttribute("class", `tr-tw${open ? " open" : ""}`);
+    return s;
+  }
+
+  async function toggleDir(path) {
+    const F = V.fs;
+    if (F.open.has(path)) {
+      F.open.delete(path);
+      return drawFiles();
+    }
+    F.open.add(path);
+    drawFiles();
+    if (await readDir(path)) drawFiles();
+  }
+
+  function pickTreeFile(path, entry) {
+    V.fs.sel = path;
+    V.fs.entry = entry;
+    drawFiles();
+    showTreeFile();
+  }
+
+  /** The branches to read, the one read marked; a click reads that one and goes back to its files. */
+  function branchRows() {
+    const F = V.fs;
+    const all = V.br.list;
+    if (!all) return [el("div", "dm", T("loading"))];
+    const hit = all.filter((x) => !F.filter || x.name.toLowerCase().includes(F.filter));
+    const now = fsRef();
+    const out = [];
+    for (const kind of ["local", "remote", "tag"]) {
+      const of = hit.filter((x) => x.kind === kind);
+      if (!of.length) continue;
+      out.push(el("div", "cs", el("span", "cs-t", T(kind === "tag" ? "tags" : kind)), el("span", "cs-n", String(of.length))));
+      for (const x of of.slice(0, 300)) {
+        const on = x.name === now || (!F.ref && x.current);
+        const row = el("div", "br", U.ico(kind === "tag" ? "tag" : kind === "remote" ? "cloud" : "branch"), el("span", "br-n", x.name), x.current ? el("span", "rc head", T("current")) : null, el("span", "br-t", U.rel(x.time)));
+        row.setAttribute("role", "option");
+        row.setAttribute("aria-selected", String(on));
+        row.tabIndex = on ? 0 : -1;
+        row.dataset.key = x.name;
+        row.title = `${x.name}\n${x.subject}\n${x.author} · ${U.when(x.time)}`;
+        row.addEventListener("click", () => browse(x.current ? null : x.name));
+        out.push(row);
+      }
+    }
+    return out.length ? out : [el("div", "dm", T("noBranches"))];
+  }
+
+  /** Reads branch `ref`'s files (null: the one checked out), the folders that were open kept open. */
+  function browse(ref) {
+    const F = V.fs;
+    F.side = "files";
+    if (ref === F.ref) return void drawFiles();
+    F.ref = ref;
+    resetFiles(true);
+    return loadFiles();
+  }
+
+  /** The file picked, as the branch read has it, with its lines numbered. */
+  async function showTreeFile() {
+    const F = V.fs;
+    const p = P.files;
+    const path = F.sel;
+    p.tools.replaceChildren();
+    if (!path) {
+      p.title.replaceChildren();
+      p.box.classList.remove("old");
+      return p.box.replaceChildren(el("div", "dm", T("pickTreeFile")));
+    }
+    const [name, dir] = GitDiff.split(path);
+    const sizeTag = el("span", "dv-d");
+    U.put(p.title, U.ico("file"), el("b", "dv-n", name), el("span", "dv-d", dir), sizeTag);
+    p.title.title = path;
+    p.tools.append(
+      U.iconBtn("copy", T("copyPath"), () => host.clipboard.write(path).then(() => U.note(T("copied")), U.fail)),
+      U.iconBtn("folder", T("showFolder"), () => host.git.open({ repo: repo(), path }).catch(U.fail)),
+    );
+    const key = `${repo()}|${fsRef()}|${path}`;
+    if (F.shown === key && p.box.firstChild) return;
+    F.shown = key;
+    if (F.entry?.kind === "module") return p.box.replaceChildren(el("div", "dm", T("submodule")));
+    p.box.classList.add("old");
+    let got;
+    try {
+      got = await host.git.file({ repo: repo(), ref: fsRef(), path });
+    } catch (e) {
+      if (F.shown !== key) return;
+      p.box.classList.remove("old");
+      return p.box.replaceChildren(el("div", "dm warn", e?.message || String(e)));
+    }
+    if (F.shown !== key) return;
+    p.box.classList.remove("old");
+    if (got.binary) return p.box.replaceChildren(el("div", "dm", T("binaryFile", { size: size(got.size) })));
+    const lines = got.text.split("\n");
+    if (lines.length > 1 && lines.at(-1) === "") lines.pop();
+    sizeTag.textContent = `${T("linesN", { n: lines.length })} · ${size(got.size)}`;
+    const nw = `${String(lines.length).length + 2}ch`;
+    const rows = [];
+    const draw = (from, to) => {
+      for (let i = from; i < to; i++) rows.push(el("div", "fl", el("span", "dn", String(i + 1)), el("span", "dc", lines[i].endsWith("\r") ? lines[i].slice(0, -1) : lines[i])));
+    };
+    const first = Math.min(lines.length, 5000);
+    draw(0, first);
+    const notes = [];
+    if (got.exact === false) notes.push(el("div", "dm warn fv-n", T("fileNotUtf8")));
+    const tail = [];
+    if (first < lines.length) {
+      const more = U.btn(T("showRest", { n: lines.length - first }), () => {
+        rows.length = 0;
+        draw(first, lines.length);
+        more.replaceWith(...rows);
+      }, "sm dmore");
+      tail.push(more);
+    }
+    if (got.cut) tail.push(el("div", "dm warn fv-n", T("fileCut", { size: size(got.size) })));
+    p.box.style.setProperty("--nw", nw);
+    p.box.replaceChildren(...notes, ...rows, ...tail);
+    p.box.scrollTop = 0;
+  }
+
+  // ---- Home: the repositories ----
+  function drawHome() {
+    const rows = S.repos.map((r) => {
+      const here = r.id === S.repo;
+      const st = here ? S.status : null;
+      const meta = [];
+      if (r.missing) meta.push(el("span", "rc warn", T("missing")));
+      else if (st) {
+        meta.push(el("span", "hm-b", U.ico("branch"), Git.branchOf(st)));
+        const n = st.files.length + (st.more || 0);
+        if (n) meta.push(el("span", "hm-c", T("cardChanged", { n })));
+        if (st.ahead) meta.push(el("span", "hm-c", `↑${st.ahead}`));
+        if (st.behind) meta.push(el("span", "hm-c", `↓${st.behind}`));
+      }
+      const row = el(
+        "div",
+        `hm-r${here ? " here" : ""}`,
+        el("span", "hm-i", U.ico("repo")),
+        el("div", "hm-t", el("div", "hm-n", el("b", "", r.name), here ? el("span", "rc head", T("homeHere")) : null, ...meta), el("div", "hm-p", r.path)),
+        U.iconBtn("dots", T("more"), (e, b) =>
+          U.menu(b, [
+            { label: T("showFolder"), icon: "folder", disabled: r.missing, run: () => host.git.open({ repo: r.id }).catch(U.fail) },
+            { label: T("removeRepo"), icon: "close", run: () => removeRepo(r) },
+          ], { right: true }),
+        ),
+      );
+      row.tabIndex = 0;
+      row.setAttribute("role", "button");
+      row.title = r.path;
+      const open = () => {
+        V.home = false;
+        if (r.id === S.repo) draw();
+        else Git.select(r.id);
+      };
+      row.addEventListener("click", open);
+      row.addEventListener("keydown", (e) => (e.key === "Enter" || e.key === " ") && e.target === row && (e.preventDefault(), open()));
+      return row;
+    });
+    return el(
+      "div",
+      "hm",
+      el("div", "hm-h", el("div", "", el("h2", "", T("homeTitle")), el("p", "", T("homeHint"))), U.btn(T("addRepo"), async () => ((V.home = false), await addRepo(), draw()), "primary", "plus")),
+      el("div", "hm-l", ...rows),
+    );
   }
 
   // ---- Changes ----
@@ -802,6 +1125,7 @@ const GitScreen = (() => {
     if (!x.current && cur) acts.push(U.btn(T("mergeInto", { branch: curName }), () => op(null, (id) => host.git.act({ repo: id, do: "merge", ref: x.name }), said(T("mergeCommit"))).then(after), "sm"));
     const items = [
       !x.current && cur && { label: T("rebaseOnto", { branch: curName }), run: () => op(null, (id) => host.git.act({ repo: id, do: "rebase", ref: x.name })).then(after) },
+      { label: T("browseBranch"), icon: "file", run: () => ((V.fs.side = "files"), browse(x.current ? null : x.name), setTab("files")) },
       { label: T("newBranchFrom", { from: x.name }), icon: "plus", run: () => newBranch(x.name) },
       x.kind === "local" && {
         label: T("rename"),
@@ -976,6 +1300,10 @@ const GitScreen = (() => {
   // ---- The screen whole ----
   /** HEAD moved, or a branch or a stash came or went: the lists that are not on screen are read when they are. */
   function stale() {
+    // The branch checked out moved: its files are read again; a branch picked by name too, as a
+    // commit, a fetch or a pull may have moved it.
+    resetFiles(true);
+    V.fs.shown = null;
     V.br.list = null;
     V.hist.loaded = false;
     V.hist.detail = null;
@@ -991,7 +1319,9 @@ const GitScreen = (() => {
 
   /** Reads what the tab in front shows, unless it is read already. */
   function openTab() {
-    if (!S.status) return;
+    if (!S.status || V.home) return;
+    if (V.tab === "files") loadFiles();
+    if (V.tab === "files" && V.fs.side === "branches" && !V.br.list) branches().then(drawFiles);
     if (V.tab === "history" && !V.hist.loaded && !V.hist.loading) loadHistory(true);
     if (V.tab === "branches") V.br.list ? (drawBranches(), showBranch()) : loadBranches(true);
     if (V.tab === "stashes") V.st.list ? drawStashes() : loadStashes();
@@ -1010,6 +1340,7 @@ const GitScreen = (() => {
     const empty = (icon, title, text, ...actions) => el("div", "g-empty", el("div", "g-empty-icon", U.ico(icon)), el("h2", "", title), el("p", "", text), el("div", "g-empty-actions", ...actions));
     if (!S.ready) return el("div", "dm", T("loading"));
     if (!S.git) return empty("warn", T("noGit"), T("noGitHint"), U.btn(T("getGit"), () => host.openUrl("https://git-scm.com/download/win").catch(() => {}), "primary"));
+    if (V.home && S.repos.length) return drawHome();
     const r = Git.current();
     if (!r) return empty("repo", T("noRepos"), T("noReposHint"), add());
     if (r.missing) return empty("warn", T("missing"), r.path, U.btn(T("removeRepo"), () => removeRepo(r)), add());
@@ -1039,9 +1370,14 @@ const GitScreen = (() => {
       Object.assign(V.hist, { commits: [], rows: [], lanes: [], more: false, loaded: false, sel: null, detail: null, search: "" });
       Object.assign(V.br, { list: null, sel: null, base: null });
       Object.assign(V.st, { list: null, sel: null, shown: null });
+      V.fs.ref = null;
+      V.fs.shown = null;
+      resetFiles(false);
       V.sel = null;
       // Nor on screen: a pane never shows one repository's file under another's name.
       P.changes.v.show(null);
+      P.files.list.replaceChildren();
+      P.files.box.replaceChildren();
       for (const t of [P.history, P.stashes]) (t.list.replaceChildren(), (t.detail.hidden = true));
       for (const t of [P.history, P.branches, P.stashes]) t.rv.set([], () => null);
       P.branches.list.replaceChildren();
@@ -1061,6 +1397,11 @@ const GitScreen = (() => {
 
   function mount(node) {
     root = node;
+    const homeBtn = U.iconBtn("home", T("home"), () => {
+      V.home = !V.home;
+      draw();
+      openTab();
+    }, "gh-home");
     const repoBtn = el("button", "gh-b");
     repoBtn.type = "button";
     repoBtn.addEventListener("click", (e) => repoMenu(e, repoBtn));
@@ -1082,8 +1423,8 @@ const GitScreen = (() => {
     const sync = el("div", "gh-sync");
     const notes = el("div", "gnotes");
     U.mountNotes(notes);
-    P = { repo: repoBtn, branch: branchBtn, sync, tabs, counts, blank: el("div", "gblank"), changes: buildChanges(), history: buildHistory(), branches: buildBranches(), stashes: buildStashes() };
-    root.replaceChildren(el("div", "gs", el("header", "gh", repoBtn, branchBtn, sync, el("span", "g-grow"), tabs), el("div", "gb", P.blank, ...TABS.map((t) => P[t].node)), notes));
+    P = { home: homeBtn, files: buildFiles(), repo: repoBtn, branch: branchBtn, sync, tabs, counts, blank: el("div", "gblank"), changes: buildChanges(), history: buildHistory(), branches: buildBranches(), stashes: buildStashes() };
+    root.replaceChildren(el("div", "gs", el("header", "gh", homeBtn, repoBtn, branchBtn, sync, el("span", "g-grow"), tabs), el("div", "gb", P.blank, ...TABS.map((t) => P[t].node)), notes));
     Git.on(changed);
     // The host's clock, which stops while nobody sees the screen: every third second.
     let beat = 0;
@@ -1098,5 +1439,14 @@ const GitScreen = (() => {
     draw();
   }
 
-  return { mount, draw, graph, state: V };
+  /** What a click does, for the tests (the dev host's DOM runs no listeners). */
+  const act = {
+    tab: setTab,
+    home: (on) => ((V.home = on), draw(), openTab()),
+    open: (path) => toggleDir(path),
+    pick: (path) => pickTreeFile(path, null),
+    side: (side) => ((V.fs.side = side), drawFiles(), side === "branches" ? branches().then(drawFiles) : null),
+    browse,
+  };
+  return { mount, draw, graph, state: V, act };
 })();

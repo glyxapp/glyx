@@ -122,6 +122,19 @@ export function fakeGit(o) {
     const has = new Set(reach(r, base).map((c) => c.id));
     return reach(r, head).filter((c) => !has.has(c.id));
   };
+  const committed = (r, head) => {
+    const have = new Set();
+    for (const c of reach(r, head).slice().reverse()) {
+      for (const f of c.files) {
+        if (f.status === "D") have.delete(f.path);
+        else {
+          if (f.orig) have.delete(f.orig);
+          have.add(f.path);
+        }
+      }
+    }
+    return [...have].sort();
+  };
   const ahead = (r) => {
     const up = r.remote[r.upstream[r.current]];
     return up ? only(r, resolve(r), byId(r, up)).length : 0;
@@ -376,6 +389,28 @@ export function fakeGit(o) {
       const mine = only(r, head, base);
       const theirs = only(r, base, head);
       return { files: merged(a.mergeBase ? mine : [...theirs, ...mine]), ahead: mine.length, behind: theirs.length };
+    }),
+    // A commit's files: every path its history added and did not delete, oldest first.
+    "git.tree": act((r, a) => {
+      const head = resolve(r, a.ref || "HEAD");
+      if (!head) return { entries: [], more: false };
+      const paths = committed(r, head);
+      const dir = a.path ? `${String(a.path).replace(/\/+$/, "")}/` : "";
+      if (dir && !paths.some((p) => p.startsWith(dir))) throw o.fail("FAILED", `Not a valid object name ${a.ref || "HEAD"}:${a.path}`);
+      const seen = new Map();
+      for (const p of paths.filter((x) => x.startsWith(dir))) {
+        const [name, ...rest] = p.slice(dir.length).split("/");
+        if (!seen.has(name)) seen.set(name, rest.length ? { name, kind: "dir", size: null } : { name, kind: "file", size: 40 + p.length * 37 });
+      }
+      const entries = [...seen.values()].sort((x, y) => (x.kind !== "dir") - (y.kind !== "dir") || x.name.toLowerCase().localeCompare(y.name.toLowerCase()));
+      return { entries, more: false };
+    }),
+    "git.file": act((r, a) => {
+      const head = resolve(r, a.ref || "HEAD");
+      if (!head || !committed(r, head).includes(a.path)) throw o.fail("FAILED", `path '${a.path}' does not exist in '${a.ref || "HEAD"}'`);
+      const body = patchOf(a.path).split("\n").filter((l) => (l.startsWith(" ") || l.startsWith("+")) && !l.startsWith("+++")).map((l) => l.slice(1));
+      const text = [`// ${a.path} on ${a.ref || r.current}`, ...body, ""].join("\n");
+      return { text, size: text.length, binary: false, cut: false, exact: true };
     }),
     "git.stash": act((r, a) => {
       const what = a.do || "list";

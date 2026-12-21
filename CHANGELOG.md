@@ -2,6 +2,13 @@
 
 All notable changes to Glyx. The release workflow publishes the section of a version as its release notes, so write each one for people installing Glyx.
 
+## [Unreleased]
+
+### Widgets and apps
+
+- *Git*: a **Files** tab, now the first, shows a branch's folders and files as they were committed, and the text of the file you pick. Beside the tree, *Branches* picks which branch to read, without checking it out; the one you are on is read first.
+- *Git*: the house button at the start of the bar lists your repositories, with the branch and changes of the one open; click one to open it.
+
 ## [1.5.0] - 2026-12-21
 
 ### Dashboard

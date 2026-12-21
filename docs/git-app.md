@@ -8,11 +8,13 @@ Người viết code thường mở cả một IDE chỉ để dùng phần Git 
 
 Yêu cầu xuyên suốt: **nhẹ và không bao giờ làm thay người dùng điều họ không bấm**. App không tự fetch, không tự commit, không chạy nền; nó chỉ đọc trạng thái khi có người nhìn.
 
-## 1. Thẻ và bốn tab
+## 1. Thẻ, Home và năm tab
 
 | Mặt | Trả lời | Đọc khi nào |
 |---|---|---|
 | **Thẻ** | Đang ở nhánh nào, còn bao nhiêu commit chờ push hoặc pull, đã sửa những tệp nào | Theo `refresh` của thẻ (15 giây), chỉ khi trang đang mở |
+| **Home** | Các repository đã thêm: tên, thư mục, và với repository đang mở thì nhánh và số thay đổi | Khi bấm nút đầu tiên của thanh (hình ngôi nhà) |
+| **Tệp** | Thư mục và tệp của một nhánh theo nội dung đã commit, và nội dung một tệp | Khi mở tab (tab đầu tiên), mỗi thư mục khi được mở ra |
 | **Thay đổi** | Tệp nào sẽ vào commit, tệp nào chưa; từng dòng đã đổi; commit | 3 giây một lần khi màn hình đang được nhìn |
 | **Lịch sử** | Các commit và đồ thị nhánh; một commit đã đổi gì | Khi mở tab, và khi HEAD dịch chuyển |
 | **Nhánh** | Mọi nhánh và tag; một nhánh so với nhánh khác, như một pull request | Khi mở tab |
@@ -22,13 +24,19 @@ Yêu cầu xuyên suốt: **nhẹ và không bao giờ làm thay người dùng 
 
 Tên repository, nhánh, `↓n ↑n`, một dòng đếm (`2 sẽ commit · 6 thay đổi`, hoặc *Sạch*), rồi các tệp khi còn chỗ: xung đột trước, tệp chưa thêm vào commit, rồi tệp đã thêm. Bấm vào thẻ để mở app. Option `repo` chọn repository theo tên thư mục; để trống thì thẻ theo repository đang mở trong app (storage `repo` của gói). Trên khay và pill: số tệp đã sửa, hoặc `✓`.
 
-### 1.2 Thay đổi
+### 1.2 Home và Tệp
+
+**Home** (ngôi nhà trước tên repository) hiện các repository đã thêm thay cho các tab: bấm một repository để mở, ⋯ để mở thư mục hoặc bỏ khỏi danh sách, kèm nút *Thêm repository…*. Bấm lần nữa để quay về repository đang mở.
+
+**Tệp**, tab đầu tiên: bên trái có *Tệp | Nhánh*. *Tệp* là cây thư mục của nhánh đang xem, theo nội dung đã commit (`git.tree`, `git ls-tree`), mỗi thư mục chỉ đọc khi được mở ra. *Nhánh* liệt kê nhánh và tag; bấm một nhánh để xem tệp của nó mà không checkout (*Về dev* quay lại nhánh đang dùng), các thư mục đang mở vẫn mở nếu nhánh đó còn có. Bên phải là tệp đang chọn, có số dòng (`git.file`, `git cat-file blob`: không filter, không textconv); tệp nhị phân thì báo là nhị phân; tối đa 2 MB. Menu ⋯ của một nhánh trong tab Nhánh có *Xem tệp của nhánh*. Những gì chưa commit nằm ở tab Thay đổi.
+
+### 1.3 Thay đổi
 
 Cột trái: ô ghi nội dung commit, nút commit (*Commit n tệp* khi có tệp đã thêm, *Commit tất cả* khi chưa: thêm hết rồi commit, như *Commit All* của Visual Studio), *Amend*; rồi ba danh sách *Xung đột*, *Sẽ commit*, *Thay đổi*. Mỗi dòng là tên tệp, thư mục (mờ), các nút hiện khi rê chuột (thêm, bỏ, bỏ thay đổi) và chữ cái trạng thái. Cột phải: diff của tệp đang chọn, *Một cột* hoặc *Hai cột*, phần đổi trong một dòng được tô đậm hơn, và trên mỗi đoạn có nút thêm, bỏ hoặc bỏ thay đổi riêng đoạn đó.
 
 Bỏ thay đổi và xoá tệp mới thì không hoàn tác được, nên app hỏi trước trong hộp thoại của chính trang (không dùng `host.confirm`: người dùng bỏ thay đổi nhiều lần một phút, quá giới hạn 5 câu hỏi một phút của nó). Khi một merge, rebase, cherry-pick hoặc revert đang dở, một dải báo hiện phía trên với *Tiếp tục* và *Huỷ bỏ*.
 
-### 1.3 Lịch sử, Nhánh, Stash
+### 1.4 Lịch sử, Nhánh, Stash
 
 **Lịch sử**: danh sách commit với đồ thị (mỗi nhánh một làn, `screen.js` `graph`), tìm trong nội dung commit, *Nhánh này* hoặc *Mọi nhánh*, tải thêm từng 100 commit. Chọn một commit: nội dung, tác giả, mã (bấm để sao chép), các tệp nó đổi và diff từng tệp; menu ⋯: tạo nhánh từ đây, chuyển tới commit này, cherry-pick, revert, reset (*giữ thay đổi* hoặc *bỏ hết*, hỏi hai lần).
 
@@ -72,6 +80,8 @@ Một hunk được stage, bỏ stage hay bỏ đi từ diff trang đã đọc; 
 | `log({ repo, ref?, all?, base?, skip?, limit?, paths?, search? })` | | `{ commits: [{ id, parents, author, email, time, refs, subject }], more }` |
 | `show({ repo, commit })` | | commit đầy đủ và `files: [{ path, orig?, status, added, deleted }]` |
 | `compare({ repo, base, head?, mergeBase? })` | | `{ files, ahead, behind }` |
+| `tree({ repo, ref?, path? })` | | `{ entries: [{ name, kind, size }], more }` |
+| `file({ repo, ref?, path })` | | `{ text, size, binary, cut, exact }` |
 | `stash({ repo, do, index?, message?, untracked? })` | `do`: `list`, `save`, `apply`, `pop`, `drop` | |
 | `open({ repo, path? })` | | mở thư mục, hoặc trỏ tới tệp, trong Explorer |
 

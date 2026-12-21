@@ -3,6 +3,7 @@
 // words: "Sẽ commit" for what is staged, "Thay đổi" for what is not. Global `GitT`.
 const GitT = host.strings({
   // Tabs
+  tabFiles: { en: "Files", vi: "Tệp" },
   tabChanges: { en: "Changes", vi: "Thay đổi" },
   tabHistory: { en: "History", vi: "Lịch sử" },
   tabBranches: { en: "Branches", vi: "Nhánh" },
@@ -176,6 +177,29 @@ const GitT = host.strings({
   pickBranch: { en: "Pick a branch to compare it with {base}", vi: "Chọn một nhánh để so sánh với {base}" },
   base: { en: "Base", vi: "Gốc so sánh" },
   noBranches: { en: "No branch matches", vi: "Không có nhánh nào khớp" },
+
+  // Home: the repositories
+  home: { en: "Repositories", vi: "Danh sách repository" },
+  homeTitle: { en: "Repositories", vi: "Repository" },
+  homeHint: { en: "The folders you added. Pick one to open it.", vi: "Các thư mục bạn đã thêm. Chọn một repository để mở." },
+  homeOpen: { en: "Open", vi: "Mở" },
+  homeHere: { en: "Open now", vi: "Đang mở" },
+
+  // Files: a branch's folders and files, as committed
+  sideFiles: { en: "Files", vi: "Tệp" },
+  sideBranches: { en: "Branches", vi: "Nhánh" },
+  browsing: { en: "Files of {ref}", vi: "Tệp của {ref}" },
+  browsingHint: { en: "As committed on this branch; your changes not committed are under Changes.", vi: "Theo nội dung đã commit trên nhánh này; thay đổi chưa commit nằm ở tab Thay đổi." },
+  backToCurrent: { en: "Back to {branch}", vi: "Về {branch}" },
+  emptyTree: { en: "No files committed yet", vi: "Chưa commit tệp nào" },
+  moreEntries: { en: "This folder has more entries than are shown.", vi: "Thư mục này còn nhiều mục hơn số đang hiện." },
+  pickTreeFile: { en: "Pick a file to read it", vi: "Chọn một tệp để xem nội dung" },
+  binaryFile: { en: "A binary file ({size}): not shown as text.", vi: "Tệp nhị phân ({size}): không hiện dạng chữ." },
+  fileCut: { en: "The file is larger than what is shown ({size}).", vi: "Tệp lớn hơn phần đang hiện ({size})." },
+  fileNotUtf8: { en: "Not UTF-8 throughout: some characters are shown as �.", vi: "Không phải UTF-8 hoàn toàn: vài ký tự hiện thành �." },
+  submodule: { en: "A submodule: another repository, at a commit of its own.", vi: "Submodule: một repository khác, ở commit riêng của nó." },
+  linesN: { en: "{n} lines", vi: "{n} dòng" },
+  browseBranch: { en: "Browse its files", vi: "Xem tệp của nhánh" },
 
   // Stashes
   noStashes: { en: "Nothing stashed", vi: "Chưa cất tạm gì" },

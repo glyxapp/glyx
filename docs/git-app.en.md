@@ -8,11 +8,13 @@ People who write code often open a whole IDE only for its Git part: to see what 
 
 The requirement throughout: **light, and never doing for the user what they did not click**. The app fetches nothing on its own, commits nothing on its own, runs nothing in the background; it reads the status only while someone looks.
 
-## 1. The card and four tabs
+## 1. The card, Home and five tabs
 
 | Face | Answers | Read when |
 |---|---|---|
 | **Card** | Which branch, how many commits wait to be pushed or pulled, which files were changed | At the card's `refresh` (15 seconds), only while its page is open |
+| **Home** | The repositories added: name, folder, and for the one open its branch and changes | When the bar's first button (a house) is clicked |
+| **Files** | A branch's folders and files as committed, and one file's text | When the tab opens (the first tab), a folder as it is unfolded |
 | **Changes** | Which files go into the commit and which do not; each changed line; the commit | Every 3 seconds while the screen is seen |
 | **History** | The commits and the graph of branches; what one commit changed | When the tab opens, and when HEAD moves |
 | **Branches** | Every branch and tag; one branch against another, as a pull request | When the tab opens |
@@ -22,13 +24,19 @@ The requirement throughout: **light, and never doing for the user what they did 
 
 The repository's name, the branch, `↓n ↑n`, a line that counts (`2 staged · 6 changed`, or *Clean*), then the files while there is room: conflicts first, files not staged yet, then staged ones. A click on the card opens the app. The option `repo` picks a repository by its folder's name; empty, the card follows the repository open in the app (the package's storage `repo`). In the tray and pills: the number of files changed, or `✓`.
 
-### 1.2 Changes
+### 1.2 Home and Files
+
+**Home** (the house before the repository's name) shows the repositories added in place of the tabs: a click opens one, ⋯ shows its folder or removes it from the list, *Add a repository…* is there too. Clicked again, it goes back to the repository open.
+
+**Files**, the first tab: on the left *Files | Branches*. *Files* is the tree of the branch read, as committed (`git.tree`, `git ls-tree`), its folders read as they are unfolded; *Branches* lists the branches and tags, and a click reads that one's files without checking it out (*Back to dev* returns to the branch checked out), the folders open staying open where the branch still has them. On the right the file picked, its lines numbered (`git.file`, `git cat-file blob`: no filter, no textconv), a binary file said as such, 2 MB at most. A branch's ⋯ menu in the Branches tab has *Browse its files*. What is not committed yet is under Changes.
+
+### 1.3 Changes
 
 Left column: the field for the commit's message, the commit button (*Commit n staged* when files are staged, *Commit all* when none is: stage everything then commit, as Visual Studio's *Commit All*), *Amend*; then three lists, *Conflicts*, *Staged*, *Changes*. A row is the file's name, its folder (dim), buttons that show on hover (stage, unstage, discard) and the letter of its state. Right column: the diff of the file picked, *Inline* or *Side by side*, the part that changed within a line tinted stronger, and over each hunk buttons that stage, unstage or discard that hunk alone.
 
 Discarding changes and deleting a new file cannot be undone, so the app asks first in a dialog of the page itself (not `host.confirm`: a user discards many times a minute, more than its limit of 5 questions a minute). While a merge, rebase, cherry-pick or revert is under way, a banner shows above the lists with *Continue* and *Abort*.
 
-### 1.3 History, Branches, Stashes
+### 1.4 History, Branches, Stashes
 
 **History**: the list of commits with its graph (a lane for each line of work, `screen.js` `graph`), a search of commit messages, *This branch* or *All branches*, 100 more commits at a time. Pick a commit: its message, author, id (click to copy), the files it changed and each one's diff; the ⋯ menu: new branch from here, check out this commit, cherry-pick, revert, reset (*keep changes* or *discard everything*, asked twice).
 
@@ -72,6 +80,8 @@ A hunk is staged, unstaged or discarded from the diff the page read; a diff that
 | `log({ repo, ref?, all?, base?, skip?, limit?, paths?, search? })` | | `{ commits: [{ id, parents, author, email, time, refs, subject }], more }` |
 | `show({ repo, commit })` | | the commit whole and `files: [{ path, orig?, status, added, deleted }]` |
 | `compare({ repo, base, head?, mergeBase? })` | | `{ files, ahead, behind }` |
+| `tree({ repo, ref?, path? })` | | `{ entries: [{ name, kind, size }], more }` |
+| `file({ repo, ref?, path })` | | `{ text, size, binary, cut, exact }` |
 | `stash({ repo, do, index?, message?, untracked? })` | `do`: `list`, `save`, `apply`, `pop`, `drop` | |
 | `open({ repo, path? })` | | opens the folder, or points at the file, in Explorer |
 
