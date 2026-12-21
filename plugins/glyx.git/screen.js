@@ -699,7 +699,8 @@ const GitScreen = (() => {
     const head = fsRef();
     const cur = all.find((x) => x.current);
     const def = head !== (cur?.name || "HEAD") ? cur?.name : all.find((x) => x.kind === "local" && !x.current && /^(main|master|dev|develop)$/.test(x.name))?.name || all.find((x) => x.name === cur?.upstream)?.name;
-    if (!F.base || !all.some((x) => x.name === F.base) || F.base === head) F.base = def || null;
+    // Else any other branch here: a file is compared with something rather than nothing.
+    if (!F.base || !all.some((x) => x.name === F.base) || F.base === head) F.base = def || all.find((x) => x.kind === "local" && x.name !== head)?.name || null;
     const pick = el("select", "bp");
     pick.setAttribute("aria-label", T("base"));
     for (const y of all.filter((z) => z.name !== head)) {
