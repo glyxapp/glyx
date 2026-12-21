@@ -214,6 +214,8 @@ const GitT = host.strings({
   colName: { en: "Name", vi: "Tên" },
   noFileHistory: { en: "No commit changed this file", vi: "Chưa commit nào sửa tệp này" },
   noChangeIn: { en: "This commit did not change {name}", vi: "Commit này không sửa {name}" },
+  branchCommitsN: { en: "{n} commits on {branch}", vi: "{n} commit trên {branch}" },
+  branchCommitsMore: { en: "The latest {n} commits on {branch}", vi: "{n} commit mới nhất trên {branch}" },
   closeDiff: { en: "Close (Esc)", vi: "Đóng (Esc)" },
   openCommit: { en: "Open the commit", vi: "Mở commit" },
   fileCompareHead: { en: "This file on {head} against", vi: "Tệp này trên {head} so với" },

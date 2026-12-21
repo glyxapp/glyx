@@ -210,6 +210,16 @@ await shot("git-history");
 await place("branches");
 check(await until(async () => /feature\/one/.test(await text(".cols:not([hidden]) .hs-l .br")), 8000), "the branches are listed", await text(".cols:not([hidden]) .hs-l .br"));
 await click(".cols:not([hidden]) .hs-l .br", "feature/one");
+// A branch picked: its history first, no comparison run.
+check(await until(async () => (await page.run(`document.querySelectorAll(".cols:not([hidden]) .bb .fh-l .cr").length`)) === 3 && /3 commits on feature\/one/.test(await text(".cols:not([hidden]) .bb .fh-l")), 8000), "feature/one picked: its 3 commits, not a comparison", await text(".cols:not([hidden]) .bb"));
+check(!(await page.run(`document.querySelector(".cols:not([hidden]) .bb .bx")`)), "and no comparison bar");
+await click(".cols:not([hidden]) .bb .fh-l .cr", "Add extra");
+check(await until(async () => /extra\.js/.test(await text(".cols:not([hidden]) .bb .rv-l .fr")), 8000), "a commit clicked: its files below", await text(".cols:not([hidden]) .bb"));
+check(await until(async () => /export const extra/.test(await text(".cols:not([hidden]) .bb .rv .dv-b")), 8000), "and the first one's diff", await text(".cols:not([hidden]) .bb .rv .dv-b"));
+await shot("git-branch-history");
+await page.run(`document.querySelector('.cols:not([hidden]) .bb .bl-h [aria-label^="Close"]').click()`);
+check(await until(async () => !(await page.run(`document.querySelector(".cols:not([hidden]) .bb .fh.open")`)), 3000), "× closes it");
+await click(".cols:not([hidden]) .bb .it-b", "Compare");
 check(await until(async () => /1 ahead/.test(await text(".cols:not([hidden]) .bx-s")) && /extra\.js/.test(await text(".cols:not([hidden]) .rv-l .fr")), 8000), "feature/one against main: one commit ahead, one file", `${await text(".cols:not([hidden]) .bx-s")} / ${await text(".cols:not([hidden]) .rv-l .fr")}`);
 check(await until(async () => /export const extra/.test(await text(".cols:not([hidden]) .rv .dv-b")), 8000), "with its diff");
 await shot("git-branches");

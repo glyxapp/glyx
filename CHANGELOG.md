@@ -17,6 +17,7 @@ All notable changes to Glyx. The release workflow publishes the section of a ver
 - *Git*: ‹ and › at the start of the bar, before the house, go back and forward through where you have been (a file and its tab, a folder, a commit, a branch, another repository, Home), as in a browser; Alt+← and Alt+→ and the mouse's back and forward buttons too.
 - *Git*: a right-click opens the app's own menu for what is under the pointer, as Visual Studio's Git window does: a file or folder (its content, history, comparison, blame, copy its path, show it in Explorer), a changed file (stage, unstage, discard), a commit (copy its id, new branch, check out, cherry-pick, revert, reset), a branch or tag (switch, merge, rebase, compare, browse its files, rename, delete), a stash (pop, apply, drop), a repository on Home; Copy first when text is selected. The webview's menu (Inspect, Reload) no longer shows in the app.
 - *Git*: comparing branches, the other branch is picked from a list you can type in to narrow it (here, on the remotes, tags), and ⇄ turns the comparison round: what the other branch has that this one has not, its files, commits and counts. A file's *Compare* has both too.
+- *Git*: picking a branch shows its history first, a commit's files and changes a click away; comparing it is its own *Compare* tab, run only when you open it.
 
 ## [1.5.0] - 2026-12-21
 

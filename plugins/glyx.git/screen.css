@@ -431,3 +431,10 @@ dialog.ga::backdrop{background:rgb(0 0 0 / .42)}
 
 /* Where a right-click opens the app's menu: a point the menu is placed against. */
 .ctx-a{position:fixed;width:0;height:0;pointer-events:none}
+
+/* A branch picked: its History (the default) or Compare, as tabs over the pane. */
+.bt{flex:none}
+.bb>.fh{flex:1 1 auto;min-height:0}
+.bl-h{display:flex;align-items:center;gap:8px;min-height:38px;padding:0 8px 0 14px;border-bottom:1px solid var(--line)}
+.bl-h .g-icon-btn{width:28px;height:28px}
+.bb>.fh>.rv{flex:1 1 auto;min-height:0}
