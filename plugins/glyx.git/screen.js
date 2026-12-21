@@ -2177,20 +2177,84 @@ const GitScreen = (() => {
   }
 
   /** What can be done with branch or tag `x`: `all` adds what the branch's head has as buttons (check it out, merge it). */
-  function branchItems(x, all) {
+  /**
+   * The web page where a pull request of branch `x` is made, on the remote's site: Azure DevOps,
+   * GitHub or GitLab, read from the remote's address (https or ssh); null for another.
+   */
+  function prUrl(remote, x, base) {
+    if (!remote) return null;
+    let u = remote.trim().replace(/\.git$/, "");
+    // ssh: git@host:path, and Azure's git@ssh.dev.azure.com:v3/org/project/repo.
+    const ssh = u.match(/^(?:ssh:\/\/)?[^@/]+@([^:/]+)[:/](.+)$/);
+    if (ssh) {
+      const [, h, p] = ssh;
+      if (/ssh\.dev\.azure\.com$/.test(h)) {
+        const [, org, proj, repo] = p.split("/");
+        u = `https://dev.azure.com/${org}/${proj}/_git/${repo}`;
+      } else u = `https://${h}/${p}`;
+    }
+    u = u.replace(/^(https?:\/\/)[^@/]+@/, "$1");
+    if (!/^https?:\/\//.test(u)) return null;
+    const head = x.kind === "remote" ? x.name.slice(x.name.indexOf("/") + 1) : (x.upstream ? x.upstream.slice(x.upstream.indexOf("/") + 1) : x.name);
+    const into = base ? base.replace(/^[^/]+\//, (m) => ((V.br.remotes || []).includes(m.slice(0, -1)) ? "" : m)) : "";
+    const q = encodeURIComponent;
+    if (/dev\.azure\.com|visualstudio\.com/.test(u)) return `${u}/pullrequestcreate?sourceRef=${q(head)}${into ? `&targetRef=${q(into)}` : ""}`;
+    if (/github\.com/.test(u)) return `${u}/compare/${into ? `${into}...` : ""}${head}?expand=1`;
+    if (/gitlab/.test(u)) return `${u}/-/merge_requests/new?merge_request[source_branch]=${q(head)}${into ? `&merge_request[target_branch]=${q(into)}` : ""}`;
+    return null;
+  }
+
+  /** New pull request of branch `x`: the remote's own page for it, in the browser. */
+  async function newPR(x) {
+    try {
+      const s = sums.get(repo()) || (await host.git.summary({ repo: repo() }));
+      const url = prUrl(s?.remote, x, tableBase());
+      if (!url) return U.note(T("noPrSite"), "err");
+      await host.openUrl(url);
+    } catch (e) {
+      U.fail(e);
+    }
+  }
+
+  /**
+   * The branch the table counts Behind | Ahead from, and the one it marks Default: the compare
+   * branch set from a branch's menu, else the default branch set there, else the remote's own.
+   */
+  function tableBase() {
+    const B = V.br;
+    return B.cmpBase || B.defBase || B.stats?.base || null;
+  }
+
+  /** Set as compare branch, Set as default branch: kept for the repository (host.storage). */
+  function setBase(which, name) {
+    const B = V.br;
+    B[which === "cmp" ? "cmpBase" : "defBase"] = name;
+    host.storage.set(`${which}Base:${repo()}`, name).catch(() => {});
+    B.statsKey = null;
+    U.note(T(which === "cmp" ? "compareSet" : "defaultSet", { branch: name }));
+    if (V.tab === "branches" && !B.sel) drawTable();
+  }
+
+  function branchItems(x, all, table) {
     const B = V.br;
     const cur = (B.list || []).find((y) => y.current);
     const curName = cur?.name || "HEAD";
     const after = (ok) => ok && stale();
+    // As Azure DevOps groups them: make, look and compare, move, name, then delete.
     return [
+      { label: T("newBranchFrom", { from: x.name }), icon: "plus", run: () => newBranch(x.name) },
+      x.kind !== "tag" && { label: T("newPullRequest"), icon: "merge", run: () => newPR(x) },
+      "-",
+      { label: T("browseBranch"), icon: "file", run: () => (browse(x.current ? null : x.name), setTab("files")) },
+      all && { label: T("branchHistory"), icon: "commit", run: () => (Object.assign(V.br, { sel: x.name, view: "history" }), setTab("branches")) },
+      all && { label: x.current ? T("compareWith", { branch: x.name }) : T("compareWithCurrent", { branch: curName }), icon: "compare", run: () => compareFrom(x.name) },
+      table && x.kind !== "tag" && { label: T("setCompareBranch"), icon: "compare", run: () => setBase("cmp", x.name) },
+      table && x.kind !== "tag" && { label: T("setDefaultBranch"), icon: "branch", run: () => setBase("def", x.name) },
+      "-",
       all && !x.current && { label: T("checkout"), icon: "swap", run: () => checkout(x) },
       all && !x.current && cur && { label: T("mergeInto", { branch: curName }), icon: "merge", run: () => op(null, (id) => host.git.act({ repo: id, do: "merge", ref: x.name }), said(T("mergeCommit"))).then(after) },
       !x.current && cur && { label: T("rebaseOnto", { branch: curName }), icon: "rebase", run: () => op(null, (id) => host.git.act({ repo: id, do: "rebase", ref: x.name })).then(after) },
-      all && "-",
-      all && { label: x.current ? T("compareWith", { branch: x.name }) : T("compareWithCurrent", { branch: curName }), icon: "compare", run: () => compareFrom(x.name) },
-      { label: T("browseBranch"), icon: "file", run: () => (browse(x.current ? null : x.name), setTab("files")) },
-      all && { label: T("branchHistory"), icon: "commit", run: () => (Object.assign(V.br, { sel: x.name, view: "history" }), setTab("branches")) },
-      { label: T("newBranchFrom", { from: x.name }), icon: "plus", run: () => newBranch(x.name) },
+      "-",
       all && { label: T("copyName"), icon: "copy", run: () => host.clipboard.write(x.name).then(() => U.note(T("copied")), U.fail) },
       x.kind === "local" && {
         label: T("rename"),
@@ -2273,13 +2337,21 @@ const GitScreen = (() => {
   async function drawTable() {
     const B = V.br;
     const b = P.branches;
-    const key = `${repo()}|${S.status?.head || ""}`;
+    // The compare and default branches set for this repository, read once.
+    if (B.baseRepo !== repo()) {
+      B.baseRepo = repo();
+      const [c, d] = await Promise.all([host.storage.get(`cmpBase:${repo()}`).catch(() => null), host.storage.get(`defBase:${repo()}`).catch(() => null)]);
+      B.cmpBase = typeof c === "string" ? c : null;
+      B.defBase = typeof d === "string" ? d : null;
+    }
+    const want = B.cmpBase || B.defBase || null;
+    const key = `${repo()}|${S.status?.head || ""}|${want || ""}`;
     if (B.statsKey !== key) {
       B.statsKey = key;
       B.stats = null;
       b.tbody.replaceChildren(el("div", "dm", T("loading")));
       try {
-        B.stats = await host.git.branchStats({ repo: repo() });
+        B.stats = await host.git.branchStats({ repo: repo(), ...(want ? { base: want } : {}) });
       } catch (e) {
         if (B.statsKey === key) b.tbody.replaceChildren(el("div", "dm warn", e?.message || String(e)));
         return;
@@ -2290,6 +2362,9 @@ const GitScreen = (() => {
     const fmt = (n) => (host.format?.number ? host.format.number(n, { digits: 0 }) : String(n));
     const all = B.stats.branches || [];
     const base = B.stats.base;
+    // Default: the one set, else the remote's; Compare: the one set when it is another.
+    const def = B.defBase || (B.cmpBase ? null : base);
+    const cmpB = B.cmpBase && B.cmpBase !== def ? B.cmpBase : null;
     const cur = S.status?.branch;
     const old = Date.now() / 1000 - 90 * 86400;
     const tabs = { all: all, local: all.filter((x) => x.kind === "local"), remote: all.filter((x) => x.kind === "remote"), stale: all.filter((x) => x.time && x.time < old) };
@@ -2342,7 +2417,7 @@ const GitScreen = (() => {
         const cmp = U.btn(T("fileCompare"), () => compareFrom(x.name), "sm quiet btr-cmp");
         const more = U.iconBtn("dots", T("more"), async (e, btn) => {
           const full = (await branches()).find((y) => y.name === x.name);
-          if (full) U.menu(btn, branchItems(full, false), { right: true });
+          if (full) U.menu(btn, branchItems(full, true, true), { right: true });
         });
         const id = el("button", "btc-id mono", x.id);
         id.type = "button";
@@ -2359,7 +2434,7 @@ const GitScreen = (() => {
         const r = el(
           "div",
           "btr",
-          el("div", "btc btc-n", el("span", "tr-gap"), U.ico(x.kind === "remote" ? "cloud" : "branch"), el("span", "btn-n", leaf), x.name === cur ? el("span", "rc head", T("current")) : null, isBase ? el("span", "rc", T("defaultBranch")) : null, isBase ? null : cmp),
+          el("div", "btc btc-n", el("span", "tr-gap"), U.ico(x.kind === "remote" ? "cloud" : "branch"), el("span", "btn-n", leaf), x.name === cur ? el("span", "rc head", T("current")) : null, x.name === def ? el("span", "rc", T("defaultBranch")) : null, x.name === cmpB ? el("span", "rc", T("compareChip")) : null, isBase ? null : cmp),
           el("div", "btc", id),
           el("div", "btc btc-a", x.author),
           el("div", "btc btc-t", U.rel(x.time)),
@@ -2934,6 +3009,10 @@ const GitScreen = (() => {
     }
     if ((n = row(".cl-lists .fr"))) return changeItems(n.dataset.key);
     if ((n = row(".rv-l .fr"))) return pathItems(n.dataset.key, false, false, n.dataset.ref || null);
+    if ((n = row(".btr[data-key]:not(.btr-d):not(.btr-h)"))) {
+      const x = (V.br.list || []).find((y) => y.name === n.dataset.key);
+      return x ? branchItems(x, true, true) : null;
+    }
     if ((n = row(".br"))) {
       const x = (V.br.list || []).find((y) => y.name === n.dataset.key);
       return x ? branchItems(x, true) : null;
@@ -3251,6 +3330,7 @@ const GitScreen = (() => {
     },
     browse,
     fold: foldBranches,
+    prUrl: (remote, x, base) => prUrl(remote, x, base),
     findBranch: (q) => ((V.br.filter = q.toLowerCase()), drawBranches()),
     back: () => go(-1),
     forward: () => go(1),

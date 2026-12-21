@@ -397,3 +397,14 @@ test("Branches: Local, Remote and Tags fold and open on their heading, and all o
   p.run('GitScreen.act.fold("remote")');
   assert.equal(list().length, 10);
 });
+
+test("New pull request opens the remote's own page: Azure DevOps, GitHub, GitLab, from https or ssh", async () => {
+  const p = await mockHost(DIR, { mode: "panel", locale: "en-US" });
+  await p.settle();
+  const url = (remote, x, base) => p.run(`GitScreen.act.prUrl(${JSON.stringify(remote)}, ${JSON.stringify(x)}, ${JSON.stringify(base)})`);
+  assert.equal(url("https://istscompany@dev.azure.com/istscompany/LOS%20Application%202x/_git/LOS2X", { name: "ocr", kind: "local", upstream: "origin/ocr" }, "main"), "https://dev.azure.com/istscompany/LOS%20Application%202x/_git/LOS2X/pullrequestcreate?sourceRef=ocr&targetRef=main");
+  assert.equal(url("git@ssh.dev.azure.com:v3/org/proj/repo", { name: "origin/fix/x", kind: "remote" }, null), "https://dev.azure.com/org/proj/_git/repo/pullrequestcreate?sourceRef=fix%2Fx");
+  assert.equal(url("git@github.com:glyxapp/glyx.git", { name: "dev", kind: "local" }, "main"), "https://github.com/glyxapp/glyx/compare/main...dev?expand=1");
+  assert.match(url("https://gitlab.example.com/a/b.git", { name: "x", kind: "local" }, "main"), /^https:\/\/gitlab\.example\.com\/a\/b\/-\/merge_requests\/new\?merge_request\[source_branch\]=x&merge_request\[target_branch\]=main$/);
+  assert.equal(url("C:/repos/elsewhere", { name: "x", kind: "local" }, null), null);
+});

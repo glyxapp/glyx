@@ -117,8 +117,10 @@ const GitUi = (() => {
     const iconed = items.some((it) => it && it !== "-" && !it.nodeType && (it.icon || it.checked != null));
     for (const it of items) {
       if (!it) continue;
-      if (it === "-") node.append(el("hr"));
-      else if (it.nodeType) node.append(it);
+      // A line only between rows: none first, none twice, none last (taken off below).
+      if (it === "-") {
+        if (node.lastChild && node.lastChild.tagName !== "HR") node.append(el("hr"));
+      } else if (it.nodeType) node.append(it);
       else {
         const b = el("button", `g-mi${it.danger ? " danger" : ""}`, it.checked ? ico("check") : it.icon ? ico(it.icon) : iconed ? el("span", "gm-gap") : null, el("span", "gm-l", it.label), it.hint ? el("span", "gm-h", it.hint) : null);
         b.type = "button";
@@ -128,6 +130,7 @@ const GitUi = (() => {
         node.append(b);
       }
     }
+    if (node.lastChild?.tagName === "HR") node.lastChild.remove();
     document.body.append(node);
     const r = anchor.getBoundingClientRect();
     const w = node.offsetWidth || 220;
