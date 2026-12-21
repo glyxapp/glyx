@@ -249,26 +249,24 @@ Trên đĩa: bản của máy này vẫn ở khoá như hôm nay (không phải 
 ### 6.2 Ai quyết định lớp
 
 1. **Plugin đề xuất** trong manifest (`"sync": "shared" | "device" | "local"`, §11.1). Mặc định theo `kind`: `user` là `shared`, `state` là `local`, `cache` luôn `local`.
-2. **Người dùng quyết theo từng máy**, ở *Settings › Sync › What this computer gets*: mỗi plugin (và mỗi dòng dữ liệu của nó khi mở ra) một trong ba: *Sync* · *Keep here only* · *Don't bring here*.
+2. **Nơi dữ liệu đến là một không gian** (2026-12-21, [profiles.md](profiles.md) §6.6): ở *Settings › Sync › More › Where each widget's data goes*, mỗi plugin, và mỗi bộ sưu tập của nó, thuộc một không gian: *Every computer* (*Everything*), không gian của một số máy (§6.3), hoặc *Only this computer*, không gian chỉ có máy này, Glyx lập ở lần đầu chọn. Đây là lựa chọn của cả nhóm, như nhau trên mọi máy, và là ranh giới bằng khoá.
 
 ```
-┌─ What this computer gets (OFFICE-LAPTOP) ───────────────────────────────────────────┐
-│ Dashboard            ( ) Same as my other computers   (•) This computer's own       │
-│ Notes                [Sync ▾]              214 notes                                │
-│   ▸ Notebook "Work"  [Sync ▾]                                                       │
-│   ▸ Notebook "Home"  [Don't bring here ▾]                                           │
-│ To-do                [Sync ▾]                                                       │
-│ Portfolio            [Don't bring here ▾]  stays off this computer                  │
-│ Claude usage         [Sync ▾]              each computer keeps its own numbers      │
-│ Keys and tokens      [Keep here only ▾]                                             │
+┌─ Where each widget's data goes ─────────────────────────────────────────────────────┐
+│ Notes                [Every computer ▾]      214 notes                              │
+│   ▸ Notebook "Work"  [Office ▾]                                                     │
+│   ▸ Notebook "Home"  [Every computer ▾]                                             │
+│ To-do                [Every computer ▾]                                             │
+│ Portfolio            [Only this computer ▾]                                         │
+│ Claude usage                                 each computer keeps its own numbers    │
 └─────────────────────────────────────────────────────────────────────────────────────┘
 ```
 
-Các dòng con ("Notebook Work") là *bộ sưu tập* do plugin khai (§6.7); plugin không khai thì chỉ chọn được theo cả plugin.
+Các dòng con ("Notebook Work") là *bộ sưu tập* do plugin khai (§6.7); plugin không khai thì chỉ chọn được theo cả plugin. Dữ liệu riêng của từng máy (`device`, Claude usage) ở *Everything* và không có lựa chọn (§16.7, 10).
 
-*Don't bring here* nghĩa là khối không được tải về máy này. Nó là lựa chọn của máy khách: tiện, nhưng không phải ranh giới bảo mật, vì máy này vẫn có khoá của không gian. Muốn ranh giới thật thì dùng không gian (§6.3). Giao diện phải nói rõ sự khác nhau này.
+Trước đây mỗi máy tự tắt một plugin hay một bộ sưu tập (*Don't bring here*, *Keep here only*): lựa chọn của máy khách, không phải ranh giới, máy vào nhóm sau không biết. Công tắc đang tắt vẫn giữ hiệu lực ở máy đó (`off`, `offCollections` trong file trạng thái của nó), và dòng của nó nói vậy kèm *Sync it here again*; chọn một không gian cho nó thì dữ liệu được chuyển vào đó trước rồi mới bật lại, nên không phần nào đi qua Everything.
 
-*Keep here only* với dữ liệu đang chung: bản ở máy này tách ra, không nhận và không gửi nữa; các máy khác không đổi gì.
+Chuyển vào không gian mà một máy không ở (kể cả *Only this computer* của máy khác) thì dữ liệu thôi đồng bộ ở máy đó, và máy đó hỏi giữ hay xoá bản của nó (§16.7, 8).
 
 ### 6.3 Không gian: tách công việc và cá nhân bằng khoá
 

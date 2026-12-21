@@ -1,4 +1,6 @@
-// Settings › Sync › Spaces (docs/sync.md §6.3, §6.7, §16.7): some data on some computers only.
+// Settings › Sync › Spaces (docs/sync.md §6.2, §6.3, §6.7, §16.7): some data on some computers only.
+// Where a plugin's data goes is its space, picked on its row (docs/profiles.md §6.6): every
+// computer, a space, or only this computer; there is no switch per computer any more.
 // A space has a key of its own; a computer outside it neither fetches nor opens what is in it.
 // The group's spaces and who is in each, a new one, who is in one, and which space a plugin, or
 // one of its collections (To-do: a list), is in. Data moved to a space no longer syncs on the
@@ -25,6 +27,9 @@ export function moveText(what, to, outside) {
       : t("{names} are not in it: they no longer get it, and each asks whether to keep or delete the copy they have.", { names });
   return `${t("Move {what} to the space \"{to}\"?", { what, to })}${gone ? ` ${gone}` : ""}`;
 }
+
+/** What the row of data this computer had turned off says: the switch is gone, its choice holds. */
+export const OFF_NOTE = () => t("Turned off on this computer before: it does not sync here. Pick where it goes, or sync it here again.");
 
 /** What a row of data of a space this computer is not in says (sync_outside's `{ name, keys, plugins, kept }`). */
 export function outsideText(o) {
@@ -82,25 +87,39 @@ export async function spacesPart(ui, devices, plugins) {
     }, () => resolve(done));
   });
 
-  /** The space picker of a plugin (`col` null) or of one of its collections. */
-  const picker = (plugin, col, current) => {
-    const sel = h("select", { class: "f-select", "aria-label": t("Space") }, h("option", { value: "" }, t("Everything")),
-      ...held.map((s) => h("option", { value: s.id }, s.name)));
+  /** The space of this computer alone, which Only this computer picks, when the group has one. */
+  const solo = held.find((s) => s.members.length === 1 && s.members[0].id === me) || null;
+  const meName = computers.find((d) => d.id === me)?.name || "";
+  const HERE = "@here";
+
+  /**
+   * The space picker of a plugin (`col` null) or of one of its collections: every computer, the
+   * spaces this computer is in, and only this computer, a space of it alone made the first time
+   * it is picked. `off`: this computer had turned it off (the switch the page no longer has): it
+   * is moved first, then turned on, so none of it goes to Everything on the way.
+   */
+  const picker = (plugin, col, current, off = false) => {
+    const sel = h("select", { class: "f-select", "aria-label": t("Space") }, h("option", { value: "" }, t("Every computer")),
+      ...held.filter((s) => s !== solo).map((s) => h("option", { value: s.id }, s.name)),
+      h("option", { value: solo?.id || HERE }, t("Only this computer")));
     // In a space this computer is not in: shown, not to be picked here.
     if (current && !held.some((s) => s.id === current)) {
       sel.append(h("option", { value: current, disabled: true }, t("{name} (not this computer)", { name: nameOf(current) })));
     }
     sel.value = current || "";
     sel.onchange = async () => {
+      const back = () => void (sel.value = current || "");
       const to = sel.value || null;
+      const alone = to === HERE || (solo && to === solo.id);
       const space = spaces.find((s) => s.id === to);
-      const outside = space ? computers.filter((d) => !space.members.some((m) => m.id === d.id)).map((d) => d.name) : [];
+      const outside = alone ? computers.filter((d) => d.id !== me).map((d) => d.name)
+        : space ? computers.filter((d) => !space.members.some((m) => m.id === d.id)).map((d) => d.name) : [];
       const what = col ? t("the collection \"{col}\" of {plugin}", { col, plugin }) : plugin;
-      if (!(await ask(moveText(what, space?.name, outside), [[t("Move"), "primary", true], [t("Cancel"), "", false]]))) {
-        sel.value = current || "";
-        return;
-      }
-      await call("sync_assign", { plugin, collection: col, space: to || "" });
+      if (!(await ask(moveText(what, alone ? t("Only this computer") : space?.name, outside), [[t("Move"), "primary", true], [t("Cancel"), "", false]]))) return back();
+      const id = to === HERE ? await call("sync_space_new", { name: t("Only {name}", { name: meName }), devices: [] }, false) : to;
+      if (to === HERE && !id) return back();
+      if (!(await call("sync_assign", { plugin, collection: col, space: id || "" }, !off))) return back();
+      if (off) await call(col ? "sync_collection" : "sync_plugin", col ? { plugin, collection: col, synced: true } : { plugin, synced: true });
     };
     return sel;
   };
@@ -109,13 +128,13 @@ export async function spacesPart(ui, devices, plugins) {
     const list = cols[p.plugin] || [];
     const assigned = data.collections?.[p.plugin] || {};
     return {
-      picker: spaces.length ? picker(p.plugin, null, data.plugins?.[p.plugin] || "") : "",
+      picker: picker(p.plugin, null, data.plugins?.[p.plugin] || "", !p.synced),
       rows: list.map((c) => {
-        const box = h("input", { type: "checkbox", class: "f-switch" });
-        box.checked = c.synced;
-        box.onchange = () => call("sync_collection", { plugin: p.plugin, collection: c.collection, synced: box.checked }, false);
-        return item(`${p.plugin} › ${c.collection}`, t("One collection of it, chosen on its own."),
-          h("div", { class: "as-btns" }, spaces.length ? picker(p.plugin, c.collection, assigned[c.collection] ?? data.plugins?.[p.plugin] ?? "") : "", box));
+        // Turned off on this computer before: said, with the way back, until a space is picked.
+        const off = !c.synced;
+        const again = off ? button(t("Sync it here again"), () => call("sync_collection", { plugin: p.plugin, collection: c.collection, synced: true })) : "";
+        return item(`${p.plugin} › ${c.collection}`, off ? `${t("One collection of it, chosen on its own.")} ${OFF_NOTE()}` : t("One collection of it, chosen on its own."),
+          h("div", { class: "as-btns" }, again, picker(p.plugin, c.collection, assigned[c.collection] ?? data.plugins?.[p.plugin] ?? "", off)));
       }),
     };
   };

@@ -52,4 +52,10 @@ export default {
   "Data of spaces this computer is not in": "Dữ liệu của các không gian máy này không ở trong",
   "It was moved to a space without this computer, or this computer was taken out of one.":
     "Dữ liệu đã được chuyển sang một không gian không có máy này, hoặc máy này đã bị đưa ra khỏi một không gian.",
+  "Every computer": "Mọi máy",
+  "Only this computer": "Chỉ máy này",
+  "Only {name}": "Chỉ {name}",
+  "Turned off on this computer before: it does not sync here. Pick where it goes, or sync it here again.":
+    "Trước đây đã tắt ở máy này: nó không đồng bộ ở đây. Chọn nơi nó đến, hoặc đồng bộ lại ở máy này.",
+  "Sync it here again": "Đồng bộ lại ở máy này",
 };

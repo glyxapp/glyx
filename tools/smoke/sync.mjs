@@ -569,7 +569,7 @@ if (process.env.GLYX_SHOT) {
 const labels = () => office.shell.run(`[...document.querySelectorAll(".appset .as-label, .appset .as-group > h4")].map((n) => n.textContent.trim())`);
 check(await until(async () => {
   const have = (await labels()) || [];
-  return ["New in your group", "HOME joined", "Computers", "What this computer syncs", "OFFICE (this computer)", "HOME", "glyx.todo", "Activity"].every((w) => have.includes(w));
+  return ["New in your group", "HOME joined", "Computers", "Where each widget's data goes", "OFFICE (this computer)", "HOME", "glyx.todo", "Activity"].every((w) => have.includes(w));
 }, 15000), "lists both computers and what syncs, and says that HOME is new", await labels());
 const buttons = (await office.shell.run(`[...document.querySelectorAll(".appset .sync-page button")].map((b) => b.textContent.trim())`)) || [];
 // Another computer's Rename, Replace and Remove are under its ⋯ button (sync-settings.js).

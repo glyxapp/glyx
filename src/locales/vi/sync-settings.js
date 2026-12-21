@@ -251,8 +251,10 @@ export default {
   "Another computer": "Máy khác",
   "Group's code": "Mã của nhóm",
   "If the code got out, give the group a new one. Every computer stays in.": "Nếu mã bị lộ, hãy đổi mã mới cho nhóm. Mọi máy vẫn ở trong nhóm.",
-  "What this computer syncs": "Máy này đồng bộ những gì",
-  "Turned off, a widget's data neither leaves this computer nor comes to it.": "Khi tắt, dữ liệu của widget không rời máy này và cũng không được nhận về.",
+  "Where each widget's data goes": "Dữ liệu của mỗi widget đến đâu",
+  "Every computer of the group, a space of some of them, or only this computer. A computer outside a space neither gets nor can open what is in it.":
+    "Mọi máy trong nhóm, một không gian của vài máy, hoặc chỉ máy này. Máy không ở trong không gian thì không nhận và không mở được thứ trong đó.",
+  "Sync it here again": "Đồng bộ lại ở máy này",
   "No widget keeps data yet.": "Chưa có widget nào giữ dữ liệu.",
   "Replaced by a later change": "Bị thay bởi thay đổi sau",
   "The same thing was changed on two computers before they met: the later change stands, and the other is kept here for 30 days. Put back, it stands on every computer.":

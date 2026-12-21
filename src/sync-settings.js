@@ -8,7 +8,7 @@ import { h } from "./dom.js";
 import { menuItem, popMenu } from "./context-menu.js";
 import { text } from "./text.js";
 import { showCode } from "./sync-codes.js";
-import { spacesPart } from "./sync-spaces.js";
+import { spacesPart, OFF_NOTE } from "./sync-spaces.js";
 import { accountRows, askForm, codeStep } from "./sync-account.js";
 import { lookNode } from "./sync-look.js";
 import { noteSyncStatus } from "./sync-strip.js";
@@ -584,9 +584,9 @@ export function syncPage(ctx) {
     }, "primary");
     const spaces = await spacesPart({ env, call, item, group, button, draw }, devices, plugins);
     const pluginRows = plugins.flatMap((p) => {
-      const box = h("input", { type: "checkbox", class: "f-switch" });
-      box.checked = p.synced;
-      box.onchange = () => call("sync_plugin", { plugin: p.plugin, synced: box.checked }, false);
+      // Where its data goes is its space (sync-spaces.js); one this computer turned off before
+      // keeps that, said with the way back (docs/profiles.md §6.6).
+      const again = p.synced ? "" : button(t("Sync it here again"), () => call("sync_plugin", { plugin: p.plugin, synced: true }));
       const labels = (list) => (list || []).map((l) => text(l)).join(", ");
       const shared = labels(p.shared);
       // Each computer's own, which the others get to read: counted on this computer, not merged.
@@ -598,7 +598,8 @@ export function syncPage(ctx) {
       const earlier = devices.history > 0 && mine.length ? button(t("Earlier versions…"), () => versionsDialog(env, p.plugin, mine, names, draw)) : "";
       // Its space, and its collections chosen one by one (sync-spaces.js).
       const { picker, rows } = shared ? spaces.rows(p) : { picker: "", rows: [] };
-      return [item(p.plugin, `${first}${each}${here}`.trim(), h("div", { class: "as-btns" }, earlier, picker, shared || each ? box : "")), ...rows];
+      const off = p.synced || !(shared || each) ? "" : ` ${OFF_NOTE()}`;
+      return [item(p.plugin, `${first}${each}${here}${off}`.trim(), h("div", { class: "as-btns" }, earlier, shared || each ? again : "", picker)), ...rows];
     });
     // The dashboard always syncs (docs/profiles.md §6.5): said, with nothing to turn off.
     const boardRow = item(t("Dashboard"), [
@@ -652,10 +653,11 @@ export function syncPage(ctx) {
     });
     const another = m.folder ? t("An invite code, good for a day; or the group's code.") : t("An invite code, good for 7 days.");
     const activity = t("What sync did on this computer, the latest first: names of widgets and of what they keep, never the data itself.");
-    // What is seldom needed, folded: which widgets sync (each unless turned off) and what of the
+    // What is seldom needed, folded: where each widget's data goes (every computer unless a space says otherwise) and what of the
     // dashboard does, the account, spaces, a check, the log, leaving.
     const more = h("details", { class: "as-more sync-more", ontoggle: (e) => (moreOpen = e.currentTarget.open) }, h("summary", {}, t("More")),
-      group(t("What this computer syncs"), t("Turned off, a widget's data neither leaves this computer nor comes to it."),
+      group(t("Where each widget's data goes"),
+        t("Every computer of the group, a space of some of them, or only this computer. A computer outside a space neither gets nor can open what is in it."),
         boardRow, ...(pluginRows.length ? pluginRows : [h("div", { class: "as-row as-empty" }, t("No widget keeps data yet."))])),
       ...(password.length ? [group(t("Account"), null, ...password)] : []),
       ...(spaces.group ? [spaces.group] : []),

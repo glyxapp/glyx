@@ -2,7 +2,7 @@
 
 *[English](profiles.en.md)*
 
-> Trạng thái: **giai đoạn 1 đã làm** (2026-12-20), **giai đoạn 2 một phần** (2026-12-21: một widget ở nhiều trang, §6.3; dashboard luôn đồng bộ, §6.5; §7). Code: `src-tauri/src/svc/sync/board.rs` (`claim`, `first_rest`), `engine/board.rs` (`claim_board`), `src/widget-again.js` (widget của trang khác hiện lại, danh sách của Add widget), `src/config.js` (`ownerOf`, `removeWidget`, `removePage`), `src/profiles.js` (profile của một trang, danh sách profile, tên kèm máy), `src/profile-menu.js` (nút chọn profile ở thanh tiêu đề và menu của nó), `src/tabs.js` (tab chỉ là trang của profile đang hiện), `src/moments.js` (moment mở một profile), `src-tauri/src/config.rs` (`Profile`, `Page.profile`, `Moment.profile`, kiểm tra), `src-tauri/src/svc/sync/board.rs` (moments ở lại từng máy). Dựa trên [sync.md](sync.md) §6 và [moments.md](moments.md).
+> Trạng thái: **giai đoạn 1 đã làm** (2026-12-20), **giai đoạn 2 đã làm** (2026-12-21: một widget ở nhiều trang, §6.3; dashboard luôn đồng bộ, §6.5; không gian thay công tắc, §6.6; §7). Code: `src-tauri/src/svc/sync/board.rs` (`claim`, `first_rest`), `engine/board.rs` (`claim_board`), `src/widget-again.js` (widget của trang khác hiện lại, danh sách của Add widget), `src/config.js` (`ownerOf`, `removeWidget`, `removePage`), `src/profiles.js` (profile của một trang, danh sách profile, tên kèm máy), `src/profile-menu.js` (nút chọn profile ở thanh tiêu đề và menu của nó), `src/tabs.js` (tab chỉ là trang của profile đang hiện), `src/moments.js` (moment mở một profile), `src-tauri/src/config.rs` (`Profile`, `Page.profile`, `Moment.profile`, kiểm tra), `src-tauri/src/svc/sync/board.rs` (moments ở lại từng máy). Dựa trên [sync.md](sync.md) §6 và [moments.md](moments.md).
 
 ## 1. Vấn đề
 
@@ -128,10 +128,16 @@ Trước khi một máy lần đầu gặp dashboard của các máy khác (nó 
 - Một id widget có ở trang của cả hai máy (cả hai có To-do là `todo-1`) là một widget: nó ở lại một trang, như nhau trên mọi máy (trang chung trước trang riêng của máy, rồi theo key của trang), các trang kia hiện lại nó bằng `use` (§6.3, board.rs `one_widget_per_id`). Widget của plugin khác mang id đó được cấp id riêng (`<id>-2`); dữ liệu dưới id cũ vẫn ở đó.
 - Phần cài đặt chung (`rest`) gặp lần đầu giữ profile của máy này sau profile của máy kia (`first_rest`); sau đó phần nào đến thì thay phần của máy này như mọi phần khác.
 
+### 6.6 Dữ liệu của widget đến đâu: không gian, không phải công tắc
+
+Mỗi plugin, và mỗi bộ sưu tập của nó, thuộc một không gian ([sync.md](sync.md) §6.2, §6.3): *Every computer*, không gian của một số máy, hoặc *Only this computer* (không gian chỉ có máy này, lập ở lần đầu chọn). Công tắc từng plugin và từng bộ sưu tập, của riêng mỗi máy, không còn ở *Settings › Sync*: nó không phải ranh giới, và máy vào nhóm sau không biết gì về nó. Công tắc đang tắt vẫn giữ hiệu lực ở máy đó, dòng của nó có *Sync it here again*; chọn không gian cho nó thì dữ liệu được chuyển trước rồi mới bật lại (`sync-spaces.js`).
+
+Với profile: profile *Công ty* quyết widget nào hiện, không gian *Công ty* quyết dữ liệu của chúng ở đâu.
+
 ## 7. Các giai đoạn
 
 1. **Đã làm (2026-12-20).** Profile là nhóm trang (§4.1), nút chọn ở thanh tiêu đề (§4.2), tên kèm máy (§4.3), moment mở profile (§5), moments ở lại từng máy (§6.2).
-2. **Một phần (2026-12-21): một widget ở nhiều trang** (§6.3), cùng dữ liệu ở hai profile; dashboard luôn đồng bộ, bỏ công tắc Dashboard, hai dashboard gặp lần đầu thì nằm cạnh nhau (§6.5). Còn lại: công tắc từng plugin nhường chỗ cho Spaces.
+2. **Đã làm (2026-12-21): một widget ở nhiều trang** (§6.3), cùng dữ liệu ở hai profile; dashboard luôn đồng bộ, bỏ công tắc Dashboard, hai dashboard gặp lần đầu thì nằm cạnh nhau (§6.5); không gian thay công tắc từng plugin (§6.6).
 3. Dữ liệu theo bảng §6.4: trạng thái "đã đọc" thành shared, đếm phím và phút Focus theo máy, bài gõ ghi máy.
 
 ## 8. Còn phải chốt

@@ -137,7 +137,7 @@ test("another server: the guide to running one's own when starting, not when joi
 });
 
 /** The page while this computer syncs, on a server with an account; `status` added to its state. */
-async function onPage(status = {}) {
+async function onPage(status = {}, more = {}) {
   const calls = [];
   const R = {
     sync_status: { state: "ok", host: "OFFICE-PC", member: { server: "https://sync.glyx.org", login: "me" }, last: Date.now(), dashboard: true, ...status },
@@ -145,6 +145,7 @@ async function onPage(status = {}) {
     sync_plugins: [{ plugin: "glyx.todo", synced: true, shared: ["lists"] }],
     sync_log: { entries: [{ t: 1, what: "sent", plugin: "glyx.todo", key: "lists" }], file: "" },
     sync_held: [], sync_lost: [], sync_copies: [], sync_keys: {},
+    ...more,
   };
   const env = { invoke: async (cmd, args) => (calls.push([cmd, args]), R[cmd] ?? null), notify: () => {} };
   const [root] = syncPage({ env, group, item });
@@ -160,10 +161,37 @@ test("on: the state and the computers; the rest folded under More", async () => 
   const top = root.querySelectorAll(".as-group").filter((g) => !more.contains(g)).map((g) => g.querySelector("h4").textContent);
   assert.deepEqual(top, ["Sync", "Computers"]);
   const folded = more.querySelectorAll(".as-group h4").map((n) => n.textContent);
-  assert.deepEqual(folded, ["What this computer syncs", "Account", "Activity", "Leave"]);
+  assert.deepEqual(folded, ["Where each widget's data goes", "Account", "Activity", "Leave"]);
   const head = root.querySelector(".as-group");
   assert.deepEqual(head.querySelectorAll("button").map((b) => b.textContent), ["Sync now", "Pause"]);
   assert.ok(more.querySelectorAll("button").some((b) => b.textContent === "Check"), "Compare is in Activity");
+});
+
+test("on: where a widget's data goes is a space; one turned off before is moved, then synced again", async () => {
+  const spaces = { spaces: [{ id: "w", name: "Work", held: true, members: [{ id: "a" }, { id: "b" }] }], plugins: {}, collections: {} };
+  const { root, calls } = await onPage({}, { sync_spaces: spaces, sync_outside: [], sync_collections: [], sync_space_new: "s1",
+    sync_plugins: [{ plugin: "glyx.todo", synced: false, shared: ["lists"] }] });
+  const row = root.querySelectorAll(".as-row").find((r) => r.querySelector(".as-label")?.textContent === "glyx.todo");
+  // No switch: a space to pick, and the switch this computer left off said, with the way back.
+  assert.equal(row.querySelectorAll('input[type="checkbox"]').length, 0);
+  assert.match(row.querySelector(".as-desc").textContent, /Turned off on this computer before/);
+  assert.ok(row.querySelectorAll("button").some((b) => b.textContent === "Sync it here again"));
+  const sel = row.querySelector("select");
+  assert.deepEqual(sel.querySelectorAll("option").map((o) => o.textContent), ["Every computer", "Work", "Only this computer"]);
+  // Only this computer: asked first, LAPTOP named; a space of it alone made, the data moved, then turned on.
+  sel.value = "@here";
+  sel.onchange();
+  for (let i = 0; i < 3; i++) await tick();
+  const dialog = document.querySelectorAll(".modal").at(-1);
+  assert.match(dialog.textContent, /"Only this computer"[\s\S]*LAPTOP is not in it/);
+  dialog.querySelectorAll("button").find((b) => b.textContent === "Move").click();
+  for (let i = 0; i < 6; i++) await tick();
+  const made = calls.filter(([c]) => ["sync_space_new", "sync_assign", "sync_plugin"].includes(c));
+  assert.deepEqual(made, [
+    ["sync_space_new", { name: "Only OFFICE-PC", devices: [] }],
+    ["sync_assign", { plugin: "glyx.todo", collection: null, space: "s1" }],
+    ["sync_plugin", { plugin: "glyx.todo", synced: true }],
+  ]);
 });
 
 test("on: another computer's Rename, Replace and Remove are one menu; this one's Rename stays a button", async () => {

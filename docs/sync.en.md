@@ -249,26 +249,24 @@ On disk: this computer's copy stays at its key as today (no data to move, the pa
 ### 6.2 Who decides the class
 
 1. **The plugin proposes** in its manifest (`"sync": "shared" | "device" | "local"`, §11.1). The default follows `kind`: `user` is `shared`, `state` is `local`, `cache` is always `local`.
-2. **The user decides per computer**, in *Settings › Sync › What this computer gets*: each plugin (and each row of its data, when expanded) takes one of three: *Sync* · *Keep here only* · *Don't bring here*.
+2. **Where it goes is a space** (2026-12-21, [profiles.en.md](profiles.en.md) §6.6): in *Settings › Sync › More › Where each widget's data goes*, each plugin, and each of its collections, is in one space: *Every computer* (*Everything*), a space of some of them (§6.3), or *Only this computer*, a space of this computer alone that Glyx makes the first time it is picked. It is the group's choice, the same on every computer, and a boundary of keys.
 
 ```
-┌─ What this computer gets (OFFICE-LAPTOP) ───────────────────────────────────────────┐
-│ Dashboard            ( ) Same as my other computers   (•) This computer's own       │
-│ Notes                [Sync ▾]              214 notes                                │
-│   ▸ Notebook "Work"  [Sync ▾]                                                       │
-│   ▸ Notebook "Home"  [Don't bring here ▾]                                           │
-│ To-do                [Sync ▾]                                                       │
-│ Portfolio            [Don't bring here ▾]  stays off this computer                  │
-│ Claude usage         [Sync ▾]              each computer keeps its own numbers      │
-│ Keys and tokens      [Keep here only ▾]                                             │
+┌─ Where each widget's data goes ─────────────────────────────────────────────────────┐
+│ Notes                [Every computer ▾]      214 notes                              │
+│   ▸ Notebook "Work"  [Office ▾]                                                     │
+│   ▸ Notebook "Home"  [Every computer ▾]                                             │
+│ To-do                [Every computer ▾]                                             │
+│ Portfolio            [Only this computer ▾]                                         │
+│ Claude usage                                 each computer keeps its own numbers    │
 └─────────────────────────────────────────────────────────────────────────────────────┘
 ```
 
-The child rows ("Notebook Work") are *collections* the plugin declares (§6.7); when the plugin declares none, the choice is only for the whole plugin.
+The child rows ("Notebook Work") are *collections* the plugin declares (§6.7); when the plugin declares none, the choice is only for the whole plugin. Each computer's own (`device`, Claude usage) is in *Everything* and has no choice (§16.7, 10).
 
-*Don't bring here* means the blocks are not downloaded to this computer. It is a choice of the client: convenient, but not a security boundary, since this computer still has the space's key. For a real boundary, use a space (§6.3). The UI must make this difference clear.
+Before, each computer turned a plugin or a collection off on its own (*Don't bring here*, *Keep here only*): a choice of the client, no boundary, unknown to a computer joining later. A switch left off still holds on that computer (`off`, `offCollections` of its state file), and its row says so with *Sync it here again*; picking a space for it moves its data there first, then turns it on, so none of it goes to Everything on the way.
 
-*Keep here only* on data that is currently shared: the copy on this computer splits off, and no longer receives or sends; nothing changes on the other computers.
+Moved to a space a computer is not in (*Only this computer* of another one included), the data no longer syncs there, and that computer asks whether to keep or delete its copy (§16.7, 8).
 
 ### 6.3 Spaces: separating work and personal with keys
 

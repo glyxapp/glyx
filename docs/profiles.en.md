@@ -2,7 +2,7 @@
 
 *[Tiếng Việt](profiles.md)*
 
-> Status: **phase 1 done** (2026-12-20), **phase 2 in part** (2026-12-21: one widget on several pages, §6.3; the dashboard always synced, §6.5; §7). Code: `src-tauri/src/svc/sync/board.rs` (`claim`, `first_rest`), `engine/board.rs` (`claim_board`), `src/widget-again.js` (a widget of another page shown again, Add widget's list of them), `src/config.js` (`ownerOf`, `removeWidget`, `removePage`), `src/profiles.js` (a page's profile, the list of profiles, a name with its computer), `src/profile-menu.js` (the profile button in the title bar and its menu), `src/tabs.js` (the tabs are only the pages of the profile shown), `src/moments.js` (a moment opens a profile), `src-tauri/src/config.rs` (`Profile`, `Page.profile`, `Moment.profile`, checks), `src-tauri/src/svc/sync/board.rs` (moments stay on each computer). Builds on [sync.en.md](sync.en.md) §6 and [moments.en.md](moments.en.md).
+> Status: **phase 1 done** (2026-12-20), **phase 2 done** (2026-12-21: one widget on several pages, §6.3; the dashboard always synced, §6.5; spaces in place of switches, §6.6; §7). Code: `src-tauri/src/svc/sync/board.rs` (`claim`, `first_rest`), `engine/board.rs` (`claim_board`), `src/widget-again.js` (a widget of another page shown again, Add widget's list of them), `src/config.js` (`ownerOf`, `removeWidget`, `removePage`), `src/profiles.js` (a page's profile, the list of profiles, a name with its computer), `src/profile-menu.js` (the profile button in the title bar and its menu), `src/tabs.js` (the tabs are only the pages of the profile shown), `src/moments.js` (a moment opens a profile), `src-tauri/src/config.rs` (`Profile`, `Page.profile`, `Moment.profile`, checks), `src-tauri/src/svc/sync/board.rs` (moments stay on each computer). Builds on [sync.en.md](sync.en.md) §6 and [moments.en.md](moments.en.md).
 
 ## 1. The problem
 
@@ -128,10 +128,16 @@ Before a computer first meets the others' dashboard (it has agreed on no part of
 - A widget id on pages of both (both have their To-do as `todo-1`) is one widget: it stays on one page, the same on every computer (a shared page before a computer's own, then by page key), and the others show it again with `use` (§6.3, board.rs `one_widget_per_id`). One of another plugin under that id gets an id of its own (`<id>-2`); what it stored under the old one stays there.
 - The shared settings (`rest`) met the first time keep this computer's profiles after the others' (`first_rest`); after that a part that comes replaces this computer's as any does.
 
+### 6.6 Where a widget's data goes: spaces, not switches
+
+Each plugin, and each of its collections, is in one space ([sync.en.md](sync.en.md) §6.2, §6.3): *Every computer*, a space of some computers, or *Only this computer* (a space of this one alone, made when first picked). The switch per plugin and per collection, each computer's own, is gone from *Settings › Sync*: it was no boundary, and a computer joining later knew nothing of it. One left off still holds there, its row offering *Sync it here again*; picking a space for it moves the data first, then turns it on (`sync-spaces.js`).
+
+With profiles: the *Office* profile says which widgets show, a space *Office* where their data goes.
+
 ## 7. Phases
 
 1. **Done (2026-12-20).** Profiles as groups of pages (§4.1), the button in the title bar (§4.2), names with their computer (§4.3), a moment opening a profile (§5), moments staying on each computer (§6.2).
-2. **In part (2026-12-21): one widget on several pages** (§6.3), with the same data in two profiles; the dashboard always synced, the Dashboard switch gone, two dashboards met the first time sitting side by side (§6.5). Left: the per-plugin switches giving way to Spaces.
+2. **Done (2026-12-21): one widget on several pages** (§6.3), with the same data in two profiles; the dashboard always synced, the Dashboard switch gone, two dashboards met the first time sitting side by side (§6.5); spaces in place of the per-plugin switches (§6.6).
 3. Data by the table of §6.4: what has been read becomes shared, key presses and Focus minutes per computer, typing tests noting their computer.
 
 ## 8. To settle
