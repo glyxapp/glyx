@@ -290,22 +290,26 @@ const Typing = (() => {
    * What a finished test writes, from what is kept now. `res`: result(); `p`: its options; `at`:
    * when it ended (ms); `id`: the record's. Gives the record, the tests past KEEP to drop, the
    * day's entry, and `best`: the bests' entry when this is the fastest of its kind, else null
-   * (`prev`: the speed it beat, null for the first of its kind). A test with no right word
-   * (wpm 0) is not kept: `rec` is null.
+   * (`prev`: the speed it beat, null for the first of its kind), and `mine`: this computer's
+   * best of its kind when it beat it (`kept.mine`, each computer's own), else null. `by`: the
+   * computer it was typed on, kept with the record and a best (docs/profiles.md §6.4). A test
+   * with no right word (wpm 0) is not kept: `rec` is null.
    */
-  function entry(res, p, at, id, kept = {}) {
-    if (!(res.wpm > 0)) return { rec: null, drop: [], day: null, dayKey: null, best: null, prev: null };
-    const rec = { id, at, wpm: res.wpm, raw: res.raw, acc: res.acc, secs: p.secs, lang: p.lang, kind: p.kind, ok: res.ok, bad: res.bad };
+  function entry(res, p, at, id, kept = {}, by = "") {
+    if (!(res.wpm > 0)) return { rec: null, drop: [], day: null, dayKey: null, best: null, prev: null, mine: null };
+    const rec = { id, at, wpm: res.wpm, raw: res.raw, acc: res.acc, secs: p.secs, lang: p.lang, kind: p.kind, ok: res.ok, bad: res.bad, ...(by ? { by } : {}) };
     const dayKey = dayOf(at, kept.timeZone);
     const d = kept.days?.[dayKey] || { n: 0, secs: 0, best: 0 };
     const was = kept.bests?.[modeKey(p)] || null;
+    const wasMine = kept.mine?.[modeKey(p)] || null;
     return {
       rec,
       drop: (kept.results || []).slice(KEEP - 1).map((r) => r.id),
       dayKey,
       day: { n: d.n + 1, secs: d.secs + p.secs, best: Math.max(d.best || 0, rec.wpm) },
-      best: !was || rec.wpm > was.wpm ? { wpm: rec.wpm, acc: rec.acc, at } : null,
+      best: !was || rec.wpm > was.wpm ? { wpm: rec.wpm, acc: rec.acc, at, ...(by ? { by } : {}) } : null,
       prev: was ? was.wpm : null,
+      mine: !wasMine || rec.wpm > wasMine.wpm ? { wpm: rec.wpm, acc: rec.acc, at } : null,
     };
   }
 

@@ -80,6 +80,8 @@
     state: {
       results: { default: [] },
       bests: { default: {} },
+      // This computer's best of each kind: each computer keeps its own, the others read it.
+      mine: { default: {} },
       days: { default: {} },
       keys: { default: {} },
       prefs: { default: {} },

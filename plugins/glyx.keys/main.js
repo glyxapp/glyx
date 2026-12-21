@@ -44,6 +44,8 @@ const STR = {
   // After the percentage: "61% of 2,000 goal", "61% của 2.000".
   ofGoal: { en: " of {goal} goal", vi: " của {goal}" },
   yesterdayRow: { en: "Yesterday", vi: "Hôm qua" },
+  // Today's keys on the user's other computers, as each one kept them (the state `days`).
+  elsewhereRow: { en: "Other computers", vi: "Máy khác" },
   dayBeforeRow: { en: "Day before", vi: "Hôm trước" },
   average: { en: "Daily average", vi: "Trung bình mỗi ngày" },
   best: { en: "Best day", vi: "Ngày nhiều nhất" },
@@ -456,9 +458,11 @@ function rowsOf(s, r, sp, off = 0) {
     const week = Array.from({ length: 6 }, (_, i) => midnight(6 - i + off)).filter((d) => kd.get(d));
     const avg = (m) => Math.round(sum(week.map((d) => m.get(d) || 0)) / week.length);
     const [k, w] = off ? [kd.get(midnight(off + 1)) || 0, wd.get(midnight(off + 1)) || 0] : [t.keys.yesterday, t.words.yesterday];
+    const others = off ? [] : othersToday();
     return [
       row(T(off ? "dayBeforeRow" : "yesterdayRow"), pair(k, w)),
       week.length ? row(T("average"), pair(avg(kd), avg(wd))) : null,
+      others.length ? row(T("elsewhereRow"), others.map((o) => `${o.name} ${num(o.keys)}`).join(" · ")) : null,
     ];
   }
   const { starts, keys, words } = sp.days;
@@ -821,7 +825,39 @@ function drawPanel(s, cfg) {
   chartIn(hoursBox, { labels: p.hours.map((_, i) => hourLabel(i)), values: p.hours, name: T("Keys"), color: "var(--accent)", format: num, left: 48, height: 110, maxWidth: 12 });
 }
 
-host.widget({
+/** The local date of `t` as the state `days` keys it, "2026-12-21". */
+const dateKey = (t = new Date()) => `${t.getFullYear()}-${String(t.getMonth() + 1).padStart(2, "0")}-${String(t.getDate()).padStart(2, "0")}`;
+
+/**
+ * Today's keys and words on the user's other computers: [{ name, keys, words }], those with any,
+ * from their copies of the state `days`, which each computer keeps its own of (docs/profiles.md
+ * §6.4): added together they would be no one's count.
+ */
+function othersToday() {
+  const day = dateKey();
+  return (widget?.state.days.devices || []).filter((d) => !d.me && d.value?.[day]?.k)
+    .map((d) => ({ name: d.name || "", keys: d.value[day].k, words: d.value[day].w || 0 }));
+}
+
+/**
+ * Keeps today's totals in this computer's `days` for the others to show: once the count moved and
+ * a minute went by since the last write, or the day is another. Only the card writes.
+ */
+let kept = { day: "", k: -1, at: 0 };
+function keepToday(s) {
+  if (!widget || host.mode !== "card" || s.error) return;
+  const t = todayOf(s);
+  const day = dateKey(), k = t.keys.total, w = t.words.total;
+  if (k === kept.k && day === kept.day) return;
+  if (day === kept.day && Date.now() - kept.at < 60000) return;
+  kept = { day, k, at: Date.now() };
+  widget.state.days.patch({ [day]: { k, w } }).catch(() => {});
+}
+
+// host.widget's handle: the state `days`.
+let widget = null;
+widget = host.widget({
+  state: { days: { default: null } },
   // The host reads the counts (svc/provided.rs): every second while you type, the first key
   // after a pause at once, else on the widget's refresh (5 s), also while it is on another page.
   // Quarters since yesterday's midnight for today by hour, and per local day as far back as the
@@ -862,6 +898,7 @@ host.widget({
     }
     if (data && !data.error) pagerFor(data, rangeOf(config), spanOf(data, rangeOf(config), offset));
     if (data) draw(data, config);
+    if (data) keepToday(data);
   },
   glance: ({ data, config, icons }) => (data ? glanceOf(data, config, icons.tray || undefined) : null),
 });

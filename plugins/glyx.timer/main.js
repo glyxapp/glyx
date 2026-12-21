@@ -30,6 +30,8 @@ const STR = {
   roundOf: { en: "Round {n} of {every}", vi: "Lượt {n}/{every}" },
   goalToday: { en: "{done}/{goal} today", vi: "{done}/{goal} hôm nay" },
   doneToday: { en: "{done} today", vi: "{done} hôm nay" },
+  // Rounds done today on another of the user's computers, after this one's.
+  elsewhere: { en: "+{n} on {name}", vi: "+{n} trên {name}" },
   nOf: { en: "{n} of {every}", vi: "{n}/{every}" },
   phaseMin: { en: "{phase} · {n} min", vi: "{phase} · {n} phút" },
   ringsAt: { en: "rings at {time}", vi: "reo lúc {time}" },
@@ -64,6 +66,10 @@ let loop = null;
 host.onVisibility?.((seen) => seen && st && MODE === "stopwatch" && st.running && draw());
 // host.widget's handle: the states `timer` and `stats`.
 let widget = null;
+// This computer among the user's ({ id, name }; id null while it does not sync): its key in `stats`.
+let me = { id: null, name: "" };
+host.device?.().then((d) => (me = d || me), () => {});
+const meKey = () => me.id || "here";
 const $ = (id) => document.getElementById(id);
 
 /** The user's day, e.g. "2026-10-31", for the daily goal. */
@@ -110,18 +116,32 @@ function current(value = widget.state.timer.value) {
   return loaded;
 }
 
-/** The rounds done today: the state `stats` (the user's own data), else the timer's. */
+/**
+ * The rounds done today on this computer: its entry of the state `stats`, else the timer's.
+ * `stats` has each computer's by its id (docs/profiles.md §6.4): two computers that run this
+ * widget count apart, and neither writes over the other's.
+ */
 function doneToday() {
-  const s = widget.state.stats.value?.day ? widget.state.stats.value : st;
+  const mine = widget.state.stats.value?.[meKey()];
+  const s = mine?.day ? mine : st;
   return s.day === today() ? s.done : 0;
+}
+
+/** Today's rounds on the user's other computers, from `stats`: [{ name, done }], those with any. */
+function othersToday() {
+  return Object.entries(widget.state.stats.value || {})
+    .filter(([k, s]) => k !== meKey() && s?.day === today() && s.done > 0)
+    .map(([, s]) => ({ name: s.name || "", done: s.done }));
 }
 
 const save = () => widget.state.timer.set(st).catch((e) => host.setStatus("error", e.message));
 
-/** The rounds done today follow the timer's, in the state `stats` (kept for the user, backed up). */
+/** The rounds done today follow the timer's, in this computer's entry of `stats` (kept for the user, backed up). */
 function saveStats() {
-  const s = widget.state.stats.value;
-  if (MODE === "pomodoro" && (s?.day !== st.day || s?.done !== st.done)) widget.state.stats.set({ day: st.day, done: st.done }).catch(() => {});
+  const s = widget.state.stats.value?.[meKey()];
+  if (MODE === "pomodoro" && (s?.day !== st.day || s?.done !== st.done)) {
+    widget.state.stats.patch({ [meKey()]: { day: st.day, done: st.done, name: me.name || "" } }).catch(() => {});
+  }
 }
 
 /**
@@ -361,6 +381,7 @@ function view(now = Date.now()) {
     meta = [
       st.running ? T("until", { time: hhmm(st.endsAt) }) : T("roundOf", { n: (st.round % every) + 1, every }),
       goal ? T("goalToday", { done: count, goal }) : count ? T("doneToday", { done: count }) : "",
+      ...othersToday().map((o) => T("elsewhere", { n: o.done, name: o.name })),
     ].filter(Boolean);
   } else if (MODE === "timer") {
     phase = T(done ? "timesUp" : "timer");
@@ -515,8 +536,8 @@ widget = host.widget({
         return { ...fresh(), ...(shared || {}) };
       },
     },
-    // The focus rounds done today ({ day, done }), the user's own; the timer keeps them too, for
-    // an older Glyx.
+    // The focus rounds done today, each computer's by its id ({ day, done, name }), the user's
+    // own; the timer keeps this computer's too.
     stats: { default: null },
   },
   // Every second while it runs; nothing moves while it does not.

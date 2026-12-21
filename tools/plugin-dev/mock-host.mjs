@@ -107,7 +107,8 @@ const unref = (t) => (t?.unref?.(), t);
  * options), `store` (states and storage to start from), `locale`, `mode` ("card" or "panel"),
  * `fetch(url, init)` → { status, text } for its requests (none: OFFLINE), `confirm(text)`,
  * `refuse(method, args)` → an error code to answer a call with instead (a read-only data folder),
- * `slow(method, args)` → how many ms to answer a call later (a git that takes its time).
+ * `slow(method, args)` → how many ms to answer a call later (a git that takes its time),
+ * `route` ({ name, params }) the screen a panel opens at.
  */
 export async function mockHost(dir, o = {}) {
   const base = path.resolve(ROOT, dir);
@@ -188,7 +189,7 @@ export async function mockHost(dir, o = {}) {
     vm.runInContext(readFileSync(file, "utf8"), win, { filename: file });
   }
   toPage({ event: "theme", data: { scheme: "dark" } });
-  toPage({ event: "context", data: contextFor({ mode: o.mode || "card", locale: o.locale || "en-US", apiVersion: manifest.apiVersion }) });
+  toPage({ event: "context", data: contextFor({ mode: o.mode || "card", locale: o.locale || "en-US", apiVersion: manifest.apiVersion, route: o.route || null }) });
   toPage({ event: "refresh", data: "init" });
   const settle = async (ms = 30) => {
     for (let i = 0; i < 5; i++) await new Promise((r) => setTimeout(r, ms));

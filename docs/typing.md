@@ -45,8 +45,9 @@ Bài không có từ nào đúng (WPM 0) không được lưu.
 
 | State | Scope, kind, shape | Giá trị |
 |---|---|---|
-| `results` | plugin, user, list, `store: compact` | Bài đã gõ, mới nhất trước: `{ id, at, wpm, raw, acc, secs, lang, kind, ok, bad }`. Giữ 500 bài; bài thứ 501 đẩy bài cũ nhất ra (app tự bỏ, vì với `kind: user` host từ chối chứ không cắt) |
-| `bests` | plugin, user, map, `keepMax: wpm` | Kỷ lục từng kiểu bài, khoá `vi-words-60`: `{ wpm, acc, at }`. Tách khỏi `results` để không mất khi bài cũ bị bỏ. Hai máy cùng sync thì bản có `wpm` lớn hơn ở lại |
+| `results` | plugin, user, list, `store: compact` | Bài đã gõ, mới nhất trước: `{ id, at, wpm, raw, acc, secs, lang, kind, ok, bad, by }`, `by` là máy đã gõ (`host.device`; Tiến độ ghi ra khi có bài từ hai máy). Giữ 500 bài; bài thứ 501 đẩy bài cũ nhất ra (app tự bỏ, vì với `kind: user` host từ chối chứ không cắt) |
+| `bests` | plugin, user, map, `keepMax: wpm` | Kỷ lục từng kiểu bài, khoá `vi-words-60`: `{ wpm, acc, at, by }`. Tách khỏi `results` để không mất khi bài cũ bị bỏ. Hai máy cùng sync thì bản có `wpm` lớn hơn ở lại |
+| `mine` | plugin, user, map, `keepMax: wpm`, `sync: device` | Kỷ lục từng kiểu bài của máy này, như `bests`: mỗi máy giữ của nó, và Tiến độ hiện tất cả ở *Từng máy* ([profiles.md](profiles.md) §6.4) |
 | `days` | plugin, user, map | Mỗi ngày đã luyện, khoá `YYYY-MM-DD` theo múi giờ của dashboard: `{ n, secs, best }`. Chuỗi ngày và tổng số bài, tổng thời gian tính từ đây |
 | `keys` | plugin, user, map | Mỗi chữ cái `{ ok, bad }`. Chữ tính theo chữ thường, bỏ dấu thanh, giữ dấu của chữ (`ế` là `ê`, `Đ` là `đ`). Chữ đã gõ quá 400 lần thì chia đôi trước khi cộng, để lỗi cũ mờ dần |
 | `prefs` | plugin, state, value | `{ lang, kind, secs, weak }` |

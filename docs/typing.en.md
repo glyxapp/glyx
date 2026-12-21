@@ -45,8 +45,9 @@ A test with no right word (0 WPM) is not kept.
 
 | State | Scope, kind, shape | Value |
 |---|---|---|
-| `results` | plugin, user, list, `store: compact` | Tests taken, newest first: `{ id, at, wpm, raw, acc, secs, lang, kind, ok, bad }`. 500 are kept; the 501st pushes the oldest out (the app removes it, since for `kind: user` the host refuses rather than cuts) |
-| `bests` | plugin, user, map, `keepMax: wpm` | The best of each kind of test, keyed `vi-words-60`: `{ wpm, acc, at }`. Apart from `results`, so it outlasts the tests dropped. Between two computers that sync, the one with the larger `wpm` stays |
+| `results` | plugin, user, list, `store: compact` | Tests taken, newest first: `{ id, at, wpm, raw, acc, secs, lang, kind, ok, bad, by }`, `by` the computer it was typed on (`host.device`; Progress says it once tests come from two). 500 are kept; the 501st pushes the oldest out (the app removes it, since for `kind: user` the host refuses rather than cuts) |
+| `bests` | plugin, user, map, `keepMax: wpm` | The best of each kind of test, keyed `vi-words-60`: `{ wpm, acc, at, by }`. Apart from `results`, so it outlasts the tests dropped. Between two computers that sync, the one with the larger `wpm` stays |
+| `mine` | plugin, user, map, `keepMax: wpm`, `sync: device` | This computer's best of each kind, as `bests`: each computer keeps its own, and Progress shows them all in *Each computer* ([profiles.en.md](profiles.en.md) §6.4) |
 | `days` | plugin, user, map | Each day practised, keyed `YYYY-MM-DD` in the dashboard's time zone: `{ n, secs, best }`. The days in a row, the total of tests and the time typed come from here |
 | `keys` | plugin, user, map | `{ ok, bad }` per letter. A letter is counted lower case, its tone off, its own mark kept (`ế` as `ê`, `Đ` as `đ`). One typed more than 400 times is halved before adding, so old mistakes fade |
 | `prefs` | plugin, state, value | `{ lang, kind, secs, weak }` |

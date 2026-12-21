@@ -105,7 +105,10 @@ export function devHost(manifest, o = {}) {
   const rec = (t) => (store.states[t.key] ??= { value: null, rev: 0, epoch: "dev", v: 1 });
   const loaded = (t) => {
     const r = rec(t);
-    return { name: t.name, key: t.key, storageKey: t.key, shape: t.shape, version: t.d.version || 1, fields: t.table, value: copy(r.value), v: r.v, rev: r.rev, epoch: r.epoch, held: null, stamped: [] };
+    // A state each computer keeps its own of ("sync": "device"): the other computers' copies, as
+    // a store to start from gives them (`devices`: [{ id, name, value }], docs/sync.md §11.2).
+    const devices = t.d.sync === "device" ? { me: { id: "here", name: "THIS-PC" }, others: copy(r.devices || []) } : undefined;
+    return { name: t.name, key: t.key, storageKey: t.key, shape: t.shape, version: t.d.version || 1, fields: t.table, value: copy(r.value), v: r.v, rev: r.rev, epoch: r.epoch, held: null, stamped: [], ...(devices ? { devices } : {}) };
   };
   /** A write applied: the revision goes up, and every page hears it (this one too, as in Glyx). */
   function write(t, next, frame) {

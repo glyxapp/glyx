@@ -15,7 +15,7 @@
   },
   "refresh": { "default": "1h", "min": "15m" },
   "state": {
-    "seen": { "scope": "plugin", "kind": "state", "shape": "map", "key": "seen2", "keepMax": "date", "version": 2, "label": { "en": "Releases seen", "vi": "Bản phát hành đã xem" }, "count": { "en": "{n} repos", "vi": "{n} repo" } }
+    "seen": { "scope": "plugin", "kind": "state", "sync": "shared", "shape": "map", "key": "seen2", "keepMax": "date", "version": 2, "label": { "en": "Releases seen", "vi": "Bản phát hành đã xem" }, "count": { "en": "{n} repos", "vi": "{n} repo" } }
   },
   "obsolete": ["@cache/*/releases"],
   "size": { "priority": 1, "defaultHeight": 280, "shapes": ["3x2", "6x2", "6x4", "6x8", "6x16", "12x4", "12x8"], "layouts": { "standard": "6x8", "medium": "6x4", "minimal": "6x2" }, "adaptive": true, "default": "6x8" },

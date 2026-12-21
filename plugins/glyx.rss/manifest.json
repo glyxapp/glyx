@@ -72,8 +72,8 @@
     "default": "12x8"
   },
   "state": {
-    "hidden": { "scope": "plugin", "kind": "state", "shape": "map", "maxAge": "30d", "max": 400, "label": { "en": "Hidden stories", "vi": "Tin đã ẩn" }, "count": { "en": "{n} hidden", "vi": "{n} tin đã ẩn" } },
-    "opened": { "scope": "plugin", "kind": "state", "shape": "map", "maxAge": "30d", "max": 400, "label": { "en": "Opened stories", "vi": "Tin đã mở" }, "count": { "en": "{n} opened", "vi": "{n} tin đã mở" } },
+    "hidden": { "scope": "plugin", "kind": "state", "sync": "shared", "shape": "map", "maxAge": "30d", "max": 400, "label": { "en": "Hidden stories", "vi": "Tin đã ẩn" }, "count": { "en": "{n} hidden", "vi": "{n} tin đã ẩn" } },
+    "opened": { "scope": "plugin", "kind": "state", "sync": "shared", "shape": "map", "maxAge": "30d", "max": 400, "label": { "en": "Opened stories", "vi": "Tin đã mở" }, "count": { "en": "{n} opened", "vi": "{n} tin đã mở" } },
     "seen": { "scope": "widget", "kind": "state", "key": "seen2", "version": 2, "label": { "en": "Stories seen", "vi": "Tin đã thấy" } },
     "saved": { "scope": "plugin", "kind": "user", "shape": "map", "label": { "en": "Saved stories", "vi": "Tin đã lưu" }, "count": { "en": "{n} saved", "vi": "{n} tin đã lưu" } },
     "later": { "scope": "plugin", "kind": "user", "shape": "list", "label": { "en": "Read later", "vi": "Đọc sau" }, "count": { "en": "{n} in Read later", "vi": "{n} tin trong Đọc sau" } },

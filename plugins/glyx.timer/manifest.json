@@ -11,7 +11,7 @@
   "permissions": { "storage": true, "label": true, "notify": true },
   "state": {
     "timer": { "scope": "widget", "kind": "state", "key": "timer:*", "label": { "en": "Timer", "vi": "Bộ hẹn giờ" } },
-    "stats": { "scope": "widget", "kind": "user", "label": { "en": "Focus rounds today", "vi": "Số lượt tập trung hôm nay" } }
+    "stats": { "scope": "widget", "kind": "user", "shape": "map", "key": "stats2", "version": 2, "label": { "en": "Focus rounds today, by computer", "vi": "Số lượt tập trung hôm nay, theo máy" } }
   },
   "size": { "priority": 3, "defaultHeight": 150, "shapes": ["3x2", "3x4", "6x2", "12x2", "6x4", "6x8", "12x4"], "default": "6x4", "adaptive": true, "layouts": { "standard": "6x8", "medium": "6x4", "minimal": "3x2" } },
   "config": {

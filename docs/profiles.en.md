@@ -2,7 +2,7 @@
 
 *[Tiếng Việt](profiles.md)*
 
-> Status: **phase 1 done** (2026-12-20), **phase 2 done** (2026-12-21: one widget on several pages, §6.3; the dashboard always synced, §6.5; spaces in place of switches, §6.6; §7). Code: `src-tauri/src/svc/sync/board.rs` (`claim`, `first_rest`), `engine/board.rs` (`claim_board`), `src/widget-again.js` (a widget of another page shown again, Add widget's list of them), `src/config.js` (`ownerOf`, `removeWidget`, `removePage`), `src/profiles.js` (a page's profile, the list of profiles, a name with its computer), `src/profile-menu.js` (the profile button in the title bar and its menu), `src/tabs.js` (the tabs are only the pages of the profile shown), `src/moments.js` (a moment opens a profile), `src-tauri/src/config.rs` (`Profile`, `Page.profile`, `Moment.profile`, checks), `src-tauri/src/svc/sync/board.rs` (moments stay on each computer). Builds on [sync.en.md](sync.en.md) §6 and [moments.en.md](moments.en.md).
+> Status: **phase 1 done** (2026-12-20), **phases 2 and 3 done** (2026-12-21: data by §6.4; one widget on several pages, §6.3; the dashboard always synced, §6.5; spaces in place of switches, §6.6; §7). Code: `src-tauri/src/svc/sync/board.rs` (`claim`, `first_rest`), `engine/board.rs` (`claim_board`), `src/widget-again.js` (a widget of another page shown again, Add widget's list of them), `src/config.js` (`ownerOf`, `removeWidget`, `removePage`), `src/profiles.js` (a page's profile, the list of profiles, a name with its computer), `src/profile-menu.js` (the profile button in the title bar and its menu), `src/tabs.js` (the tabs are only the pages of the profile shown), `src/moments.js` (a moment opens a profile), `src-tauri/src/config.rs` (`Profile`, `Page.profile`, `Moment.profile`, checks), `src-tauri/src/svc/sync/board.rs` (moments stay on each computer). Builds on [sync.en.md](sync.en.md) §6 and [moments.en.md](moments.en.md).
 
 ## 1. The problem
 
@@ -105,15 +105,15 @@ The engine already has the three classes `shared`, `device`, `local`. "A compute
 - **(a) the `device` class**: each computer has its own copy, the others can read it. For **counters per day**: two computers adding to one number, the later write overwrites the earlier.
 - **(b) a shared list, each item noting the computer that made it**: for **logs of events** (typing tests, Focus sessions): merging loses nothing, and it can still be filtered by computer.
 
-| Data | Now | Should be |
+| Data | Before | Now (phase 3, 2026-12-21) |
 |---|---|---|
 | Notes, To-do, Habits, Spending, Portfolio, RSS and HN saved, read later | shared | kept |
 | Claude and ChatGPT tokens per day and week | device | kept |
-| Key presses (`state\keys.json`) | not synced | (a) |
-| Typing practice: `results` | shared | (b), each test noting its computer |
-| Typing practice: `bests` | shared | the best overall, with each computer's best |
+| Key presses (`state\keys.json`) | not synced | (a): Typing keeps each day's keys and words in `days` (`device`); its card's *Other computers* row |
+| Typing practice: `results` | shared | (b): each test notes its computer (`by`) |
+| Typing practice: `bests` | shared | the best overall, noting its computer; each computer's best in `mine` (`device`) |
 | Typing practice: `days` (the streak) | shared | kept: the streak is the person's |
-| Timer: `stats` (Focus minutes) | shared, per widget | (a) or (b) |
+| Timer: `stats` (Focus rounds) | shared, per widget | (a) within the widget: a map by computer id, "+2 on OFFICE" |
 | RSS `hidden`, `opened`; HN `read`; Releases `seen` | local | shared |
 | Monitor `history`, `alerted`; Status `told` | local | kept: each computer's own matter |
 | Network `devs`, LAN drop `chat` | local | kept: tied to the network |
@@ -138,7 +138,7 @@ With profiles: the *Office* profile says which widgets show, a space *Office* wh
 
 1. **Done (2026-12-20).** Profiles as groups of pages (§4.1), the button in the title bar (§4.2), names with their computer (§4.3), a moment opening a profile (§5), moments staying on each computer (§6.2).
 2. **Done (2026-12-21): one widget on several pages** (§6.3), with the same data in two profiles; the dashboard always synced, the Dashboard switch gone, two dashboards met the first time sitting side by side (§6.5); spaces in place of the per-plugin switches (§6.6).
-3. Data by the table of §6.4: what has been read becomes shared, key presses and Focus minutes per computer, typing tests noting their computer.
+3. **Done (2026-12-21).** Data by the table of §6.4: what has been read becomes shared, key presses and Focus rounds per computer, typing tests noting their computer, each computer's best.
 
 ## 8. To settle
 

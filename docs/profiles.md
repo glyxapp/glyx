@@ -2,7 +2,7 @@
 
 *[English](profiles.en.md)*
 
-> Trạng thái: **giai đoạn 1 đã làm** (2026-12-20), **giai đoạn 2 đã làm** (2026-12-21: một widget ở nhiều trang, §6.3; dashboard luôn đồng bộ, §6.5; không gian thay công tắc, §6.6; §7). Code: `src-tauri/src/svc/sync/board.rs` (`claim`, `first_rest`), `engine/board.rs` (`claim_board`), `src/widget-again.js` (widget của trang khác hiện lại, danh sách của Add widget), `src/config.js` (`ownerOf`, `removeWidget`, `removePage`), `src/profiles.js` (profile của một trang, danh sách profile, tên kèm máy), `src/profile-menu.js` (nút chọn profile ở thanh tiêu đề và menu của nó), `src/tabs.js` (tab chỉ là trang của profile đang hiện), `src/moments.js` (moment mở một profile), `src-tauri/src/config.rs` (`Profile`, `Page.profile`, `Moment.profile`, kiểm tra), `src-tauri/src/svc/sync/board.rs` (moments ở lại từng máy). Dựa trên [sync.md](sync.md) §6 và [moments.md](moments.md).
+> Trạng thái: **giai đoạn 1 đã làm** (2026-12-20), **giai đoạn 2 và 3 đã làm** (2026-12-21: dữ liệu theo §6.4; một widget ở nhiều trang, §6.3; dashboard luôn đồng bộ, §6.5; không gian thay công tắc, §6.6; §7). Code: `src-tauri/src/svc/sync/board.rs` (`claim`, `first_rest`), `engine/board.rs` (`claim_board`), `src/widget-again.js` (widget của trang khác hiện lại, danh sách của Add widget), `src/config.js` (`ownerOf`, `removeWidget`, `removePage`), `src/profiles.js` (profile của một trang, danh sách profile, tên kèm máy), `src/profile-menu.js` (nút chọn profile ở thanh tiêu đề và menu của nó), `src/tabs.js` (tab chỉ là trang của profile đang hiện), `src/moments.js` (moment mở một profile), `src-tauri/src/config.rs` (`Profile`, `Page.profile`, `Moment.profile`, kiểm tra), `src-tauri/src/svc/sync/board.rs` (moments ở lại từng máy). Dựa trên [sync.md](sync.md) §6 và [moments.md](moments.md).
 
 ## 1. Vấn đề
 
@@ -105,15 +105,15 @@ Engine đã có ba lớp `shared`, `device`, `local`. "Nhãn máy" có hai cách
 - **(a) lớp `device`**: mỗi máy một bản của nó, máy kia đọc được. Cho **bộ đếm theo ngày**: hai máy cùng cộng vào một con số thì bản sau ghi đè bản trước.
 - **(b) danh sách chung, mỗi mục ghi máy tạo ra nó**: cho **nhật ký sự kiện** (bài gõ, phiên Focus): gộp không mất gì, vẫn lọc được theo máy.
 
-| Dữ liệu | Hiện tại | Nên |
+| Dữ liệu | Trước | Giờ (giai đoạn 3, 2026-12-21) |
 |---|---|---|
 | Notes, To-do, Habits, Spending, Portfolio, RSS và HN đã lưu, để đọc sau | shared | giữ |
 | Token theo ngày và tuần của Claude, ChatGPT | device | giữ |
-| Đếm phím (`state\keys.json`) | chưa đồng bộ | (a) |
-| Luyện gõ: `results` | shared | (b), mỗi bài ghi máy |
-| Luyện gõ: `bests` | shared | kỷ lục chung, kèm kỷ lục từng máy |
+| Đếm phím (`state\keys.json`) | chưa đồng bộ | (a): Gõ phím giữ số phím và từ mỗi ngày ở `days` (`device`); dòng *Máy khác* trên thẻ |
+| Luyện gõ: `results` | shared | (b): mỗi bài ghi máy (`by`) |
+| Luyện gõ: `bests` | shared | kỷ lục chung, ghi máy; kỷ lục từng máy ở `mine` (`device`) |
 | Luyện gõ: `days` (chuỗi ngày) | shared | giữ: chuỗi ngày là của người |
-| Timer: `stats` (phút Focus) | shared, theo widget | (a) hoặc (b) |
+| Timer: `stats` (lượt Focus) | shared, theo widget | (a) trong widget: map theo id máy, "+2 trên OFFICE" |
 | RSS `hidden`, `opened`; HN `read`; Releases `seen` | local | shared |
 | Monitor `history`, `alerted`; Status `told` | local | giữ: chuyện của từng máy |
 | Network `devs`, LAN drop `chat` | local | giữ: gắn với mạng |
@@ -138,7 +138,7 @@ Với profile: profile *Công ty* quyết widget nào hiện, không gian *Công
 
 1. **Đã làm (2026-12-20).** Profile là nhóm trang (§4.1), nút chọn ở thanh tiêu đề (§4.2), tên kèm máy (§4.3), moment mở profile (§5), moments ở lại từng máy (§6.2).
 2. **Đã làm (2026-12-21): một widget ở nhiều trang** (§6.3), cùng dữ liệu ở hai profile; dashboard luôn đồng bộ, bỏ công tắc Dashboard, hai dashboard gặp lần đầu thì nằm cạnh nhau (§6.5); không gian thay công tắc từng plugin (§6.6).
-3. Dữ liệu theo bảng §6.4: trạng thái "đã đọc" thành shared, đếm phím và phút Focus theo máy, bài gõ ghi máy.
+3. **Đã làm (2026-12-21).** Dữ liệu theo bảng §6.4: trạng thái "đã đọc" thành shared, đếm phím và lượt Focus theo máy, bài gõ ghi máy, kỷ lục từng máy.
 
 ## 8. Còn phải chốt
 

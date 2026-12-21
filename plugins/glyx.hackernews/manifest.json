@@ -10,7 +10,7 @@
   "permissions": { "net": ["hacker-news.firebaseio.com"], "storage": true },
   "refresh": { "default": "10m", "min": "2m" },
   "state": {
-    "read": { "scope": "plugin", "kind": "state", "shape": "map", "maxAge": "7d", "max": 500, "label": { "en": "Opened stories", "vi": "Bài đã mở" }, "count": { "en": "{n} opened", "vi": "{n} bài đã mở" } },
+    "read": { "scope": "plugin", "kind": "state", "sync": "shared", "shape": "map", "maxAge": "7d", "max": 500, "label": { "en": "Opened stories", "vi": "Bài đã mở" }, "count": { "en": "{n} opened", "vi": "{n} bài đã mở" } },
     "saved": { "scope": "plugin", "kind": "user", "shape": "map", "label": { "en": "Saved stories", "vi": "Bài đã lưu" }, "count": { "en": "{n} saved", "vi": "{n} bài đã lưu" } },
     "seed": { "scope": "widget", "kind": "state", "label": { "en": "Shuffle", "vi": "Thứ tự xáo trộn" } }
   },

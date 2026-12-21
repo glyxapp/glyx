@@ -145,3 +145,15 @@ test("Typing: the busiest hours are the quarters of the last four weeks by local
   assert.equal(st.hours[9], 0, "a quarter older than four weeks is not counted");
   assert.deepEqual(st.top, [10, 15, 21]);
 });
+
+test("Typing: the card keeps today's keys and words for the other computers, and shows theirs today (docs/profiles.md §6.4)", async () => {
+  const t = new Date();
+  const today = `${t.getFullYear()}-${String(t.getMonth() + 1).padStart(2, "0")}-${String(t.getDate()).padStart(2, "0")}`;
+  const office = { id: "b", name: "OFFICE", value: { [today]: { k: 1234, w: 200 }, "2020-01-01": { k: 9, w: 1 } } };
+  const card = await mockHost("plugins/glyx.keys", { mode: "card", config: { range: "1d" }, store: { states: { days: { value: null, rev: 1, epoch: "dev", v: 1, devices: [office] } } } });
+  await card.settle();
+  // This computer's count of today, under today's date: each computer's own, never added up.
+  const kept = card.state("days");
+  assert.ok(kept?.[today] && Number.isFinite(kept[today].k) && Number.isFinite(kept[today].w), JSON.stringify(kept));
+  assert.match(card.run(`document.getElementById("root").textContent`), /Other computers\s*OFFICE 1,234/);
+});

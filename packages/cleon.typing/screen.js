@@ -80,6 +80,8 @@ const TypingScreen = (() => {
     cRaw: { en: "Raw", vi: "Thô" },
     cAcc: { en: "Accuracy", vi: "Chính xác" },
     cWhen: { en: "When", vi: "Lúc" },
+    cEach: { en: "Each computer", vi: "Từng máy" },
+    cOn: { en: "Computer", vi: "Máy" },
     weakHead: { en: "Letters to work on", vi: "Chữ cần luyện" },
     weakSub: { en: "how often each was wrong", vi: "tỷ lệ gõ sai của từng chữ" },
     weakGo: { en: "Practise them", vi: "Luyện các chữ này" },
@@ -115,6 +117,9 @@ const TypingScreen = (() => {
   }
 
   let st = null;            // the states (host.widget's handles)
+  // This computer among the user's ({ id, name }): its name goes with each test it keeps.
+  let me = { id: null, name: "" };
+  host.device?.().then((d) => (me = d || me), () => {});
   let root = null, body = null, tabList = null, tabsCtl = null;
   let tab = "test";
   let run = null;           // the test on the page: ready, running or done
@@ -401,7 +406,7 @@ const TypingScreen = (() => {
    */
   function save(res, p, at, keys = {}) {
     const id = `${at.toString(36)}-${Math.random().toString(36).slice(2, 6)}`;
-    const e = Typing.entry(res, p, at, id, { results: st.results.value, bests: st.bests.value, days: st.days.value, timeZone: host.timeZone });
+    const e = Typing.entry(res, p, at, id, { results: st.results.value, bests: st.bests.value, mine: st.mine?.value, days: st.days.value, timeZone: host.timeZone }, me.name || "");
     if (!e.rec) return e;
     const writes = [
       st.results.ops([{ op: "insert", item: e.rec, at: "start" }, ...(e.drop.length ? [{ op: "remove", ids: e.drop }] : [])]),
@@ -409,6 +414,7 @@ const TypingScreen = (() => {
     ];
     if (Object.keys(keys).length) writes.push(st.keys.patch(Typing.keysPatch(st.keys.value, keys)));
     if (e.best) writes.push(st.bests.patch({ [Typing.modeKey(p)]: e.best }));
+    if (e.mine && st.mine) writes.push(st.mine.patch({ [Typing.modeKey(p)]: e.mine }));
     Promise.all(writes).catch(() => {});
     // A best beaten: a pet on the dashboard may cheer.
     if (e.best && e.prev != null) host.emit?.("celebrate");
@@ -515,11 +521,15 @@ const TypingScreen = (() => {
 
     const order = (k) => { const [lang, kind, secs] = k.split("-"); return [Typing.LANGS.indexOf(lang), Typing.KINDS.indexOf(kind), Number(secs)]; };
     const kinds = Object.keys(bests).filter((k) => bests[k]?.wpm).sort((a, b) => { const x = order(a), y = order(b); return x[0] - y[0] || x[1] - y[1] || x[2] - y[2]; });
+    // With other computers that keep bests of their own (the state `mine`): each one's, this one first.
+    const computers = (st.mine?.devices || []).filter((d) => d.value && Object.keys(d.value).length);
+    const each = computers.some((d) => !d.me) ? (k) => computers.filter((d) => d.value[k]?.wpm).map((d) => `${d.name || "?"} ${num(d.value[k].wpm)}`).join(" · ") : null;
     const bestRows = kinds.map((k) => {
       const [lang, kind, secs] = k.split("-");
-      return [modeName({ lang, kind, secs: Number(secs) }), num(bests[k].wpm), pct(bests[k].acc), when(bests[k].at)];
+      return [modeName({ lang, kind, secs: Number(secs) }), num(bests[k].wpm), pct(bests[k].acc), when(bests[k].at), ...(each ? [each(k)] : [])];
     });
-    const bestSec = el("div", "tp-sec", el("h2", "", T("bests")), table([[T("cKind"), ""], [T("cWpm"), "num"], [T("cAcc"), "num"], [T("cWhen"), "num"]], bestRows));
+    const bestCols = [[T("cKind"), ""], [T("cWpm"), "num"], [T("cAcc"), "num"], [T("cWhen"), "num"], ...(each ? [[T("cEach"), ""]] : [])];
+    const bestSec = el("div", "tp-sec", el("h2", "", T("bests")), table(bestCols, bestRows));
 
     const weak = weakNow();
     const practise = btn("btn", T("weakGo"));
@@ -537,8 +547,12 @@ const TypingScreen = (() => {
         }), practise)
         : el("p", "tp-note", T("weakNone")));
 
-    const recentRows = results.slice(0, 12).map((r) => [when(r.at), modeName(r), num(r.wpm), num(r.raw), pct(r.acc)]);
-    const recent = el("div", "tp-sec", el("h2", "", T("recent")), table([[T("cWhen"), ""], [T("cKind"), ""], [T("cWpm"), "num"], [T("cRaw"), "num"], [T("cAcc"), "num"]], recentRows));
+    // Tests typed on more than one computer: each says which.
+    const recentList = results.slice(0, 12);
+    const where = new Set(recentList.map((r) => r.by || "")).size > 1;
+    const recentRows = recentList.map((r) => [when(r.at), modeName(r), num(r.wpm), num(r.raw), pct(r.acc), ...(where ? [r.by || ""] : [])]);
+    const recentCols = [[T("cWhen"), ""], [T("cKind"), ""], [T("cWpm"), "num"], [T("cRaw"), "num"], [T("cAcc"), "num"], ...(where ? [[T("cOn"), ""]] : [])];
+    const recent = el("div", "tp-sec", el("h2", "", T("recent")), table(recentCols, recentRows));
 
     body.replaceChildren(kpis, trend, el("div", "tp-two", bestSec, weakSec), recent);
     if (s.last.length >= 2 && globalThis.GlyxCharts) {

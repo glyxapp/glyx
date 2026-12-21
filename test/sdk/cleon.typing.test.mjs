@@ -148,11 +148,15 @@ test("a finished test is kept: its record first, its day, its letters, and its k
   // The first of its kind is its best, with nothing beaten.
   const a = await save(res(40), at, { a: [10, 1], "ư": [4, 2] });
   assert.equal(a.prev, null);
-  assert.deepEqual(a.best, { wpm: 40, acc: 96.5, at });
+  // Each test and a best say the computer it was typed on (host.device); this computer's own best
+  // of its kind is kept apart too, for the others to show (docs/profiles.md §6.4).
+  assert.deepEqual(a.best, { wpm: 40, acc: 96.5, at, by: "This computer" });
+  assert.deepEqual(p.state("mine"), { "vi-words-60": { wpm: 40, acc: 96.5, at } });
+  assert.equal(p.state("results")[0].by, "This computer");
   assert.deepEqual(p.state("results").map((r) => [r.wpm, r.raw, r.acc, r.secs, r.lang, r.kind, r.ok, r.bad, r.at]), [[40, 44, 96.5, 60, "vi", "words", 300, 11, at]]);
   assert.deepEqual(p.state("days"), { [day]: { n: 1, secs: 60, best: 40 } });
   assert.deepEqual(p.state("keys"), { a: { ok: 10, bad: 1 }, "ư": { ok: 4, bad: 2 } });
-  assert.deepEqual(p.state("bests"), { "vi-words-60": { wpm: 40, acc: 96.5, at } });
+  assert.deepEqual(p.state("bests"), { "vi-words-60": { wpm: 40, acc: 96.5, at, by: "This computer" } });
 
   // A slower one is kept, first in the list, and leaves the best as it is.
   const b = await save(res(35), at + 60000, { a: [5, 0] });
@@ -207,4 +211,23 @@ test("past 500 tests the oldest go, and the card's glance says the best", async 
   assert.match(text, /4810 bài96%chính xác/);
   assert.match(text, /Kỷ lục · Tiếng Việt, tục ngữ, 30 giây/);
   assert.equal(full.posts.filter((m) => m.type === "glance").pop()?.text, "58 WPM, kỷ lục của bạn");
+});
+
+test("Progress with another computer: each one's best of each kind, and which computer typed each recent test (docs/profiles.md §6.4)", async () => {
+  const rec = (v, devices) => ({ value: v, rev: 1, epoch: "dev", v: 1, ...(devices ? { devices } : {}) });
+  const now = Date.now();
+  const kind = { secs: 30, lang: "en", kind: "words", ok: 100, bad: 4, acc: 96 };
+  const tests = [{ id: "a", at: now, wpm: 55, raw: 58, by: "This computer", ...kind }, { id: "b", at: now - 60000, wpm: 61, raw: 63, by: "OFFICE", ...kind }];
+  const p = await mockHost(DIR, { mode: "panel", route: { name: "progress", params: {} }, store: { states: {
+    results: rec(tests),
+    bests: rec({ "en-words-30": { wpm: 61, acc: 96, at: now - 60000, by: "OFFICE" } }),
+    mine: rec({ "en-words-30": { wpm: 55, acc: 96, at: now } }, [{ id: "o", name: "OFFICE", value: { "en-words-30": { wpm: 61, acc: 96, at: now - 60000 } } }]),
+    prefs: rec({ lang: "en", kind: "words", secs: 30 }),
+    days: rec({ "2026-12-21": { n: 2, secs: 60, best: 61 } }),
+  } } });
+  await p.settle();
+  const text = p.run(`document.getElementById("root").textContent`);
+  assert.match(text, /Each computer/);
+  assert.match(text, /THIS-PC 55 · OFFICE 61/);
+  assert.match(text, /Computer/);
 });

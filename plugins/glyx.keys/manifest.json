@@ -7,7 +7,11 @@
   "summary": { "en": "How many keys you press and words you type, by hour and day", "vi": "Bạn nhấn bao nhiêu phím, gõ bao nhiêu từ, theo giờ và ngày" },
   "icon": "keyboard",
   "category": "system",
+  "state": {
+    "days": { "scope": "plugin", "kind": "user", "shape": "map", "max": 400, "store": "compact", "sync": "device", "label": { "en": "Keys and words of each day, which your other computers show", "vi": "Số phím và từ mỗi ngày, các máy khác của bạn hiện được" } }
+  },
   "permissions": {
+    "storage": true,
     "keys": true,
     "label": true
   },
