@@ -131,6 +131,8 @@ methods! {
     GitCompare = "git.compare",
     GitTree = "git.tree",
     GitFile = "git.file",
+    GitBlame = "git.blame",
+    GitSummary = "git.summary",
     GitStash = "git.stash",
     GitOpen = "git.open",
     LanStatus = "lan.status",
@@ -278,7 +280,7 @@ pub async fn dispatch(c: &Call<'_>, method: Method, args: Value) -> CallResult<V
         GitRepos => git::list(c).await,
         GitAddRepo => git::add(c).await,
         GitRemoveRepo => git::remove(c, &args).await,
-        GitStatus | GitDiff | GitStage | GitUnstage | GitDiscard | GitApply | GitCommit | GitBranches | GitCheckout | GitBranch | GitAct | GitSync | GitLog | GitShow | GitCompare | GitTree | GitFile | GitStash | GitOpen => {
+        GitStatus | GitDiff | GitStage | GitUnstage | GitDiscard | GitApply | GitCommit | GitBranches | GitCheckout | GitBranch | GitAct | GitSync | GitLog | GitShow | GitCompare | GitTree | GitFile | GitBlame | GitSummary | GitStash | GitOpen => {
             git::in_repo(c, method, &args).await
         }
         LanStatus => lan::status(c).await,

@@ -419,3 +419,36 @@ fn a_branch_shows_its_folders_and_files_as_committed() {
     assert!(matches!(tree(r.dir(), &json!({ "path": "../x" })), Err(Error::Bad(_))));
     assert!(matches!(file(r.dir(), &json!({ "path": "nope.txt" })), Err(Error::Git(_))));
 }
+
+#[test]
+fn a_files_lines_are_blamed_and_a_repository_summed_up() {
+    let Some(r) = Repo::new("blame") else { return };
+    r.write("a.txt", "one\ntwo\n");
+    r.write("dir/b.txt", "12345");
+    r.commit_all("first");
+    r.write("a.txt", "one\nTWO\nthree\n");
+    r.commit_all("second");
+    r.git(&["tag", "v1"]);
+    r.git(&["branch", "other"]);
+
+    let b = blame(r.dir(), &json!({ "path": "a.txt" })).unwrap();
+    let lines = b["lines"].as_array().unwrap();
+    assert_eq!(lines.iter().map(|l| l[1].as_str().unwrap()).collect::<Vec<_>>(), ["one", "TWO", "three"]);
+    let first = lines[0][0].as_str().unwrap();
+    let second = lines[1][0].as_str().unwrap();
+    assert_ne!(first, second);
+    assert_eq!(b["commits"][first]["summary"], "first");
+    assert_eq!(b["commits"][second]["summary"], "second");
+    assert_eq!(b["commits"][second]["author"], "Tester");
+    // As main had it before: one commit for both lines.
+    let old = blame(r.dir(), &json!({ "ref": "main~1", "path": "a.txt" })).unwrap();
+    assert_eq!(old["commits"].as_object().unwrap().len(), 1);
+    assert!(matches!(blame(r.dir(), &json!({ "path": "../a.txt" })), Err(Error::Bad(_))));
+
+    let s = summary(r.dir(), &json!({})).unwrap();
+    assert_eq!(s["branch"], "main");
+    assert_eq!((s["branches"].as_u64(), s["tags"].as_u64(), s["remotes"].as_u64()), (Some(2), Some(1), Some(0)));
+    assert_eq!((s["files"].as_u64(), s["size"].as_u64(), s["commits"].as_u64()), (Some(2), Some(14 + 5), Some(2)));
+    assert_eq!(s["last"]["subject"], "second");
+    assert!(s["remote"].is_null());
+}

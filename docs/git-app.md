@@ -8,41 +8,54 @@ Người viết code thường mở cả một IDE chỉ để dùng phần Git 
 
 Yêu cầu xuyên suốt: **nhẹ và không bao giờ làm thay người dùng điều họ không bấm**. App không tự fetch, không tự commit, không chạy nền; nó chỉ đọc trạng thái khi có người nhìn.
 
-## 1. Thẻ, Home và năm tab
+## 1. Thẻ, Home và thanh icon
+
+Màn hình của một repository gồm một thanh trên (Home, repository, nhánh, fetch, pull, push), một **thanh icon** dọc mép trái (Tệp, Thay đổi có số đếm, Commit, Nhánh), rồi danh sách của mục đó và thứ đang chọn trong danh sách. Xem một thứ và làm gì với nó được tách riêng: Lịch sử, So sánh, Blame là cách xem tệp đang chọn chứ không phải một nơi; so sánh nhánh là việc làm từ một nhánh; stash đi cùng Thay đổi. Giống cách Azure DevOps và GitHub làm.
 
 | Mặt | Trả lời | Đọc khi nào |
 |---|---|---|
 | **Thẻ** | Đang ở nhánh nào, còn bao nhiêu commit chờ push hoặc pull, đã sửa những tệp nào | Theo `refresh` của thẻ (15 giây), chỉ khi trang đang mở |
-| **Home** | Các repository đã thêm: tên, thư mục, và với repository đang mở thì nhánh và số thay đổi | Khi bấm nút đầu tiên của thanh (hình ngôi nhà) |
-| **Tệp** | Thư mục và tệp của một nhánh theo nội dung đã commit, và nội dung một tệp | Khi mở tab (tab đầu tiên), mỗi thư mục khi được mở ra |
-| **Thay đổi** | Tệp nào sẽ vào commit, tệp nào chưa; từng dòng đã đổi; commit | 3 giây một lần khi màn hình đang được nhìn |
-| **Lịch sử** | Các commit và đồ thị nhánh; một commit đã đổi gì | Khi mở tab, và khi HEAD dịch chuyển |
-| **Nhánh** | Mọi nhánh và tag; một nhánh so với nhánh khác, như một pull request | Khi mở tab |
-| **Stash** | Những gì đã cất tạm, và bên trong có gì | Khi mở tab |
+| **Home** | Mọi repository đã thêm, mỗi cái có gì (nhánh, tag, commit, tệp, dung lượng, commit cuối), và với repository đang mở thì số thay đổi | Khi bấm ngôi nhà trên thanh (`git.summary` một lần cho mỗi repository) |
+| **Tệp** | Thư mục và tệp của một nhánh theo nội dung đã commit; nội dung, lịch sử, so sánh với nhánh khác, blame của một tệp | Khi mở mục (mục đầu tiên), mỗi thư mục khi được mở ra, mỗi tab của tệp khi được chọn |
+| **Thay đổi** | Tệp nào sẽ vào commit, tệp nào chưa; từng dòng đã đổi; commit; các stash | 3 giây một lần khi màn hình đang được nhìn |
+| **Commit** | Các commit và đồ thị nhánh; một commit đã đổi gì | Khi mở mục, và khi HEAD dịch chuyển |
+| **Nhánh** | Mọi nhánh và tag; một nhánh so với nhánh khác, như một pull request | Khi mở mục |
 
 ### 1.1 Thẻ
 
 Tên repository, nhánh, `↓n ↑n`, một dòng đếm (`2 sẽ commit · 6 thay đổi`, hoặc *Sạch*), rồi các tệp khi còn chỗ: xung đột trước, tệp chưa thêm vào commit, rồi tệp đã thêm. Bấm vào thẻ để mở app. Option `repo` chọn repository theo tên thư mục; để trống thì thẻ theo repository đang mở trong app (storage `repo` của gói). Trên khay và pill: số tệp đã sửa, hoặc `✓`.
 
-### 1.2 Home và Tệp
+### 1.2 Home
 
-**Home** (ngôi nhà trước tên repository) hiện các repository đã thêm thay cho các tab: bấm một repository để mở, ⋯ để mở thư mục hoặc bỏ khỏi danh sách, kèm nút *Thêm repository…*. Bấm lần nữa để quay về repository đang mở.
+Ngôi nhà trước tên repository hiện mọi repository đã thêm thay cho thanh icon, dạng thẻ hoặc danh sách (hai nút góc trên bên phải; lưu trong storage `homeView` của gói). Mỗi repository cho biết nhánh hiện tại, số nhánh, tag, commit, số tệp và dung lượng tệp, commit cuối, thư mục và địa chỉ `origin` (đã bỏ user và mật khẩu: `parse::bare_url`); repository đang mở có thêm số thay đổi và `↑n ↓n`. Trên Home không có nút nào push, pull hay commit: những việc đó làm trong repository. Bấm để mở; ⋯ để mở thư mục hoặc bỏ khỏi danh sách; *Thêm repository…*. Các con số lấy từ `git.summary`, đọc cho từng repository khi mở Home (`symbolic-ref`, `for-each-ref`, `ls-tree -r -l HEAD`, `rev-list --count`, `log -1`, `count-objects`, `remote get-url`), không đọc theo nhịp. Trong lúc đó nút nhánh và các nút sync trên thanh được ẩn.
 
-**Tệp**, tab đầu tiên: bên trái có *Tệp | Nhánh*. *Tệp* là cây thư mục của nhánh đang xem, theo nội dung đã commit (`git.tree`, `git ls-tree`), mỗi thư mục chỉ đọc khi được mở ra. *Nhánh* liệt kê nhánh và tag; bấm một nhánh để xem tệp của nó mà không checkout (*Về dev* quay lại nhánh đang dùng), các thư mục đang mở vẫn mở nếu nhánh đó còn có. Bên phải là tệp đang chọn, có số dòng (`git.file`, `git cat-file blob`: không filter, không textconv); tệp nhị phân thì báo là nhị phân; tối đa 2 MB. Menu ⋯ của một nhánh trong tab Nhánh có *Xem tệp của nhánh*. Những gì chưa commit nằm ở tab Thay đổi.
+### 1.3 Tệp
 
-### 1.3 Thay đổi
+Bên trái là cây thư mục của nhánh đang xem, theo nội dung đã commit (`git.tree`, `git ls-tree`), mỗi thư mục chỉ đọc khi được mở ra. Phía trên là nhánh đang xem: bấm để chọn nhánh hoặc tag khác mà không checkout (*Về dev* để quay lại nhánh đang dùng); các thư mục đang mở vẫn mở nếu nhánh đó còn có. Trên nhánh đang dùng, tệp đã sửa mà chưa commit có chữ cái trạng thái, thư mục chứa tệp như vậy có một chấm.
+
+Bên phải là tệp đang chọn với bốn tab:
+
+- **Nội dung**: các dòng có đánh số (`git.file`, `git cat-file blob`: không filter, không textconv); tệp nhị phân thì báo là nhị phân; tối đa 2 MB.
+- **Lịch sử**: các commit đã sửa tệp trên nhánh đang xem (`git.log` có `paths`), và commit đang chọn đã làm gì với tệp (`git.diff` `of: commit` có `paths`); menu ⋯ mở cả commit ở mục Commit.
+- **So sánh**: tệp trên nhánh đang xem so với chính tệp đó trên một nhánh khác, chọn ở phía trên (`git.diff` `of: range` có `paths`).
+- **Blame**: dòng nào ai viết, khi nào, trong commit nào (`git.blame`, `git blame --porcelain --no-textconv`, tối đa 20.000 dòng); một loạt dòng của cùng một commit chỉ ghi tên commit một lần, vạch màu bên cạnh càng ấm là commit càng mới; bấm mã commit để mở nó ở mục Commit.
+
+Menu ⋯ của một nhánh ở mục Nhánh có *Xem tệp của nhánh*.
+
+### 1.4 Thay đổi
+
 
 Cột trái: ô ghi nội dung commit, nút commit (*Commit n tệp* khi có tệp đã thêm, *Commit tất cả* khi chưa: thêm hết rồi commit, như *Commit All* của Visual Studio), *Amend*; rồi ba danh sách *Xung đột*, *Sẽ commit*, *Thay đổi*. Mỗi dòng là tên tệp, thư mục (mờ), các nút hiện khi rê chuột (thêm, bỏ, bỏ thay đổi) và chữ cái trạng thái. Cột phải: diff của tệp đang chọn, *Một cột* hoặc *Hai cột*, phần đổi trong một dòng được tô đậm hơn, và trên mỗi đoạn có nút thêm, bỏ hoặc bỏ thay đổi riêng đoạn đó.
 
 Bỏ thay đổi và xoá tệp mới thì không hoàn tác được, nên app hỏi trước trong hộp thoại của chính trang (không dùng `host.confirm`: người dùng bỏ thay đổi nhiều lần một phút, quá giới hạn 5 câu hỏi một phút của nó). Khi một merge, rebase, cherry-pick hoặc revert đang dở, một dải báo hiện phía trên với *Tiếp tục* và *Huỷ bỏ*.
 
-### 1.4 Lịch sử, Nhánh, Stash
+**Stash** nằm ở đây: nút *Cất tạm* cạnh *Commit* cất các thay đổi đi (kèm ghi chú, có thể gồm tệp mới); mục *Đã cất tạm (n)* gập được, nằm dưới các danh sách khi có stash, liệt kê chúng; stash đang chọn hiện bên phải thay cho diff, với các tệp và *Lấy lại và xoá stash*, *Lấy lại (giữ stash)*, *Xoá*.
 
-**Lịch sử**: danh sách commit với đồ thị (mỗi nhánh một làn, `screen.js` `graph`), tìm trong nội dung commit, *Nhánh này* hoặc *Mọi nhánh*, tải thêm từng 100 commit. Chọn một commit: nội dung, tác giả, mã (bấm để sao chép), các tệp nó đổi và diff từng tệp; menu ⋯: tạo nhánh từ đây, chuyển tới commit này, cherry-pick, revert, reset (*giữ thay đổi* hoặc *bỏ hết*, hỏi hai lần).
+### 1.5 Commit và Nhánh
 
-**Nhánh**: nhánh trên máy, trên remote, và tag. Chọn một nhánh để so sánh với nhánh đang dùng (hoặc nhánh khác, chọn ở *Gốc so sánh*): hơn và kém bao nhiêu commit, các tệp thay đổi với diff, hoặc danh sách commit. *Từ lúc tách nhánh* chỉ tính những gì nhánh đó đã làm (`base...head`, như một pull request); *Đầu nhánh so với đầu nhánh* so thẳng hai bên. Từ đây: chuyển sang, merge, rebase, đổi tên, xoá, tạo nhánh mới.
+**Commit**: danh sách commit với đồ thị (mỗi nhánh một làn, `screen.js` `graph`), tìm trong nội dung commit, *Nhánh này* hoặc *Mọi nhánh*, tải thêm từng 100 commit. Chọn một commit: nội dung, tác giả, mã (bấm để sao chép), các tệp nó đổi và diff từng tệp; menu ⋯: tạo nhánh từ đây, chuyển tới commit này, cherry-pick, revert, reset (*giữ thay đổi* hoặc *bỏ hết*, hỏi hai lần).
 
-**Stash**: danh sách, các tệp và diff bên trong, *Lấy lại và xoá stash* (pop), *Lấy lại (giữ stash)* (apply), *Xoá*.
+**Nhánh**: nhánh trên máy, trên remote, và tag. Chọn một nhánh để so sánh với nhánh đang dùng (hoặc nhánh khác, chọn ở *Gốc so sánh*): hơn và kém bao nhiêu commit, các tệp thay đổi với diff, hoặc danh sách commit. *Từ lúc tách nhánh* chỉ tính những gì nhánh đó đã làm (`base...head`, như một pull request); *Đầu nhánh so với đầu nhánh* so thẳng hai bên. Từ đây: chuyển sang, merge, rebase, đổi tên, xoá, tạo nhánh mới. Menu nhánh trên thanh có *So sánh dev với…*, mở mục Nhánh ở nhánh đang dùng để chọn nhánh gốc so sánh.
 
 ## 2. Vì sao chỉ app đi kèm Glyx mới chạy được git
 
@@ -82,6 +95,8 @@ Một hunk được stage, bỏ stage hay bỏ đi từ diff trang đã đọc; 
 | `compare({ repo, base, head?, mergeBase? })` | | `{ files, ahead, behind }` |
 | `tree({ repo, ref?, path? })` | | `{ entries: [{ name, kind, size }], more }` |
 | `file({ repo, ref?, path })` | | `{ text, size, binary, cut, exact }` |
+| `blame({ repo, ref?, path })` | | `{ commits: { id: { author, time, summary } }, lines: [[id, text]], cut }` |
+| `summary({ repo })` | | `{ branch, branches, remotes, tags, files, size, commits, disk, last, remote }` |
 | `stash({ repo, do, index?, message?, untracked? })` | `do`: `list`, `save`, `apply`, `pop`, `drop` | |
 | `open({ repo, path? })` | | mở thư mục, hoặc trỏ tới tệp, trong Explorer |
 

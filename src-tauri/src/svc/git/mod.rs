@@ -27,6 +27,8 @@ const MAX_FILES: usize = 3000;
 const MAX_DIFF: usize = 2 << 20;
 const MAX_PATCH: usize = 8 << 20;
 const MAX_LOG: u64 = 500;
+/// Lines a blame gives a page.
+const MAX_BLAME: usize = 20_000;
 const MAX_MESSAGE: usize = 64 << 10;
 
 /// Why a thing was not done.
@@ -633,6 +635,68 @@ pub fn file(dir: &Path, args: &Value) -> Res {
         Err(e) => out.cut && e.error_len().is_none(),
     };
     Ok(json!({ "text": String::from_utf8_lossy(&out.stdout), "size": size, "binary": false, "cut": out.cut, "exact": exact }))
+}
+
+/// Who wrote each line of a file, as a commit has it: `{ ref?, path }` (HEAD's). `{ commits: {
+/// id: { author, time, summary } }, lines: [[id, text]], cut }`; a text converter is not run.
+pub fn blame(dir: &Path, args: &Value) -> Res {
+    let path = text_arg(args, "path").ok_or_else(|| Error::Bad("path: a file of the repository".into()))?;
+    let path = parse::rel_path(path).map_err(bad)?.replace('\\', "/");
+    let r = opt_rev(args, "ref")?.unwrap_or("HEAD");
+    let out = need(Run::read(dir, ["blame", "--porcelain", "--no-textconv", r, "--", &path]).literal().max(MAX_PATCH).go()?)?;
+    let b = parse::blame(&out.stdout, MAX_BLAME);
+    let cut = out.cut || b.lines.len() >= MAX_BLAME;
+    Ok(json!({ "commits": b.commits, "lines": b.lines, "cut": cut }))
+}
+
+/// What a repository holds, for the list of repositories: `{ branch, branches, remotes, tags,
+/// files, size, commits, disk, last, remote }`. Its branch (null when detached); how many
+/// branches here and on the remotes, and tags; the files HEAD has and their bytes; the commits
+/// HEAD reaches; the bytes of git's own folder (`count-objects`); the latest commit; where
+/// `origin` is, without a user or a password. Each part that fails is left out.
+pub fn summary(dir: &Path, _args: &Value) -> Res {
+    let read = |a: &[&str]| Run::read(dir, a.iter().copied()).go().ok().filter(Out::ok);
+    let mut v = json!({});
+    let head = has_head(dir);
+    v["branch"] = json!(read(&["symbolic-ref", "-q", "--short", "HEAD"]).map(|o| o.text().trim().to_string()).filter(|b| !b.is_empty()));
+    if let Some(o) = read(&["for-each-ref", "--format=%(refname)", "refs/heads", "refs/remotes", "refs/tags"]) {
+        let t = o.text();
+        let n = |p: &str| t.lines().filter(|l| l.starts_with(p) && !l.ends_with("/HEAD")).count();
+        v["branches"] = json!(n("refs/heads/"));
+        v["remotes"] = json!(n("refs/remotes/"));
+        v["tags"] = json!(n("refs/tags/"));
+    }
+    if head {
+        if let Some(o) = read(&["ls-tree", "-r", "-l", "-z", "HEAD"]) {
+            let (mut files, mut size) = (0u64, 0u64);
+            for rec in o.stdout.split(|b| *b == 0) {
+                let rec = String::from_utf8_lossy(rec);
+                let Some((meta, _)) = rec.split_once('\t') else { continue };
+                let mut f = meta.split_whitespace();
+                if f.nth(1) == Some("blob") {
+                    files += 1;
+                    size += f.nth(1).and_then(|s| s.parse::<u64>().ok()).unwrap_or(0);
+                }
+            }
+            v["files"] = json!(files);
+            v["size"] = json!(size);
+            v["more"] = json!(o.cut);
+        }
+        if let Some(o) = read(&["rev-list", "--count", "HEAD"]) {
+            v["commits"] = json!(o.text().trim().parse::<u64>().unwrap_or(0));
+        }
+        if let Some(o) = read(&["log", "-1", parse::LOG_FORMAT]) {
+            v["last"] = json!(parse::log(&o.stdout).into_iter().next());
+        }
+    }
+    if let Some(o) = read(&["count-objects", "-v"]) {
+        let kib: u64 = o.text().lines().filter_map(|l| l.strip_prefix("size: ").or_else(|| l.strip_prefix("size-pack: "))).filter_map(|n| n.trim().parse::<u64>().ok()).sum();
+        v["disk"] = json!(kib * 1024);
+    }
+    if let Some(o) = read(&["remote", "get-url", "origin"]) {
+        v["remote"] = json!(parse::bare_url(&o.text()));
+    }
+    Ok(v)
 }
 
 /// Where `{ path }` of the repository is on this computer (the repository's folder with none):

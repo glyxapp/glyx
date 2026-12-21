@@ -412,6 +412,33 @@ export function fakeGit(o) {
       const text = [`// ${a.path} on ${a.ref || r.current}`, ...body, ""].join("\n");
       return { text, size: text.length, binary: false, cut: false, exact: true };
     }),
+    // Who wrote each line: the commits that touched the file, oldest first, a few lines each.
+    "git.blame": act((r, a) => {
+      const head = resolve(r, a.ref || "HEAD");
+      if (!head || !committed(r, head).includes(a.path)) throw o.fail("FAILED", `no such path '${a.path}' in ${a.ref || "HEAD"}`);
+      const by = reach(r, head).filter((c) => c.files.some((f) => f.path === a.path)).reverse();
+      const text = patchOf(a.path).split("\n").filter((l) => (l.startsWith(" ") || l.startsWith("+")) && !l.startsWith("+++")).map((l) => l.slice(1));
+      const commits = Object.fromEntries(by.map((c) => [c.id, { author: c.author, time: c.time, summary: c.subject }]));
+      const lines = text.map((t, i) => [by[Math.min(by.length - 1, Math.floor((i * by.length) / text.length))].id, t]);
+      return { commits, lines, cut: false };
+    }),
+    "git.summary": act((r) => {
+      const head = resolve(r, "HEAD");
+      const paths = head ? committed(r, head) : [];
+      const last = head ? listed(r, head) : null;
+      return {
+        branch: r.current,
+        branches: Object.keys(r.branches).length,
+        remotes: Object.keys(r.remote).length,
+        tags: Object.keys(r.tags).length,
+        files: paths.length,
+        size: paths.reduce((n, p) => n + 40 + p.length * 37, 0),
+        commits: head ? reach(r, head).length : 0,
+        disk: 1 << 20,
+        last,
+        remote: "https://github.com/you/demo.git",
+      };
+    }),
     "git.stash": act((r, a) => {
       const what = a.do || "list";
       if (what === "list") return { stashes: r.stashes.map((s, index) => ({ index, time: s.time, oid: oidOf(s), message: s.message })) };

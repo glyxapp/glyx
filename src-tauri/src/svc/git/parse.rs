@@ -343,6 +343,71 @@ pub fn tree(out: &[u8]) -> Vec<Entry> {
     list
 }
 
+/// Who wrote one commit's lines, for a blame.
+#[derive(Debug, Default, Clone, PartialEq, Eq, Serialize)]
+pub struct Author {
+    pub author: String,
+    /// Seconds since 1970, the author's date.
+    pub time: i64,
+    pub summary: String,
+}
+
+/// A file's lines as `git blame --porcelain` gives them: each line's commit, and each commit
+/// once, with who and when. `max` lines at most.
+#[derive(Debug, Default, PartialEq, Eq, Serialize)]
+pub struct Blame {
+    pub commits: std::collections::BTreeMap<String, Author>,
+    /// `[commit, text]` for each line, in order.
+    pub lines: Vec<(String, String)>,
+}
+
+/// `git blame --porcelain`: a head `<commit> <from> <to> [<n>]` for each line, the commit's
+/// `author`, `author-time` and `summary` the first time it comes, then the line after a tab.
+pub fn blame(out: &[u8], max: usize) -> Blame {
+    let text = String::from_utf8_lossy(out);
+    let mut b = Blame::default();
+    let mut cur = String::new();
+    for line in text.split('\n') {
+        if let Some(code) = line.strip_prefix('\t') {
+            if b.lines.len() >= max {
+                break;
+            }
+            b.lines.push((cur.clone(), code.trim_end_matches('\r').to_string()));
+            continue;
+        }
+        let first = line.split(' ').next().unwrap_or("");
+        if first.len() == 40 && first.bytes().all(|c| c.is_ascii_hexdigit()) {
+            cur = first.to_string();
+            b.commits.entry(cur.clone()).or_default();
+            continue;
+        }
+        let Some(a) = b.commits.get_mut(&cur) else { continue };
+        if let Some(v) = line.strip_prefix("author ") {
+            a.author = v.to_string();
+        } else if let Some(v) = line.strip_prefix("author-time ") {
+            a.time = v.trim().parse().unwrap_or(0);
+        } else if let Some(v) = line.strip_prefix("summary ") {
+            a.summary = v.to_string();
+        }
+    }
+    let used: std::collections::BTreeSet<&String> = b.lines.iter().map(|(c, _)| c).collect();
+    b.commits.retain(|c, _| used.contains(c));
+    b
+}
+
+/// A remote's address without the user and password a URL may hold (`https://user:token@host/…`).
+pub fn bare_url(url: &str) -> String {
+    let url = url.trim();
+    match url.split_once("://") {
+        Some((scheme, rest)) => {
+            let (host, path) = rest.split_once('/').map_or((rest, ""), |(h, p)| (h, p));
+            let host = host.rsplit_once('@').map_or(host, |(_, h)| h);
+            if path.is_empty() { format!("{scheme}://{host}") } else { format!("{scheme}://{host}/{path}") }
+        }
+        None => url.to_string(),
+    }
+}
+
 /// A path inside the repository, as git names it (`/` between folders): never one that leaves
 /// the folder, never an absolute one.
 pub fn rel_path(p: &str) -> Result<&str, String> {
@@ -382,6 +447,27 @@ mod tests {
         let list = tree(out);
         let shown: Vec<(&str, &str, Option<u64>)> = list.iter().map(|e| (e.name.as_str(), e.kind, e.size)).collect();
         assert_eq!(shown, [("Docs", "dir", None), ("src", "dir", None), ("A file.md", "file", Some(3)), ("b.txt", "file", Some(12)), ("link", "link", Some(7)), ("vendor", "module", None)]);
+    }
+
+    #[test]
+    fn a_blame_names_each_lines_commit_and_each_commit_once() {
+        let a = "a".repeat(40);
+        let b = "b".repeat(40);
+        let out = format!("{a} 1 1 2\nauthor Ann\nauthor-time 100\nsummary First\nfilename f\n\tone\n{a} 2 2\n\ttwo\n{b} 3 3 1\nauthor Bob\nauthor-time 200\nsummary Second\nprevious {a} f\nfilename f\n\tthree\r\n");
+        let bl = blame(out.as_bytes(), 10);
+        assert_eq!(bl.lines, [(a.clone(), "one".into()), (a.clone(), "two".into()), (b.clone(), "three".into())]);
+        assert_eq!(bl.commits[&a], Author { author: "Ann".into(), time: 100, summary: "First".into() });
+        assert_eq!(bl.commits[&b].author, "Bob");
+        // Past the lines asked for, a commit no line kept is left out.
+        let cut = blame(out.as_bytes(), 2);
+        assert_eq!((cut.lines.len(), cut.commits.len()), (2, 1));
+    }
+
+    #[test]
+    fn a_remotes_address_drops_its_user_and_password() {
+        assert_eq!(bare_url("https://me:tok3n@dev.azure.com/org/AI/_git/EAP"), "https://dev.azure.com/org/AI/_git/EAP");
+        assert_eq!(bare_url("https://github.com/glyxapp/glyx.git"), "https://github.com/glyxapp/glyx.git");
+        assert_eq!(bare_url("git@github.com:glyxapp/glyx.git"), "git@github.com:glyxapp/glyx.git");
     }
 
     #[test]

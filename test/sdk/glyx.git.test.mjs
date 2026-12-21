@@ -119,7 +119,9 @@ test("the screen lists what is staged and what is not, and a file moves between 
   p.run('GitScreen.act.tab("changes")');
   await p.settle();
   const text = p.run('document.getElementById("root").textContent');
-  for (const want of [/glyx-demo/, /dev/, /Staged2/, /Changes6/, /Commit 2 staged/, /Push 1/, /Changes7History/, /Branches/, /Stashes1/]) assert.match(text, want);
+  for (const want of [/glyx-demo/, /dev/, /Staged2/, /Changes6/, /Commit 2 staged/, /Push 1/, /Stashed1/, /On dev: before the rebase/]) assert.match(text, want);
+  // The rail counts the changes.
+  assert.equal(p.run('document.querySelectorAll(".gr-n")[1].textContent'), "7");
   // Up to the diff, whose own lines may say anything.
   const chrome = text.slice(0, text.indexOf("Inline"));
   assert.ok(!chrome.includes("null") && !chrome.includes("undefined"), chrome);
@@ -131,31 +133,36 @@ test("the screen lists what is staged and what is not, and a file moves between 
   assert.match(p.run('document.getElementById("root").textContent'), /Commit all/);
 });
 
-test("Files shows the branch checked out, a folder opened, a file read, and another branch picked beside them", async () => {
+test("Files shows the branch checked out, a folder opened, a file read, its history and blame, and another branch", async () => {
   const p = await mockHost(DIR, { mode: "panel", locale: "en-US" });
   await p.settle();
   const root = () => p.run('document.getElementById("root").textContent');
   const rows = () => json(p, '[...document.querySelectorAll(".fs-l .tr")].map((r) => r.dataset.key)');
   assert.equal(json(p, "GitScreen.state.tab"), "files");
-  assert.match(root(), /Files of dev/);
+  assert.match(p.run('document.querySelector(".fs-ref").textContent'), /^devas committed/);
   // Folders first, then files, by name.
   assert.deepEqual(rows(), ["docs", "src", "CHANGELOG.md", "package.json", "README.md"]);
   await wait(p, 'await GitScreen.act.open("src")');
-  await p.settle();
   assert.ok(rows().includes("src/main.js") && rows().includes("src/locales") && !rows().includes("src/sync"), rows().join());
   p.run('GitScreen.act.pick("src/main.js")');
   await p.settle();
   assert.match(p.run('document.querySelector(".fv").textContent'), /src\/main\.js on dev/);
 
-  // Branches beside the files: feature/sync-queue has a sync folder and no locales; the folder
-  // open stays open where the branch still has it.
-  await wait(p, 'await GitScreen.act.side("branches")');
+  // Its history on dev: the commits that touched it, the latest first.
+  await wait(p, 'await GitScreen.act.item("history")');
   await p.settle();
+  assert.match(root(), /2 commits changed this file on dev/);
+  assert.match(p.run('document.querySelector(".fh-l").textContent'), /Add the settings page.*First commit/s);
+  // Who wrote each line: a run of one commit's lines names it once.
+  await wait(p, 'await GitScreen.act.item("blame")');
+  await p.settle();
+  const blame = json(p, '[...document.querySelectorAll(".fb .bl")].map((r) => r.querySelector(".bl-w").textContent)');
+  assert.ok(blame.length > 4 && blame.filter(Boolean).length < blame.length, blame.join("|"));
+
+  // Another branch: feature/sync-queue has a sync folder and no locales; the folder open stays open.
   await wait(p, 'await GitScreen.act.browse("feature/sync-queue")');
-  await p.settle();
-  assert.match(root(), /Files of feature\/sync-queue/);
+  assert.match(p.run('document.querySelector(".fs-ref").textContent'), /feature\/sync-queuenot checked out/);
   assert.ok(rows().includes("src/sync") && !rows().includes("src/locales"), rows().join());
-  assert.match(root(), /Back to dev/);
   // Nothing was checked out.
   assert.equal(json(p, "Git.state.status.branch"), "dev");
 });
@@ -165,14 +172,21 @@ test("Home lists the repositories and opens the one picked", async () => {
   await p.settle();
   p.run('GitScreen.act.home(true)');
   await p.settle();
-  const names = json(p, '[...document.querySelectorAll(".hm-r .hm-n b")].map((b) => b.textContent)');
+  await p.settle();
+  const names = json(p, '[...document.querySelectorAll(".hm-tt b")].map((b) => b.textContent)');
   assert.deepEqual(names, ["glyx-demo", "website"]);
-  assert.ok(p.run('document.querySelector(".gh-tabs").hidden'), "no tabs over the list");
+  assert.ok(p.run('document.querySelector(".gr").hidden'), "no rail beside the list");
+  // What each holds, from git.summary; no button that pushes or pulls.
+  const home = p.run('document.querySelector(".hm").textContent');
+  assert.match(home, /3branches.*1tags.*6commits.*9files/s);
+  assert.ok(!/Push|Pull/.test(home), home);
+  p.run('GitScreen.act.homeView("list")');
+  assert.ok(p.run('document.querySelector(".hm-l")') && json(p, 'document.querySelectorAll(".hm-r").length') === 2);
   await wait(p, 'GitScreen.state.home = false; await Git.select(Git.state.repos[1].id)');
   await p.settle();
   assert.equal(json(p, "Git.current().name"), "website");
   assert.ok(!p.run('document.querySelector(".hm")'), "back to the repository");
-  assert.match(p.run('document.getElementById("root").textContent'), /Files of main/);
+  assert.match(p.run('document.querySelector(".fs-ref").textContent'), /^main/);
 });
 
 test("a commit takes what is staged and waits to be pushed", async () => {

@@ -8,41 +8,54 @@ People who write code often open a whole IDE only for its Git part: to see what 
 
 The requirement throughout: **light, and never doing for the user what they did not click**. The app fetches nothing on its own, commits nothing on its own, runs nothing in the background; it reads the status only while someone looks.
 
-## 1. The card, Home and five tabs
+## 1. The card, Home and the rail
+
+A repository's screen is a bar (Home, the repository, the branch, fetch, pull, push), a **rail** of icons down the left edge (Files, Changes with its count, Commits, Branches), then the place's list and what is picked in it. Looking at something and what can be done to it stay apart: History, Compare and Blame are ways to look at the file picked, not places; comparing branches is done from a branch; stashes belong with Changes. As Azure DevOps and GitHub do.
 
 | Face | Answers | Read when |
 |---|---|---|
 | **Card** | Which branch, how many commits wait to be pushed or pulled, which files were changed | At the card's `refresh` (15 seconds), only while its page is open |
-| **Home** | The repositories added: name, folder, and for the one open its branch and changes | When the bar's first button (a house) is clicked |
-| **Files** | A branch's folders and files as committed, and one file's text | When the tab opens (the first tab), a folder as it is unfolded |
-| **Changes** | Which files go into the commit and which do not; each changed line; the commit | Every 3 seconds while the screen is seen |
-| **History** | The commits and the graph of branches; what one commit changed | When the tab opens, and when HEAD moves |
-| **Branches** | Every branch and tag; one branch against another, as a pull request | When the tab opens |
-| **Stashes** | What was put away, and what is in it | When the tab opens |
+| **Home** | Every repository added, what it holds (branches, tags, commits, files, their size, the latest commit) and, for the one open, its changes | When the bar's house is clicked (`git.summary` once for each) |
+| **Files** | A branch's folders and files as committed; one file's text, history, comparison with another branch, blame | When the place opens (the first), a folder as it is unfolded, a file's tab as it is picked |
+| **Changes** | Which files go into the commit and which do not; each changed line; the commit; the stashes | Every 3 seconds while the screen is seen |
+| **Commits** | The commits and the graph of branches; what one commit changed | When the place opens, and when HEAD moves |
+| **Branches** | Every branch and tag; one branch against another, as a pull request | When the place opens |
 
 ### 1.1 The card
 
 The repository's name, the branch, `↓n ↑n`, a line that counts (`2 staged · 6 changed`, or *Clean*), then the files while there is room: conflicts first, files not staged yet, then staged ones. A click on the card opens the app. The option `repo` picks a repository by its folder's name; empty, the card follows the repository open in the app (the package's storage `repo`). In the tray and pills: the number of files changed, or `✓`.
 
-### 1.2 Home and Files
+### 1.2 Home
 
-**Home** (the house before the repository's name) shows the repositories added in place of the tabs: a click opens one, ⋯ shows its folder or removes it from the list, *Add a repository…* is there too. Clicked again, it goes back to the repository open.
+The house before the repository's name shows every repository added in place of the rail, as cards or as a list (the two buttons at the top right; kept in the package's storage `homeView`). Each says its branch, how many branches, tags, commits and files it has, the bytes of its files, its latest commit, its folder and where `origin` is (without a user or a password: `parse::bare_url`); the one open also its changes and `↑n ↓n`. Nothing on it pushes, pulls or commits: that is done in the repository. A click opens one; ⋯ shows its folder or removes it; *Add a repository…*. The numbers come from `git.summary`, read for each repository when Home opens (`symbolic-ref`, `for-each-ref`, `ls-tree -r -l HEAD`, `rev-list --count`, `log -1`, `count-objects`, `remote get-url`), never on a clock. The bar's branch and sync buttons are hidden meanwhile.
 
-**Files**, the first tab: on the left *Files | Branches*. *Files* is the tree of the branch read, as committed (`git.tree`, `git ls-tree`), its folders read as they are unfolded; *Branches* lists the branches and tags, and a click reads that one's files without checking it out (*Back to dev* returns to the branch checked out), the folders open staying open where the branch still has them. On the right the file picked, its lines numbered (`git.file`, `git cat-file blob`: no filter, no textconv), a binary file said as such, 2 MB at most. A branch's ⋯ menu in the Branches tab has *Browse its files*. What is not committed yet is under Changes.
+### 1.3 Files
 
-### 1.3 Changes
+On the left, the tree of the branch read, as committed (`git.tree`, `git ls-tree`), its folders read as they are unfolded. Above it, the branch read: a click lists the branches and tags to read instead, without checking one out (*Back to dev* returns to the one checked out), the folders open staying open where that branch still has them. On the branch checked out, a file changed and not committed shows its letter, a folder holding one a dot.
+
+On the right, the file picked and four tabs:
+
+- **Content**: its lines numbered (`git.file`, `git cat-file blob`: no filter, no textconv), a binary file said as such, 2 MB at most.
+- **History**: the commits that changed it on the branch read (`git.log` with `paths`), and what the one picked did to it (`git.diff` `of: commit` with `paths`); its ⋯ opens the commit whole in Commits.
+- **Compare**: the file on the branch read against the same file on another branch, picked above (`git.diff` `of: range` with `paths`).
+- **Blame**: who wrote each line, when and in which commit (`git.blame`, `git blame --porcelain --no-textconv`, 20,000 lines at most); a run of lines of one commit names it once, a bar beside them warmer the newer the commit; the commit's id opens it in Commits.
+
+A branch's ⋯ menu in Branches has *Browse its files*.
+
+### 1.4 Changes
+
 
 Left column: the field for the commit's message, the commit button (*Commit n staged* when files are staged, *Commit all* when none is: stage everything then commit, as Visual Studio's *Commit All*), *Amend*; then three lists, *Conflicts*, *Staged*, *Changes*. A row is the file's name, its folder (dim), buttons that show on hover (stage, unstage, discard) and the letter of its state. Right column: the diff of the file picked, *Inline* or *Side by side*, the part that changed within a line tinted stronger, and over each hunk buttons that stage, unstage or discard that hunk alone.
 
 Discarding changes and deleting a new file cannot be undone, so the app asks first in a dialog of the page itself (not `host.confirm`: a user discards many times a minute, more than its limit of 5 questions a minute). While a merge, rebase, cherry-pick or revert is under way, a banner shows above the lists with *Continue* and *Abort*.
 
-### 1.4 History, Branches, Stashes
+**Stashes** are here: *Stash* beside *Commit* puts the changes away (a note, new files too); *Stashed (n)*, folded under the lists while there are any, lists them, and the one picked shows on the right in place of the diff, with its files and *Pop*, *Apply*, *Drop*.
 
-**History**: the list of commits with its graph (a lane for each line of work, `screen.js` `graph`), a search of commit messages, *This branch* or *All branches*, 100 more commits at a time. Pick a commit: its message, author, id (click to copy), the files it changed and each one's diff; the ⋯ menu: new branch from here, check out this commit, cherry-pick, revert, reset (*keep changes* or *discard everything*, asked twice).
+### 1.5 Commits and Branches
 
-**Branches**: the branches here, on the remotes, and the tags. Pick a branch to compare it with the one in front (or another, picked at *Base*): how many commits ahead and behind, the files changed with their diffs, or the list of commits. *Since they parted* counts only what that branch did (`base...head`, as a pull request); *Tip against tip* compares the two as they are. From here: switch to it, merge, rebase, rename, delete, new branch.
+**Commits**: the list of commits with its graph (a lane for each line of work, `screen.js` `graph`), a search of commit messages, *This branch* or *All branches*, 100 more commits at a time. Pick a commit: its message, author, id (click to copy), the files it changed and each one's diff; the ⋯ menu: new branch from here, check out this commit, cherry-pick, revert, reset (*keep changes* or *discard everything*, asked twice).
 
-**Stashes**: the list, the files and diffs inside one, *Pop*, *Apply*, *Drop*.
+**Branches**: the branches here, on the remotes, and the tags. Pick a branch to compare it with the one in front (or another, picked at *Base*): how many commits ahead and behind, the files changed with their diffs, or the list of commits. *Since they parted* counts only what that branch did (`base...head`, as a pull request); *Tip against tip* compares the two as they are. From here: switch to it, merge, rebase, rename, delete, new branch. The branch menu of the bar has *Compare dev with…*, which opens Branches at the branch checked out, its base to pick.
 
 ## 2. Why only the app that comes with Glyx can run git
 
@@ -82,6 +95,8 @@ A hunk is staged, unstaged or discarded from the diff the page read; a diff that
 | `compare({ repo, base, head?, mergeBase? })` | | `{ files, ahead, behind }` |
 | `tree({ repo, ref?, path? })` | | `{ entries: [{ name, kind, size }], more }` |
 | `file({ repo, ref?, path })` | | `{ text, size, binary, cut, exact }` |
+| `blame({ repo, ref?, path })` | | `{ commits: { id: { author, time, summary } }, lines: [[id, text]], cut }` |
+| `summary({ repo })` | | `{ branch, branches, remotes, tags, files, size, commits, disk, last, remote }` |
 | `stash({ repo, do, index?, message?, untracked? })` | `do`: `list`, `save`, `apply`, `pop`, `drop` | |
 | `open({ repo, path? })` | | opens the folder, or points at the file, in Explorer |
 

@@ -84,7 +84,7 @@ fn repo_id(args: &Value) -> CallResult<String> {
 fn reads(method: Method, args: &Value) -> bool {
     use Method::*;
     match method {
-        GitStatus | GitDiff | GitBranches | GitLog | GitShow | GitCompare | GitTree | GitFile => true,
+        GitStatus | GitDiff | GitBranches | GitLog | GitShow | GitCompare | GitTree | GitFile | GitBlame | GitSummary => true,
         GitStash => matches!(args.get("do").and_then(Value::as_str), None | Some("list")),
         _ => false,
     }
@@ -126,6 +126,8 @@ pub async fn in_repo(c: &Call<'_>, method: Method, args: &Value) -> CallResult<V
             GitCompare => git::compare(dir, &args),
             GitTree => git::tree(dir, &args),
             GitFile => git::file(dir, &args),
+            GitBlame => git::blame(dir, &args),
+            GitSummary => git::summary(dir, &args),
             GitStash => git::stash(dir, &args),
             // `git.open`: `{ path? }` shown in Explorer (the repository's folder with none). Never
             // opened with a program: a repository may hold anything.

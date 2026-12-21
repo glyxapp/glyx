@@ -4,16 +4,15 @@ All notable changes to Glyx. The release workflow publishes the section of a ver
 
 ## [Unreleased]
 
-### Widgets and apps
-
-- *Git*: a **Files** tab, now the first, shows a branch's folders and files as they were committed, and the text of the file you pick. Beside the tree, *Branches* picks which branch to read, without checking it out; the one you are on is read first.
-- *Git*: the house button at the start of the bar lists your repositories, with the branch and changes of the one open; click one to open it.
-
-## [Unreleased]
-
 ### Dashboard
 
 - Pinned to the desktop, the title bar no longer takes room from your widgets while it is hidden: it lies over the page and comes down when you move the mouse to the window's top edge. Right-click the page's free space to change the window's mode (*Unpin from the desktop*, *Keep on top of other apps*) without looking for the title bar.
+
+### Widgets and apps
+
+- *Git*: a repository opens at its **files**, as a branch has them committed. Pick a file to read it, see the commits that changed it (*History*), compare it with the same file on another branch (*Compare*), or see who wrote each line and when (*Blame*). The branch read is picked above the tree, without checking it out; files you changed and have not committed are marked in the tree.
+- *Git*: the tabs along the top are now icons down the left edge: *Files*, *Changes* (with its count), *Commits* and *Branches*. Stashes are under *Changes*, with a *Stash* button beside *Commit*; comparing branches is in the branch menu (*Compare dev with…*) and in *Branches*.
+- *Git*: the house button at the start of the bar lists your repositories, each with its branch, how many branches, tags, commits and files it has, their size, and its latest commit; the one open also shows its changes. Show them as cards or as a list.
 
 ## [1.5.0] - 2026-12-21
 

@@ -1,0 +1,687 @@
+<!doctype html>
+<html lang="vi" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Glyx Git app: next steps</title>
+<style>
+/* Mockup: the Git app's next steps, after the Files tab and Home (d5cc5e0). Three screens, picked
+   in the strip on top: Home as cards that say what each repository needs; a repository with
+   Changes always in a bar on the right (A); a repository whose left bar has three tabs, Files,
+   Changes, Branches (B). Both A and B add a path bar with the branch read, a mark in the tree on
+   files changed and not committed, quick open (Ctrl+P), and README shown as a page. Static data;
+   the switches, the tree and the right bar respond to clicks. */
+:root{
+  --font:"Segoe UI Variable Text","Segoe UI",system-ui,-apple-system,sans-serif;
+  --code:Consolas,"Cascadia Code",ui-monospace,monospace;
+  --wall:radial-gradient(1100px 600px at 12% 8%,#2a3a6a 0%,transparent 60%),radial-gradient(900px 520px at 92% 95%,#4b2b5f 0%,transparent 60%),#0c0f17;
+  --surface:#171b25; --surface-2:#1e2330; --hover:#242a39; --border:#283041; --line:rgba(40,48,65,.8);
+  --text:#dde2ee; --dim:#99a1b4; --faint:#6f788e;
+  --accent:#7aa2f7; --accent-soft:rgba(122,162,247,.14); --on-accent:#0c1020;
+  --ok:#7fd18b; --warn:#e7c06a; --err:#f2777a; --violet:#c4a7e7;
+  --sel:rgba(122,162,247,.16); --sel-quiet:rgba(221,226,238,.08);
+}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%}
+body{background:var(--wall);color:var(--text);font:13px/1.45 var(--font);display:flex;flex-direction:column;align-items:center;gap:14px;padding:16px 20px 24px}
+button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
+svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;flex:none}
+
+/* The strip that picks a screen, and what each one is for. */
+.pick{display:flex;align-items:center;gap:14px;width:min(1360px,100%)}
+.pick h1{margin:0;font-size:15px;font-weight:600}
+.pick .seg{margin-left:auto}
+.seg{display:inline-flex;padding:2px;border:1px solid var(--border);border-radius:8px;background:var(--surface-2)}
+.seg button{padding:5px 12px;border-radius:6px;color:var(--dim);font-size:12.5px;white-space:nowrap}
+.seg button[aria-pressed=true]{background:rgba(221,226,238,.1);color:var(--text);font-weight:600}
+.note{width:min(1360px,100%);margin:-6px 0 0;font-size:12.5px;color:var(--dim)}
+.note b{color:var(--text);font-weight:600}
+
+/* The app's window. */
+.win{width:min(1360px,100%);height:min(800px,calc(100vh - 110px));min-height:560px;display:grid;grid-template-rows:40px minmax(0,1fr);border-radius:12px;background:var(--surface);border:1px solid rgba(255,255,255,.08);box-shadow:0 24px 70px rgba(0,0,0,.55);overflow:hidden}
+.bar{display:flex;align-items:center;gap:4px;padding:0 8px;border-bottom:1px solid var(--line);background:color-mix(in srgb,var(--text) 3%,var(--surface))}
+.ib{display:grid;place-items:center;width:30px;height:28px;border-radius:6px;color:var(--dim)}
+.ib:hover{background:var(--hover);color:var(--text)}
+.ib[aria-pressed=true]{background:var(--sel-quiet);color:var(--text)}
+.chip{display:inline-flex;align-items:center;gap:6px;height:28px;padding:0 8px;border-radius:6px;font-weight:600;white-space:nowrap}
+.chip:hover{background:var(--hover)}
+.chip svg:first-child{color:var(--dim)}
+.chip.br{border:1px solid var(--line);background:var(--surface)}
+.chip.br svg:first-child{color:var(--accent)}
+.chip .cv{width:11px;height:11px;color:var(--faint)}
+.sync{display:flex;align-items:center;gap:2px;margin-left:8px;padding-left:8px;border-left:1px solid var(--line)}
+.btn{display:inline-flex;align-items:center;gap:6px;height:28px;padding:0 10px;border-radius:6px;color:var(--dim);font-size:12.5px;white-space:nowrap}
+.btn:hover{background:var(--hover);color:var(--text)}
+.btn svg{width:14px;height:14px}
+.btn.hot{background:var(--accent);color:var(--on-accent);font-weight:600}
+.btn.pri{background:var(--accent);color:var(--on-accent);font-weight:600;justify-content:center}
+.btn.line{border:1px solid var(--border);color:var(--text)}
+.state{margin-left:6px;font-size:12px;color:var(--faint);white-space:nowrap}
+.grow{flex:1 1 auto}
+.tabs{display:flex;align-self:stretch}
+.tab{display:flex;align-items:center;gap:6px;padding:0 12px;color:var(--dim);border-bottom:2px solid transparent;font-size:13px}
+.tab:hover{color:var(--text)}
+.tab[aria-selected=true]{color:var(--text);font-weight:600;border-color:var(--accent)}
+.n{padding:0 6px;border-radius:99px;background:var(--sel-quiet);font-size:11px;font-weight:600;color:var(--dim)}
+.kbd{display:inline-flex;align-items:center;gap:6px;height:26px;padding:0 8px;border:1px solid var(--border);border-radius:6px;background:var(--surface);color:var(--faint);font-size:12px;min-width:190px}
+.kbd kbd{margin-left:auto;font:11px var(--font);padding:0 5px;border:1px solid var(--border);border-radius:4px;color:var(--dim)}
+
+.body{min-height:0;position:relative}
+.view{height:100%}
+.view[hidden]{display:none}
+
+/* ---- Home ---- */
+.home{height:100%;overflow:auto;padding:26px 30px 40px}
+.hh{display:flex;align-items:flex-end;gap:14px;max-width:1180px;margin:0 auto 16px}
+.hh h2{margin:0;font-size:19px;font-weight:600}
+.hh p{margin:3px 0 0;color:var(--dim);font-size:12.5px}
+.find{display:flex;align-items:center;gap:8px;height:32px;width:260px;padding:0 10px;border:1px solid var(--border);border-radius:8px;background:var(--surface-2);color:var(--faint)}
+.cards{max-width:1180px;margin:0 auto;display:grid;grid-template-columns:repeat(auto-fill,minmax(320px,1fr));gap:12px}
+.card{display:flex;flex-direction:column;gap:10px;padding:14px 14px 12px;border:1px solid var(--border);border-radius:12px;background:var(--surface-2);cursor:pointer}
+.card:hover{border-color:color-mix(in srgb,var(--accent) 45%,var(--border))}
+.card.here{border-color:color-mix(in srgb,var(--accent) 60%,var(--border));box-shadow:0 0 0 1px color-mix(in srgb,var(--accent) 30%,transparent) inset}
+.ct{display:flex;align-items:center;gap:10px}
+.ri{display:grid;place-items:center;width:34px;height:34px;border-radius:9px;background:color-mix(in srgb,var(--hue,#7aa2f7) 16%,transparent);color:var(--hue,#7aa2f7);font-weight:700}
+.ct b{font-size:14px}
+.ct .p{font-size:11.5px;color:var(--faint)}
+.pill{display:inline-flex;align-items:center;gap:4px;height:20px;padding:0 7px;border-radius:99px;font-size:11.5px;font-weight:600;white-space:nowrap}
+.pill.blue{background:var(--accent-soft);color:var(--accent)}
+.pill.warn{background:rgba(231,192,106,.14);color:var(--warn)}
+.pill.err{background:rgba(242,119,122,.14);color:var(--err)}
+.pill.ok{background:rgba(127,209,139,.13);color:var(--ok)}
+.pill.q{background:var(--sel-quiet);color:var(--dim)}
+.pills{display:flex;flex-wrap:wrap;gap:6px}
+.last{display:flex;gap:8px;align-items:baseline;font-size:12px;color:var(--dim);white-space:nowrap;overflow:hidden}
+.last span:first-child{overflow:hidden;text-overflow:ellipsis;color:var(--text)}
+.cf{display:flex;gap:6px;padding-top:8px;border-top:1px solid var(--line)}
+.cf .btn{height:26px;font-size:12px}
+.card.add{align-items:center;justify-content:center;border-style:dashed;color:var(--dim);min-height:150px}
+.why{max-width:1180px;margin:18px auto 0;font-size:12px;color:var(--faint)}
+
+/* ---- A repository: columns ---- */
+.cols{height:100%;display:grid;grid-template-columns:290px minmax(0,1fr) var(--rb,320px);transition:grid-template-columns .18s}
+.cols.b{grid-template-columns:320px minmax(0,1fr)}
+.cols.closed{--rb:44px}
+.side{display:flex;flex-direction:column;min-height:0;border-right:1px solid var(--line)}
+.sh{display:flex;gap:6px;padding:8px;border-bottom:1px solid var(--line)}
+.sh .seg{flex:1}
+.sh .seg button{flex:1}
+.ref{display:flex;align-items:center;gap:6px;padding:7px 10px;border-bottom:1px solid var(--line);font-size:12px;color:var(--dim)}
+.ref svg{width:14px;height:14px;color:var(--accent)}
+.ref b{color:var(--text)}
+.ref .btn{height:22px;padding:0 6px;font-size:11.5px;margin-left:auto}
+.list{flex:1 1 auto;min-height:0;overflow:auto;padding:4px 6px 12px}
+.tr{display:flex;align-items:center;gap:5px;height:26px;padding:0 8px 0 calc(4px + var(--d,0)*14px);border-radius:6px;white-space:nowrap;cursor:pointer}
+.tr:hover{background:var(--hover)}
+.tr[aria-selected=true]{background:var(--sel)}
+.tr svg{width:14px;height:14px;color:var(--faint)}
+.tr .tw{width:12px;height:12px;transition:transform .12s}
+.tr .tw.open{transform:rotate(90deg)}
+.tr.dir>svg:nth-child(2){color:var(--accent)}
+.tr .nm{overflow:hidden;text-overflow:ellipsis}
+.tr .m{margin-left:auto;font:600 11px var(--code)}
+.m.M{color:var(--warn)} .m.A,.m.U{color:var(--ok)} .m.D{color:var(--err)}
+.tr.dir .dot{margin-left:auto;width:6px;height:6px;border-radius:50%;background:var(--warn)}
+.tr.chg .nm{color:color-mix(in srgb,var(--warn) 70%,var(--text))}
+
+.main{display:flex;flex-direction:column;min-width:0;min-height:0}
+.crumb{display:flex;align-items:center;gap:6px;min-height:38px;padding:0 10px 0 14px;border-bottom:1px solid var(--line);font-size:13px;white-space:nowrap}
+.crumb .c{color:var(--dim)}
+.crumb .c:hover{color:var(--text);text-decoration:underline}
+.crumb .sep{color:var(--faint)}
+.crumb .meta{font-size:12px;color:var(--faint)}
+.crumb .x{display:flex;gap:4px;margin-left:auto}
+.crumb .seg button{padding:3px 10px;font-size:12px}
+.last-c{display:flex;align-items:center;gap:8px;padding:6px 14px;border-bottom:1px solid var(--line);font-size:12px;color:var(--dim);background:color-mix(in srgb,var(--text) 2%,transparent)}
+.av{display:grid;place-items:center;width:20px;height:20px;border-radius:50%;background:#3b4766;color:var(--text);font-size:10px;font-weight:700}
+.last-c b{color:var(--text);font-weight:600}
+.last-c .id{font-family:var(--code);color:var(--faint)}
+.code{flex:1 1 auto;min-height:0;overflow:auto;font:13px/1.55 var(--code);padding:6px 0 20px}
+.ln{display:grid;grid-template-columns:52px max-content;white-space:pre}
+.ln i{font-style:normal;text-align:right;padding-right:14px;color:var(--faint);user-select:none}
+.ln.chg{background:rgba(231,192,106,.07)}
+.ln.chg i{box-shadow:inset 3px 0 0 var(--warn)}
+.k{color:#bb9af7}.s{color:#9ece6a}.f{color:#7aa2f7}.cm{color:#5f6982;font-style:italic}.nu{color:#ff9e64}
+.doc{flex:1 1 auto;min-height:0;overflow:auto;padding:22px 34px 40px;max-width:860px}
+.doc h1{margin:0 0 8px;font-size:24px;font-weight:600}
+.doc h2{margin:22px 0 8px;font-size:16px;font-weight:600;padding-bottom:5px;border-bottom:1px solid var(--line)}
+.doc p{margin:0 0 10px;color:#c5cbd8;line-height:1.6}
+.doc pre{margin:0 0 12px;padding:10px 12px;border-radius:8px;background:var(--surface-2);font:12.5px/1.5 var(--code)}
+.doc code{font-family:var(--code);font-size:12px;padding:1px 5px;border-radius:4px;background:var(--surface-2)}
+.inline-note{margin:10px 14px 0;padding:8px 10px;border-radius:8px;background:rgba(231,192,106,.1);color:var(--warn);font-size:12px;display:flex;gap:8px;align-items:center}
+.inline-note .btn{height:22px;font-size:11.5px;margin-left:auto;color:var(--warn)}
+
+/* The right bar: Changes, always at hand; folds to a strip with its count. */
+.rb{display:flex;flex-direction:column;min-width:0;min-height:0;border-left:1px solid var(--line);background:color-mix(in srgb,var(--text) 1.5%,var(--surface))}
+.rbh{display:flex;align-items:center;gap:6px;height:38px;padding:0 6px 0 12px;border-bottom:1px solid var(--line);font-weight:600;white-space:nowrap}
+.cols.closed .rbh{flex-direction:column;height:auto;padding:8px 0;gap:10px;border:0}
+.cols.closed .rbh .t{writing-mode:vertical-rl;font-size:12px;color:var(--dim)}
+.cols.closed .rb>:not(.rbh){display:none}
+.commit{padding:10px;border-bottom:1px solid var(--line)}
+.commit textarea{width:100%;height:62px;resize:none;padding:7px 9px;border:1px solid #4a5268;border-radius:7px;background:var(--surface);color:var(--text);font:12.5px/1.45 var(--font)}
+.commit .row{display:flex;align-items:center;gap:8px;margin-top:8px}
+.commit .row .btn.pri{flex:1}
+.commit label{display:flex;gap:5px;align-items:center;font-size:12px;color:var(--dim)}
+.cs{display:flex;align-items:center;gap:6px;height:28px;padding:0 6px 0 12px;font-size:11px;font-weight:600;letter-spacing:.05em;text-transform:uppercase;color:var(--faint)}
+.cs .ib{width:24px;height:24px;margin-left:auto}
+.fr{display:flex;align-items:center;gap:7px;height:26px;margin:0 6px;padding:0 8px;border-radius:6px;white-space:nowrap;cursor:pointer}
+.fr:hover{background:var(--hover)}
+.fr[aria-selected=true]{background:var(--sel)}
+.fr .nm{overflow:hidden;text-overflow:ellipsis}
+.fr .dir{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;font-size:11.5px;color:var(--faint)}
+.fr .m{margin-left:auto}
+
+/* Quick open, over the window. */
+.qo{position:absolute;left:50%;top:44px;transform:translateX(-50%);width:min(560px,90%);border:1px solid var(--border);border-radius:10px;background:var(--surface-2);box-shadow:0 18px 50px rgba(0,0,0,.5);z-index:5;overflow:hidden}
+.qo[hidden]{display:none}
+.qo input{width:100%;height:42px;padding:0 14px;border:0;border-bottom:1px solid var(--line);background:none;color:var(--text);font:14px var(--font);outline:none}
+.qo .r{display:flex;align-items:center;gap:8px;padding:7px 14px;font-size:13px}
+.qo .r.on{background:var(--sel)}
+.qo .r em{font-style:normal;color:var(--accent);font-weight:600}
+.qo .r .dir{color:var(--faint);font-size:12px}
+.qo .r .m{margin-left:auto}
+.qo .foot{display:flex;gap:14px;padding:7px 14px;border-top:1px solid var(--line);font-size:11.5px;color:var(--faint)}
+
+/* Callouts that say what is new on each screen. */
+.tag{position:absolute;z-index:4;padding:3px 8px;border-radius:6px;background:#f6a26b;color:#1b1208;font-size:11px;font-weight:700;box-shadow:0 4px 14px rgba(0,0,0,.35);pointer-events:none;white-space:nowrap}
+.tag::before{content:attr(data-n);display:inline-grid;place-items:center;width:15px;height:15px;margin-right:5px;border-radius:50%;background:#1b1208;color:#f6a26b;font-size:10px}
+body.clean .tag{display:none}
+.legend{width:min(1360px,100%);display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:6px 18px;font-size:12px;color:var(--dim)}
+.legend div::before{content:attr(data-n);display:inline-grid;place-items:center;width:16px;height:16px;margin-right:7px;border-radius:50%;background:#f6a26b;color:#1b1208;font-size:10px;font-weight:700}
+.legend b{color:var(--text);font-weight:600}
+
+/* ---- C: an icon rail, then the place's list, then what is picked with its own tabs ---- */
+.cc{height:100%;display:grid;grid-template-columns:48px 290px minmax(0,1fr)}
+.rail{display:flex;flex-direction:column;align-items:center;gap:4px;padding:8px 0;border-right:1px solid var(--line);background:color-mix(in srgb,var(--text) 3%,var(--surface))}
+.rl{position:relative;display:grid;place-items:center;width:38px;height:38px;border-radius:8px;color:var(--faint)}
+.rl:hover{background:var(--hover);color:var(--text)}
+.rl[aria-current=true]{background:var(--sel-quiet);color:var(--text)}
+.rl[aria-current=true]::before{content:"";position:absolute;left:-5px;top:9px;bottom:9px;width:2px;border-radius:2px;background:transparent}
+.rl svg{width:19px;height:19px}
+.rl .bd{position:absolute;right:2px;top:3px;min-width:16px;height:16px;padding:0 4px;border-radius:99px;background:var(--warn);color:#1b1208;font-size:10px;font-weight:700;line-height:16px;text-align:center}
+.rl .tip{position:absolute;left:46px;padding:3px 8px;border-radius:6px;background:#0c0f17;border:1px solid var(--border);font-size:12px;color:var(--text);white-space:nowrap;opacity:0;pointer-events:none;z-index:6}
+.rl:hover .tip{opacity:1}
+.rail .sp{flex:1}
+.ph{display:flex;align-items:center;gap:6px;height:38px;padding:0 6px 0 12px;border-bottom:1px solid var(--line);font-weight:600}
+.ph .ib{margin-left:auto}
+.itabs{display:flex;gap:2px;padding:0 10px;border-bottom:1px solid var(--line)}
+.itab{display:flex;align-items:center;gap:6px;height:36px;padding:0 10px;color:var(--dim);border-bottom:2px solid transparent;font-size:13px}
+.itab:hover{color:var(--text)}
+.itab[aria-selected=true]{color:var(--text);font-weight:600;border-color:var(--accent)}
+.itab .scope{font-size:11.5px;color:var(--faint);font-weight:400}
+.pane{flex:1 1 auto;min-height:0;display:flex;flex-direction:column}
+.hl{flex:0 0 auto;max-height:46%;overflow:auto;border-bottom:1px solid var(--line)}
+.hr{display:grid;grid-template-columns:24px minmax(0,1fr) auto auto;align-items:center;gap:10px;padding:7px 14px;cursor:pointer;border-bottom:1px solid rgba(40,48,65,.45)}
+.hr:hover{background:var(--hover)}
+.hr[aria-selected=true]{background:var(--sel)}
+.hr .g{position:relative;height:100%;display:grid;place-items:center}
+.hr .g::before{content:"";position:absolute;top:-8px;bottom:-8px;left:50%;width:2px;background:var(--accent);opacity:.5}
+.hr .g::after{content:"";position:relative;width:9px;height:9px;border-radius:50%;background:var(--surface);border:2px solid var(--accent)}
+.hr .sj{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.hr .sj small{display:block;font-size:11.5px;color:var(--faint)}
+.hr .id{font:12px var(--code);color:var(--faint)}
+.hr .ch{font-size:11.5px;font-variant-numeric:tabular-nums}
+.up{color:var(--ok)} .dn{color:var(--err)}
+.filt{display:flex;align-items:center;gap:8px;padding:8px 14px;border-bottom:1px solid var(--line);font-size:12px;color:var(--dim)}
+.filt .fx{display:inline-flex;align-items:center;gap:6px;height:26px;padding:0 9px;border:1px solid var(--border);border-radius:6px;background:var(--surface-2);color:var(--text)}
+.diff{flex:1 1 auto;min-height:0;overflow:auto;font:13px/1.55 var(--code);padding-bottom:20px}
+.dh{position:sticky;top:0;padding:5px 14px;background:color-mix(in srgb,var(--text) 5%,var(--surface));border-bottom:1px solid var(--line);font-size:11.5px;color:var(--dim);font-family:var(--font)}
+.dl{display:grid;grid-template-columns:44px 44px 18px max-content;white-space:pre}
+.dl i{font-style:normal;text-align:right;padding-right:8px;color:var(--faint);user-select:none;font-size:11.5px}
+.dl.a{background:rgba(127,209,139,.13)} .dl.d{background:rgba(242,119,122,.12)}
+.dl.a b{color:var(--ok)} .dl.d b{color:var(--err)} .dl b{font-weight:400;color:var(--faint)}
+.bl{display:grid;grid-template-columns:230px 52px max-content;white-space:pre}
+.bl .who{display:flex;gap:8px;align-items:center;padding:0 10px;border-right:1px solid var(--line);font:12px var(--font);color:var(--dim);overflow:hidden}
+.bl .who b{font-weight:600;color:var(--text);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.bl .who .id{margin-left:auto;font:11px var(--code);color:var(--faint)}
+.bl.cont .who{visibility:hidden}
+.bl.first{border-top:1px solid rgba(40,48,65,.6)}
+.bl i{font-style:normal;text-align:right;padding-right:14px;color:var(--faint);user-select:none}
+.age{width:3px;align-self:stretch;border-radius:2px}
+.pr{padding:14px 18px;border-bottom:1px solid var(--line)}
+.pr h3{margin:0 0 6px;font-size:16px;font-weight:600;display:flex;align-items:center;gap:8px}
+.pr .meta{display:flex;flex-wrap:wrap;gap:8px;align-items:center;font-size:12.5px;color:var(--dim)}
+.pr .acts{display:flex;gap:6px;margin-top:10px}
+.subtabs{display:flex;gap:2px;padding:0 14px;border-bottom:1px solid var(--line)}
+.stash{margin:8px 6px 0;border:1px solid var(--line);border-radius:8px}
+.stash summary{display:flex;align-items:center;gap:6px;padding:6px 8px;cursor:pointer;font-size:11px;font-weight:600;letter-spacing:.05em;text-transform:uppercase;color:var(--faint);list-style:none}
+.stash summary::-webkit-details-marker{display:none}
+.stash .sr{padding:6px 10px 8px;border-top:1px solid var(--line);font-size:12.5px}
+.stash .sr small{display:block;color:var(--faint);font-size:11.5px}
+.stash .sr .a{display:flex;gap:4px;margin-top:6px}
+.stash .sr .btn{height:24px;font-size:11.5px;padding:0 8px}
+.menu{position:absolute;z-index:7;width:300px;padding:4px;border:1px solid var(--border);border-radius:10px;background:var(--surface-2);box-shadow:0 18px 50px rgba(0,0,0,.5)}
+.menu[hidden]{display:none}
+.menu .mi{display:flex;align-items:center;gap:8px;width:100%;padding:6px 8px;border-radius:6px;font-size:13px;text-align:left}
+.menu .mi:hover,.menu .mi.on{background:var(--hover)}
+.menu .mi small{margin-left:auto;color:var(--faint);font-size:11.5px}
+.menu .mi svg{width:14px;height:14px;color:var(--dim)}
+.menu hr{border:0;border-top:1px solid var(--line);margin:4px 0}
+.menu .mh{padding:6px 8px 2px;font-size:11px;color:var(--faint)}
+.menu input{width:100%;height:30px;margin-bottom:4px;padding:0 9px;border:1px solid var(--border);border-radius:6px;background:var(--surface);color:var(--text);font:12.5px var(--font)}
+</style>
+</head>
+<body>
+
+<div class="pick">
+  <h1>Git app · bước tiếp theo</h1>
+  <label class="state" style="display:flex;gap:6px;align-items:center;cursor:pointer"><input type="checkbox" id="clean"> Ẩn chú thích</label>
+  <div class="seg" id="screens">
+    <button data-s="home" aria-pressed="false">Home</button>
+    <button data-s="a" aria-pressed="true">A · Changes ở bar phải</button>
+    <button data-s="b" aria-pressed="false">B · 3 tab bên trái</button>
+    <button data-s="c" aria-pressed="false">C · Theo thứ đang chọn</button>
+  </div>
+</div>
+<p class="note" id="note"></p>
+
+<div class="win">
+  <header class="bar">
+    <button class="ib" id="homeBtn" title="Danh sách repository" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M4 11 12 4l8 7M6 9.5V20h4.5v-5.5h3V20H18V9.5"/></svg></button>
+    <button class="chip"><svg viewBox="0 0 24 24"><path d="M3 7a2 2 0 0 1 2-2h4l2 2.5h8a2 2 0 0 1 2 2V17a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg>glyx<svg class="cv" viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></svg></button>
+    <button class="chip br" id="brChip"><svg viewBox="0 0 24 24"><path d="M6 4v12M6 16a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5zM6 4a2.5 2.5 0 1 0 0-.01M18 6a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5zM18 11c0 4-6 3-12 6"/></svg>dev<svg class="cv" viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></svg></button>
+    <div class="sync" id="sync">
+      <button class="btn"><svg viewBox="0 0 24 24"><path d="M20 11a8 8 0 0 0-14.5-4.5L4 8M4 4v4h4M4 13a8 8 0 0 0 14.5 4.5L20 16M20 20v-4h-4"/></svg>Fetch</button>
+      <button class="btn"><svg viewBox="0 0 24 24"><path d="M12 4v15M6 13l6 6 6-6"/></svg>Pull</button>
+      <button class="btn hot"><svg viewBox="0 0 24 24"><path d="M12 20V5M6 11l6-6 6 6"/></svg>Push 2</button>
+      <span class="state">2 commit chờ push lên origin/dev</span>
+    </div>
+    <span class="grow"></span>
+    <button class="kbd" id="qoBtn"><svg viewBox="0 0 24 24" style="width:13px;height:13px"><path d="M11 4a7 7 0 1 0 0 14 7 7 0 0 0 0-14zM20 20l-4-4"/></svg>Tìm tệp…<kbd>Ctrl P</kbd></button>
+    <nav class="tabs" id="tabs"></nav>
+  </header>
+
+  <div class="body">
+    <!-- Home -->
+    <section class="view" data-v="home" hidden>
+      <div class="home">
+        <div class="hh">
+          <div class="grow"><h2>Repository</h2><p>Mỗi thẻ nói repository đó đang cần gì. Bấm để mở; Fetch tất cả chỉ đọc remote, không đổi gì trên máy.</p></div>
+          <div class="find"><svg viewBox="0 0 24 24" style="width:14px;height:14px"><path d="M11 4a7 7 0 1 0 0 14 7 7 0 0 0 0-14zM20 20l-4-4"/></svg>Tìm repository</div>
+          <button class="btn line"><svg viewBox="0 0 24 24"><path d="M20 11a8 8 0 0 0-14.5-4.5L4 8M4 4v4h4M4 13a8 8 0 0 0 14.5 4.5L20 16M20 20v-4h-4"/></svg>Fetch tất cả</button>
+          <button class="btn pri"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>Thêm repository…</button>
+        </div>
+        <div class="cards">
+          <div class="card here" data-open>
+            <div class="ct"><span class="ri">G</span><div class="grow"><b>glyx</b><div class="p">S:\repos\Glyx</div></div><span class="pill blue">Đang mở</span></div>
+            <div class="pills"><span class="pill q">⎇ dev</span><span class="pill warn">7 thay đổi</span><span class="pill blue">↑2 chờ push</span></div>
+            <div class="last"><span>Git: a Files tab and a Home</span><span>Cleon · 12 phút</span></div>
+            <div class="cf"><button class="btn">Mở</button><button class="btn">Commit…</button><span class="grow"></span><button class="btn hot" style="height:26px">Push 2</button></div>
+          </div>
+          <div class="card" data-open>
+            <div class="ct"><span class="ri" style="--hue:#7fd18b">W</span><div class="grow"><b>glyx-website</b><div class="p">S:\repos\glyx-website</div></div></div>
+            <div class="pills"><span class="pill q">⎇ main</span><span class="pill err">↓4 chưa pull</span><span class="pill ok">Sạch</span></div>
+            <div class="last"><span>Docs: profiles page</span><span>Cleon · 2 ngày</span></div>
+            <div class="cf"><button class="btn">Mở</button><span class="grow"></span><button class="btn line" style="height:26px">Pull 4</button></div>
+          </div>
+          <div class="card" data-open>
+            <div class="ct"><span class="ri" style="--hue:#c4a7e7">I</span><div class="grow"><b>Glyx-internal</b><div class="p">S:\repos\Glyx-internal</div></div></div>
+            <div class="pills"><span class="pill q">⎇ main</span><span class="pill err">Đang merge dở · 2 xung đột</span></div>
+            <div class="last"><span>Release checklist 1.5.0</span><span>Cleon · hôm qua</span></div>
+            <div class="cf"><button class="btn">Mở</button><span class="grow"></span><button class="btn line" style="height:26px">Xem xung đột</button></div>
+          </div>
+          <div class="card" data-open>
+            <div class="ct"><span class="ri" style="--hue:#e7c06a">V</span><div class="grow"><b>glyx-vocab</b><div class="p">E:\glyx-vocab</div></div></div>
+            <div class="pills"><span class="pill q">⎇ feature/srs</span><span class="pill q">Chưa có upstream</span><span class="pill q">1 stash</span></div>
+            <div class="last"><span>SRS: due cards first</span><span>Cleon · 3 tuần</span></div>
+            <div class="cf"><button class="btn">Mở</button><span class="grow"></span><button class="btn line" style="height:26px">Publish</button></div>
+          </div>
+          <div class="card" style="opacity:.75">
+            <div class="ct"><span class="ri" style="--hue:#6f788e">O</span><div class="grow"><b>old-dashboard</b><div class="p">D:\work\old-dashboard</div></div></div>
+            <div class="pills"><span class="pill warn">Thư mục không còn nữa</span></div>
+            <div class="cf"><button class="btn">Bỏ khỏi danh sách</button></div>
+          </div>
+          <div class="card add"><svg viewBox="0 0 24 24" style="width:22px;height:22px"><path d="M12 5v14M5 12h14"/></svg>Thêm repository…</div>
+        </div>
+        <p class="why">Trạng thái của các thẻ khác thẻ đang mở đọc một lần khi Home mở (status, nhanh), không đọc theo nhịp 3 giây; Fetch chỉ khi bấm.</p>
+      </div>
+      <span class="tag" data-n="1" style="left:36px;top:150px">Thẻ nói việc cần làm</span>
+      <span class="tag" data-n="2" style="right:330px;top:34px">Fetch tất cả</span>
+      <span class="tag" data-n="3" style="left:520px;top:216px">Nút đúng việc: Push / Pull / Xem xung đột</span>
+    </section>
+
+    <!-- C: by what is picked -->
+    <section class="view" data-v="c" hidden>
+      <div class="cc">
+        <nav class="rail" id="rail"></nav>
+        <aside class="side" id="cSide"></aside>
+        <main class="main" id="cMain"></main>
+      </div>
+      <div class="menu" id="brMenu" hidden style="left:150px;top:2px">
+        <input placeholder="Tìm nhánh">
+        <div class="mh">Trên máy này</div>
+        <button class="mi on"><svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>dev<small>12 phút</small></button>
+        <button class="mi"><span style="width:14px"></span>main<small>hôm qua</small></button>
+        <button class="mi"><span style="width:14px"></span>feature/files-tab<small>3 ngày</small></button>
+        <hr>
+        <button class="mi" data-cmp><svg viewBox="0 0 24 24"><path d="M7 4v16M17 4v16M7 8h10M7 16h10"/></svg>So sánh dev với…<small>như pull request</small></button>
+        <button class="mi"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>Nhánh mới từ dev…</button>
+        <button class="mi"><svg viewBox="0 0 24 24"><path d="M6 4v12M6 16a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5zM18 6a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5zM18 11c0 4-6 3-12 6"/></svg>Merge nhánh khác vào dev…</button>
+      </div>
+      <span class="tag" data-n="1" style="left:52px;top:150px">Thanh icon: nơi đến</span>
+      <span class="tag" data-n="2" id="ct2" style="left:620px;top:44px">Tab theo thứ đang chọn</span>
+      <span class="tag" data-n="3" id="ct3" style="left:100px;top:4px">So sánh trong menu nhánh</span>
+      <span class="tag" data-n="4" id="ct4" hidden style="left:60px;top:430px">Stash nằm trong Thay đổi</span>
+    </section>
+
+    <!-- A repository -->
+    <section class="view" data-v="repo">
+      <div class="cols" id="cols">
+        <aside class="side">
+          <div class="sh"><div class="seg" id="sideSeg"></div></div>
+          <div class="ref"><svg viewBox="0 0 24 24"><path d="M6 4v12M6 16a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5zM6 4a2.5 2.5 0 1 0 0-.01M18 6a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5zM18 11c0 4-6 3-12 6"/></svg>Tệp của <b>dev</b> · thư mục làm việc <button class="btn" title="Xem theo commit">Đã commit</button></div>
+          <div class="list" id="left"></div>
+        </aside>
+        <main class="main" id="main"></main>
+        <aside class="rb" id="rb">
+          <div class="rbh"><button class="ib" id="rbToggle" title="Thu gọn"><svg viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></svg></button><span class="t">Thay đổi</span><span class="n">7</span></div>
+          <div class="commit">
+            <textarea placeholder="Nội dung commit (Ctrl+Enter)"></textarea>
+            <div class="row"><button class="btn pri">Commit 2 tệp</button><label><input type="checkbox"> Amend</label></div>
+          </div>
+          <div class="list" id="changes" style="padding:4px 0 12px"></div>
+        </aside>
+      </div>
+      <span class="tag" data-n="1" id="t1" style="left:640px;top:8px">Đường dẫn bấm được + nhánh</span>
+      <span class="tag" data-n="2" style="left:150px;top:150px">Tệp đã sửa được đánh dấu trong cây</span>
+      <span class="tag" data-n="3" id="t3" style="right:40px;top:6px">Changes luôn bên phải, thu gọn được</span>
+      <span class="tag" data-n="4" style="left:640px;top:46px">Commit cuối của tệp</span>
+      <span class="tag" data-n="5" style="left:420px;top:230px">Dòng đang sửa tô viền vàng</span>
+    </section>
+
+    <div class="qo" id="qo" hidden>
+      <input value="sett" aria-label="Tìm tệp">
+      <div class="r on"><svg viewBox="0 0 24 24" style="width:14px;height:14px;color:var(--faint)"><path d="M7 3h7l5 5v13H7zM14 3v5h5"/></svg><span><em>sett</em>ings.js</span><span class="dir">src</span><span class="m M">M</span></div>
+      <div class="r"><svg viewBox="0 0 24 24" style="width:14px;height:14px;color:var(--faint)"><path d="M7 3h7l5 5v13H7zM14 3v5h5"/></svg><span><em>sett</em>ings.md</span><span class="dir">docs</span></div>
+      <div class="r"><svg viewBox="0 0 24 24" style="width:14px;height:14px;color:var(--faint)"><path d="M7 3h7l5 5v13H7zM14 3v5h5"/></svg><span>form-<em>sett</em>ings.test.mjs</span><span class="dir">test/sdk</span></div>
+      <div class="r"><svg viewBox="0 0 24 24" style="width:14px;height:14px;color:var(--faint)"><path d="M7 3h7l5 5v13H7zM14 3v5h5"/></svg><span>lan-<em>sett</em>ings.js</span><span class="dir">src</span><span class="m A">A</span></div>
+      <div class="foot"><span>↑↓ chọn</span><span>Enter mở</span><span>Ctrl+Enter mở diff</span><span>Esc đóng</span></div>
+    </div>
+  </div>
+</div>
+
+<div class="legend" id="legend"></div>
+
+<script>
+const ic = {
+  right: '<svg class="tw" viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></svg>',
+  folder: '<svg viewBox="0 0 24 24"><path d="M3 7a2 2 0 0 1 2-2h4l2 2.5h8a2 2 0 0 1 2 2V17a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg>',
+  file: '<svg viewBox="0 0 24 24"><path d="M7 3h7l5 5v13H7zM14 3v5h5"/></svg>',
+  plus: '<svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>',
+  minus: '<svg viewBox="0 0 24 24"><path d="M5 12h14"/></svg>',
+  branch: '<svg viewBox="0 0 24 24"><path d="M6 4v12M6 16a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5zM6 4a2.5 2.5 0 1 0 0-.01M18 6a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5zM18 11c0 4-6 3-12 6"/></svg>',
+  copy: '<svg viewBox="0 0 24 24"><path d="M9 9h10v11H9zM5 15V4h10"/></svg>',
+  hist: '<svg viewBox="0 0 24 24"><path d="M12 7v5l3 2M4 12a8 8 0 1 0 2.3-5.6L4 8M4 4v4h4"/></svg>',
+};
+const TREE = [
+  { p: "docs", dir: 1, dot: 1 }, { p: "plugins", dir: 1, open: 1, dot: 1 },
+  { p: "plugins/glyx.git", dir: 1, open: 1, dot: 1, d: 1 },
+  { p: "plugins/glyx.git/index.html", d: 2 }, { p: "plugins/glyx.git/screen.js", d: 2, m: "M", sel: 1 },
+  { p: "plugins/glyx.git/screen.css", d: 2, m: "M" }, { p: "plugins/glyx.git/strings.js", d: 2 },
+  { p: "plugins/glyx.notes", dir: 1, d: 1 }, { p: "sdk", dir: 1 }, { p: "src", dir: 1, dot: 1 }, { p: "src-tauri", dir: 1 },
+  { p: "CHANGELOG.md", m: "M" }, { p: "package.json" }, { p: "README.md" }, { p: "notes.txt", m: "U" },
+];
+const CHANGES = {
+  staged: [["screen.css", "plugins/glyx.git", "M"], ["lan-settings.js", "src", "A"]],
+  unstaged: [["screen.js", "plugins/glyx.git", "M", 1], ["CHANGELOG.md", "", "M"], ["settings.js", "src", "M"], ["old-name.md", "docs", "D"], ["notes.txt", "", "U"]],
+};
+const BRANCHES = [["local", [["dev", 1, "12 phút"], ["main", 0, "hôm qua"], ["feature/files-tab", 0, "3 ngày"]]], ["remote", [["origin/dev", 0, "1 giờ"], ["origin/main", 0, "hôm qua"]]], ["tag", [["v1.5.0", 0, "hôm nay"], ["v1.4.7", 0, "3 ngày"]]]];
+
+const CODE = [
+  ['<span class="cm">// The Git app\'s screen: one bar over five tabs.</span>'],
+  ['<span class="k">const</span> GitScreen = (() => {'],
+  ['  <span class="s">"use strict"</span>;'],
+  ['  <span class="k">const</span> el = host.el;'],
+  ['  <span class="k">const</span> TABS = [<span class="s">"files"</span>, <span class="s">"changes"</span>, <span class="s">"history"</span>, <span class="s">"branches"</span>, <span class="s">"stashes"</span>];', 1],
+  ['  <span class="cm">/** Milliseconds between two readings of the status. */</span>'],
+  ['  <span class="k">const</span> POLL = <span class="nu">3000</span>;'],
+  [''],
+  ['  <span class="k">const</span> V = {'],
+  ['    tab: <span class="s">"files"</span>,', 1],
+  ['    home: <span class="k">false</span>,', 1],
+  ['    fs: { ref: <span class="k">null</span>, side: <span class="s">"files"</span>, open: <span class="k">new</span> <span class="f">Set</span>() },', 1],
+  ['    split: <span class="k">false</span>,'],
+  ['  };'],
+  [''],
+  ['  <span class="k">async function</span> <span class="f">op</span>(busy, fn, done) {'],
+  ['    <span class="k">try</span> {'],
+  ['      <span class="k">const</span> r = <span class="k">await</span> Git.<span class="f">run</span>(busy, fn);'],
+  ['      <span class="k">if</span> (done) U.<span class="f">note</span>(done);'],
+  ['      <span class="k">return</span> r ?? <span class="k">true</span>;'],
+  ['    } <span class="k">catch</span> (e) {'],
+  ['      U.<span class="f">fail</span>(e);'],
+  ['    }'],
+  ['  }'],
+];
+
+let last = "a", screen = "a", side = "files", rbOpen = true, sel = "plugins/glyx.git/screen.js";
+const $ = (s) => document.querySelector(s);
+
+function tabsFor() {
+  const all = screen === "b"
+    ? [["Lịch sử"], ["So sánh nhánh"], ["Stash", 1]]
+    : [["Tệp", 0, 1], ["Lịch sử"], ["Nhánh"], ["Stash", 1]];
+  $("#tabs").innerHTML = screen === "home" ? "" : all.map(([t, n, on], i) => `<button class="tab" aria-selected="${on || (screen === "b" && i === -1) ? "true" : "false"}">${t}${n ? `<span class="n">${n}</span>` : ""}</button>`).join("");
+}
+
+function drawSide() {
+  const opts = screen === "b" ? [["files", "Tệp"], ["changes", "Thay đổi <span class=n>7</span>"], ["branches", "Nhánh"]] : [["files", "Tệp"], ["branches", "Nhánh"]];
+  if (!opts.some(([k]) => k === side)) side = "files";
+  $("#sideSeg").innerHTML = opts.map(([k, l]) => `<button data-k="${k}" aria-pressed="${k === side}">${l}</button>`).join("");
+  $(".ref").style.display = side === "files" ? "" : "none";
+  const L = $("#left");
+  if (side === "files") L.innerHTML = treeHtml();
+  else if (side === "changes") L.innerHTML = commitHtml() + changesHtml();
+  else L.innerHTML = BRANCHES.map(([k, rows]) => `<div class="cs">${{ local: "Trên máy này", remote: "Trên remote", tag: "Tag" }[k]}<span class="n" style="margin-left:4px">${rows.length}</span></div>` + rows.map(([n, cur, t]) => `<div class="tr" style="--d:0" aria-selected="${n === "dev"}">${ic.branch}<span class="nm">${n}</span>${cur ? '<span class="pill blue" style="height:18px">đang dùng</span>' : ""}<span style="margin-left:auto;font-size:11.5px;color:var(--faint)">${t}</span></div>`).join("")).join("");
+}
+
+function treeHtml() {
+  const closed = TREE.filter((x) => x.dir && !x.open).map((x) => x.p + "/");
+  return TREE.filter((x) => !closed.some((c) => x.p.startsWith(c))).map((x) => {
+    const name = x.p.split("/").pop();
+    return `<div class="tr${x.dir ? " dir" : ""}${x.m ? " chg" : ""}" style="--d:${x.d || 0}" data-p="${x.p}" aria-selected="${x.p === sel}">${x.dir ? ic.right.replace('class="tw"', `class="tw${x.open ? " open" : ""}"`) : '<span class="tw"></span>'}${x.dir ? ic.folder : ic.file}<span class="nm">${name}</span>${x.m ? `<span class="m ${x.m}">${x.m}</span>` : x.dot ? '<span class="dot" title="Có tệp đã sửa bên trong"></span>' : ""}</div>`;
+  }).join("");
+}
+
+function commitHtml() {
+  return `<div class="commit" style="margin:-4px -6px 4px"><textarea placeholder="Nội dung commit (Ctrl+Enter)"></textarea><div class="row"><button class="btn pri">Commit 2 tệp</button><label><input type="checkbox"> Amend</label></div></div>`;
+}
+function changesHtml() {
+  const row = ([n, d, m, s]) => `<div class="fr" aria-selected="${!!s}"><span class="nm">${n}</span><span class="dir">${d}</span><span class="m ${m}">${m}</span></div>`;
+  return `<div class="cs">Sẽ commit <span class="n">2</span><button class="ib" title="Bỏ hết">${ic.minus}</button></div>${CHANGES.staged.map(row).join("")}<div class="cs">Thay đổi <span class="n">5</span><button class="ib" title="Thêm hết">${ic.plus}</button></div>${CHANGES.unstaged.map(row).join("")}`;
+}
+
+function drawMain() {
+  const M = $("#main");
+  if (sel === "README.md") {
+    M.innerHTML = crumb("README.md", true) + `<div class="doc"><h1>Glyx</h1><p>A dashboard for Windows that sits on your desktop: widgets for what you look at many times a day, and mini apps for what you would otherwise open a whole program for.</p><h2>Build</h2><pre>npm install\nnpm run tauri dev</pre><p>Plugins live in <code>plugins/</code>; each has a <code>manifest.json</code> and a page.</p><h2>Docs</h2><p>See <code>docs/DESIGN.md</code> for how it fits together.</p></div>`;
+    return;
+  }
+  const lines = CODE.map(([h, c], i) => `<div class="ln${c ? " chg" : ""}"><i>${i + 1}</i><span>${h}</span></div>`).join("");
+  M.innerHTML = crumb(sel) +
+    `<div class="last-c"><span class="av">C</span><b>Cleon</b><span>Git: a Files tab and a Home</span><span class="id">d5cc5e0</span><span>· 12 phút trước</span><span class="grow"></span><button class="btn" style="height:22px;font-size:11.5px">${ic.hist}Lịch sử của tệp (14)</button></div>` +
+    `<div class="inline-note">Tệp này đã sửa trên máy: đang hiện bản trong thư mục làm việc, các dòng đổi có viền vàng.<button class="btn">Xem diff</button><button class="btn">Xem bản đã commit</button></div>` +
+    `<div class="code">${lines}</div>`;
+}
+function crumb(p, md) {
+  const parts = p.split("/");
+  const c = parts.map((x, i) => i === parts.length - 1 ? `<b>${x}</b>` : `<span class="c">${x}</span>`).join('<span class="sep">/</span>');
+  return `<div class="crumb"><span class="c">glyx</span><span class="sep">/</span>${c}<span class="meta">${md ? "· 42 dòng · 1,8 KB" : "· 1 342 dòng · 52 KB"}</span><span class="x">${md ? '<div class="seg"><button aria-pressed="true">Xem</button><button aria-pressed="false">Mã</button></div>' : ""}<button class="ib" title="Sao chép đường dẫn">${ic.copy}</button><button class="ib" title="Mở trong Explorer">${ic.folder}</button></span></div>`;
+}
+
+// ---- C: the rail, the place's list, what is picked with its own tabs ----
+const RAIL = [
+  ["files", "Tệp", '<path d="M7 3h7l5 5v13H7zM14 3v5h5"/>'],
+  ["changes", "Thay đổi", '<path d="M12 20h9M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"/>', 7],
+  ["commits", "Commit", '<path d="M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8zM3 12h5M16 12h5"/>'],
+  ["branches", "Nhánh và tag", '<path d="M6 4v12M6 16a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5zM6 4a2.5 2.5 0 1 0 0-.01M18 6a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5zM18 11c0 4-6 3-12 6"/>'],
+];
+const FILE_HIST = [
+  ["d5cc5e0", "Git: a Files tab and a Home", "Cleon", "12 phút", "+370", "−20"],
+  ["29750b1", "Git: the screen tidier, with one thing to look at first", "Cleon", "5 ngày", "+48", "−31"],
+  ["9a8a33b", "Git: a review of the mini app, and its fixes", "Cleon", "5 ngày", "+112", "−40"],
+  ["aa4a5b0", "Git, a mini app (glyx.git)", "Cleon", "6 ngày", "+1102", "−0"],
+];
+const COMMITS = [
+  ["d5cc5e0", "Git: a Files tab and a Home", "Cleon", "12 phút", ["dev"]],
+  ["116cb49", "DESIGN 14.1: memory per widget, parked cards and the pet", "Cleon", "40 phút", []],
+  ["4c72b7c", "Glyx 1.5.0: CHANGELOG's section for it", "Cleon", "1 giờ", ["origin/dev", "v1.5.0"]],
+  ["f649e38", "A widget shown again on a page of this computer's own", "Cleon", "2 giờ", []],
+  ["60be9ac", "Windows' Animation effects followed while Glyx runs", "Cleon", "3 giờ", []],
+  ["443e5e7", "Glyx 1.4.7: CHANGELOG's section for it", "Cleon", "3 ngày", ["main", "v1.4.7"]],
+];
+const BLAME = [
+  [0, "Cleon", "aa4a5b0", "6 ngày", 3], [1, "Cleon", "d5cc5e0", "12 phút", 2], [3, "Cleon", "aa4a5b0", "6 ngày", 1],
+  [4, "Cleon", "d5cc5e0", "12 phút", 1], [5, "Cleon", "29750b1", "5 ngày", 3], [8, "Cleon", "d5cc5e0", "12 phút", 4], [12, "Cleon", "aa4a5b0", "6 ngày", 12],
+];
+let rail = "files", itab = "content", hsel = 0, csel = 0, cbr = "main", ccmp = false;
+
+const age = (t) => (t.includes("phút") ? "#f6a26b" : t.includes("5 ngày") ? "#7aa2f7" : "#3b4766");
+function diffHtml(file, rows) {
+  return `<div class="dh">${file}</div>` + rows.map(([k, o, n, t]) => `<div class="dl ${k}"><i>${o ?? ""}</i><i>${n ?? ""}</i><b>${k === "a" ? "+" : k === "d" ? "−" : ""}</b><span>${t}</span></div>`).join("");
+}
+const DIFF = [
+  ["", 9, 9, "  const V = {"],
+  ["d", 10, null, '    tab: "changes",'],
+  ["a", null, 10, '    tab: "files",'],
+  ["a", null, 11, "    home: false,"],
+  ["a", null, 12, '    fs: { ref: null, side: "files", open: new Set() },'],
+  ["", 11, 13, "    split: false,"],
+  ["", 12, 14, "  };"],
+];
+
+function drawC() {
+  $("#rail").innerHTML = RAIL.map(([k, t, d, n]) => `<button class="rl" data-r="${k}" aria-current="${k === rail}"><svg viewBox="0 0 24 24">${d}</svg>${n ? `<span class="bd">${n}</span>` : ""}<span class="tip">${t}</span></button>`).join("") +
+    `<span class="sp"></span><button class="rl"><svg viewBox="0 0 24 24"><path d="M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg><span class="tip">Repository: mở thư mục, bỏ khỏi danh sách</span></button>`;
+  const S = $("#cSide"), M = $("#cMain");
+  $("#ct4").hidden = rail !== "changes";
+  $("#ct2").hidden = rail !== "files";
+  if (rail === "files") {
+    S.innerHTML = `<div class="ph">Tệp<button class="ib" title="Tìm tệp (Ctrl+P)">${'<svg viewBox="0 0 24 24"><path d="M11 4a7 7 0 1 0 0 14 7 7 0 0 0 0-14zM20 20l-4-4"/></svg>'}</button></div><div class="ref">${ic.branch}Tệp của <b>dev</b> · thư mục làm việc</div><div class="list">${treeHtml()}</div>`;
+    const isMd = sel === "README.md";
+    const tabs = [["content", "Nội dung"], ["history", "Lịch sử", "4"], ["compare", "So sánh"], ["blame", "Blame"]];
+    M.innerHTML = crumb(sel, isMd) + `<nav class="itabs">${tabs.map(([k, t, n]) => `<button class="itab" data-i="${k}" aria-selected="${k === itab}">${t}${n ? `<span class="n">${n}</span>` : ""}</button>`).join("")}<span class="grow"></span><span class="itab" style="cursor:default"><span class="scope">của ${sel.split("/").pop()}</span></span></nav><div class="pane">${itemPane()}</div>`;
+  } else if (rail === "changes") {
+    S.innerHTML = `<div class="ph">Thay đổi<span class="n">7</span></div><div class="commit"><textarea placeholder="Nội dung commit (Ctrl+Enter)"></textarea><div class="row"><button class="btn pri">Commit 2 tệp</button><button class="btn line" title="Cất tạm mọi thay đổi">Cất tạm</button></div><label style="margin-top:6px"><input type="checkbox"> Amend commit trước</label></div><div class="list" style="padding:4px 0 12px">${changesHtml()}<details class="stash" open><summary>Đã cất tạm <span class="n">1</span></summary><div class="sr">On dev: before the rebase<small>stash@{0} · 2 ngày · 1 tệp</small><div class="a"><button class="btn line">Lấy lại</button><button class="btn">Áp dụng</button><button class="btn">Xem</button><span class="grow"></span><button class="btn" style="color:var(--err)">Xoá</button></div></div></details></div>`;
+    M.innerHTML = crumb("plugins/glyx.git/screen.js") + `<nav class="itabs"><button class="itab" aria-selected="true">Thay đổi chưa commit</button><button class="itab">Nội dung</button><button class="itab">Lịch sử</button><span class="grow"></span><div class="seg" style="align-self:center"><button aria-pressed="true">Một cột</button><button aria-pressed="false">Hai cột</button></div><button class="btn" style="align-self:center">−&nbsp;Bỏ thay đổi</button><button class="btn line" style="align-self:center">+&nbsp;Thêm vào commit</button></nav><div class="diff">${diffHtml("@@ -9,6 +9,8 @@ const GitScreen = (() => {", DIFF)}</div>`;
+  } else if (rail === "commits") {
+    S.innerHTML = `<div class="ph">Commit<span class="grow"></span><div class="seg" style="font-size:12px"><button aria-pressed="true" style="padding:3px 8px">dev</button><button aria-pressed="false" style="padding:3px 8px">Mọi nhánh</button></div></div><div class="filt" style="padding:8px"><span class="fx" style="flex:1;color:var(--faint)">Tìm trong nội dung commit</span></div><div class="list" style="padding:0">${COMMITS.map(([id, s, a, t, refs], i) => `<div class="hr" data-c="${i}" aria-selected="${i === csel}" style="grid-template-columns:18px minmax(0,1fr)"><span class="g"></span><span class="sj">${refs.map((r) => `<span class="pill ${r === "dev" ? "blue" : "q"}" style="height:17px;font-size:10.5px;margin-right:4px">${r}</span>`).join("")}${s}<small>${a} · ${t} · ${id}</small></span></div>`).join("")}</div>`;
+    const c = COMMITS[csel];
+    M.innerHTML = `<div class="pr"><h3>${c[1]}</h3><div class="meta"><span class="av">C</span><b style="color:var(--text)">${c[2]}</b><span>${c[3]} trước</span><span class="id" style="font-family:var(--code)">${c[0]}</span><span class="grow"></span><button class="btn line">Tạo nhánh từ đây</button><button class="btn line">Cherry-pick vào dev</button><button class="ib">⋯</button></div></div><nav class="subtabs"><button class="itab" aria-selected="true">Tệp <span class="n">16</span></button><button class="itab">Nội dung đầy đủ</button></nav><div class="pane" style="flex-direction:row"><div class="list" style="flex:0 0 240px;border-right:1px solid var(--line)">${[["screen.js", "M", "+370 −20"], ["screen.css", "M", "+49"], ["strings.js", "M", "+24"], ["mod.rs", "M", "+46"], ["parse.rs", "M", "+42"], ["tests.rs", "M", "+32"]].map(([n, m, k], i) => `<div class="fr" aria-selected="${i === 0}" style="margin:0"><span class="nm">${n}</span><span class="dir" style="text-align:right">${k}</span><span class="m ${m}">${m}</span></div>`).join("")}</div><div class="diff">${diffHtml("plugins/glyx.git/screen.js", DIFF)}</div></div>`;
+  } else {
+    const rows = [["local", [["dev", 1, "12 phút", "↑2"], ["main", 0, "hôm qua", "↓7 so với dev"], ["feature/files-tab", 0, "3 ngày", "↑3 ↓9"]]], ["remote", [["origin/dev", 0, "1 giờ"], ["origin/main", 0, "hôm qua"]]], ["tag", [["v1.5.0", 0, "hôm nay"], ["v1.4.7", 0, "3 ngày"]]]];
+    S.innerHTML = `<div class="ph">Nhánh và tag<button class="ib" title="Nhánh mới">${ic.plus}</button></div><div class="filt" style="padding:8px"><span class="fx" style="flex:1;color:var(--faint)">Tìm nhánh</span></div><div class="list">${rows.map(([k, rs]) => `<div class="cs">${{ local: "Trên máy này", remote: "Trên remote", tag: "Tag" }[k]}<span class="n" style="margin-left:4px">${rs.length}</span></div>` + rs.map(([n, cur, t, d]) => `<div class="tr" data-b="${n}" style="--d:0" aria-selected="${n === cbr}">${ic.branch}<span class="nm">${n}</span>${cur ? '<span class="pill blue" style="height:18px">đang dùng</span>' : ""}<span style="margin-left:auto;font-size:11.5px;color:var(--faint)">${d || t}</span></div>`).join("")).join("")}</div>`;
+    M.innerHTML = compareHtml(cbr);
+  }
+}
+
+function compareHtml(b) {
+  return `<div class="pr"><h3>${ic.branch}<span>${b}</span><span style="color:var(--faint);font-weight:400">so với</span><span class="pill blue" style="height:24px;font-size:12.5px">dev ⌄</span></h3><div class="meta"><span>Từ lúc tách nhánh: <b style="color:var(--text)">${b === "main" ? "0 commit để merge" : "3 commit"}</b> · dev hơn ${b === "main" ? "7" : "9"} commit</span><span class="grow"></span><div class="seg"><button aria-pressed="true">Từ lúc tách nhánh</button><button aria-pressed="false">Đầu so với đầu</button></div></div><div class="acts"><button class="btn line">Chuyển sang ${b}</button><button class="btn line">Merge ${b} vào dev</button><button class="btn line">Rebase lên dev</button><button class="btn">Xem tệp của nhánh</button><span class="grow"></span><button class="btn">⋯</button></div></div><nav class="subtabs"><button class="itab" aria-selected="true">Tệp <span class="n">${b === "main" ? 98 : 12}</span></button><button class="itab">Commit <span class="n">${b === "main" ? 7 : 3}</span></button></nav><div class="pane" style="flex-direction:row"><div class="list" style="flex:0 0 240px;border-right:1px solid var(--line)">${[["CHANGELOG.md", "M"], ["profiles.md", "A"], ["screen.js", "M"], ["sync.md", "M"], ["call.rs", "M"]].map(([n, m], i) => `<div class="fr" aria-selected="${i === 2}" style="margin:0"><span class="nm">${n}</span><span class="m ${m}">${m}</span></div>`).join("")}</div><div class="diff">${diffHtml("plugins/glyx.git/screen.js", DIFF)}</div></div>`;
+}
+
+function itemPane() {
+  if (itab === "content") {
+    if (sel === "README.md") return `<div class="doc"><h1>Glyx</h1><p>A dashboard for Windows that sits on your desktop.</p><h2>Build</h2><pre>npm install\nnpm run tauri dev</pre></div>`;
+    return `<div class="last-c"><span class="av">C</span><b>Cleon</b><span>Git: a Files tab and a Home</span><span class="id">d5cc5e0</span><span>· 12 phút trước</span></div><div class="code">${CODE.map(([h, c], i) => `<div class="ln${c ? " chg" : ""}"><i>${i + 1}</i><span>${h}</span></div>`).join("")}</div>`;
+  }
+  if (itab === "history") {
+    return `<div class="filt">Commit đã đụng tới tệp này, trên <span class="fx">${ic.branch}dev ⌄</span><span class="fx">Mọi tác giả ⌄</span><span class="grow"></span><label><input type="checkbox" checked> Theo đổi tên</label></div><div class="hl">${FILE_HIST.map(([id, s, a, t, p, m], i) => `<div class="hr" data-h="${i}" aria-selected="${i === hsel}"><span class="g"></span><span class="sj">${s}<small>${a} · ${t} trước</small></span><span class="id">${id}</span><span class="ch"><span class="up">${p}</span> <span class="dn">${m}</span></span></div>`).join("")}</div><div class="diff">${diffHtml(`${FILE_HIST[hsel][0]} · ${sel} so với commit trước`, DIFF)}</div>`;
+  }
+  if (itab === "compare") {
+    return `<div class="filt">So sánh <span class="fx">${ic.branch}dev ⌄</span> với <span class="fx">${ic.branch}main ⌄</span><span class="grow"></span><div class="seg"><button aria-pressed="true">Một cột</button><button aria-pressed="false">Hai cột</button></div></div><div class="diff">${diffHtml(`${sel}: main → dev`, DIFF)}</div>`;
+  }
+  const lines = [];
+  for (const [from, a, id, t, n] of BLAME) for (let k = 0; k < n && from + k < CODE.length; k++) {
+    const i = from + k;
+    lines.push(`<div class="bl ${k ? "cont" : "first"}"><span class="who"><span class="age" style="background:${age(t)}"></span><b>${a}</b><span style="overflow:hidden;text-overflow:ellipsis">${t}</span><span class="id">${id}</span></span><i>${i + 1}</i><span>${CODE[i][0]}</span></div>`);
+  }
+  return `<div class="filt">Mỗi dòng: ai viết, commit nào; vạch màu càng ấm càng mới. Bấm một commit để xem nó.</div><div class="code" style="padding-top:0">${lines.join("")}</div>`;
+}
+
+const NOTES = {
+  home: "<b>Home dạng thẻ</b>: mỗi repository một thẻ nói nó đang cần gì (push, pull, xung đột, chưa publish, thư mục mất), với nút làm đúng việc đó ngay trên thẻ.",
+  a: "<b>A</b>: tab Tệp là màn chính; <b>Changes luôn ở bar phải</b> (commit được mà không rời tệp đang xem), thu gọn thành một dải có số đếm. Tab Thay đổi trên thanh trên bỏ đi.",
+  c: "<b>C</b>: mép trái là <b>thanh icon</b> (Tệp, Thay đổi, Commit, Nhánh); giữa có <b>tab theo thứ đang chọn</b>: Nội dung · Lịch sử · So sánh · Blame. So sánh nhánh nằm trong menu nhánh và ở Nhánh; Stash nằm trong Thay đổi. Thanh trên không còn tab.",
+  b: "<b>B</b>: thanh trái có <b>3 tab Tệp · Thay đổi · Nhánh</b>; giữa luôn là tệp hoặc diff đang chọn. Thanh trên chỉ còn Lịch sử, So sánh nhánh, Stash.",
+};
+const LEGEND = {
+  home: [["Thẻ nói việc cần làm", "nhãn màu: ↑ chờ push, ↓ chưa pull, xung đột, chưa có upstream, stash"], ["Fetch tất cả", "một lần cho mọi repository, chỉ khi bấm"], ["Nút đúng việc", "Push n / Pull n / Xem xung đột / Publish ngay trên thẻ, không phải mở repo"]],
+  a: [["Đường dẫn bấm được", "mỗi thư mục trong path mở nó trong cây; meta số dòng, cỡ tệp"], ["Đánh dấu tệp đã sửa", "chữ M/A/D/U trong cây, chấm vàng ở thư mục chứa tệp đã sửa"], ["Changes ở bar phải", "commit box + 2 danh sách; bấm › để thu gọn"], ["Commit cuối của tệp", "ai, khi nào, mã; nút Lịch sử của tệp mở History lọc theo tệp"], ["Dòng đang sửa", "khi tệp có thay đổi chưa commit: hiện bản làm việc, viền vàng ở dòng đổi"], ["Ctrl+P", "tìm tệp theo tên trong toàn repository, tệp đã sửa có nhãn"], ["README dạng trang", "Markdown hiện như trang, Xem | Mã"]],
+  c: [["Thanh icon", "nơi đến: Tệp, Thay đổi (số đếm), Commit, Nhánh và tag; bánh răng là việc của repository"], ["Tab theo thứ đang chọn", "Nội dung, Lịch sử (commit đụng tới tệp, bấm để xem diff), So sánh (tệp giữa 2 nhánh), Blame; với thư mục: Lịch sử của thư mục"], ["So sánh nhánh", "là hành động: menu nhánh trên thanh (So sánh dev với…), hoặc chọn nhánh ở Nhánh: mở như pull request, có Merge, Rebase"], ["Stash trong Thay đổi", "nút Cất tạm cạnh Commit, mục gập Đã cất tạm với Lấy lại, Áp dụng, Xoá"]],
+  b: [["Đường dẫn bấm được", "như A"], ["Đánh dấu tệp đã sửa", "như A"], ["3 tab bên trái", "Thay đổi nằm cạnh Tệp, có số đếm; chọn tệp ở Thay đổi thì giữa là diff"], ["Commit cuối của tệp", "như A"], ["Dòng đang sửa", "như A"], ["Ctrl+P", "như A"], ["Thanh trên gọn", "Lịch sử, So sánh nhánh, Stash: những gì không cần mỗi phút"]],
+};
+
+function draw() {
+  for (const b of document.querySelectorAll("#screens button")) b.setAttribute("aria-pressed", String(b.dataset.s === screen));
+  $("#homeBtn").setAttribute("aria-pressed", String(screen === "home"));
+  document.querySelector('[data-v="home"]').hidden = screen !== "home";
+  document.querySelector('[data-v="repo"]').hidden = screen === "home" || screen === "c";
+  document.querySelector('[data-v="c"]').hidden = screen !== "c";
+  $("#brMenu").hidden = true;
+  $("#sync").style.display = $("#brChip").style.display = screen === "home" ? "none" : "";
+  $("#qoBtn").style.display = screen === "home" ? "none" : "";
+  $("#note").innerHTML = NOTES[screen];
+  $("#legend").innerHTML = LEGEND[screen].map(([t, d], i) => `<div data-n="${i + 1}"><b>${t}</b>: ${d}</div>`).join("");
+  const cols = $("#cols");
+  cols.classList.toggle("b", screen === "b");
+  cols.classList.toggle("closed", screen === "a" && !rbOpen);
+  $("#rb").style.display = screen === "b" ? "none" : "";
+  $("#t3").textContent = screen === "b" ? "3 tab: Tệp · Thay đổi · Nhánh" : "Changes luôn bên phải, thu gọn được";
+  $("#t3").style.cssText = screen === "b" ? "left:150px;top:46px" : "right:40px;top:6px";
+  $("#rbToggle").innerHTML = `<svg viewBox="0 0 24 24"><path d="${rbOpen ? "M9 6l6 6-6 6" : "M15 6l-6 6 6 6"}"/></svg>`;
+  $("#changes").innerHTML = changesHtml();
+  tabsFor();
+  if (screen === "c") return ($("#tabs").innerHTML = "", drawC());
+  drawSide();
+  drawMain();
+}
+
+document.addEventListener("click", (e) => {
+  const s = e.target.closest("#screens button");
+  if (s) return ((screen = s.dataset.s), draw());
+  if (e.target.closest("#homeBtn")) return ((screen = screen === "home" ? last : ((last = screen), "home")), draw());
+  if (screen === "c") {
+    if (e.target.closest("#brChip")) return ($("#brMenu").hidden = !$("#brMenu").hidden);
+    if (e.target.closest("[data-cmp]")) return ((rail = "branches"), (cbr = "main"), drawC(), ($("#brMenu").hidden = true));
+    if (!e.target.closest("#brMenu")) $("#brMenu").hidden = true;
+    const r = e.target.closest("[data-r]");
+    if (r) return ((rail = r.dataset.r), drawC());
+    const it = e.target.closest("[data-i]");
+    if (it) return ((itab = it.dataset.i), drawC());
+    const h = e.target.closest("[data-h]");
+    if (h) return ((hsel = +h.dataset.h), drawC());
+    const c = e.target.closest("[data-c]");
+    if (c) return ((csel = +c.dataset.c), drawC());
+    const b = e.target.closest("[data-b]");
+    if (b) return ((cbr = b.dataset.b), drawC());
+    const t = e.target.closest(".tr[data-p]");
+    if (t) {
+      const x = TREE.find((y) => y.p === t.dataset.p);
+      if (x.dir) x.open = !x.open;
+      else sel = x.p;
+      return drawC();
+    }
+  }
+  if (e.target.closest("[data-open]") && !e.target.closest("button")) return ((screen = "a"), draw());
+  if (e.target.closest("#rbToggle")) return ((rbOpen = !rbOpen), draw());
+  const k = e.target.closest("#sideSeg button");
+  if (k) return ((side = k.dataset.k), drawSide());
+  const t = e.target.closest(".tr[data-p]");
+  if (t) {
+    const x = TREE.find((y) => y.p === t.dataset.p);
+    if (x.dir) x.open = !x.open;
+    else (sel = x.p), drawMain();
+    return drawSide();
+  }
+  if (e.target.closest("#qoBtn")) return ($("#qo").hidden = !$("#qo").hidden);
+  if (!e.target.closest("#qo")) $("#qo").hidden = true;
+});
+document.addEventListener("keydown", (e) => {
+  if (e.ctrlKey && e.key.toLowerCase() === "p") (e.preventDefault(), ($("#qo").hidden = false));
+  if (e.key === "Escape") $("#qo").hidden = true;
+});
+$("#clean").addEventListener("change", (e) => document.body.classList.toggle("clean", e.target.checked));
+draw();
+</script>
+</body>
+</html>
