@@ -36,7 +36,7 @@ html[data-scheme=light] :is(.gs,.gm,.ga){color-scheme:light}
 .gh-b+.gh-b{border-color:var(--line);background:var(--surface)}
 .gh-b+.gh-b>svg:first-child{color:var(--accent)}
 .gh-l{font-weight:600;font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.gh-sync[hidden]{display:none}
+.gh-sync[hidden],.gh-b[hidden]{display:none}
 .gh-sync{display:flex;align-items:center;gap:2px;margin-left:8px;padding-left:8px;border-left:1px solid var(--line);min-width:0}
 .gh-sync .btn{height:28px;padding:0 9px;font-size:12.5px;white-space:nowrap;border-radius:6px}
 .gh-sync .btn.hot{background:var(--accent);border-color:var(--accent);color:var(--on-accent)}
@@ -50,6 +50,7 @@ html[data-scheme=light] :is(.gs,.gm,.ga){color-scheme:light}
 .gw.norail{grid-template-columns:minmax(0,1fr)}
 .gr{display:flex;flex-direction:column;align-items:center;gap:4px;padding:8px 0;border-right:1px solid var(--line);background:color-mix(in srgb,var(--text) 3%,var(--surface))}
 .gr[hidden]{display:none}
+.gr-sp{flex:1 1 auto}
 .gr-b{position:relative;display:grid;place-items:center;width:38px;height:38px;border:0;border-radius:8px;background:none;color:var(--faint);cursor:pointer}
 .gr-b:hover{background:var(--hover);color:var(--text)}
 .gr-b[aria-current=page]{background:var(--sel-bg-quiet);color:var(--text)}
@@ -222,7 +223,7 @@ dialog.ga::backdrop{background:rgb(0 0 0 / .42)}
 .ga-text{margin:0 0 12px;white-space:pre-wrap;overflow-wrap:anywhere}
 .ga-check{display:flex;align-items:center;gap:7px;margin-top:10px;font-size:13px;cursor:pointer}
 .ga-row{display:flex;flex-wrap:wrap;justify-content:flex-end;gap:8px;margin-top:16px}
-.gnotes{position:absolute;left:12px;bottom:12px;z-index:30;max-width:min(560px,calc(100% - 24px))}
+.gnotes{position:absolute;left:60px;bottom:12px;z-index:30;max-width:min(560px,calc(100% - 72px))}
 .gn{display:flex;align-items:flex-start;gap:8px;padding:8px 6px 8px 12px;border:1px solid var(--border);border-radius:9px;background:var(--surface-2);box-shadow:0 8px 24px rgb(0 0 0 / .28)}
 .gn>svg{margin-top:2px;color:var(--ok)}
 .gn.err{border-color:color-mix(in srgb,var(--err) 55%,var(--border))}
@@ -242,13 +243,12 @@ dialog.ga::backdrop{background:rgb(0 0 0 / .42)}
 .gh .gh-home[aria-pressed=true]{background:var(--sel-bg);color:var(--text)}
 .hm{max-width:880px;margin:0 auto;padding:24px 24px 40px}
 .hm-h{display:flex;align-items:flex-end;gap:16px;margin-bottom:14px}
-.hm-h>div{flex:1 1 auto;min-width:0}
+.hm-h>div:first-child{flex:1 1 auto;min-width:0}
 .hm-h h2{margin:0;font-size:18px;font-weight:600}
 .hm-h p{margin:4px 0 0;font-size:12.5px;color:var(--dim)}
 .hm-l{display:flex;flex-direction:column;gap:2px}
 .hm-r{display:flex;align-items:center;gap:12px;min-height:56px;padding:8px 8px 8px 12px;border-radius:8px;cursor:pointer}
 .hm-r:hover{background:var(--hover)}
-.hm-r.here{background:var(--sel-bg-quiet)}
 .hm-r:focus-visible{outline:2px solid var(--accent);outline-offset:-2px}
 .hm-i{display:grid;place-items:center;flex:none;width:34px;height:34px;border-radius:8px;background:var(--surface-2);border:1px solid var(--line);color:var(--accent)}
 .hm-t{flex:1 1 auto;min-width:0}
@@ -262,12 +262,34 @@ dialog.ga::backdrop{background:rgb(0 0 0 / .42)}
 @media (hover:hover){.hm-r:not(:hover,:focus-within) .g-icon-btn{visibility:hidden}}
 
 /* ---- Files: Files | Branches over the branch read, its tree, and the file on the right ---- */
-.fs-ref{display:flex;align-items:center;gap:6px;width:100%;min-height:32px;padding:4px 8px 4px 12px;border:0;border-bottom:1px solid var(--line);background:none;font-size:12px;color:var(--dim);text-align:left;cursor:pointer}
+/* The header over what is picked: the branch read as a chip, then the path, each folder a link,
+   as Azure DevOps shows a file. */
+.fs-crumb{align-items:center;gap:4px}
+.fs-ref{display:inline-flex;align-items:center;gap:6px;flex:none;max-width:260px;height:26px;padding:0 8px;border:1px solid var(--line);border-radius:6px;background:var(--surface);font-size:12.5px;font-weight:600;color:var(--text);cursor:pointer}
 .fs-ref:hover{background:var(--hover)}
-.fs-rw{flex:none;color:var(--faint)}
-.gs .fs-ref svg:last-child{width:12px;height:12px;color:var(--faint)}
 .gs .fs-ref svg{width:14px;height:14px;color:var(--accent)}
-.fs-rn{flex:1 1 auto;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-weight:600;color:var(--text)}
+.gs .fs-ref svg:last-child{width:11px;height:11px;color:var(--faint)}
+.fs-rn{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.fs-rw{flex:none;padding:0 5px;border-radius:4px;background:color-mix(in srgb,var(--warn) 15%,transparent);color:var(--warn);font-size:11px;font-weight:600}
+.fc-sep{flex:none;color:var(--faint)}
+.fc-seg{flex:0 1 auto;min-width:0;display:inline-flex;align-items:center;height:24px;padding:0 4px;border:0;border-radius:5px;background:none;color:var(--dim);font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;cursor:pointer}
+.fc-seg:hover{background:var(--hover);color:var(--text)}
+.gs .fc-seg.root svg{width:15px;height:15px}
+.fc-here{flex:0 1 auto;min-width:0;font-size:13px;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.fs-crumb>.dv-d{margin-left:6px}
+
+/* A folder picked: its entries in a table, folders first. */
+.fd{grid-column:1/-1;display:flex;flex-direction:column;padding:4px 8px 16px;font-family:var(--font)}
+.fd-r{display:grid;grid-template-columns:20px minmax(0,1fr) 90px;align-items:center;gap:10px;min-height:34px;padding:0 10px;border:0;border-bottom:1px solid color-mix(in srgb,var(--line) 60%,transparent);border-radius:0;background:none;color:var(--text);font-size:13px;text-align:left;cursor:pointer}
+.fd-r:hover{background:var(--hover)}
+.fd-r:focus-visible{outline:2px solid var(--accent);outline-offset:-2px}
+.gs .fd-r svg{width:15px;height:15px;color:var(--faint)}
+.gs .fd-r.dir svg{color:var(--accent)}
+.fd-n{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.fd-s{text-align:right;font-size:12px;color:var(--faint);font-variant-numeric:tabular-nums}
+.fd-h{min-height:30px;cursor:default;border-bottom-color:var(--line);font-size:11px;font-weight:600;letter-spacing:.04em;text-transform:uppercase;color:var(--faint)}
+.fd-h:hover{background:none}
+.it-b[hidden]{display:none}
 .ph{display:flex;align-items:center;gap:6px;min-height:38px;padding:0 8px 0 12px;border-bottom:1px solid var(--line);font-weight:600;font-size:13px}
 .tr{display:flex;align-items:center;gap:5px;height:26px;padding:0 8px 0 calc(4px + var(--d,0) * 14px);border-radius:6px;font-size:13px;white-space:nowrap;cursor:pointer}
 .tr:hover{background:var(--hover)}
@@ -330,14 +352,19 @@ dialog.ga::backdrop{background:rgb(0 0 0 / .42)}
 .sb[open]>summary::before{transform:rotate(90deg)}
 
 /* ---- Home: cards in a grid, or rows in a list; what each holds; no button that acts ---- */
-.hm{max-width:1180px}
+.hm{max-width:1480px}
 .hm-h h2{display:flex;align-items:center;gap:8px}
-.hm-h>.hm-v{flex:none;align-self:center}
+/* The view's buttons and Add a repository: one group, one height, centred on the title's block. */
+.hm-h{align-items:center}
+.hm-h>.hm-ht{flex:1 1 auto;min-width:0}
+.hm-x{display:flex;align-items:center;gap:10px;flex:none}
+.hm-x .hm-v{height:32px;align-items:stretch}
+.hm-x .hm-v button{height:auto}
+.hm-x .btn{height:32px}
 .hm-v button{display:grid;place-items:center;width:32px;height:26px}
 .hm-g{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:12px}
 .hm-c{display:flex;flex-direction:column;gap:10px;padding:14px 12px 12px 14px;border:1px solid var(--line);border-radius:12px;background:var(--surface-2);cursor:pointer;min-width:0}
 .hm-c:hover{border-color:color-mix(in srgb,var(--accent) 45%,var(--line))}
-.hm-c.here{border-color:color-mix(in srgb,var(--accent) 60%,var(--line))}
 .hm-c.gone,.hm-r.gone{opacity:.7;cursor:default}
 .hm-c:focus-visible,.hm-r:focus-visible{outline:2px solid var(--accent);outline-offset:-2px}
 .hm-n{display:flex;align-items:center;gap:10px;min-width:0}
@@ -362,7 +389,25 @@ dialog.ga::backdrop{background:rgb(0 0 0 / .42)}
 .hm-err{font-size:12px;color:var(--warn)}
 .hm-add{min-height:150px;border:1px dashed var(--line);border-radius:12px;background:none;color:var(--dim);justify-content:center}
 .hm-add:hover{border-color:var(--accent);color:var(--text)}
-.hm-l .hm-r{display:grid;grid-template-columns:minmax(200px,1.3fr) minmax(160px,1fr) minmax(220px,1.4fr) 90px;align-items:center;gap:14px;min-height:52px;padding:6px 10px}
-.hm-l .hm-r .hm-sts{flex-wrap:nowrap;overflow:hidden}
-.hm-lc{text-align:right;font-size:12px;color:var(--faint);white-space:nowrap}
-@container gs (max-width:900px){.hm-l .hm-r{grid-template-columns:minmax(0,1fr) auto}.hm-l .hm-r .hm-sts,.hm-l .hm-r .hm-lc{display:none}}
+/* The list: a table. One column per number, right-aligned under its heading, so rows line up
+   whatever a repository holds; narrower, the less needed columns go first. */
+
+.hm-l{--cols:minmax(220px,2fr) minmax(150px,1.2fr) repeat(4,minmax(64px,.5fr)) minmax(72px,.55fr) minmax(170px,1.7fr) 28px}
+.hm-l .hm-r{display:grid;grid-template-columns:var(--cols);align-items:center;gap:0 16px;min-height:52px;padding:6px 8px 6px 10px;border-radius:8px}
+.hm-l .hm-r+.hm-r:not(.hm-hr){border-top:1px solid color-mix(in srgb,var(--line) 60%,transparent);border-radius:0}
+.hm-l .hm-r:not(.hm-hr):hover{background:var(--hover);border-radius:8px}
+.hm-l .hm-hr{min-height:30px;padding-top:0;padding-bottom:0;cursor:default;border-bottom:1px solid var(--line)}
+.hm-l .hm-hr:hover{background:none}
+.hm-th{font-size:11px;font-weight:600;letter-spacing:.04em;text-transform:uppercase;color:var(--faint);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.hm-th.n,.hm-num{text-align:right}
+.hm-num{font-size:13px;font-variant-numeric:tabular-nums;white-space:nowrap}
+.hm-l .hm-n{min-width:0}
+.hm-l .hm-pl{flex-wrap:nowrap;overflow:hidden}
+.hm-lt{display:flex;align-items:baseline;gap:8px;min-width:0;font-size:12px;white-space:nowrap}
+.hm-lt .hm-ls{flex:1 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;color:var(--dim)}
+.hm-lw{flex:none;color:var(--faint)}
+.hm-l .hm-r>.g-icon-btn{width:28px;height:28px}
+.hm-l .hm-err{grid-column:1/-1}
+@media (hover:hover){.hm-l .hm-r:not(:hover,:focus-within)>.g-icon-btn{visibility:hidden}}
+@container gs (max-width:1150px){.hm-l{--cols:minmax(200px,2fr) minmax(140px,1.2fr) repeat(2,minmax(64px,.5fr)) minmax(150px,1.6fr) 28px}.hm-l .hm-r>:nth-child(4),.hm-l .hm-r>:nth-child(6),.hm-l .hm-r>:nth-child(7){display:none}}
+@container gs (max-width:760px){.hm-l{--cols:minmax(0,1fr) auto 28px}.hm-l .hm-r>:nth-child(n+3):nth-child(-n+8){display:none}}

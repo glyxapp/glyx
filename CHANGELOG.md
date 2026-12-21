@@ -11,9 +11,9 @@ All notable changes to Glyx. The release workflow publishes the section of a ver
 
 ### Widgets and apps
 
-- *Git*: a repository opens at its **files**, as a branch has them committed. Pick a file to read it, see the commits that changed it (*History*), compare it with the same file on another branch (*Compare*), or see who wrote each line and when (*Blame*). The branch read is picked above the tree, without checking it out; files you changed and have not committed are marked in the tree.
-- *Git*: the tabs along the top are now icons down the left edge: *Files*, *Changes* (with its count), *Commits* and *Branches*. Stashes are under *Changes*, with a *Stash* button beside *Commit*; comparing branches is in the branch menu (*Compare dev with…*) and in *Branches*.
-- *Git*: the house button at the start of the bar lists your repositories, each with its branch, how many branches, tags, commits and files it has, their size, and its latest commit; the one open also shows its changes. Show them as cards or as a list.
+- *Git*: a repository opens at its **files**, as a branch has them committed. Pick a file to read it, see the commits that changed it (*History*), compare it with the same file on another branch (*Compare*), or see who wrote each line and when (*Blame*). The header shows the branch read and the path, as Azure DevOps does: pick another branch there without checking it out, or click a folder in the path to list it; files you changed and have not committed are marked in the tree.
+- *Git*: the tabs along the top are now icons down the left edge: *Files*, *Branches* and *Commits* at the top, *Changes* (with its count) at the bottom. Stashes are under *Changes*, with a *Stash* button beside *Commit*; comparing branches is in the branch menu (*Compare dev with…*) and in *Branches*.
+- *Git*: the house button at the start of the bar lists your repositories, each with its branch, how many branches, tags, commits and files it has, their size, and its latest commit; the one open also shows its changes. Show them as cards or as a table whose columns line up.
 
 ## [1.5.0] - 2026-12-21
 

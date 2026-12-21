@@ -10,7 +10,7 @@ The requirement throughout: **light, and never doing for the user what they did 
 
 ## 1. The card, Home and the rail
 
-A repository's screen is a bar (Home, the repository, the branch, fetch, pull, push), a **rail** of icons down the left edge (Files, Changes with its count, Commits, Branches), then the place's list and what is picked in it. Looking at something and what can be done to it stay apart: History, Compare and Blame are ways to look at the file picked, not places; comparing branches is done from a branch; stashes belong with Changes. As Azure DevOps and GitHub do.
+A repository's screen is a bar (Home, the repository, the branch, fetch, pull, push), a **rail** of icons down the left edge (Files, Branches, Commits at the top; Changes, with its count, alone at the bottom, where a commit is made), then the place's list and what is picked in it. Looking at something and what can be done to it stay apart: History, Compare and Blame are ways to look at the file picked, not places; comparing branches is done from a branch; stashes belong with Changes. As Azure DevOps and GitHub do.
 
 | Face | Answers | Read when |
 |---|---|---|
@@ -27,13 +27,13 @@ The repository's name, the branch, `↓n ↑n`, a line that counts (`2 staged ·
 
 ### 1.2 Home
 
-The house before the repository's name shows every repository added in place of the rail, as cards or as a list (the two buttons at the top right; kept in the package's storage `homeView`). Each says its branch, how many branches, tags, commits and files it has, the bytes of its files, its latest commit, its folder and where `origin` is (without a user or a password: `parse::bare_url`); the one open also its changes and `↑n ↓n`. Nothing on it pushes, pulls or commits: that is done in the repository. A click opens one; ⋯ shows its folder or removes it; *Add a repository…*. The numbers come from `git.summary`, read for each repository when Home opens (`symbolic-ref`, `for-each-ref`, `ls-tree -r -l HEAD`, `rev-list --count`, `log -1`, `count-objects`, `remote get-url`), never on a clock. The bar's branch and sync buttons are hidden meanwhile.
+The house before the repository's name shows every repository added in place of the rail, as cards or as a table whose columns line up (branch and changes, branches, tags, commits, files, size, latest commit; the two buttons at the top right; kept in the package's storage `homeView`). Each says its branch, how many branches, tags, commits and files it has, the bytes of its files, its latest commit, its folder and where `origin` is (without a user or a password: `parse::bare_url`); the one open also its changes and `↑n ↓n`. Nothing on it pushes, pulls or commits, and none is shown as picked (the bar's repository button hides): that is done in the repository. A click opens one; ⋯ shows its folder or removes it; *Add a repository…*. The numbers come from `git.summary`, read for each repository when Home opens (`symbolic-ref`, `for-each-ref`, `ls-tree -r -l HEAD`, `rev-list --count`, `log -1`, `count-objects`, `remote get-url`), never on a clock. The bar's branch and sync buttons are hidden meanwhile.
 
 ### 1.3 Files
 
-On the left, the tree of the branch read, as committed (`git.tree`, `git ls-tree`), its folders read as they are unfolded. Above it, the branch read: a click lists the branches and tags to read instead, without checking one out (*Back to dev* returns to the one checked out), the folders open staying open where that branch still has them. On the branch checked out, a file changed and not committed shows its letter, a folder holding one a dot.
+On the left, the tree of the branch read, as committed (`git.tree`, `git ls-tree`), its folders read as they are unfolded. The header on the right says where you are, as Azure DevOps does: the branch read as a chip, then the path, each folder in it a link (the folder icon is the top). The chip lists the branches and tags to read instead, without checking one out (*Back to dev* returns to the one checked out), the folders open staying open where that branch still has them. On the branch checked out, a file changed and not committed shows its letter, a folder holding one a dot.
 
-On the right, the file picked and four tabs:
+A folder picked (in the tree or the path; the top one when nothing is) lists its folders and files on the right, a click going into one, with its History. A file picked has four tabs:
 
 - **Content**: its lines numbered (`git.file`, `git cat-file blob`: no filter, no textconv), a binary file said as such, 2 MB at most.
 - **History**: the commits that changed it on the branch read (`git.log` with `paths`), and what the one picked did to it (`git.diff` `of: commit` with `paths`); its ⋯ opens the commit whole in Commits.

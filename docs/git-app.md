@@ -10,7 +10,7 @@ Yêu cầu xuyên suốt: **nhẹ và không bao giờ làm thay người dùng 
 
 ## 1. Thẻ, Home và thanh icon
 
-Màn hình của một repository gồm một thanh trên (Home, repository, nhánh, fetch, pull, push), một **thanh icon** dọc mép trái (Tệp, Thay đổi có số đếm, Commit, Nhánh), rồi danh sách của mục đó và thứ đang chọn trong danh sách. Xem một thứ và làm gì với nó được tách riêng: Lịch sử, So sánh, Blame là cách xem tệp đang chọn chứ không phải một nơi; so sánh nhánh là việc làm từ một nhánh; stash đi cùng Thay đổi. Giống cách Azure DevOps và GitHub làm.
+Màn hình của một repository gồm một thanh trên (Home, repository, nhánh, fetch, pull, push), một **thanh icon** dọc mép trái (Tệp, Nhánh, Commit ở trên; Thay đổi, có số đếm, nằm riêng ở đáy, nơi commit), rồi danh sách của mục đó và thứ đang chọn trong danh sách. Xem một thứ và làm gì với nó được tách riêng: Lịch sử, So sánh, Blame là cách xem tệp đang chọn chứ không phải một nơi; so sánh nhánh là việc làm từ một nhánh; stash đi cùng Thay đổi. Giống cách Azure DevOps và GitHub làm.
 
 | Mặt | Trả lời | Đọc khi nào |
 |---|---|---|
@@ -27,13 +27,13 @@ Tên repository, nhánh, `↓n ↑n`, một dòng đếm (`2 sẽ commit · 6 th
 
 ### 1.2 Home
 
-Ngôi nhà trước tên repository hiện mọi repository đã thêm thay cho thanh icon, dạng thẻ hoặc danh sách (hai nút góc trên bên phải; lưu trong storage `homeView` của gói). Mỗi repository cho biết nhánh hiện tại, số nhánh, tag, commit, số tệp và dung lượng tệp, commit cuối, thư mục và địa chỉ `origin` (đã bỏ user và mật khẩu: `parse::bare_url`); repository đang mở có thêm số thay đổi và `↑n ↓n`. Trên Home không có nút nào push, pull hay commit: những việc đó làm trong repository. Bấm để mở; ⋯ để mở thư mục hoặc bỏ khỏi danh sách; *Thêm repository…*. Các con số lấy từ `git.summary`, đọc cho từng repository khi mở Home (`symbolic-ref`, `for-each-ref`, `ls-tree -r -l HEAD`, `rev-list --count`, `log -1`, `count-objects`, `remote get-url`), không đọc theo nhịp. Trong lúc đó nút nhánh và các nút sync trên thanh được ẩn.
+Ngôi nhà trước tên repository hiện mọi repository đã thêm thay cho thanh icon, dạng thẻ hoặc dạng bảng thẳng cột (nhánh và thay đổi, số nhánh, tag, commit, tệp, dung lượng, commit cuối; hai nút góc trên bên phải; lưu trong storage `homeView` của gói). Mỗi repository cho biết nhánh hiện tại, số nhánh, tag, commit, số tệp và dung lượng tệp, commit cuối, thư mục và địa chỉ `origin` (đã bỏ user và mật khẩu: `parse::bare_url`); repository đang mở có thêm số thay đổi và `↑n ↓n`. Trên Home không có nút nào push, pull hay commit, và không repository nào hiện như đang được chọn (nút repository trên thanh được ẩn): những việc đó làm trong repository. Bấm để mở; ⋯ để mở thư mục hoặc bỏ khỏi danh sách; *Thêm repository…*. Các con số lấy từ `git.summary`, đọc cho từng repository khi mở Home (`symbolic-ref`, `for-each-ref`, `ls-tree -r -l HEAD`, `rev-list --count`, `log -1`, `count-objects`, `remote get-url`), không đọc theo nhịp. Trong lúc đó nút nhánh và các nút sync trên thanh được ẩn.
 
 ### 1.3 Tệp
 
-Bên trái là cây thư mục của nhánh đang xem, theo nội dung đã commit (`git.tree`, `git ls-tree`), mỗi thư mục chỉ đọc khi được mở ra. Phía trên là nhánh đang xem: bấm để chọn nhánh hoặc tag khác mà không checkout (*Về dev* để quay lại nhánh đang dùng); các thư mục đang mở vẫn mở nếu nhánh đó còn có. Trên nhánh đang dùng, tệp đã sửa mà chưa commit có chữ cái trạng thái, thư mục chứa tệp như vậy có một chấm.
+Bên trái là cây thư mục của nhánh đang xem, theo nội dung đã commit (`git.tree`, `git ls-tree`), mỗi thư mục chỉ đọc khi được mở ra. Thanh tiêu đề bên phải cho biết đang ở đâu, như Azure DevOps: nhánh đang xem dạng chip, rồi đường dẫn, mỗi thư mục trong đó bấm được (biểu tượng thư mục là thư mục gốc). Bấm chip để chọn nhánh hoặc tag khác mà không checkout (*Về dev* để quay lại nhánh đang dùng); các thư mục đang mở vẫn mở nếu nhánh đó còn có. Trên nhánh đang dùng, tệp đã sửa mà chưa commit có chữ cái trạng thái, thư mục chứa tệp như vậy có một chấm.
 
-Bên phải là tệp đang chọn với bốn tab:
+Chọn một thư mục (trong cây hoặc trên đường dẫn; chưa chọn gì thì là thư mục gốc) thì bên phải liệt kê thư mục và tệp bên trong, bấm để đi vào, kèm Lịch sử của thư mục. Chọn một tệp thì có bốn tab:
 
 - **Nội dung**: các dòng có đánh số (`git.file`, `git cat-file blob`: không filter, không textconv); tệp nhị phân thì báo là nhị phân; tối đa 2 MB.
 - **Lịch sử**: các commit đã sửa tệp trên nhánh đang xem (`git.log` có `paths`), và commit đang chọn đã làm gì với tệp (`git.diff` `of: commit` có `paths`); menu ⋯ mở cả commit ở mục Commit.
