@@ -416,8 +416,19 @@ pub fn rel_path(p: &str) -> Result<&str, String> {
         || p.contains('\0')
         || p.starts_with(['/', '\\'])
         || p.as_bytes().get(1) == Some(&b':')
-        || p.split(['/', '\\']).any(|part| part == "..");
+        || p.split(['/', '\\']).any(|part| part == ".." || windows_alias(part) || is_git_dir(part));
     if bad { Err(format!("not a path inside the repository: {p:?}")) } else { Ok(p) }
+}
+
+/// A part Windows reads as another name: one ending in a dot or a space (`.git.` is `.git`).
+fn windows_alias(part: &str) -> bool {
+    part.ends_with(['.', ' ']) && part != "."
+}
+
+/// Git's own folder, by its name or its short 8.3 name (`GIT~1`): never the page's to name.
+fn is_git_dir(part: &str) -> bool {
+    let p = part.to_ascii_lowercase();
+    p == ".git" || (p.starts_with("git~") && p[4..].chars().all(|c| c.is_ascii_digit()) && p.len() > 4)
 }
 
 /// A commit, a branch, a tag or a stash by name: one word git reads as a revision, never as an

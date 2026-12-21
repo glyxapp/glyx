@@ -827,7 +827,7 @@ const GitScreen = (() => {
     }
     if (got.cut) tail.push(el("div", "dm warn fv-n", T("fileCut", { size: size(got.size) })));
     // Edits not saved yet, kept while the user looked elsewhere: said over the file.
-    if (F.drafts?.has(path)) notes.unshift(el("div", "ed-draft", U.ico("pen"), el("span", "", T("draftKept")), U.btn(T("draftGoOn"), () => startEdit(path), "sm primary"), U.btn(T("draftDrop"), () => (F.drafts.delete(path), (F.shown = null), showTreeFile()), "sm quiet")));
+    if (F.drafts?.has(dk(path))) notes.unshift(el("div", "ed-draft", U.ico("pen"), el("span", "", T("draftKept")), U.btn(T("draftGoOn"), () => startEdit(path), "sm primary"), U.btn(T("draftDrop"), () => (F.drafts.delete(dk(path)), (F.shown = null), showTreeFile()), "sm quiet")));
     p.box.style.setProperty("--nw", nw);
     p.box.replaceChildren(...notes, ...rows, ...tail);
     p.box.scrollTop = 0;
@@ -908,7 +908,7 @@ const GitScreen = (() => {
     if (got.binary) return U.note(T("binaryFile", { size: size(got.size) }), "err"), null;
     if (got.exact === false) return U.note(T("editNotUtf8"), "err"), null;
     F.drafts ??= new Map();
-    return { path, orig: got.text, text: F.drafts.get(path) ?? got.text };
+    return { path, orig: got.text, text: F.drafts.get(dk(path)) ?? got.text };
   }
 
   async function startEdit(path) {
@@ -1039,6 +1039,9 @@ const GitScreen = (() => {
    * An editor of `path` in `box`: numbered lines beside a field; Save (Ctrl+S) writes the file
    * (host.git.write), Cancel (Esc) asks before dropping edits. `E`: `{ orig, text }`; `done(saved)`.
    */
+  /** A draft's key: its repository and its path, so one left in a repository stays there. */
+  const dk = (path) => `${repo()}|${path}`;
+
   function editorInto(box, path, E, done, o = {}) {
     const F = V.fs;
     F.drafts ??= new Map();
@@ -1048,8 +1051,12 @@ const GitScreen = (() => {
     area.setAttribute("aria-label", T("editing", { name: path }));
     const gutter = el("pre", "ed-g");
     // The line numbers, a line changed since the last commit marked (`o.marks`: line -> a, m, d).
+    // Drawn again only when the number of lines changes, not at every key.
+    let lines = -1;
     const count = () => {
       const n = area.value.split("\n").length;
+      if (n === lines) return void (gutter.scrollTop = area.scrollTop);
+      lines = n;
       const kids = [];
       for (let i = 1; i <= n; i++) {
         const m = o.marks?.get(i);
@@ -1071,7 +1078,7 @@ const GitScreen = (() => {
     mark();
     area.addEventListener("input", () => {
       E.text = area.value;
-      dirty() ? F.drafts.set(path, area.value) : F.drafts.delete(path);
+      dirty() ? F.drafts.set(dk(path), area.value) : F.drafts.delete(dk(path));
       count();
       mark();
     });
@@ -1094,7 +1101,7 @@ const GitScreen = (() => {
         U.note(e?.message || String(e), "err");
         return false;
       }
-      F.drafts.delete(path);
+      F.drafts.delete(dk(path));
       if (live?.area === area) live = null;
       await Git.refresh(true);
       done(true);
@@ -1107,14 +1114,14 @@ const GitScreen = (() => {
       dirty,
       save,
       drop: () => {
-        F.drafts.delete(path);
+        F.drafts.delete(dk(path));
         live = null;
         done(false);
       },
     };
     async function cancel() {
       if (dirty() && !(await U.ask(T("dropEditsQ", { name: GitDiff.split(path)[0] }), { ok: T("draftDrop"), danger: true }))) return area.focus();
-      F.drafts.delete(path);
+      F.drafts.delete(dk(path));
       if (live?.area === area) live = null;
       done(false);
     }
@@ -1752,7 +1759,8 @@ const GitScreen = (() => {
     };
     const b = U.btn(T("loadMore"), go, "hs-more fh-more");
     list.append(b);
-    list.addEventListener("scroll", () => list.scrollTop + list.clientHeight >= list.scrollHeight - 200 && go());
+    // One handler, put in place of the last one's: the list of a file's history is kept between draws.
+    list.onscroll = () => list.scrollTop + list.clientHeight >= list.scrollHeight - 200 && go();
   }
 
   /**
@@ -1771,6 +1779,9 @@ const GitScreen = (() => {
   function suggestAuthors(input, scope = () => ({})) {
     input.setAttribute("autocomplete", "off");
     input.setAttribute("aria-autocomplete", "list");
+    input.setAttribute("role", "combobox");
+    const boxId = `sg-${Math.random().toString(36).slice(2, 8)}`;
+    input.setAttribute("aria-controls", boxId);
     const cache = new Map();
     let box = null;
     let hit = [];
@@ -1801,6 +1812,7 @@ const GitScreen = (() => {
       if (!hit.length || !on) return close();
       if (!box) {
         box = el("div", "g-menu sg");
+        box.id = boxId;
         box.setAttribute("role", "listbox");
         // Inside the screen, so its icons and marks are drawn as the screen's are.
         (root || document.body).append(box);
@@ -1812,6 +1824,8 @@ const GitScreen = (() => {
       box.replaceChildren(...hit.map((a, i) => {
         const b = el("button", `g-mi sg-i${i === at ? " on" : ""}`, U.ico("user"), el("span", "sg-t", marked("sg-n", a.name, q), el("span", "sg-e", `${a.email} · ${T("commitsN", { n: a.commits })}`)));
         b.type = "button";
+        b.id = `${boxId}-${i}`;
+        b.tabIndex = -1;
         b.setAttribute("role", "option");
         b.setAttribute("aria-selected", String(i === at));
         // Before the field loses the focus.
@@ -1828,6 +1842,7 @@ const GitScreen = (() => {
       if (hit.length === 1 && hit[0].name.toLowerCase() === q) hit = [];
       at = Math.min(at, hit.length - 1);
       draw();
+      at >= 0 ? input.setAttribute("aria-activedescendant", `${boxId}-${at}`) : input.removeAttribute("aria-activedescendant");
     };
     input.addEventListener("focus", () => ((on = true), show()));
     // A press anywhere else closes it, as the field may keep the focus in a window without it.
@@ -1840,6 +1855,7 @@ const GitScreen = (() => {
         e.preventDefault();
         at = (at + (e.key === "ArrowDown" ? 1 : -1) + hit.length) % hit.length;
         draw();
+        input.setAttribute("aria-activedescendant", `${boxId}-${at}`);
       } else if (e.key === "Enter" && at >= 0) (e.preventDefault(), e.stopPropagation(), take(hit[at]));
       else if (e.key === "Escape") (e.preventDefault(), e.stopImmediatePropagation(), close());
     });
@@ -2260,7 +2276,9 @@ const GitScreen = (() => {
     const into = base ? base.replace(/^[^/]+\//, (m) => ((V.br.remotes || []).includes(m.slice(0, -1)) ? "" : m)) : "";
     const q = encodeURIComponent;
     if (/dev\.azure\.com|visualstudio\.com/.test(u)) return `${u}/pullrequestcreate?sourceRef=${q(head)}${into ? `&targetRef=${q(into)}` : ""}`;
-    if (/github\.com/.test(u)) return `${u}/compare/${into ? `${into}...` : ""}${head}?expand=1`;
+    // A branch's name in GitHub's path: its slashes kept, the rest encoded (fix#12 is not fix).
+    const qp = (n) => q(n).replace(/%2F/g, "/");
+    if (/github\.com/.test(u)) return `${u}/compare/${into ? `${qp(into)}...` : ""}${qp(head)}?expand=1`;
     if (/gitlab/.test(u)) return `${u}/-/merge_requests/new?merge_request[source_branch]=${q(head)}${into ? `&merge_request[target_branch]=${q(into)}` : ""}`;
     return null;
   }
@@ -2406,13 +2424,16 @@ const GitScreen = (() => {
       B.defBase = typeof d === "string" ? d : null;
     }
     const want = B.cmpBase || B.defBase || null;
-    const key = `${repo()}|${S.status?.head || ""}|${want || ""}`;
+    const key = `${repo()}|${S.status?.oid || ""}|${want || ""}`;
     if (B.statsKey !== key) {
       B.statsKey = key;
       B.stats = null;
       b.tbody.replaceChildren(el("div", "dm", T("loading")));
       try {
-        B.stats = await host.git.branchStats({ repo: repo(), ...(want ? { base: want } : {}) });
+        const got = await host.git.branchStats({ repo: repo(), ...(want ? { base: want } : {}) });
+        // An answer for a repository or a base no longer looked at is dropped, not kept.
+        if (B.statsKey !== key) return;
+        B.stats = got;
       } catch (e) {
         if (B.statsKey === key) b.tbody.replaceChildren(el("div", "dm warn", e?.message || String(e)));
         return;
@@ -2464,11 +2485,17 @@ const GitScreen = (() => {
         const r = el("div", "btr btr-d", el("div", "btc btc-n", twisty(open), U.ico("folder"), el("span", "btn-n", name), el("span", "cs-n", String(count(d)))));
         r.style.setProperty("--d", depth);
         r.dataset.key = p;
-        r.addEventListener("click", () => {
+        r.tabIndex = 0;
+        r.setAttribute("role", "row");
+        r.setAttribute("aria-expanded", String(open));
+        const fold = () => {
           B.tfold ??= new Set();
           B.tfold.has(p) ? B.tfold.delete(p) : B.tfold.add(p);
           drawTable();
-        });
+          b.tbody.querySelector(`.btr-d[data-key="${CSS.escape(p)}"]`)?.focus();
+        };
+        r.addEventListener("click", fold);
+        r.addEventListener("keydown", (e) => (e.key === "Enter" || e.key === " " || (e.key === "ArrowLeft" && open) || (e.key === "ArrowRight" && !open)) && (e.preventDefault(), fold()));
         rows.push(r);
         if (open) walk(d, depth + 1, p);
       }
@@ -2507,12 +2534,18 @@ const GitScreen = (() => {
         r.dataset.key = x.name;
         r.querySelector(".btc-t").title = U.when(x.time);
         r.addEventListener("click", (e) => !e.target.closest("button") && openBranch(x.name));
+        r.tabIndex = 0;
+        r.setAttribute("role", "row");
+        r.addEventListener("keydown", (e) => e.target === r && (e.key === "Enter" || e.key === " ") && (e.preventDefault(), openBranch(x.name)));
         rows.push(r);
       }
     };
     walk(root, 0, "");
     const head = el("div", "btr btr-h", ...["thBranch", "thCommit", "thAuthor", "thDate", "thBehindAhead", ""].map((k, i) => el("div", `btc${i === 4 ? " btc-ba" : ""}`, k ? T(k) : "")));
     const sc = b.tbody.scrollTop;
+    b.tbody.setAttribute("role", "table");
+    b.tbody.setAttribute("aria-label", T("branchesTitle"));
+    head.setAttribute("role", "row");
     b.tbody.replaceChildren(head, ...(rows.length ? rows : [el("div", "dm", T("noBranches"))]));
     b.tbody.scrollTop = sc;
   }
@@ -2645,7 +2678,7 @@ const GitScreen = (() => {
         crumbUp(),
         ...(!comparing ? me : B.flip ? [pick, vs, ...me] : [...me, vs, pick]),
         flip,
-        !comparing && x.upstream ? el("span", "bh-up", `→ ${x.upstream}${x.ahead ? ` ↑${x.ahead}` : ""}${x.behind ? ` ↓${x.behind}` : ""}`) : null,
+        !comparing && x.upstream ? el("span", "bh-us", `→ ${x.upstream}${x.ahead ? ` ↑${x.ahead}` : ""}${x.behind ? ` ↓${x.behind}` : ""}`) : null,
         el("span", "g-grow"),
         ...acts,
       ),
@@ -3293,7 +3326,7 @@ const GitScreen = (() => {
       // Another repository: nothing of the one before is kept.
       Object.assign(V.hist, { commits: [], rows: [], lanes: [], more: false, loaded: false, sel: null, detail: null, all: false, ref: null, search: "", author: "", file: "", since: "", until: "", id: "" });
       P.history.drawFilters?.();
-      Object.assign(V.br, { list: null, sel: null, base: null });
+      Object.assign(V.br, { list: null, sel: null, base: null, stats: null, statsKey: null, log: null, logKey: null });
       Object.assign(V.st, { list: null, sel: null, shown: null, pane: false });
       V.fs.ref = null;
       V.fs.shown = null;
@@ -3333,7 +3366,14 @@ const GitScreen = (() => {
       if (!e.altKey || e.ctrlKey || e.metaKey || e.shiftKey) return;
       if (e.key === "ArrowLeft" || e.key === "ArrowRight") (e.preventDefault(), go(e.key === "ArrowLeft" ? -1 : 1));
     });
-    document.addEventListener("contextmenu", (e) => onContext(e, e.clientX, e.clientY));
+    // A menu asked by the keyboard (the Menu key) comes at 0,0: under the row then, as Shift+F10's.
+    document.addEventListener("contextmenu", (e) => {
+      if (!e.clientX && !e.clientY && e.target instanceof Element) {
+        const r = e.target.getBoundingClientRect();
+        return onContext(e, r.left + 16, r.bottom);
+      }
+      onContext(e, e.clientX, e.clientY);
+    });
     // The menu key and Shift+F10: the menu of the row that has the focus, under it.
     document.addEventListener("keydown", (e) => {
       if (e.key !== "ContextMenu" && !(e.key === "F10" && e.shiftKey)) return;

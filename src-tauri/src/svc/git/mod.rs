@@ -274,6 +274,10 @@ pub fn ignore(dir: &Path, args: &Value) -> Res {
     let lock = writing(dir);
     let _one = lock.lock().unwrap_or_else(|e| e.into_inner());
     let file = dir.join(".gitignore");
+    // A link would have the lines written wherever it points, outside the repository.
+    if std::fs::symlink_metadata(&file).is_ok_and(|m| !m.file_type().is_file()) {
+        return Err(Error::Bad(".gitignore is not a file (a link or a folder): add the lines yourself".into()));
+    }
     let mut text = std::fs::read_to_string(&file).unwrap_or_default();
     let have: std::collections::HashSet<String> = text.lines().map(|l| l.trim_end().to_string()).collect();
     let crlf = text.contains("\r\n");
@@ -406,7 +410,8 @@ pub fn authors(dir: &Path, args: &Value) -> Res {
 /// when there is one; else `main`, `master`, or the branch checked out.
 fn default_branch(dir: &Path) -> Option<String> {
     let local = |n: &str| Run::read(dir, ["rev-parse", "--verify", "-q", &format!("refs/heads/{n}")]).go().is_ok_and(|o| o.ok());
-    if let Ok(o) = Run::read(dir, ["symbolic-ref", "-q", "--short", "refs/remotes/origin/HEAD"]).go() {
+    let remote = remotes(dir).into_iter().find(|r| r == "origin").or_else(|| remotes(dir).into_iter().next()).unwrap_or_else(|| "origin".into());
+    if let Ok(o) = Run::read(dir, ["symbolic-ref", "-q", "--short", &format!("refs/remotes/{remote}/HEAD")]).go() {
         let r = o.text().trim().to_string();
         if o.ok() && !r.is_empty() {
             let short = r.split_once('/').map_or(r.as_str(), |(_, b)| b).to_string();
@@ -434,10 +439,17 @@ pub fn branch_stats(dir: &Path, args: &Value) -> Res {
         Some(b) => Some(b.to_string()),
         None => default_branch(dir),
     };
+    // The base as its commit's hex id: a name goes into a format git reads, and a name may hold
+    // `%(…)` (a branch named `x)%(signature)` would make git run the repository's gpg.program).
+    let oid = base.as_deref().and_then(|b| {
+        let o = Run::read(dir, ["rev-parse", "--verify", "-q", "--end-of-options", &format!("{b}^{{commit}}")]).go().ok().filter(Out::ok)?;
+        let id = o.text().trim().to_string();
+        (id.len() >= 40 && id.chars().all(|c| c.is_ascii_hexdigit())).then_some(id)
+    });
     let fmt = |ab: bool| {
         let mut f = String::from("--format=%(refname)%1f%(objectname:short)%1f%(authorname)%1f%(authordate:unix)");
-        if let (true, Some(b)) = (ab, &base) {
-            f.push_str(&format!("%1f%(ahead-behind:{b})"));
+        if let (true, Some(id)) = (ab, &oid) {
+            f.push_str(&format!("%1f%(ahead-behind:{id})"));
         }
         f
     };
@@ -913,7 +925,10 @@ pub fn summary(dir: &Path, _args: &Value) -> Res {
         let kib: u64 = o.text().lines().filter_map(|l| l.strip_prefix("size: ").or_else(|| l.strip_prefix("size-pack: "))).filter_map(|n| n.trim().parse::<u64>().ok()).sum();
         v["disk"] = json!(kib * 1024);
     }
-    if let Some(o) = read(&["remote", "get-url", "origin"]) {
+    // Where it is pushed: origin, else its first remote.
+    let names = remotes(dir);
+    let remote = names.iter().find(|r| *r == "origin").or(names.first());
+    if let Some(o) = remote.and_then(|r| read(&["remote", "get-url", r.as_str()])) {
         v["remote"] = json!(parse::bare_url(&o.text()));
     }
     Ok(v)
@@ -930,6 +945,10 @@ pub fn work_file(dir: &Path, args: &Value) -> Res<PathBuf> {
     let rel = parse::rel_path(rel).map_err(bad)?;
     if rel.split(['/', '\\']).any(|part| part.eq_ignore_ascii_case(".git")) {
         return Err(Error::Bad("a file of git's own folder is not the page's".into()));
+    }
+    // On Windows `a.txt:x` is a hidden stream of a.txt, not a file of the working folder.
+    if rel.contains(':') {
+        return Err(Error::Bad(format!("{rel} is not a file of the working folder")));
     }
     let place = dir.join(rel.replace('/', std::path::MAIN_SEPARATOR_STR));
     let meta = std::fs::symlink_metadata(&place).map_err(|_| Error::Git(format!("{rel} is not in the working folder")))?;

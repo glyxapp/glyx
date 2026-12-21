@@ -190,7 +190,10 @@ html[data-scheme=light] :is(.gs,.gm,.ga){color-scheme:light}
 .rc.tag{color:var(--warn)}
 .rc.warn{color:var(--warn)}
 .hs-more{margin:8px auto;display:flex}
-.ci,.bh{padding:12px 14px 10px 16px;border-bottom:1px solid var(--line)}
+.ci{padding:12px 14px 10px 16px;border-bottom:1px solid var(--line)}
+/* A branch page's header, as high as Files' (38 px) so the tabs under it start at one height. */
+.bh{display:flex;align-items:center;min-height:38px;padding:3px 8px 3px 16px;border-bottom:1px solid var(--line)}
+.bh>.bh-t{flex:1 1 auto}
 .ci-h,.bh-t{display:flex;align-items:center;gap:8px;min-width:0}
 .ci-s,.bh-t h2{flex:0 1 auto;min-width:0;margin:0;font-size:14px;font-weight:600;line-height:1.35;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .ci-s{flex:1 1 0;white-space:normal;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2}
@@ -274,9 +277,6 @@ dialog.ga::backdrop{background:rgb(0 0 0 / .42)}
 .hm-t{flex:1 1 auto;min-width:0}
 .hm-n{display:flex;align-items:center;gap:8px;min-width:0;font-size:14px;white-space:nowrap}
 .hm-n b{font-weight:600;overflow:hidden;text-overflow:ellipsis}
-.hm-b{display:inline-flex;align-items:center;gap:4px;font-size:12px;color:var(--dim);overflow:hidden;text-overflow:ellipsis}
-.gs .hm-b svg{width:13px;height:13px;color:var(--accent)}
-.hm-c{font-size:12px;color:var(--dim);font-variant-numeric:tabular-nums}
 .hm-p{margin-top:2px;font-size:12px;color:var(--faint);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .hm-r .g-icon-btn{flex:none;width:28px;height:28px}
 @media (hover:hover){.hm-r:not(:hover,:focus-within) .g-icon-btn{visibility:hidden}}
@@ -464,9 +464,9 @@ dialog.ga::backdrop{background:rgb(0 0 0 / .42)}
 .fs-ref.same{border-color:transparent;background:none;color:var(--dim);font-weight:500}
 .fs-ref.same:hover{background:var(--hover);color:var(--text)}
 .bb>.bt-tree{flex:1 1 auto;min-height:0}
-.bt-crumb{flex:0 1 auto;min-width:0;margin-left:auto;align-self:center}
+.bt-crumb{flex:0 1 auto;min-width:0;margin-left:12px;align-self:center}
 .bt{align-items:stretch}
-.bh-up{flex:0 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:12px;color:var(--faint)}
+.bh-us{flex:0 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:12px;color:var(--faint)}
 
 
 /* Commits' search: what to look in, then the field; how many it found under them. */
@@ -514,8 +514,6 @@ dialog.ga::backdrop{background:rgb(0 0 0 / .42)}
 .hx-b .hs-q{flex:0 1 560px;min-width:220px;position:relative}
 .hx-b .hs-f{height:30px;padding-right:30px}
 .hx-b .hs-sc{height:30px}
-.hx-b .hs-x{position:absolute;right:3px;top:3px;width:24px;height:24px}
-.hx-b .hs-x[hidden]{display:none}
 .hx-b .g-seg{flex:none}
 .hx-b .g-seg button{height:26px;font-size:12px;flex:none;padding:0 12px}
 .hx-b .hs-n{padding:0;margin-left:auto;white-space:nowrap}
@@ -540,7 +538,7 @@ dialog.ga::backdrop{background:rgb(0 0 0 / .42)}
 .hx-l{display:inline-flex;align-items:center;gap:6px;height:30px;padding-left:8px;border:1px solid var(--field-border);border-radius:7px;background:var(--surface);color:var(--faint);font-size:12px;cursor:text}
 .gs .hx-l svg{width:13px;height:13px}
 .hx-l .hx-f{height:28px;border:0;background:none;padding-left:0}
-.hx-l .hx-a,.hx-l .hx-p{width:130px}
+.hx-l .hx-a{width:130px}
 .hx-l .hx-i{width:90px;font-family:var(--mono)}
 .hx-l.hx-dl .hx-f{width:118px;color-scheme:inherit}
 .hx-hash{font-weight:600}
@@ -556,7 +554,7 @@ dialog.ga::backdrop{background:rgb(0 0 0 / .42)}
    one hash wide, the words the widest, the author half of that; the count and Clear at the end. */
 .hx-b{gap:8px;padding:10px 12px}
 .hx-b>*{flex:none}
-.hx-b :is(.hx-br,.hs-q,.hx-l){height:34px;border:1px solid color-mix(in srgb,var(--text) 11%,transparent);border-radius:8px;background:color-mix(in srgb,var(--text) 4%,var(--surface));transition:border-color .15s,box-shadow .15s,background .15s,opacity .15s}
+.hx-b :is(.hx-br,.hs-q,.hx-l){height:32px;border:1px solid color-mix(in srgb,var(--text) 11%,transparent);border-radius:8px;background:color-mix(in srgb,var(--text) 4%,var(--surface));transition:border-color .15s,box-shadow .15s,background .15s,opacity .15s}
 .hx-b :is(.hx-br,.hs-q,.hx-l):hover{border-color:color-mix(in srgb,var(--text) 20%,transparent)}
 .hx-b :is(.hs-q,.hx-l):focus-within,.hx-b .hx-br[aria-expanded=true]{border-color:color-mix(in srgb,var(--accent) 65%,transparent);box-shadow:0 0 0 3px color-mix(in srgb,var(--accent) 16%,transparent);background:var(--surface)}
 .hx-b .hx-br{max-width:190px;padding:0 10px;font-size:13px}
@@ -564,8 +562,8 @@ dialog.ga::backdrop{background:rgb(0 0 0 / .42)}
 .hx-b .hs-q{display:flex;align-items:center;flex:2 1 320px;min-width:240px;max-width:none;overflow:hidden}
 .hx-b .hx-l:not(.hx-il):not(.hx-dl){flex:1 1 200px;min-width:170px;max-width:300px}
 .hx-b .hx-l{padding-left:10px;gap:7px}
-.hx-b .hx-l .hx-f,.hx-b .hs-q .hx-f{flex:1 1 auto;width:auto;min-width:0;height:32px;padding:0 10px 0 0;border:0;border-radius:0;background:none;font-size:13px;outline:none}
-.hx-b .hs-q .hs-sc{height:32px;padding:0 6px 0 10px;border:0;border-right:1px solid color-mix(in srgb,var(--text) 10%,transparent);border-radius:0;background:none}
+.hx-b .hx-l .hx-f,.hx-b .hs-q .hx-f{flex:1 1 auto;width:auto;min-width:0;height:30px;padding:0 10px 0 0;border:0;border-radius:0;background:none;font-size:13px;outline:none}
+.hx-b .hs-q .hs-sc{height:30px;padding:0 6px 0 10px;border:0;border-right:1px solid color-mix(in srgb,var(--text) 10%,transparent);border-radius:0;background:none}
 .hx-b .hs-q .hx-q{padding-left:10px}
 .hx-b .hx-l.hx-dl .hx-f{flex:none;width:128px}
 .hx-b .hx-il .hx-f{font-family:var(--mono)}
@@ -648,11 +646,12 @@ dialog.ga::backdrop{background:rgb(0 0 0 / .42)}
 .hb{gap:10px;padding:8px 16px 8px 12px}
 .hb .fb-ql{flex:1 1 auto;max-width:none}
 .hb .fb-al{flex:0 0 220px}
-.hb .hx-l{height:30px}
-.hb .fh-v{height:30px;box-sizing:border-box;align-items:center}
+.hb .hx-l{height:32px}
+.hb .hx-l .hx-f{height:30px}
+.hb .fh-v{height:32px;box-sizing:border-box;align-items:center}
 .hb .fh-v .g-icon-btn{height:26px;width:28px}
 .hb .fb-n:empty{display:none}
-.hb .fb-n{margin-left:0;padding:0 2px}
+.hb .fb-n{flex:none;margin-left:0;padding:0 2px}
 @container (max-width:620px){.hb .fb-al{flex-basis:150px}}
 
 /* ---- Branches as a table, as Azure DevOps lists them (no branch picked): a head with the title,
@@ -675,7 +674,7 @@ dialog.ga::backdrop{background:rgb(0 0 0 / .42)}
 .btb-b{flex:1 1 auto;min-height:0;overflow:auto;padding:0 12px 16px}
 .btr{display:grid;grid-template-columns:minmax(240px,1fr) 92px minmax(120px,190px) 120px 170px 40px;align-items:center;min-height:40px;padding:0 8px;border-bottom:1px solid color-mix(in srgb,var(--line) 70%,transparent);font-size:13px;cursor:pointer}
 .btr:not(.btr-h):hover{background:var(--hover)}
-.btr-h{position:sticky;top:0;z-index:1;min-height:34px;background:var(--surface);border-bottom-color:var(--line);font-size:11.5px;font-weight:600;color:var(--faint);cursor:default}
+.btr-h{position:sticky;top:0;z-index:1;min-height:34px;background:var(--surface);border-bottom-color:var(--line);font-size:11px;font-weight:600;letter-spacing:.04em;text-transform:uppercase;color:var(--faint);cursor:default}
 .btc{min-width:0;padding:0 8px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .btc-n{display:flex;align-items:center;gap:7px;padding-left:calc(8px + var(--d,0) * 20px)}
 .gs .btc-n svg{flex:none;width:14px;height:14px;color:var(--faint)}
@@ -758,3 +757,10 @@ dialog.ga::backdrop{background:rgb(0 0 0 / .42)}
 .sg-n{font-size:13px;font-weight:600;color:var(--text);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .sg-e{font-size:11.5px;color:var(--faint);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .sg .sg-i.on,.sg .sg-i:hover{background:var(--hover)}
+
+/* ---- From the review (2026-12-22): the commit's bar in a branch's history fills its row, its
+   buttons at the right; beside the list the history's author field takes what is left; the
+   Branches table and the author box show where the keyboard is. */
+.bl-h .fh-t{max-width:none}
+.fh.open.lay-beside>.hb .fb-al{flex:1 1 auto}
+.btr:focus-visible{outline:2px solid var(--accent);outline-offset:-2px}

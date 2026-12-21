@@ -394,6 +394,31 @@ fn every_branch_is_counted_behind_and_ahead_of_the_default_one() {
 }
 
 #[test]
+fn a_base_named_with_a_format_counts_from_its_commit_and_runs_nothing() {
+    let Some(r) = Repo::new("stats-fmt") else { return };
+    r.write("a.txt", "one\n");
+    r.commit_all("First");
+    // A name git allows that reads as a format if it were written into one.
+    r.git(&["branch", "x)%(signature)"]);
+    let t = branch_stats(r.dir(), &json!({ "base": "x)%(signature)" })).unwrap();
+    let m = t["branches"].as_array().unwrap().iter().find(|b| b["name"] == "main").unwrap().clone();
+    assert_eq!((m["ahead"].as_u64(), m["behind"].as_u64()), (Some(0), Some(0)), "{t}");
+    assert!(t["branches"].as_array().unwrap().iter().all(|b| b["name"].as_str().is_some_and(|n| !n.contains("gpg"))));
+}
+
+#[test]
+fn a_path_windows_reads_as_git_s_folder_is_refused() {
+    for p in [".git./config", ".git /config", "GIT~1/config", "a/.GIT/HEAD", "dir./f", "f "] {
+        assert!(parse::rel_path(p).is_err(), "{p} should be refused");
+    }
+    for p in [".github/workflows/ci.yml", ".gitignore", "src/a.b.c", "git~notes.txt", "./x"] {
+        assert!(parse::rel_path(p).is_ok(), "{p} should pass");
+    }
+    // A stream of a file is not a file of the working folder to read or write.
+    assert!(work_file(std::env::temp_dir().as_path(), &json!({ "path": "x.txt:stream" })).is_err());
+}
+
+#[test]
 fn a_new_branch_from_a_remote_one_tracks_it_or_not() {
     let Some(r) = Repo::new("track") else { return };
     let Some(remote) = Repo::new("track-remote") else { return };
