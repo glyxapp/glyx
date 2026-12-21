@@ -1684,7 +1684,9 @@ const GitScreen = (() => {
   const LANE = 12;
   const ROW = 44;
   const SVGNS = "http://www.w3.org/2000/svg";
-  function graphCell(g, lanes) {
+  /** A row's piece of the graph, `ROW` high, or `h` for a list whose rows are another height. */
+  function graphCell(g, lanes, h = ROW) {
+    const ROW = h;
     const w = Math.min(lanes, 9) * LANE + 8;
     const s = document.createElementNS(SVGNS, "svg");
     s.setAttribute("class", "cg");
@@ -1850,6 +1852,8 @@ const GitScreen = (() => {
         V.histDense = k;
         host.storage.set("histDense", k).catch(() => {});
         for (const l of document.querySelectorAll(".fh-l")) l.classList.toggle("dense", k);
+        // A branch's history draws its graph again, its rows another height now.
+        if (V.tab === "branches" && V.br.sel && V.br.hon) branchLog(...V.br.hon);
         for (const x of document.querySelectorAll(".fh-v button")) x.setAttribute("aria-pressed", String((x.dataset.dense === "1") === k));
       });
       b.dataset.dense = k ? "1" : "0";
@@ -1864,7 +1868,7 @@ const GitScreen = (() => {
     const row = el(
       "div",
       "cr",
-      g ? graphCell(g, lanes) : null,
+      g ? graphCell(g, lanes, hl.rowH) : null,
       el("div", "cr-b", el("div", "cr-s", ...c.refs.slice(0, 3).map(refChip), c.refs.length > 3 ? el("span", "rc", `+${c.refs.length - 3}`) : null, marked("cr-t", c.subject, hl.subject)), hl.icons
         // A history's row: who, when and which, each after its icon, in columns of their own.
         ? el("div", "cr-m cr-mi", el("span", "cr-a", U.ico("user"), el("span", "", c.author)), el("span", "cr-w", U.ico("clock"), el("span", "", U.rel(c.time))), el("span", "cr-h", U.ico("hash"), el("span", "mono", id)))
@@ -2529,6 +2533,15 @@ const GitScreen = (() => {
     return B.list.find((b) => b.kind === "local" && !b.current && /^(main|master|dev|develop)$/.test(b.name))?.name || null;
   }
 
+  /** A branch's name over its page, a click on it a list of the others to go to (it narrows as typed). */
+  function namePicker(x) {
+    const b = el("button", "bh-pick", el("h2", "", x.name), U.ico("chevron"));
+    b.type = "button";
+    b.title = T("otherBranch");
+    b.addEventListener("click", async () => U.menu(b, branchList({ all: await branches(), kinds: ["local", "remote"], checked: (y) => y.name === x.name, pick: (y) => openBranch(y.name) }), { wide: true }));
+    return b;
+  }
+
   /** "Branches /" before a branch's name: back to the table of every branch. */
   function crumbUp() {
     const up = el("button", "bh-up", T("branchesTitle"));
@@ -2542,6 +2555,8 @@ const GitScreen = (() => {
     const b = P.branches;
     const x = (B.list || []).find((y) => y.name === B.sel);
     b.node.classList.toggle("tbl", !x);
+    // A branch's page has the pane to itself: the table is the list of branches, its name a picker.
+    b.node.classList.toggle("bpage", !!x);
     if (!x) return drawTable();
     const cur = B.list.find((y) => y.current);
     const curName = cur?.name || "HEAD";
@@ -2552,15 +2567,32 @@ const GitScreen = (() => {
     if (!x.current && cur) acts.push(U.btn(T("mergeInto", { branch: curName }), () => op(null, (id) => host.git.act({ repo: id, do: "merge", ref: x.name }), said(T("mergeCommit"))).then(after), "sm"));
     const items = branchItems(x, false);
     acts.push(U.iconBtn("dots", T("more"), (e, btn) => U.menu(btn, items, { right: true })));
+    // Looking at a branch is its history first; comparing it is a tab of its own, run only when
+    // asked for (a remote's branch against the one checked out can be thousands of files).
+    const view = ["content", "compare"].includes(B.view) ? B.view : "history";
+    // Comparing, the other side is named in the header, by the branch's own name: this one
+    // against that one (picked from a list that narrows as it is typed), ⇄ turning it round.
+    const comparing = view === "compare" && !!base;
+    const pick = comparing ? branchPicker(base, { exclude: x.name, pick: (y) => ((B.base = y.name), showBranch(), remember()) }) : null;
+    const flip = comparing ? U.iconBtn("swap", T("swapSides"), () => ((B.flip = !B.flip), showBranch(), remember()), `bx-flip${B.flip ? " on" : ""}`) : null;
+    flip?.setAttribute("aria-pressed", String(!!B.flip));
+    const me = [U.ico(x.kind === "tag" ? "tag" : x.kind === "remote" ? "cloud" : "branch"), namePicker(x), x.current ? el("span", "rc head", T("current")) : null];
+    const vs = el("span", "bh-vs", T("against"));
     U.put(
       b.head,
       // One line: the branch, where it pushes (dim), what can be done. Its latest commit is the
       // first of History below, so it is not said here too.
-      el("div", "bh-t", crumbUp(), U.ico(x.kind === "tag" ? "tag" : x.kind === "remote" ? "cloud" : "branch"), el("h2", "", x.name), x.current ? el("span", "rc head", T("current")) : null, x.upstream ? el("span", "bh-up", `→ ${x.upstream}${x.ahead ? ` ↑${x.ahead}` : ""}${x.behind ? ` ↓${x.behind}` : ""}`) : null, el("span", "g-grow"), ...acts),
+      el(
+        "div",
+        "bh-t",
+        crumbUp(),
+        ...(!comparing ? me : B.flip ? [pick, vs, ...me] : [...me, vs, pick]),
+        flip,
+        !comparing && x.upstream ? el("span", "bh-up", `→ ${x.upstream}${x.ahead ? ` ↑${x.ahead}` : ""}${x.behind ? ` ↓${x.behind}` : ""}`) : null,
+        el("span", "g-grow"),
+        ...acts,
+      ),
     );
-    // Looking at a branch is its history first; comparing it is a tab of its own, run only when
-    // asked for (a remote's branch against the one checked out can be thousands of files).
-    const view = ["content", "compare"].includes(B.view) ? B.view : "history";
     const tabs = el("nav", "it bt");
     tabs.setAttribute("role", "tablist");
     for (const [k, label] of [["content", T("fileContent")], ["history", T("fileHistory")], ["compare", T("fileCompare")]]) {
@@ -2576,43 +2608,40 @@ const GitScreen = (() => {
     if (view === "content") return branchTree(x, tabs);
     if (!base) return b.body.replaceChildren(tabs, el("div", "dm", T("noUpstream")));
 
-    // The comparison's own bar: against which branch, how, and files or commits.
-    // The other branch, picked from a list that narrows as it is typed; ⇄ turns the comparison
-    // round: what it has that this one has not (the "behind" of the other way).
-    const pick = branchPicker(base, { exclude: x.name, pick: (y) => ((B.base = y.name), showBranch(), remember()) });
-    const flip = U.iconBtn("swap", T("swapSides"), () => ((B.flip = !B.flip), showBranch(), remember()), `bx-flip${B.flip ? " on" : ""}`);
-    flip.setAttribute("aria-pressed", String(!!B.flip));
+    // The comparison's own bar, under the header that names its two sides: how far apart, then
+    // files or commits, and what is compared.
     // The two sides, in the order they are compared: `head` against `base`.
     const [head, against] = B.flip ? [base, x.name] : [x.name, base];
-    const seg = (pairs, value, set) => {
-      const s = el("div", "g-seg");
-      for (const [v, label, hint] of pairs) {
-        const bt = el("button", "", label);
-        bt.type = "button";
-        bt.title = hint || "";
-        bt.setAttribute("aria-pressed", String(v === value));
-        bt.addEventListener("click", () => (set(v), showBranch()));
-        s.append(bt);
-      }
-      return s;
-    };
+    // The two sides as chips, ⇄ between them; how far apart, once read; then what to see (files or
+    // commits, their counts once read) and, in a menu of its own, what is compared.
+    const ahead = el("span", "bx-ab up");
+    const behind = el("span", "bx-ab down");
     const sum = el("span", "bx-s", T("loading"));
-    const bar = el(
-      "div",
-      "bx",
-      ...(B.flip ? [pick, el("span", "bx-l", T("against"))] : [el("span", "bx-l", T("compareHead", { head: x.name, base: "" }))]),
-      B.flip ? el("b", "bx-n", x.name) : pick,
-      flip,
-      sum,
-      el("span", "g-grow"),
-      seg([[true, T("sincePart"), T("sincePartHint")], [false, T("direct"), T("directHint")]], B.mergeBase, (v) => (B.mergeBase = v)),
-      seg([["files", T("filesTab")], ["commits", T("commitsTab")]], B.part, (v) => (B.part = v)),
-    );
+    const filesN = el("span", "bx-c");
+    const commitsN = el("span", "bx-c");
+    const part = el("div", "g-seg bx-part");
+    for (const [v, label, n] of [["files", T("filesTab"), filesN], ["commits", T("commitsTab"), commitsN]]) {
+      const bt = el("button", "", label, n);
+      bt.type = "button";
+      bt.setAttribute("aria-pressed", String(v === B.part));
+      bt.addEventListener("click", () => ((B.part = v), showBranch()));
+      part.append(bt);
+    }
+    const how = el("button", "btn sm quiet bx-how", el("span", "", B.mergeBase ? T("sincePart") : T("direct")), U.ico("chevron"));
+    how.type = "button";
+    how.title = B.mergeBase ? T("sincePartHint") : T("directHint");
+    how.addEventListener("click", () => U.menu(how, [
+      { label: T("sincePart"), hint: T("sincePartHint"), checked: B.mergeBase, run: () => ((B.mergeBase = true), showBranch()) },
+      { label: T("direct"), hint: T("directHint"), checked: !B.mergeBase, run: () => ((B.mergeBase = false), showBranch()) },
+    ], { right: true, wide: true }));
+    // In the tabs' own row, at its right: one row less over the files.
+    const bar = el("div", "bx bx-in", ahead, behind, sum, el("span", "g-grow"), part, how);
+    tabs.append(bar);
     const asked = `${repo()}|${head}|${against}|${B.mergeBase}|${B.part}`;
     B.asked = asked;
     // The bar at once; what is under it when git has answered, so a pick never blanks the pane.
-    if (b.body.children[1]?.classList?.contains("bx")) (b.body.firstChild.replaceWith(tabs), b.body.children[1].replaceWith(bar));
-    else b.body.replaceChildren(tabs, bar);
+    if (b.body.firstChild?.querySelector?.(".bx")) b.body.firstChild.replaceWith(tabs);
+    else b.body.replaceChildren(tabs);
     let cmp = null;
     let log = null;
     try {
@@ -2621,17 +2650,22 @@ const GitScreen = (() => {
         B.part === "commits" ? host.git.log({ repo: repo(), base: against, ref: head, limit: 200 }) : null,
       ]);
     } catch (e) {
-      if (B.asked === asked) b.body.replaceChildren(tabs, bar, el("div", "dm warn", e?.message || String(e)));
+      if (B.asked === asked) b.body.replaceChildren(tabs, el("div", "dm warn", e?.message || String(e)));
       return;
     }
     if (B.asked !== asked) return;
-    sum.textContent = !cmp.ahead && !cmp.behind ? T("cmpSame") : [cmp.ahead ? T("cmpAhead", { n: cmp.ahead }) : "", cmp.behind ? T("cmpBehind", { n: cmp.behind }) : ""].filter(Boolean).join(" · ");
+    const n = (v) => (host.format?.number ? host.format.number(v, { digits: 0 }) : String(v));
+    sum.textContent = !cmp.ahead && !cmp.behind ? T("cmpSame") : "";
+    ahead.replaceChildren(...(cmp.ahead ? [U.ico("up"), T("cmpAhead", { n: n(cmp.ahead) })] : []));
+    behind.replaceChildren(...(cmp.behind ? [U.ico("down"), T("cmpBehind", { n: n(cmp.behind) })] : []));
+    filesN.textContent = n(cmp.files?.length || 0);
+    commitsN.textContent = n(cmp.ahead || 0);
     if (B.part === "commits") {
       const rows = (log?.commits || []).map((c) => commitRow(c, null, 0, false, () => ((V.hist.sel = c.id), (V.hist.detail = null), (V.hist.all = true), setTab("history"))));
       b.commits.replaceChildren(...(rows.length ? rows : [el("div", "dm", T("cmpSame"))]));
-      b.body.replaceChildren(tabs, bar, b.commits);
+      b.body.replaceChildren(tabs, b.commits);
     } else {
-      b.body.replaceChildren(tabs, bar, b.rv.node);
+      b.body.replaceChildren(tabs, b.rv.node);
       b.rv.set(cmp.files, (f) => changeTarget(`r:${against}:${head}:${B.mergeBase}`, f, { of: "range", base: against, head, mergeBase: B.mergeBase }));
     }
   }
@@ -2719,7 +2753,12 @@ const GitScreen = (() => {
     list.setAttribute("role", "listbox");
     U.listKeys(list, ".cr");
     const pick = (c) => ((B.logSel = B.logSel === c.id ? null : c.id), branchLog(x, tabs));
-    list.append(...B.log.map((c) => commitRow(c, null, 0, c.id === B.logSel, pick, { icons: true, subject: B.hq })));
+    // The graph, as Commits draws it, while nothing narrows the list (commits found are not each
+    // other's parents), its rows as high as the list's.
+    const rowsG = B.hq || B.ha ? [] : graph(B.log, []);
+    const width = rowsG.reduce((n, g) => Math.max(n, g.width), 1);
+    const rowH = V.histDense ? 30 : 48;
+    list.append(...B.log.map((c, i) => commitRow(c, rowsG[i] || null, width, c.id === B.logSel, pick, { icons: true, subject: B.hq, rowH })));
     if (!B.log.length) list.append(el("div", "dm", T("foundNone")));
     hbar.say(B.log, B.logMore);
     // Past the first 200: the next, as the list is scrolled to its end or Load more is clicked.

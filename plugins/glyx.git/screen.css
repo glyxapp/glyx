@@ -708,3 +708,44 @@ dialog.ga::backdrop{background:rgb(0 0 0 / .42)}
 @container gs (max-width:900px){.btr{grid-template-columns:minmax(200px,1fr) 84px 110px 150px 40px}.btr>.btc-a{display:none}}
 .btc-n .tr-tw{transition:transform .12s;color:var(--faint)}
 .btc-n .tr-tw.open{transform:rotate(90deg)}
+
+/* ---- A branch's page, tidied: the pane its own (the table lists the branches; the name a
+   picker); the comparison's bar one row: the two sides as chips with ⇄ between, how far apart as
+   two marks, then Files | Commits with their counts and what is compared in a menu. */
+.cols.bpage{grid-template-columns:minmax(0,1fr)}
+.cols.bpage>.hs{display:none}
+.bh-pick{display:inline-flex;align-items:center;gap:6px;min-width:0;padding:2px 6px;margin-left:-6px;border:0;border-radius:6px;background:none;color:var(--text);cursor:pointer}
+.bh-pick:hover{background:var(--hover)}
+.bh-pick h2{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.gs .bh-pick svg{flex:none;width:12px;height:12px;color:var(--faint)}
+.bx{flex-wrap:nowrap;gap:10px;min-height:48px;padding:8px 16px}
+.bx-sides{display:flex;align-items:center;gap:6px;min-width:0;flex:0 1 auto}
+.bx-me,.bx .bp{display:inline-flex;align-items:center;gap:6px;min-width:0;max-width:260px;height:30px;padding:0 10px;border:1px solid color-mix(in srgb,var(--text) 11%,transparent);border-radius:8px;background:color-mix(in srgb,var(--text) 4%,var(--surface));font-size:12.5px;font-weight:600}
+.gs .bx-me svg,.gs .bx .bp svg{flex:none;width:13px;height:13px;color:var(--faint)}
+.bx .bx-flip{width:30px;height:30px;flex:none}
+.bx-ab{display:inline-flex;align-items:center;gap:4px;height:24px;padding:0 8px;border-radius:99px;font-size:12px;font-weight:600;white-space:nowrap;font-variant-numeric:tabular-nums}
+.bx-ab:empty{display:none}
+.gs .bx-ab svg{width:12px;height:12px}
+.bx-ab.up{background:color-mix(in srgb,var(--accent) 16%,transparent);color:var(--accent)}
+.bx-ab.down{background:color-mix(in srgb,var(--warn) 16%,transparent);color:var(--warn)}
+.bx-s:empty{display:none}
+.bx .bx-part{flex:none}
+.bx .bx-part button{height:26px;display:inline-flex;align-items:center;gap:6px}
+.bx-c{font-size:11px;padding:0 6px;border-radius:99px;background:var(--surface-2);color:var(--dim);font-variant-numeric:tabular-nums}
+.bx-c:empty{display:none}
+.bx-how{flex:none;gap:4px;height:30px;color:var(--dim)}
+.gs .bx-how svg{width:11px;height:11px}
+@container gs (max-width:980px){.bx{flex-wrap:wrap}}
+.bx-sides .bx-l{font-weight:500;color:var(--dim);white-space:nowrap}
+/* Comparing: the header reads "this branch against [that ▾] ⇄". */
+.bh-vs{color:var(--dim);font-size:13px;white-space:nowrap}
+.bh-t .bp{height:30px;max-width:300px;padding:0 10px;border:1px solid color-mix(in srgb,var(--text) 11%,transparent);border-radius:8px;background:color-mix(in srgb,var(--text) 4%,var(--surface));font-size:13px;font-weight:600}
+.gs .bh-t .bp svg{flex:none;width:13px;height:13px;color:var(--faint)}
+.bh-t .bx-flip{width:30px;height:30px;flex:none}
+/* The comparison's counts and switches in the tabs' row, at its right. */
+.it .bx.bx-in{flex:1 1 auto;min-width:0;min-height:0;padding:0 2px 0 12px;border:0;gap:8px;align-items:center}
+.it .bx.bx-in .bx-part button{height:24px}
+.it .bx.bx-in .bx-how{height:28px}
+/* A branch's history with its graph: the graph at the row's left, the text after it. */
+.fh-l .cr>svg.cg{flex:none;align-self:stretch}
+.fh-l .cr:has(>svg.cg){padding-left:0}

@@ -222,6 +222,7 @@ const GitT = host.strings({
   deleteRemoteQ: { en: "Delete {name} on the remote, for everyone?", vi: "Xoá {name} trên remote, với mọi người?" },
   deleteOk: { en: "Delete", vi: "Xoá" },
   compare: { en: "Compare", vi: "So sánh" },
+  otherBranch: { en: "Go to another branch", vi: "Sang nhánh khác" },
   against: { en: "against", vi: "so với" },
   fileOn: { en: "This file on", vi: "Tệp này trên" },
   swapSides: { en: "Swap the two sides", vi: "Đảo chiều so sánh" },

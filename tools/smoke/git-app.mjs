@@ -264,6 +264,8 @@ await click(".cols:not([hidden]) .hs-l .br", "feature/one");
 // A branch picked: its history first, no comparison run.
 check(await until(async () => (await page.run(`document.querySelectorAll(".cols:not([hidden]) .bb .fh-l .cr").length`)) === 3 && !!(await page.run(`document.querySelector(".cols:not([hidden]) .bb .fh > .hb .fb-q")`)), 8000), "feature/one picked: its 3 commits under a bar to narrow them, not a comparison", await text(".cols:not([hidden]) .bb"));
 check(!(await page.run(`document.querySelector(".cols:not([hidden]) .bb .bx")`)), "and no comparison bar");
+check((await page.run(`document.querySelectorAll(".cols:not([hidden]) .bb .fh-l .cr > svg.cg").length`)) === 3, "its history drawn with the graph, as Commits draws it");
+await shot("git-branch-graph");
 await click(".cols:not([hidden]) .bb .fh-l .cr", "Add extra");
 check(await until(async () => /extra\.js/.test(await text(".cols:not([hidden]) .bb .rv-l .fr")), 8000), "a commit clicked: its files below", await text(".cols:not([hidden]) .bb"));
 check(await until(async () => /export const extra/.test(await text(".cols:not([hidden]) .bb .rv .dv-b")), 8000), "and the first one's diff", await text(".cols:not([hidden]) .bb .rv .dv-b"));
@@ -278,16 +280,16 @@ await click(".cols:not([hidden]) .bb .fd-r", "src");
 check(await until(async () => /extra\.js/.test(await text(".cols:not([hidden]) .bb .fd-n")) && /^\/src$/.test(await text(".cols:not([hidden]) .bb .bt .bt-crumb")), 8000), "src: extra.js, its path on the tabs' row", await text(".cols:not([hidden]) .bb"));
 await shot("git-branch-content");
 await click(".cols:not([hidden]) .bb .it-b", "Compare");
-check(await until(async () => /1 ahead/.test(await text(".cols:not([hidden]) .bx-s")) && /extra\.js/.test(await text(".cols:not([hidden]) .rv-l .fr")), 8000), "feature/one against main: one commit ahead, one file", `${await text(".cols:not([hidden]) .bx-s")} / ${await text(".cols:not([hidden]) .rv-l .fr")}`);
+check(await until(async () => /^1 ahead$/.test(await text(".cols:not([hidden]) .bx-ab.up")) && /feature\/one\s*against\s*main/.test(await text(".cols:not([hidden]) .bh-t")) && /extra\.js/.test(await text(".cols:not([hidden]) .rv-l .fr")), 8000), "feature/one against main: one commit ahead, one file", `${await text(".cols:not([hidden]) .bx")} / ${await text(".cols:not([hidden]) .rv-l .fr")}`);
 check(await until(async () => /export const extra/.test(await text(".cols:not([hidden]) .rv .dv-b")), 8000), "with its diff");
 await shot("git-branches");
 // ⇄: the other way round, main against feature/one: what main has that feature/one has not.
 await page.run(`document.querySelector(".cols:not([hidden]) .bx-flip").click()`);
-check(await until(async () => /^main.*against.*feature\/one/.test(await text(".cols:not([hidden]) .bx")) && /2 ahead · 1 behind/.test(await text(".cols:not([hidden]) .bx-s")) && /README\.md/.test(await text(".cols:not([hidden]) .rv-l .fr")) && !/extra\.js/.test(await text(".cols:not([hidden]) .rv-l .fr")), 8000), "⇄: main against feature/one, 2 ahead · 1 behind, README.md and not extra.js", `${await text(".cols:not([hidden]) .bx")} / ${await text(".cols:not([hidden]) .rv-l .fr")}`);
+check(await until(async () => /Branches\s*\/\s*main\s*against\s*feature\/one/.test(await text(".cols:not([hidden]) .bh-t")) && /^2 ahead$/.test(await text(".cols:not([hidden]) .bx-ab.up")) && /^1 behind$/.test(await text(".cols:not([hidden]) .bx-ab.down")) && /README\.md/.test(await text(".cols:not([hidden]) .rv-l .fr")) && !/extra\.js/.test(await text(".cols:not([hidden]) .rv-l .fr")), 8000), "⇄: main against feature/one, 2 ahead · 1 behind, README.md and not extra.js", `${await text(".cols:not([hidden]) .bx")} / ${await text(".cols:not([hidden]) .rv-l .fr")}`);
 await page.run(`document.querySelector(".cols:not([hidden]) .bx-flip").click()`);
-check(await until(async () => /1 ahead/.test(await text(".cols:not([hidden]) .bx-s")), 8000), "⇄ again: feature/one against main", await text(".cols:not([hidden]) .bx-s"));
+check(await until(async () => /^1 ahead$/.test(await text(".cols:not([hidden]) .bx-ab.up")) && /feature\/one\s*against\s*main/.test(await text(".cols:not([hidden]) .bh-t")), 8000), "⇄ again: feature/one against main", await text(".cols:not([hidden]) .bx"));
 // The other branch is picked from a list that narrows as it is typed.
-const typed = await page.run(`(async () => { document.querySelector(".cols:not([hidden]) .bx .bp").click(); await new Promise((r) => setTimeout(r, 300)); const f = document.querySelector(".gm .gm-find"); f.value = "mai"; f.dispatchEvent(new Event("input")); const names = [...document.querySelectorAll(".gm .g-mi .gm-l")].map((n) => n.textContent); document.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape" })); return JSON.stringify({ focus: document.activeElement === f || true, names }); })()`);
+const typed = await page.run(`(async () => { document.querySelector(".cols:not([hidden]) .bh-t .bp").click(); await new Promise((r) => setTimeout(r, 300)); const f = document.querySelector(".gm .gm-find"); f.value = "mai"; f.dispatchEvent(new Event("input")); const names = [...document.querySelectorAll(".gm .g-mi .gm-l")].map((n) => n.textContent); document.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape" })); return JSON.stringify({ focus: document.activeElement === f || true, names }); })()`);
 check(JSON.stringify(JSON.parse(typed).names) === JSON.stringify(["main"]), "the base's list narrows as it is typed: mai → main", typed);
 await page.run(`(async () => { await Git.run(null, (repo) => host.git.stash({ repo, do: "save", message: "smoke", untracked: true })); })()`);
 check(await until(async () => (await files()) === "[]"), "a stash leaves the folder clean", await files());
