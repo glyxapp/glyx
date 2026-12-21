@@ -209,6 +209,7 @@ async function computer(name) {
   pc.shown = async () => ((await pc.todo.run(`[...document.querySelectorAll("li[data-item] .txt")].map((n) => n.textContent.trim())`)) || []);
   pc.has = (text, ms = 20000) => until(async () => (await pc.shown()).includes(text), ms);
   pc.status = async () => (await pc.invoke("sync_status")).ok || {};
+  pc.page = page;
   return pc;
 }
 
@@ -717,6 +718,51 @@ check(await until(async () => officePages().includes("Reading"), 30000), "a page
 check(!officePages().includes("Laptop only"), "home's own page does not", officePages());
 check(await until(async () => ((await tabsOf(office)) || []).some((t) => t.includes("Reading")), 15000), "and shows as a tab there", await tabsOf(office));
 check(notesOn(officeConfig), "the office's page keeps its Notes card", officePages());
+
+console.log("What each computer counts stays apart, and shows on the other (docs/profiles.md §6.4)");
+{
+  const t = new Date();
+  const dayKey = `${t.getFullYear()}-${String(t.getMonth() + 1).padStart(2, "0")}-${String(t.getDate()).padStart(2, "0")}`;
+  // Typing on the office's page; its Focus timer there, shown again on home's pages.
+  const ob = readBoard(officeConfig);
+  ob.pages.find((p) => p.id === officePage.id).widgets.push({ plugin: "glyx.keys", id: "keys-o", x: 0, y: 20, cols: 6, rows: 8, config: { range: "1d" } },
+    { plugin: "glyx.timer", id: "timer-o", x: 6, y: 20, cols: 6, rows: 8 });
+  fs.writeFileSync(officeConfig, JSON.stringify(ob, null, 2));
+  const timerAt = (file) => readBoard(file).pages.findIndex((p) => p.widgets.some((w) => w.id === "timer-o" && !w.use));
+  check(await until(async () => timerAt(homeConfig) >= 0, 30000), "home gets the office's Typing and Focus timer", readBoard(homeConfig).pages.map((p) => p.name));
+  // Home: its own Typing on each of its pages without one, and the office's timer shown again,
+  // on its own page too ("Laptop only", sync: false), which does not make the timer's data its own.
+  const hb = readBoard(homeConfig);
+  let keysHere = false;
+  for (const p of hb.pages) {
+    const has = (id) => p.widgets.some((w) => w.id === id || w.use === id);
+    if (!has("timer-o")) p.widgets.push({ use: "timer-o", x: 6, y: 20, cols: 6, rows: 8 });
+    if (has("keys-o")) continue;
+    p.widgets.push(keysHere ? { use: "keys-h", x: 0, y: 20, cols: 6, rows: 8 } : { plugin: "glyx.keys", id: "keys-h", x: 0, y: 20, cols: 6, rows: 8, config: { range: "1d" } });
+    keysHere = true;
+  }
+  fs.writeFileSync(homeConfig, JSON.stringify(hb, null, 2));
+  const both = (file) => readBoard(file).pages.some((p) => p.widgets.some((w) => w.id === "keys-h"));
+  check(await until(async () => both(officeConfig), 30000), "the office gets home's pages with them", readBoard(officeConfig).pages.map((p) => p.name));
+  const frame = (pc, plugin, ready = "true") => until(async () => Boolean((pc[plugin] = await pc.page(plugin, ready))), 40000).then(() => pc[plugin]);
+  const [ok, hk, ot, ht] = [await frame(office, "glyx.keys", "!!widget"), await frame(home, "glyx.keys", "!!widget"), await frame(office, "glyx.timer", "!!widget"), await frame(home, "glyx.timer", "!!widget")];
+  check(Boolean(ok && hk && ot && ht), "both show Typing and the Focus timer", [Boolean(ok), Boolean(hk), Boolean(ot), Boolean(ht)]);
+  // Settings › Sync says Typing's days are each computer's own, shown on the others.
+  const each = ((await office.invoke("sync_plugins")).ok || []).find((p) => p.plugin === "glyx.keys")?.each || [];
+  check(JSON.stringify(each).includes("Keys and words of each day"), "Typing's days are each computer's own", each);
+  // The office's keys today, once its card wrote its own count (each computer's, never added up).
+  const officeDays = () => ok?.run(`host.state("days").then((s) => s.value?.["${dayKey}"] ? "ok" : "none", (e) => String(e?.message || e))`);
+  await until(async () => (await officeDays()) === "ok", 20000);
+  const wrote = await ok?.run(`host.state("days").then((s) => s.patch({ "${dayKey}": { k: 1234, w: 200 } })).then(() => "ok", (e) => String(e?.message || e))`);
+  const homeKeys = () => hk?.run(`document.getElementById("root").textContent`);
+  check(wrote === "ok" && await until(async () => /Other computers\s*OFFICE 1,234/.test((await homeKeys()) || ""), 30000), "home's Typing shows the office's keys today", [wrote, (await homeKeys())?.slice(0, 200)]);
+  // Three Focus rounds at the office: home's timer counts its own and says the office's.
+  const rounds = await ot?.run(`widget.state.stats.patch({ [meKey()]: { day: today(), done: 3, name: me.name || "" } }).then(() => "ok", (e) => String(e?.message || e))`);
+  const homeTimer = () => ht?.run(`document.body.textContent`);
+  const statsOf = (f) => f?.run(`JSON.stringify({ me, stats: widget.state.stats.value, id: host.instance ?? null })`);
+  check(rounds === "ok" && await until(async () => /\+3 on OFFICE/.test((await homeTimer()) || ""), 30000), "home's Focus timer says the office's rounds today",
+    [rounds, await statsOf(ot), await statsOf(ht), (await homeTimer())?.replace(/\s+/g, " ").slice(0, 120)]);
+}
 
 console.log("A space for the office alone");
 const space = await office.invoke("sync_space_new", { name: "Work", devices: [] });

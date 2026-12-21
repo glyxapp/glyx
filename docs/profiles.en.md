@@ -92,7 +92,7 @@ pages:
 
 A page shows a widget of another page again with `use: <its id>` and a place of its own (`x`, `y`, `cols`, `rows`, `fixed`, `hidden`; no `plugin`, `id` or options). The same id is the same card, options and data: the Notes of *Office* on *Home* too. *Add widget › On other pages* writes it ([settings.en.md](settings.en.md) §7.4).
 
-- **Not a widget list of its own:** everything that writes a widget (the drawer, Edit layout, a drag, an import) writes `/pages/i/widgets/j`, and keeps doing so; what syncs by page is unchanged.
+- **Not a widget list of its own:** everything that writes a widget (the drawer, Edit layout, a drag, an import) writes `/pages/i/widgets/j`, and keeps doing so; what syncs by page is unchanged. Its data goes as the widget's own page says: shown again on a page with `sync: false`, it does not become this computer's own.
 - **The widget removed** (from its drawer, Edit layout, or with its page) moves to the first place it is shown again, with its options and id: what it stored, its secrets and its pills stay. *Remove* on a card placed again takes it off that page only.
 - **Twice on one page**, or a widget not there: a card that says so, and a warning.
 - Still open: both computers' default Clock and Weather after a first join stay two widgets; a widget computer A removes while computer B changes it goes as its page's part goes now (§6.1).

@@ -92,7 +92,7 @@ pages:
 
 Một trang hiện lại widget của trang khác bằng `use: <id của nó>` và chỗ của riêng nó (`x`, `y`, `cols`, `rows`, `fixed`, `hidden`; không `plugin`, `id` hay tuỳ chọn). Cùng id là cùng thẻ, cùng tuỳ chọn và dữ liệu: Notes của *Công ty* có cả ở *Nhà*. *Add widget › Ở trang khác* ghi nó ([settings.md](settings.md) §7.4).
 
-- **Không phải một danh sách widget riêng:** mọi chỗ ghi widget (drawer, Edit layout, kéo thả, import) ghi `/pages/i/widgets/j`, và vẫn thế; đồng bộ theo trang không đổi.
+- **Không phải một danh sách widget riêng:** mọi chỗ ghi widget (drawer, Edit layout, kéo thả, import) ghi `/pages/i/widgets/j`, và vẫn thế; đồng bộ theo trang không đổi. Dữ liệu của nó theo trang của widget gốc: hiện lại trên trang có `sync: false` thì không thành của riêng máy này.
 - **Gỡ widget** (từ drawer, Edit layout, hay cùng trang của nó) thì nó chuyển sang chỗ đầu tiên hiện lại nó, giữ tuỳ chọn và id: dữ liệu, secret và pill vẫn còn. *Gỡ* ở thẻ hiện lại chỉ bỏ nó khỏi trang đó.
 - **Hai lần trên một trang**, hoặc widget không có: một thẻ báo như vậy, và một cảnh báo.
 - Còn mở: Clock và Weather mặc định của hai máy sau lần đầu vào nhóm vẫn là hai widget; widget máy A gỡ trong khi máy B sửa thì theo khối trang của nó như hiện nay (§6.1).

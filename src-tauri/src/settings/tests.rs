@@ -19,6 +19,10 @@ fn the_dashboard_sync_reads_is_none_of_an_empty_file_and_knows_own_widgets_by_th
     own.sort();
     assert_eq!(own, ["clock-2", "mine"]);
     assert_eq!(parts.shared["order"].as_array().map(Vec::len), Some(1));
+    // A shared page's widget placed again on a page of this computer's own stays the group's:
+    // its data goes and comes as the widget's own page says (docs/profiles.md §6.3).
+    let again = "pages:\n  - name: Work\n    widgets:\n      - plugin: glyx.timer\n        id: t\n  - name: Den\n    sync: false\n    widgets:\n      - use: t\n";
+    assert!(board_parts_of(again, false).unwrap().own_widgets.is_empty());
 }
 
 /// The drawer previews its options as it opens: unchanged ones are no draft, so the widget's

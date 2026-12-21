@@ -131,8 +131,10 @@ pub(crate) fn board_parts_of(text: &str, json: bool) -> Option<crate::svc::sync:
     let mut ids = ids.into_iter().flatten();
     for page in value.get("pages").and_then(Value::as_array).into_iter().flatten() {
         let own = page.get("sync") == Some(&Value::Bool(false));
-        for _ in page.get("widgets").and_then(Value::as_array).into_iter().flatten().filter(|w| w.is_object()) {
-            if let (Some(Some(id)), true) = (ids.next(), own) {
+        for w in page.get("widgets").and_then(Value::as_array).into_iter().flatten().filter(|w| w.is_object()) {
+            // One placed again (`use`, docs/profiles.md §6.3) on this computer's own page: what
+            // it shows is the widget's, whose own page says where it stays.
+            if let (Some(Some(id)), true, None) = (ids.next(), own, w.get("use")) {
                 parts.own_widgets.insert(id);
             }
         }
