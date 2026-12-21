@@ -131,23 +131,20 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
 .sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
 .winctl{display:flex;margin-left:4px;padding-left:6px;border-left:1px solid var(--border)}
 .winctl .close:hover{background:#e5484d;color:#fff}
-/* Full screen (main.js toggleFullscreen) and pinned to the desktop (mode-widget): the title bar
-   out of the way, taking no room from the page. It lies over the page, slid up, and comes down
-   while the mouse is at the window's top edge (.fs-edge, a strip a few pixels high) or over it,
-   while the keyboard's focus is in it, and while one of its menus is open. F11 and Esc leave full
-   screen; the page's right-click menu changes the window's mode (context-menu.js). Full screen
-   has square edges and no frame line, and the bar the window's background unless a skin gives it
-   its own (:where keeps this one below the skins'); pinned, the bar is a card of its own. */
+/* Full screen (main.js toggleFullscreen): square edges, no frame line, and the title bar out of
+   the way. It lies over the page, slid up, and comes down while the mouse is at the screen's top
+   edge (.fs-edge, a strip a few pixels high) or over it, while the keyboard's focus is in it, and while
+   one of its menus is open; F11 and Esc leave full screen. Its background is the window's unless
+   a skin gives it its own (:where keeps this one below the skins'). Only full screen hides it:
+   pinned to the desktop it stays (below), and the page's right-click menu changes the mode too. */
 .fs-edge{display:none}
-:is(body.fullscreen,body.mode-widget) .fs-edge{display:block;position:absolute;top:0;left:0;right:0;height:4px;z-index:9}
-/* A pinned window is not at the screen's edge: a strip easier to find. */
-body.mode-widget .fs-edge{height:10px}
+body.fullscreen .fs-edge{display:block;position:absolute;top:0;left:0;right:0;height:4px;z-index:9}
 body.fullscreen .window{border-radius:0;border-color:transparent}
-:is(body.fullscreen,body.mode-widget) .titlebar{position:absolute;top:0;left:0;right:0;z-index:9;opacity:0;transform:translateY(calc(-100% - 12px));
+body.fullscreen .titlebar{position:absolute;top:0;left:0;right:0;z-index:9;opacity:0;transform:translateY(calc(-100% - 12px));
   transition:transform .18s ease .25s,opacity .18s ease .25s}
 :where(body.fullscreen) .titlebar{background:var(--bg-solid);box-shadow:0 6px 18px rgb(0 0 0 / .18)}
-:is(body.fullscreen,body.mode-widget) :is(.fs-edge:hover + .titlebar,.titlebar:hover,.titlebar:has(:focus-visible,[aria-expanded="true"])){opacity:1;transform:none;transition-delay:0s}
-@media (prefers-reduced-motion:reduce){:is(body.fullscreen,body.mode-widget) .titlebar{transition:opacity .1s linear .25s}}
+body.fullscreen :is(.fs-edge:hover + .titlebar,.titlebar:hover,.titlebar:has(:focus-visible,[aria-expanded="true"])){opacity:1;transform:none;transition-delay:0s}
+@media (prefers-reduced-motion:reduce){body.fullscreen .titlebar{transition:opacity .1s linear .25s}}
 
 .banner{display:flex;align-items:flex-start;gap:8px;margin:12px 14px 0;padding:10px 6px 10px 12px;border-radius:8px;background:var(--err-soft);color:var(--err);font-size:13px;white-space:pre-wrap;user-select:text}
 #toast>span{flex:1;min-width:0;overflow-wrap:anywhere}
@@ -241,6 +238,7 @@ body.fullscreen .window{border-radius:0;border-color:transparent}
 /* Widget mode: frameless, translucent, title bar only on hover. */
 /* Pinned to the desktop with the cards alone (window.desktop: cards): no window behind them. */
 body.desk-bare .window{background:transparent;border-color:transparent}
+/* Pinned to the desktop the title bar is a card of its own over the page's cards, always shown. */
 body.mode-widget .titlebar{border-color:transparent;background:var(--card);margin:6px 14px 0;border-radius:var(--r);box-shadow:var(--card-shadow)}
 body.mode-tray .dash{grid-template-columns:minmax(0,1fr)!important}
 /* Tabs stay, so other pages can still be reached from the tray popup; adding one waits for the full window. */

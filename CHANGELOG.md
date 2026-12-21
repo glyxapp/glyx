@@ -6,7 +6,7 @@ All notable changes to Glyx. The release workflow publishes the section of a ver
 
 ### Dashboard
 
-- Pinned to the desktop, the title bar no longer takes room from your widgets while it is hidden: it lies over the page and comes down when you move the mouse to the window's top edge. Right-click the page's free space to change the window's mode (*Unpin from the desktop*, *Keep on top of other apps*) without looking for the title bar.
+- Pinned to the desktop, the title bar is always shown, a card over your widgets, instead of hiding until the mouse is over the window while still taking its room. Only full screen hides it. Right-click the page's free space to change the window's mode too (*Unpin from the desktop*, *Keep on top of other apps*).
 
 ### Widgets and apps
 
