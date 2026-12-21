@@ -1,8 +1,9 @@
 // node --test test/shell/sync-settings.test.mjs
-// Settings › Sync while sync is off (sync-settings.js, docs/sync.md §10): two choices, where the
-// computers meet (a sync server, or a folder) and whether this one starts the group or joins one,
-// then only the form they lead to, with one button. The choices stay on show; what is typed stays
-// while they change. Each form still starts or joins as before.
+// Settings › Sync (sync-settings.js, docs/sync.md §10). Off: one choice, whether this computer
+// starts the group or joins one, then a short form with one button, where the computers meet
+// picked in it (Glyx's server unless another is), so starting is one click. The choice stays on
+// show; what is typed stays while it changes. On: the state and the computers, the rest folded
+// under More.
 import test from "node:test";
 import assert from "node:assert/strict";
 import { fakeDom } from "../support/dom.mjs";
@@ -21,7 +22,8 @@ const group = (title, note, ...rows) => el("div", { class: "as-group" }, el("h4"
 const item = (label, note, control = "") => el("div", { class: "as-row" }, el("div", { class: "as-text" }, el("div", { class: "as-label" }, label), note ? el("div", { class: "as-desc" }, note) : ""),
   el("div", { class: "as-ctl" }, control));
 
-async function page() {
+async function page(fresh = true) {
+  if (fresh) kept.clear();
   const calls = [];
   const env = {
     invoke: async (cmd, args) => (calls.push([cmd, args]), cmd === "sync_status" ? { state: "off", host: "OFFICE-PC" } : null),
@@ -39,65 +41,59 @@ const buttons = (root) => root.querySelectorAll("button").map((b) => b.textConte
 const click = (root, sel) => root.querySelector(sel).click();
 const press = (root, text) => root.querySelectorAll("button").find((b) => b.textContent === text).click();
 
-test("off: where the computers meet comes first, each with what it is, and no field yet", async () => {
+test("off: start or join comes first, each with what it is, and no field yet", async () => {
   const { root } = await page();
-  const ways = root.querySelectorAll("[data-way]");
-  assert.deepEqual(ways.map((w) => w.getAttribute("data-way")), ["server", "folder"]);
-  assert.deepEqual(ways.map((w) => w.querySelector(".sync-choice-name").textContent), ["Sync server", "Folder or cloud storage"]);
-  assert.ok(ways.every((w) => w.querySelector(".sync-choice-desc").textContent.length > 20), "each says what it is");
-  assert.ok(ways.every((w) => w.getAttribute("aria-checked") === "false"), "none chosen yet");
-  assert.equal(root.querySelectorAll("[data-step]").length, 0, "start or join is asked once where is chosen");
-  assert.equal(root.querySelectorAll("input").length, 0, "no field before both are chosen");
+  const steps = root.querySelectorAll("[data-step]");
+  assert.deepEqual(steps.map((s) => s.getAttribute("data-step")), ["start", "join"]);
+  assert.ok(steps.every((s) => s.querySelector(".sync-choice-desc").textContent.length > 20), "each says what it is");
+  assert.ok(steps.every((s) => s.getAttribute("aria-checked") === "false"), "none chosen yet");
+  assert.equal(root.querySelectorAll("[data-way]").length, 0, "where is asked in the form");
+  assert.equal(root.querySelectorAll("input").length, 0, "no field before it is chosen");
 });
 
-test("both chosen: only that form, its one button; the choices stay, and typed text stays across them", async () => {
-  const { root } = await page();
-  click(root, '[data-way="folder"]');
-  assert.equal(root.querySelector('[data-way="folder"]').getAttribute("aria-checked"), "true");
-  assert.deepEqual(root.querySelectorAll("[data-step]").map((s) => s.getAttribute("data-step")), ["start", "join"]);
-  assert.equal(root.querySelectorAll("input").length, 0);
-
+test("starting is one click: Glyx's server, no account, no address and no name to type", async () => {
+  const { root, calls } = await page();
   click(root, '[data-step="start"]');
-  assert.ok(labels(root).includes("Start a group in a folder"), labels(root));
-  assert.ok(!labels(root).includes("Login") && !labels(root).includes("Server") && !labels(root).includes("Code"), "no server, no login, no code");
-  assert.ok(buttons(root).includes("Choose…") && buttons(root).includes("Start syncing") && !buttons(root).includes("Join"), buttons(root));
-  assert.equal(input(root, "This computer's name").value, "OFFICE-PC");
-  input(root, "This computer's name").value = "OFFICE";
+  assert.equal(root.querySelector('[data-way="glyx"]').getAttribute("aria-checked"), "true");
+  assert.equal(root.querySelector('[data-using="none"]').getAttribute("aria-checked"), "true");
+  assert.equal(root.querySelectorAll("input").length, 0, "nothing to type");
+  assert.ok(!labels(root).includes("This computer's name"), "the computer's own name, renamed later under Computers");
+  press(root, "Start syncing");
+  await tick();
+  assert.deepEqual(calls.find(([c]) => c === "sync_start")[1], { server: "https://sync.glyx.org", name: "OFFICE-PC", login: null, password: null, signup: false });
+  assert.equal(kept.get("glyx-sync-server"), "https://sync.glyx.org");
+});
 
+test("the form: only what the choices lead to, one button; typed text stays across them", async () => {
+  const { root } = await page();
   click(root, '[data-step="join"]');
-  assert.ok(labels(root).includes("Join a group in a folder") && labels(root).includes("Code"), labels(root));
-  assert.ok(buttons(root).includes("Join") && !buttons(root).includes("Start syncing"));
-  assert.equal(input(root, "This computer's name").value, "OFFICE", "what was typed stays");
+  assert.deepEqual(root.querySelectorAll("[data-way]").map((w) => w.getAttribute("data-way")), ["glyx", "server", "folder"]);
+  assert.ok(labels(root).includes("Code") && !labels(root).includes("Server") && !labels(root).includes("Login"), labels(root));
+  assert.ok(buttons(root).includes("Join") && !buttons(root).includes("Start syncing"), buttons(root));
+  input(root, "Invite code or recovery key").value = "K7QF";
 
   click(root, '[data-way="server"]');
-  // An account is optional on a server: its fields show only once it is chosen.
-  assert.ok(["Join a group on a server", "Server", "Join with", "Code"].every((l) => labels(root).includes(l)), labels(root));
-  assert.ok(!labels(root).includes("Login") && !labels(root).includes("Folder") && buttons(root).includes("Join"), labels(root));
+  assert.ok(["Server", "Join with", "Code"].every((l) => labels(root).includes(l)), labels(root));
+  assert.equal(input(root, "Invite code or recovery key").value, "K7QF", "what was typed stays");
   press(root, "With my account");
   assert.ok(["Login", "Password"].every((l) => labels(root).includes(l)) && !labels(root).includes("Code") && buttons(root).includes("Sign in"), labels(root));
 
-  click(root, '[data-step="start"]');
-  assert.ok(["Start a group on a server", "Account"].every((l) => labels(root).includes(l)), labels(root));
-  assert.ok(!labels(root).includes("Login") && !labels(root).includes("This is a new account") && buttons(root).includes("Start syncing"), labels(root));
-  press(root, "With an account");
-  assert.ok(["Login", "Password", "This is a new account"].every((l) => labels(root).includes(l)), labels(root));
-});
+  click(root, '[data-way="folder"]');
+  assert.ok(["Kept in", "Folder", "Code"].every((l) => labels(root).includes(l)), labels(root));
+  assert.ok(!labels(root).includes("Login") && !labels(root).includes("Server") && buttons(root).includes("Choose…"), labels(root));
 
-test("on a server, no account is the choice until another is picked", async () => {
-  const { root } = await page();
-  click(root, '[data-way="server"]');
-  const note = root.querySelector('[data-way="server"] .sync-choice-desc').textContent;
-  assert.match(note, /account is optional/);
   click(root, '[data-step="start"]');
-  assert.equal(root.querySelector('[data-using="none"]').getAttribute("aria-checked"), "true");
-  click(root, '[data-step="join"]');
-  assert.equal(root.querySelector('[data-using="code"]').getAttribute("aria-checked"), "true");
+  assert.ok(!labels(root).includes("Code") && buttons(root).includes("Start syncing"), labels(root));
+  click(root, '[data-way="glyx"]');
+  press(root, "With an account");
+  assert.ok(["Account", "Login", "Password", "This is a new account"].every((l) => labels(root).includes(l)), labels(root));
+  assert.ok(!labels(root).includes("Server"), "Glyx's server needs no address");
 });
 
 test("joining with a code still tells an invite from a recovery key, on the server typed", async () => {
   const { root, calls } = await page();
-  click(root, '[data-way="server"]');
   click(root, '[data-step="join"]');
+  click(root, '[data-way="server"]');
   input(root, "Server address").value = "https://sync.example.com";
   input(root, "Invite code or recovery key").value = "k7qf-m9xw-3ht8-x";
   press(root, "Join");
@@ -106,10 +102,18 @@ test("joining with a code still tells an invite from a recovery key, on the serv
   assert.equal(kept.get("glyx-sync-server"), "https://sync.example.com", "the address is kept for next time");
 });
 
+test("another server used last time is the choice next time, its address filled in", async () => {
+  kept.set("glyx-sync-server", "https://sync.example.com");
+  const { root } = await page(false);
+  click(root, '[data-step="join"]');
+  assert.equal(root.querySelector('[data-way="server"]').getAttribute("aria-checked"), "true");
+  assert.equal(input(root, "Server address").value, "https://sync.example.com");
+});
+
 test("starting with an account sends the login, the password and whether it is new", async () => {
   const { root, calls } = await page();
-  click(root, '[data-way="server"]');
   click(root, '[data-step="start"]');
+  click(root, '[data-way="server"]');
   press(root, "With an account");
   input(root, "Server address").value = "https://sync.example.com";
   input(root, "Login").value = " me@example.com ";
@@ -121,19 +125,63 @@ test("starting with an account sends the login, the password and whether it is n
   assert.deepEqual(args, { server: "https://sync.example.com", name: "OFFICE-PC", login: "me@example.com", password: "secret-pass", signup: true, second: null });
 });
 
-test("the server's address: sync.glyx.org a click away, and the guide to running one's own when starting", async () => {
+test("another server: the guide to running one's own when starting, not when joining", async () => {
   const { root, calls } = await page();
-  click(root, '[data-way="server"]');
   click(root, '[data-step="start"]');
-  const field = input(root, "Server address");
-  field.value = "https://old.example.com";
-  press(root, "Use sync.glyx.org, Glyx's free server");
-  assert.equal(field.value, "https://sync.glyx.org");
+  click(root, '[data-way="server"]');
   press(root, "How to run your own");
   await tick();
   assert.ok(calls.some(([c, a]) => c === "sync_guide_open" && a === undefined), "the host opens the guide: the page names no address");
-
   click(root, '[data-step="join"]');
-  assert.ok(buttons(root).includes("Use sync.glyx.org, Glyx's free server"));
   assert.ok(!buttons(root).includes("How to run your own"), "joining uses the server the group is on already");
+});
+
+/** The page while this computer syncs, on a server with an account; `status` added to its state. */
+async function onPage(status = {}) {
+  const calls = [];
+  const R = {
+    sync_status: { state: "ok", host: "OFFICE-PC", member: { server: "https://sync.glyx.org", login: "me" }, last: Date.now(), dashboard: true, ...status },
+    sync_devices: { me: "a", devices: [{ id: "a", name: "OFFICE-PC", via: "first", joined: 1 }, { id: "b", name: "LAPTOP", via: "invite", joined: 2 }], invites: [] },
+    sync_plugins: [{ plugin: "glyx.todo", synced: true, shared: ["lists"] }],
+    sync_log: { entries: [{ t: 1, what: "sent", plugin: "glyx.todo", key: "lists" }], file: "" },
+    sync_held: [], sync_lost: [], sync_copies: [], sync_keys: {},
+  };
+  const env = { invoke: async (cmd, args) => (calls.push([cmd, args]), R[cmd] ?? null), notify: () => {} };
+  const [root] = syncPage({ env, group, item });
+  document.body.append(root);
+  for (let i = 0; i < 4; i++) await tick();
+  return { root, calls };
+}
+
+test("on: the state and the computers; the rest folded under More", async () => {
+  const { root } = await onPage();
+  const more = root.querySelector("details.sync-more");
+  assert.ok(more && !more.open, "More is folded");
+  const top = root.querySelectorAll(".as-group").filter((g) => !more.contains(g)).map((g) => g.querySelector("h4").textContent);
+  assert.deepEqual(top, ["Sync", "Computers"]);
+  const folded = more.querySelectorAll(".as-group h4").map((n) => n.textContent);
+  assert.deepEqual(folded, ["What this computer syncs", "Account", "Activity", "Leave"]);
+  const head = root.querySelector(".as-group");
+  assert.deepEqual(head.querySelectorAll("button").map((b) => b.textContent), ["Sync now", "Pause"]);
+  assert.ok(more.querySelectorAll("button").some((b) => b.textContent === "Check"), "Compare is in Activity");
+});
+
+test("on: another computer's Rename, Replace and Remove are one menu; this one's Rename stays a button", async () => {
+  const { root } = await onPage();
+  const rows = root.querySelectorAll(".as-row").filter((r) => ["OFFICE-PC (this computer)", "LAPTOP"].includes(r.querySelector(".as-label")?.textContent));
+  assert.deepEqual(rows[0].querySelectorAll("button").map((b) => b.textContent), ["Rename"]);
+  const dots = rows[1].querySelector(".sync-more-btn");
+  assert.equal(rows[1].querySelectorAll("button").length, 1);
+  dots.click();
+  const menu = document.querySelector(".act-menu");
+  assert.deepEqual(menu.querySelectorAll(".am-item").map((b) => b.textContent), ["Rename…", "This computer replaces it…", "Remove…"]);
+  menu.remove();
+});
+
+test("on: a change to the dashboard that waits for the user stays in sight, out of More", async () => {
+  const { root } = await onPage({ boardHeld: "LAPTOP" });
+  const more = root.querySelector("details.sync-more");
+  const row = root.querySelectorAll(".as-row").find((r) => r.querySelector(".as-label")?.textContent === "A change to the dashboard waits");
+  assert.ok(row && !more.contains(row));
+  assert.ok(row.querySelectorAll("button").some((b) => b.textContent === "Apply"));
 });

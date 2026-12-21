@@ -242,9 +242,20 @@ pub(super) fn file_id(w: &Map<String, Value>) -> Option<&str> {
     w.get("id").and_then(Value::as_str)
 }
 
+/// The id a widget placed again shows (`use`, docs/profiles.md §6.3).
+fn uses(w: &Map<String, Value>) -> Option<&str> {
+    w.get("use").and_then(Value::as_str)
+}
+
 /// The instance id of each widget of the file, in order.
 pub(crate) fn instance_ids(value: &Value) -> Vec<String> {
-    let all: Vec<(&str, Option<&str>)> = widgets(value).map(|w| (w.get("plugin").and_then(Value::as_str).unwrap_or(""), file_id(w))).collect();
+    fn one(w: &Map<String, Value>) -> (&str, Option<&str>) {
+        match uses(w) {
+            Some(u) => ("", Some(u)),
+            None => (w.get("plugin").and_then(Value::as_str).unwrap_or(""), file_id(w)),
+        }
+    }
+    let all: Vec<(&str, Option<&str>)> = widgets(value).map(one).collect();
     crate::state::number_widgets(&[all]).into_iter().flatten().collect()
 }
 
@@ -253,7 +264,7 @@ pub(super) fn mark_auto_ids(value: &mut Value) -> Vec<String> {
     let ids = instance_ids(value);
     let mut auto = Vec::new();
     for (w, id) in widgets_mut(value).zip(ids) {
-        if file_id(w).is_none() {
+        if file_id(w).is_none() && uses(w).is_none() {
             w.insert(AUTO_MARK.into(), json!(auto.len()));
             auto.push(id);
         }

@@ -408,6 +408,7 @@ impl AppState {
             Err(e) => rt.error = Some(format!("Cannot create config: {e}")),
         }
         rt.widget_ids = assign_ids(&rt.config);
+        rt.warnings.extend(config::use_warnings(&rt.config, &rt.widget_ids));
         // Which of them stored anything is read once the lock is let go (below).
         let moved = renumbered(&before.0, &before.1, &rt.config, &rt.widget_ids);
         // This computer's own values of options, over the file's (docs/sync.md §6.4); those of
@@ -593,15 +594,20 @@ pub struct TrashLater {
 /// (`glyx.rss` -> `rss-1`, `rss-2`), skipping ids that are taken. Unlike a position, the id
 /// stays the same when other widgets are added or moved (docs/settings.md §3.3).
 pub fn assign_ids(cfg: &Config) -> Vec<Vec<String>> {
-    let pages: Vec<Vec<(&str, Option<&str>)>> =
-        cfg.pages.iter().map(|p| p.widgets.iter().map(|w| (w.plugin.as_str(), w.id.as_deref())).collect()).collect();
+    let pages: Vec<Vec<(&str, Option<&str>)>> = cfg
+        .pages
+        .iter()
+        .map(|p| p.widgets.iter().map(|w| if let Some(u) = w.uses.as_deref() { ("", Some(u)) } else { (w.plugin.as_str(), w.id.as_deref()) }).collect())
+        .collect();
     number_widgets(&pages)
 }
 
 /// `assign_ids` over each page's widgets as (plugin, id in the file), for callers that have
-/// the file as JSON rather than a `Config` (settings/patch.rs keeps ids across a save).
+/// the file as JSON rather than a `Config` (settings/patch.rs keeps ids across a save). A widget
+/// placed again (`use`, docs/profiles.md §6.3) comes as ("", the id it uses): it has that id, but
+/// does not take it from a widget of its own that has none written.
 pub fn number_widgets(pages: &[Vec<(&str, Option<&str>)>]) -> Vec<Vec<String>> {
-    let mut taken: HashSet<String> = pages.iter().flatten().filter_map(|(_, id)| id.map(str::to_string)).collect();
+    let mut taken: HashSet<String> = pages.iter().flatten().filter(|(plugin, _)| !plugin.is_empty()).filter_map(|(_, id)| id.map(str::to_string)).collect();
     let mut next: HashMap<&str, usize> = HashMap::new();
     let mut out = Vec::new();
     for page in pages {
@@ -648,7 +654,8 @@ pub fn renumbered(old: &Config, old_ids: &[Vec<String>], new: &Config, new_ids: 
     type Looks = (String, Option<String>, String);
     let looks = |w: &WidgetCfg| -> Looks { (w.plugin.clone(), w.title.clone(), w.config.to_string()) };
     let unnamed = |cfg: &'_ Config, ids: &'_ [Vec<String>]| -> Vec<(Looks, String)> {
-        cfg.pages.iter().zip(ids).flat_map(|(p, ids)| p.widgets.iter().zip(ids)).filter(|(w, _)| w.id.is_none()).map(|(w, id)| (looks(w), id.clone())).collect()
+        let pages = cfg.pages.iter().zip(ids).flat_map(|(p, ids)| p.widgets.iter().zip(ids));
+        pages.filter(|(w, _)| w.id.is_none() && w.uses.is_none()).map(|(w, id)| (looks(w), id.clone())).collect()
     };
     let (was, now) = (unnamed(old, old_ids), unnamed(new, new_ids));
     let once = |list: &[(Looks, String)], k: &Looks| list.iter().filter(|(l, _)| l == k).count() == 1;
@@ -927,6 +934,15 @@ const MIN_ROWS: u32 = 2;
 const MAX_ROWS: u32 = 60;
 const MIN_COLS: u32 = 3;
 
+/// The place of a widget placed again (`use`, docs/profiles.md §6.3) as `build_instances` reads a
+/// widget's: values out of range are left out (the dashboard places it), x kept on the page.
+pub fn own_place(w: &WidgetCfg) -> serde_json::Value {
+    let rows = w.rows.filter(|r| (MIN_ROWS..=MAX_ROWS).contains(r));
+    let cols = w.cols.filter(|c| (MIN_COLS..=24).contains(c));
+    let x = w.x.map(|x| x.min(24 - cols.unwrap_or(MIN_COLS)));
+    serde_json::json!({ "x": x, "y": w.y, "cols": cols, "rows": rows, "fixed": rows.is_some(), "pinned": w.fixed, "width": null, "stack": null })
+}
+
 /// Runnable instances, blocked widgets and warnings. A widget with a bad config is blocked on
 /// its own; the rest of the dashboard keeps running (docs/settings.md §5).
 /// `secrets(plugin, widget id, field)` reads a saved secret (`svc::secret::get`).
@@ -940,8 +956,9 @@ fn build_instances(
     let mut blocked = HashMap::new();
     let mut warnings = Vec::new();
     for (w, id) in widgets_with_ids(cfg, ids) {
-        // A widget turned off runs nothing: no iframe, no refresh, no permissions in use.
-        if w.hidden {
+        // A widget turned off runs nothing: no iframe, no refresh, no permissions in use. One
+        // placed again runs as the widget it shows (docs/profiles.md §6.3).
+        if w.hidden || w.uses.is_some() {
             continue;
         }
         let Some(plugin) = plugins.get(&w.plugin) else {
@@ -1440,6 +1457,19 @@ pages: [{ name: x, widgets: [{ plugin: glyx.system }, { plugin: glyx.claude-usag
         std::thread::sleep(RETIRED_GRACE + Duration::from_millis(50));
         assert!(state.resolve("todo-1").is_none());
         let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn a_widget_placed_again_runs_once_as_the_widget_it_shows() {
+        let (plugins, _) = builtin();
+        let c = cfg("pages:\n- { name: Work, widgets: [{ plugin: glyx.clock, id: c, x: 0, cols: 6 }] }\n- { name: Home, widgets: [{ use: c, x: 30, cols: 8, rows: 99 }] }\n");
+        let ids = assign_ids(&c);
+        let (instances, blocked, _) = build_instances(&c, &ids, &plugins, &|_, _, _| None);
+        assert_eq!((instances.len(), blocked.len()), (1, 0));
+        assert_eq!(instances["c"].cols, Some(6));
+        // Its own place, read as a widget's is: rows out of range left out, x kept on the page.
+        let place = own_place(&c.pages[1].widgets[0]);
+        assert_eq!((place["x"].clone(), place["cols"].clone(), place["rows"].clone()), (serde_json::json!(16), serde_json::json!(8), Value::Null));
     }
 
     #[test]

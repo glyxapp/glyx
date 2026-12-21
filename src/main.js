@@ -35,7 +35,7 @@ import { watchErrors } from "./error-report.js";
 import { invoke, listen, notify, appWindow, LOCALE, TIME_ZONE } from "./host.js";
 import { t } from "./i18n.js";
 import { toggleFocus, refocus, toggleFocusOnTop, enterFocus, leaveFocus, inFocus, watchFocusDrag } from "./focus.js";
-import { renderTabs, setPageSkin, renamePage } from "./tabs.js";
+import { renderTabs, setPageSkin, renamePage, tabOf } from "./tabs.js";
 import { dragToResize, dragToMove, savePlaces } from "./card-drag.js";
 import { cardBars, waitBars } from "./card-bars.js";
 import { dash, board, isEditing, lookOf, limitsOf, widgetOf, shownInStack, screenRows, stackGroups } from "./dash-state.js";
@@ -121,7 +121,7 @@ async function loadNow() {
 
 /** Acts on a moment that started (moments.js momentStep): "page" when it opened one, "theme", or null. */
 function syncMoment() {
-  const step = momentStep({ moments: dash.layout.moments, pages: dash.layout.pages, last: momentKey, shown: dash.pageIndex, busy: isEditing() || !!dash.focusId });
+  const step = momentStep({ moments: dash.layout.moments, pages: dash.layout.pages, profiles: dash.layout.profiles, last: momentKey, shown: dash.pageIndex, busy: isEditing() || !!dash.focusId });
   if (!step) return null;
   const from = dash.pageIndex;
   [momentKey, heldPreset] = [step.key, heldPreset?.key === step.key ? heldPreset : null];
@@ -1765,8 +1765,8 @@ document.addEventListener("keydown", (e) => {
   }
   // F2 renames the page shown, as in a file list; Edit layout has its own (layout-edit.js).
   if (e.key === "F2" && !dash.renaming && !document.body.classList.contains("editing") && !document.querySelector(".scrim, .appset, .gal, .lab")
-    && !e.target.matches?.("input, textarea, select, [contenteditable]") && $("#tabs").children[dash.pageIndex] && !$("#tabs").hidden) {
-    (e.preventDefault(), renamePage($("#tabs").children[dash.pageIndex], dash.pageIndex));
+    && !e.target.matches?.("input, textarea, select, [contenteditable]") && tabOf(dash.pageIndex) && !$("#tabs").hidden) {
+    (e.preventDefault(), renamePage(tabOf(dash.pageIndex), dash.pageIndex));
   }
   if (e.ctrlKey && e.key.toLowerCase() === "k" && !document.querySelector(".scrim, .appset, .modal")) (e.preventDefault(), ext.palette());
   if (e.key === "F5" || (e.ctrlKey && e.key.toLowerCase() === "r")) {

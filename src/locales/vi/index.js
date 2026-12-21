@@ -40,6 +40,8 @@ import main from "./main.js";
 import assistant from "./assistant.js";
 import momentsSettings from "./moments-settings.js";
 import pager from "./pager.js";
+import profileMenu from "./profile-menu.js";
+import profiles from "./profiles.js";
 import palette from "./palette.js";
 import panel from "./panel.js";
 import pin from "./pin.js";
@@ -66,6 +68,7 @@ import themes from "./themes.js";
 import traySettings from "./tray-settings.js";
 import transparencySettings from "./transparency-settings.js";
 import unsaved from "./unsaved.js";
+import widgetAgain from "./widget-again.js";
 import video from "./video.js";
 import watchdog from "./watchdog.js";
 
@@ -109,6 +112,8 @@ export default Object.assign(
   assistant,
   momentsSettings,
   pager,
+  profileMenu,
+  profiles,
   palette,
   panel,
   pin,
@@ -135,6 +140,7 @@ export default Object.assign(
   traySettings,
   transparencySettings,
   unsaved,
+  widgetAgain,
   video,
   watchdog,
 );

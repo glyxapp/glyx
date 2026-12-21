@@ -1,8 +1,10 @@
 // The tabs of the pages in the title bar: one opens its page, double-click (or F2) renames it,
-// right-click gives its menu (tab-menu.js: its skin, Rename, Delete), and + adds a page. What
-// they change is written to glyx.yml at once (config.js edit). Out of main.js: the pages and the
-// one shown are dash-state.js's (`dash.layout`, `dash.pageIndex`), and showing a page or the
-// theme is asked of the dashboard (`board`).
+// right-click gives its menu (tab-menu.js: its skin, Rename, Delete, Move to profile), and + adds
+// a page. The tabs are the pages of the profile shown, which is the page open's, and the button
+// before them chooses another profile (profile-menu.js, docs/profiles.md §4.2). What they change
+// is written to glyx.yml at once (config.js edit). Out of main.js: the pages and the one shown
+// are dash-state.js's (`dash.layout`, `dash.pageIndex`), and showing a page or the theme is asked
+// of the dashboard (`board`).
 
 import { h, icon } from "./dom.js";
 import { edit } from "./config.js";
@@ -10,21 +12,34 @@ import { lazy } from "./dialog.js";
 import { invoke, notify } from "./host.js";
 import { t } from "./i18n.js";
 import { dash, board } from "./dash-state.js";
+import { profilesOf, profileOf, pagesIn, profileName, rememberPage } from "./profiles.js";
 
 const tabMenuJs = lazy(() => import("./tab-menu.js"));
+const profileMenuJs = lazy(() => import("./profile-menu.js"));
 const $ = (sel) => document.querySelector(sel);
 /** What a write to glyx.yml needs of its caller (config.js): the host, and where an error is said. */
 const ENV = { invoke, notify };
 
-/** Draws the tabs of the pages, the one shown marked, and + after them. */
+/** The tab of each page drawn, by its index in the layout. */
+const tabFor = new Map();
+/** The tab of page `pi`, while its profile is the one shown. */
+export const tabOf = (pi) => tabFor.get(pi) || null;
+
+/** Draws the profile button, the tabs of the profile shown's pages, the one open marked, and + after them. */
 export function renderTabs() {
   const tabs = $("#tabs");
+  const shown = profileOf(dash.layout, dash.pageIndex);
+  rememberPage(dash.layout, dash.pageIndex);
+  renderProfile(shown);
+  tabFor.clear();
   tabs.replaceChildren(
-    ...dash.layout.pages.map((p, i) => {
+    ...pagesIn(dash.layout, shown).map((i) => {
+      const p = dash.layout.pages[i];
       const tab = h("button", {
         class: `tab${i === dash.pageIndex ? " on" : ""}`, title: t("Click to open, double-click to rename, right-click for its skin"), onclick: () => board.showPage(i) }, p.name);
       tab.ondblclick = () => renamePage(tab, i);
       tab.oncontextmenu = (e) => { e.preventDefault(); tabMenu(tab, i); };
+      tabFor.set(i, tab);
       return tab;
     }),
     h("button", { class: "tab tab-add", title: t("Add a page"), onclick: addPage }, icon("plus")),
@@ -42,35 +57,71 @@ export function renderTabs() {
   }
 }
 
-/** Adds an empty page at the end of glyx.yml, opens it and lets the user name it. */
+/**
+ * The profile button before the tabs: the profile shown, with its computer's name when another
+ * computer made it; a click opens its menu (docs/profiles.md §4.2).
+ */
+function renderProfile(shown) {
+  const btn = $("#profileBtn");
+  if (!btn || dash.renamingProfile) return;
+  const p = profilesOf(dash.layout).find((x) => x.id === shown);
+  btn.replaceChildren(h("span", { class: "prof-name" }, profileName(p, dash.layout.computer)), icon("down"));
+  btn.title = t("Profile: the pages shown. Click for the others");
+  btn.hidden = false;
+  btn.onclick = () => profileMenuJs().then((m) => m.openProfileMenu(btn, { env: ENV, renderTabs }));
+}
+
+/** Adds an empty page at the end of glyx.yml, in the profile shown, opens it and lets the user name it. */
 async function addPage() {
-  let page, at;
-  const ok = await edit(ENV, (s) => {
+  const shown = profileOf(dash.layout, dash.pageIndex);
+  const page = await addPageIn(ENV, shown);
+  if (page) whenLoaded(page, (at) => renamePage(tabOf(at), at));
+}
+
+/**
+ * Writes an empty page to the end of glyx.yml, in profile `profile` (""/one glyx.yml lacks: none
+ * named). `extra(s)` gives patches written with it (a new profile's). Returns { at, name }, or null.
+ */
+export async function addPageIn(env, profile, extra = () => []) {
+  let made = null;
+  const ok = await edit(env, (s) => {
     const pages = s.config.pages || [];
-    let n = (at = pages.length) + 1;
+    const more = extra(s);
+    if (!more) return false;
+    const known = more.profile || ((s.config.profiles || []).some((p) => p.id === profile) ? profile : null);
+    let n = pages.length + 1;
     while (pages.some((p) => p.name === t("Page {n}", { n }))) n++;
-    page = { name: t("Page {n}", { n }), widgets: [] };
-    return [s.config.pages ? { op: "insert", path: "/pages/-", value: page } : { op: "set", path: "/pages", value: [page] }];
+    const page = { name: t("Page {n}", { n }), ...(known ? { profile: known } : {}), widgets: [] };
+    made = { at: pages.length, name: page.name };
+    return [...(more.ops || []), s.config.pages ? { op: "insert", path: "/pages/-", value: page } : { op: "set", path: "/pages", value: [page] }];
   });
-  if (!ok) return;
+  return ok ? made : null;
+}
+
+/** Opens the page `made` (addPageIn) once the layout has it, then runs `then(at)`. */
+export function whenLoaded(made, then = () => {}) {
   const open = () => {
     // The reload may not bring the page (a config error keeps the previous layout).
-    if (dash.layout.pages[at]?.name !== page.name) return;
-    board.showPage(at);
-    renamePage($("#tabs").children[at], at);
+    if (dash.layout.pages[made.at]?.name !== made.name) return;
+    board.showPage(made.at);
+    then(made.at);
   };
   // The new layout may already be here when the save returns.
-  if (dash.layout.pages.length > at) open();
+  if (dash.layout.pages.length > made.at) open();
   else dash.afterLoad.push(open);
 }
 
 /** The right-click menu of page `pi`'s tab (tab-menu.js). */
 async function tabMenu(tab, pi) {
-  const { openTabMenu, deletePage, setPageOwn } = await tabMenuJs();
+  const { openTabMenu, deletePage, setPageOwn, setPageProfile } = await tabMenuJs();
+  const here = profileOf(dash.layout, pi);
+  const others = (dash.layout.profiles || []).filter((p) => p.id !== here).map((p) => ({ id: p.id, name: profileName(p, dash.layout.computer) }));
   openTabMenu(tab, {
     page: dash.layout.pages[pi],
     appSkin: dash.layout.theme.skin,
-    rename: () => renamePage($("#tabs").children[pi], pi),
+    rename: () => renamePage(tabOf(pi), pi),
+    profiles: others,
+    moveTo: (id) => setPageProfile(dash.layout.pages, pi, ENV, id),
     skin: (id) => setPageSkin(pi, id),
     keepHere: (on) => setPageOwn(dash.layout.pages, pi, ENV, on),
     // The page shown stays shown; the one deleted gives way to the one before it.

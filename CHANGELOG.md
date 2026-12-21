@@ -4,8 +4,21 @@ All notable changes to Glyx. The release workflow publishes the section of a ver
 
 ## [Unreleased]
 
+### Sync and LAN
+
+- *Settings › Sync* is simpler to set up: choose *Start a new group* or *Join a group*, and one short form follows. It uses Glyx's own server unless you pick *Another server* or *A folder* under *Where*, so starting takes one click. This computer is named after Windows; *Rename* under *Computers* changes it.
+- Once sync is on, the page shows the state and your computers, and what needs you when something does. Which widgets sync (each one unless you turn it off), the account, spaces, *Check*, the activity log and *Leave* are folded under *More*, and another computer's *Rename*, *Replace* and *Remove* are under its *⋯* button.
+- The dashboard always syncs, so the *Dashboard* switch is gone. The first time a computer shares it (it joins a group, or it had the switch off), its pages become a profile of its own, named after the computer, and the other computers' pages come in beside them in profiles of their own: two pages both called *Home* stay two pages, and nothing of either computer's dashboard is replaced. Pick what shows with the profile button in the title bar.
+- Moments stay on each computer: they are no longer synced, since when to show what depends on where the computer is. Update Glyx on every computer of the group together: an older version that gets the dashboard from a newer one clears its own moments (glyx.yml is backed up first).
+
+### Settings
+
+- On first run the window is fully opaque: *Window opacity* starts at 100% instead of 95%.
+
 ### Dashboard
 
+- **Profiles**: groups of pages, chosen with the new button before the tabs, whose tabs are then that profile's pages. *New profile…* in its menu makes one with an empty page; *Rename profile…* and *Delete profile…* (its pages move to another, no widget is lost) are there too, and a tab's right-click menu moves its page to another profile. A moment can open a profile (*Settings › Moments*, with two profiles or more), at the page you last had open in it. With sync, a profile made on another computer shows that computer's name before its own, such as *OFFICE-PC · Office*.
+- **One widget on several pages**: *Add widget* lists the widgets of your other pages under *On other pages*, and *Show here too* puts one on this page as well: the same widget, with its settings and what it stored, so the Notes of your Office profile can be on your Home profile too. Its size and place are its own, and removing it from one page leaves it on the others; removing the widget itself, or its page, keeps it on the next page that shows it.
 - Full screen (⤢ or F11) hides the title bar, so the dashboard has the whole screen. Move the mouse to the top edge of the screen to bring it back; F11 or Esc returns to a window.
 
 ## [1.4.7] - 2026-12-18

@@ -1,9 +1,12 @@
 // Settings › Moments (docs/moments.md §6): the moments of the day, one card each. A page of
-// app-settings.js (its `ctx`: { draft, cfg, build, group, select }), saved with the panel's Save.
+// app-settings.js (its `ctx`: { draft, cfg, build, group, select }), saved with the panel's
+// Save. With two profiles or more, a moment opens one (docs/profiles.md §5).
 
 import { h } from "./dom.js";
 import { SKINS } from "./themes/index.js";
 import { activeMoment, sortMoments, minuteOf } from "./moments.js";
+import { pagesIn, profileName } from "./profiles.js";
+import { dash } from "./dash-state.js";
 import { t } from "./i18n.js";
 
 /**
@@ -12,8 +15,14 @@ import { t } from "./i18n.js";
  */
 export function momentsPage(ctx) {
   const { draft, cfg, build, group, select } = ctx;
+  // This computer's Windows name, which tells another computer's profiles apart (docs/profiles.md §4.3).
+  const computer = dash.layout?.computer || "";
   const list = draft.moments;
   const pages = (cfg.pages || []).map((p) => p.name);
+  const profiles = cfg.profiles || [];
+  const known = (id) => profiles.some((p) => p.id === id);
+  /** The names of the pages a moment can open: its profile's, or every page. */
+  const pagesOf = (m) => (known(m.profile) ? pagesIn(cfg, m.profile).map((i) => pages[i]) : pages);
   const now = activeMoment(list);
   const redraw = (fn) => () => { fn(); build(); };
   const setTheme = (m, key, v) => {
@@ -42,16 +51,33 @@ export function momentsPage(ctx) {
     const days = select([["every", t("Every day")], ["weekdays", t("Weekdays")], ["weekend", t("Weekend")], ...(some ? [["some", m.days.join(", ")]] : [])],
       some ? "some" : m.days || "every", (v) => { if (v === "every") delete m.days; else if (v !== "some") m.days = v; });
     days.setAttribute("aria-label", t("Days"));
-    const page = select([["", t("Keep the page")], ...pages.map((p) => [p, t("Open {name}", { name: p })]), ...(m.page && !pages.includes(m.page) ? [[m.page, t("{page} (not there)", m)]] : [])],
-      m.page || "", (v) => { if (v) m.page = v; else delete m.page; });
+    days.classList.add("m-days");
+    // Its profile, with two or more: the page it opens is one of that profile's (docs/profiles.md §5).
+    const profile = profiles.length > 1 || m.profile ? select([["", t("Keep the profile")], ...profiles.map((p) => [p.id, t("Open {name}", { name: profileName(p, computer) })]),
+      ...(m.profile && !known(m.profile) ? [[m.profile, t("{profile} (not there)", m)]] : [])],
+    m.profile || "", (v) => {
+      if (v) m.profile = v;
+      else delete m.profile;
+      if (m.page && !pagesOf(m).includes(m.page)) delete m.page;
+      build();
+    }) : null;
+    profile?.setAttribute("aria-label", t("Profile"));
+    profile?.classList.add("m-prof");
+    const mine = pagesOf(m);
+    const page = select([["", known(m.profile) ? t("Its page last open") : t("Keep the page")], ...mine.map((p) => [p, t("Open {name}", { name: p })]),
+      ...(m.page && !mine.includes(m.page) ? [[m.page, t("{page} (not there)", m)]] : [])],
+    m.page || "", (v) => { if (v) m.page = v; else delete m.page; });
     page.setAttribute("aria-label", t("Page"));
+    page.classList.add("m-page");
     const skin = select([["", t("App's skin")], ...SKINS.map((k) => [k.id, k.name])], m.theme?.skin || "", (v) => setTheme(m, "skin", v));
     skin.setAttribute("aria-label", t("Skin"));
+    skin.classList.add("m-skin");
     const scheme = select([["", t("App's light or dark")], ["dark", t("Dark")], ["light", t("Light")], ["system", t("Same as Windows")], ["time", t("By time of day")]],
       m.theme?.preset || "", (v) => setTheme(m, "preset", v));
     scheme.setAttribute("aria-label", t("Light or dark"));
+    scheme.classList.add("m-scheme");
     const remove = h("button", { class: "f-btn", title: t("Remove moment"), "aria-label": t("Remove moment"), onclick: redraw(() => list.splice(i, 1)) }, "✕");
-    return h("div", { class: `as-row as-moment${now?.index === i ? " now" : ""}` }, time, name, days, remove, page, skin, scheme);
+    return h("div", { class: `as-row as-moment${profile ? " has-prof" : ""}${now?.index === i ? " now" : ""}` }, time, name, days, remove, profile || "", page, skin, scheme);
   });
   // The next moment starts on the hour after the last one.
   const add = () => {
@@ -66,6 +92,7 @@ export function momentsPage(ctx) {
   return [
     h("p", { class: "as-hint" },
       t("A moment starts at its time and lasts until the next one. When it starts, Glyx opens its page and shows its skin; you can still open any page yourself. A page with a skin of its own keeps it.")),
+    profiles.length > 1 ? h("p", { class: "as-hint" }, t("Moments are this computer's own: the other computers you sync with keep theirs.")) : "",
     group(t("Your day"), lead,
       ...cards,
       h("div", { class: "as-row as-add" },

@@ -124,8 +124,6 @@ struct Inner {
     off_cols: HashSet<(String, String)>,
     /// The spaces this computer is not in whose data the user said to keep here.
     kept_outside: HashSet<String>,
-    /// This computer shares its dashboard (glyx.yml) with the others.
-    dashboard: bool,
     /// The index as last written to the state file.
     saved_index: Option<Value>,
     /// When this computer last made a round with the server (ms), kept across runs.
@@ -162,7 +160,6 @@ struct Status {
     /// kept here so that asking never waits for a round, which holds `Inner`.
     member: Option<Value>,
     paused: bool,
-    dashboard: bool,
     review: Option<Value>,
     /// The server's clock less this computer's, in ms, as last measured.
     clock: i64,
@@ -397,13 +394,14 @@ impl Service {
         self.data_root.join("state").join("sync-folder.json")
     }
 
-    fn engine_for(&self, member: &Who, index: Index, off: &HashSet<String>, dashboard: bool) -> Engine {
+    /// An engine for `member`. The dashboard is always shared (docs/profiles.md §6.5).
+    fn engine_for(&self, member: &Who, index: Index, off: &HashSet<String>) -> Engine {
         let mut engine = Engine::new(self.storage.clone(), member.transport(), member.keys().clone(), member.device(), index);
         engine.floor_epoch = member.floor();
         engine.parts_dir = Some(self.parts_dir());
         engine.spaces.agree = Some(member.agree().clone());
         engine.off = off.clone();
-        engine.set_dashboard(if dashboard { self.board.get().cloned() } else { None });
+        engine.set_dashboard(self.board.get().cloned());
         engine.name = member.name().to_string();
         if let Some(told) = self.told.get().cloned() {
             engine.on_change(Box::new(move |plugin, decls, changed, from| told(plugin, decls, changed, from)));
@@ -431,7 +429,11 @@ impl Service {
         inner.off = kept.get("off").and_then(Value::as_array).into_iter().flatten().filter_map(|p| p.as_str().map(String::from)).collect();
         inner.off_cols = kept.get("offCollections").and_then(Value::as_array).into_iter().flatten().filter_map(|p| Some((p.get(0)?.as_str()?.to_string(), p.get(1)?.as_str()?.to_string()))).collect();
         inner.kept_outside = kept.get("keptOutside").and_then(Value::as_array).into_iter().flatten().filter_map(|p| p.as_str().map(String::from)).collect();
-        inner.dashboard = kept.get("dashboard").and_then(Value::as_bool).unwrap_or(false);
+        // Kept by a Glyx that had the Dashboard switch: off, the dashboard was not shared, and
+        // now is, met as when it was turned on (engine.rs share_dashboard): this computer's
+        // pages become a profile of its own first, and the two dashboards sit side by side.
+        // Written true since: so a state file without it is of one that did not share it either.
+        let shared_before = kept.get("dashboard").and_then(Value::as_bool).unwrap_or(false);
         inner.last_ok = kept.get("last").and_then(Value::as_u64).unwrap_or(0);
         self.status.lock().unwrap().last_ok = inner.last_ok;
         inner.known = kept.get("devices").and_then(Value::as_array).map(|a| a.iter().filter_map(|d| d.as_str().map(String::from)).collect());
@@ -439,8 +441,11 @@ impl Service {
         let member = secret.as_ref().and_then(|secret| Who::from_json(kept.get("member")?, secret, &self.folder_kept()));
         match member {
             Some(member) => {
-                let mut engine = self.engine_for(&member, Index::from_json(kept.get("index").unwrap_or(&Value::Null)), &inner.off, inner.dashboard);
+                let mut engine = self.engine_for(&member, Index::from_json(kept.get("index").unwrap_or(&Value::Null)), &inner.off);
                 engine.off_cols = inner.off_cols.clone();
+                if !shared_before {
+                    engine.share_dashboard(self.board.get().cloned());
+                }
                 // What waits for the user's choice is shown before the first round (none comes
                 // while sync is paused).
                 self.status.lock().unwrap().board_replaced = replaced_json(&engine);
@@ -476,7 +481,7 @@ impl Service {
         let off_cols: Vec<Value> = inner.off_cols.iter().map(|(p, c)| json!([p, c])).collect();
         let kept_outside: Vec<&String> = inner.kept_outside.iter().collect();
         let doc = json!({
-            "member": member, "paused": inner.paused, "off": off, "offCollections": off_cols, "keptOutside": kept_outside, "dashboard": inner.dashboard, "index": index,
+            "member": member, "paused": inner.paused, "off": off, "offCollections": off_cols, "keptOutside": kept_outside, "dashboard": true, "index": index,
             "last": inner.last_ok, "devices": devices,
         });
         let _ = std::fs::create_dir_all(self.data_root.join("state"));
@@ -492,11 +497,11 @@ impl Service {
         self.vault.set(&member.to_json().1.to_string()).map_err(|e| format!("This computer's sync keys could not be kept in Credential Manager: {e}"))?;
         // What this computer holds as it is before it meets the others' (backup.rs).
         crate::backup::safety(&self.storage, &self.backup_dir, std::time::SystemTime::now());
-        let (off, off_cols, dashboard) = {
+        let (off, off_cols) = {
             let inner = self.inner.lock().unwrap();
-            (inner.off.clone(), inner.off_cols.clone(), inner.dashboard)
+            (inner.off.clone(), inner.off_cols.clone())
         };
-        let mut engine = self.engine_for(&member, Index::default(), &off, dashboard);
+        let mut engine = self.engine_for(&member, Index::default(), &off);
         engine.off_cols = off_cols;
         // Read with the service's lock let go: a large group takes a while, and Settings and
         // the status are asked meanwhile. No round runs, as there is no member yet. Not read
@@ -641,7 +646,7 @@ impl Service {
         let s = self.status.lock().unwrap().clone();
         json!({
             "state": s.state, "error": s.error, "last": s.last, "pushed": s.pushed, "pulled": s.pulled, "held": s.held, "differed": s.differed,
-            "member": s.member, "paused": s.paused, "dashboard": s.dashboard, "review": s.review, "joined": s.joined, "replaces": s.replaces, "clock": s.clock,
+            "member": s.member, "paused": s.paused, "review": s.review, "joined": s.joined, "replaces": s.replaces, "clock": s.clock,
             "slow": self.pace.lock().unwrap().why(), "reason": s.reason, "lastOk": s.last_ok, "outside": s.outside, "boardHeld": s.board_held, "boardReplaced": s.board_replaced,
         })
     }
@@ -651,7 +656,6 @@ impl Service {
         let mut status = self.status.lock().unwrap();
         status.member = inner.member.as_ref().map(Who::describe);
         status.paused = inner.paused;
-        status.dashboard = inner.dashboard;
         status.review = inner.review.clone();
     }
 
@@ -789,8 +793,6 @@ impl Service {
         self.poke();
     }
 
-    /// Whether this computer shares its dashboard. Turned on, the one the others share takes
-    /// this one's place when there is one; the engine learns of it at its next round.
     /// The user's word on a change to the dashboard held for the comments of glyx.yml: put it in
     /// (`apply`, which drops them), or keep this computer's, which goes over it.
     /// Keeps the other computer's change to part `key` of the dashboard, or (`back`) puts this
@@ -816,19 +818,6 @@ impl Service {
             e.say_board(apply);
         }
         self.say_log(if apply { "board applied" } else { "board kept" }, "", "", "");
-        self.poke();
-    }
-
-    pub fn dashboard_set(&self, on: bool) {
-        let mut inner = self.inner.lock().unwrap();
-        inner.dashboard = on;
-        let board = if on { self.board.get().cloned() } else { None };
-        if let Some(e) = inner.engine.as_mut() {
-            e.share_dashboard(board);
-        }
-        self.save(&mut inner);
-        self.describe(&inner);
-        drop(inner);
         self.poke();
     }
 
@@ -1060,7 +1049,7 @@ impl Service {
         engine.spaces.agree = Some(member.agree().clone());
         engine.off = inner.off.clone();
         engine.off_cols = inner.off_cols.clone();
-        engine.set_dashboard(if inner.dashboard { self.board.get().cloned() } else { None });
+        engine.set_dashboard(self.board.get().cloned());
         Ok(engine)
     }
 

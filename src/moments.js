@@ -3,6 +3,7 @@
 // the page's. No DOM here: main.js acts on what these say.
 
 import { skinOf, togglePreset } from "./themes/index.js";
+import { pagesIn, pageToOpen } from "./profiles.js";
 
 export const WEEKDAYS = ["mon", "tue", "wed", "thu", "fri", "sat", "sun"];
 const NAMED = { every: [0, 1, 2, 3, 4, 5, 6], weekdays: [0, 1, 2, 3, 4], weekend: [5, 6] };
@@ -53,16 +54,31 @@ export function activeMoment(moments, now = new Date()) {
 }
 
 /**
+ * The page moment `m` opens in `layout` ({ pages, profiles }), or -1. With a profile glyx.yml
+ * has (docs/profiles.md §5): its page by name, else its page last open, else its first. Without
+ * one: its page by name in whatever profile.
+ */
+export function momentPage(m, layout) {
+  const pages = layout.pages || [];
+  if (m?.profile && (layout.profiles || []).some((p) => p.id === m.profile)) {
+    const named = m.page ? pagesIn(layout, m.profile).find((i) => pages[i].name === m.page) : undefined;
+    return named ?? pageToOpen(layout, m.profile);
+  }
+  return m?.page ? pages.findIndex((p) => p.name === m.page) : -1;
+}
+
+/**
  * What to do about the moment running at `now` (docs/moments.md §5), given the run acted on
  * `last` (undefined at launch) and the page `shown`: null when nothing changed, or when its page
  * must wait (`busy`: Edit layout or Focus). Else `key` to remember, `page` to open (null: stay)
- * and `say`, a line for the toast when it started while Glyx was running.
+ * and `say`, a line for the toast when it started while Glyx was running. `profiles`: those of
+ * glyx.yml, a moment opening one (docs/profiles.md §5).
  */
-export function momentStep({ moments, pages, last, shown, busy, now = new Date() }) {
+export function momentStep({ moments, pages, profiles = [], last, shown, busy, now = new Date() }) {
   const run = activeMoment(moments, now);
   const key = run?.key ?? null;
   if (key === last) return null;
-  const at = run?.moment.page ? pages.findIndex((p) => p.name === run.moment.page) : -1;
+  const at = run ? momentPage(run.moment, { pages, profiles }) : -1;
   if (at >= 0 && busy) return null;
   const page = at >= 0 && at !== shown ? at : null;
   let say = null;

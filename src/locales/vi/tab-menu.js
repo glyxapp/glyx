@@ -13,4 +13,5 @@ export default {
   "Delete": "Xoá",
   "Keep": "Giữ lại",
   "Page \"{name}\" was changed in glyx.yml in the meantime; it was not deleted.": "Trang \"{name}\" vừa bị thay đổi trong glyx.yml; trang chưa bị xoá.",
+  "Move to profile": "Chuyển sang profile",
 };

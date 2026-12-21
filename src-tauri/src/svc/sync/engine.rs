@@ -319,6 +319,9 @@ pub struct Engine {
     /// Whether the dashboard's pages were read since it is shared (or Glyx started): until
     /// then no widget's own is sent or taken, as its page may be one this computer keeps.
     board_read: bool,
+    /// Whether this computer's pages were made a profile of its own before it first meets the
+    /// others' (`claim_board`, docs/profiles.md §6.5): until then no part goes or comes.
+    board_claimed: bool,
     /// What this computer holds of the blocks it sent or took this round, to tell the place.
     sums: Vec<super::transport::Sum>,
     /// Where the walk over the index is, a few blocks a round (`audit`).
@@ -425,7 +428,7 @@ fn unpack_bytes(bytes: &[u8]) -> Option<Vec<u8>> {
 
 impl Engine {
     pub fn new(storage: Arc<Storage>, transport: Box<dyn Transport>, keys: SpaceKeys, device: &str, index: Index) -> Self {
-        Engine { storage, transport, keys, device: device.to_string(), index, off: HashSet::new(), marks: HashMap::new(), held: Vec::new(), allowed: HashSet::new(), told: None, told_copy: None, told_held: None, name: String::new(), dashboard: None, held_board: None, board_say: None, board_unfit_file: None, board_own: HashSet::new(), board_read: false, sums: Vec::new(), walked: None, healed: HashSet::new(), floor: 0, acked: 0, events: Vec::new(), thrifty: false, rush: false, typing: HashMap::new(), typed_sent: HashMap::new(), together: Vec::new(), batches: 0, batch_wait: HashMap::new(), gather: None, in_batch: false, parts_known: HashMap::new(), reused: Vec::new(), parts_dir: None, spaces: Default::default(), off_cols: HashSet::new(), fetched: HashMap::new(), floor_epoch: 0 }
+        Engine { storage, transport, keys, device: device.to_string(), index, off: HashSet::new(), marks: HashMap::new(), held: Vec::new(), allowed: HashSet::new(), told: None, told_copy: None, told_held: None, name: String::new(), dashboard: None, held_board: None, board_say: None, board_unfit_file: None, board_own: HashSet::new(), board_read: false, board_claimed: false, sums: Vec::new(), walked: None, healed: HashSet::new(), floor: 0, acked: 0, events: Vec::new(), thrifty: false, rush: false, typing: HashMap::new(), typed_sent: HashMap::new(), together: Vec::new(), batches: 0, batch_wait: HashMap::new(), gather: None, in_batch: false, parts_known: HashMap::new(), reused: Vec::new(), parts_dir: None, spaces: Default::default(), off_cols: HashSet::new(), fetched: HashMap::new(), floor_epoch: 0 }
     }
 
     /// This computer's id in the group.
@@ -536,6 +539,7 @@ impl Engine {
         self.index.board_unfit.clear();
         self.index.board_order = None;
         self.board_read = false;
+        self.board_claimed = false;
         self.read_board_own();
         if on {
             self.index.blocks.retain(|_, e| widget_own(&e.key).is_none() && e.plugin != BOARD);
@@ -751,6 +755,7 @@ impl Engine {
         // Which widgets are on pages this computer keeps its own of, known before any of their
         // keys is taken (`synced`): not only once a push has read the dashboard.
         self.read_board_own();
+        self.claim_board();
         // The spaces this computer is in, read once a run before anything is taken.
         if !self.spaces.loaded {
             self.refresh_spaces()?;

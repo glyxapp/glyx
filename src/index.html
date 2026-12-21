@@ -58,6 +58,7 @@
 <link rel="modulepreload" href="import-drop.js">
 <link rel="modulepreload" href="theme-vars.js">
 <link rel="modulepreload" href="place-suggest.js">
+<link rel="modulepreload" href="profiles.js">
 <link rel="modulepreload" href="error-report.js">
 <link rel="modulepreload" href="focus.js">
 <link rel="modulepreload" href="dash-state.js">
@@ -158,6 +159,8 @@
   <div class="fs-edge" aria-hidden="true"></div>
   <header class="titlebar" data-tauri-drag-region>
     <div class="brand" data-tauri-drag-region><svg><use href="#logo"/></svg>Glyx</div>
+    <!-- The profile shown and its menu (tabs.js, docs/profiles.md §4.2); the tabs are its pages. -->
+    <button class="prof-btn" id="profileBtn" aria-haspopup="menu" hidden></button>
     <nav class="tabs" id="tabs"></nav>
     <nav class="tabs app-tabs" id="appTabs" aria-label="Mini apps open" data-t hidden></nav>
     <div class="spacer" data-tauri-drag-region></div>

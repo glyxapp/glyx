@@ -169,7 +169,7 @@ pub fn settings_preview(state: State<'_, AppState>, widget_id: String, config: O
     let (mut widget, plugin) = {
         let rt = state.runtime.read().unwrap();
         let widget = widgets_with_ids(&rt.config, &rt.widget_ids)
-            .find(|(_, id)| **id == widget_id)
+            .find(|(w, id)| **id == widget_id && w.uses.is_none())
             .map(|(w, _)| w.clone())
             .ok_or_else(|| CallError::bad_args("unknown widget"))?;
         let plugin = rt.plugins.get(&widget.plugin).cloned().ok_or_else(|| CallError::bad_args("plugin is not installed"))?;
@@ -446,12 +446,13 @@ fn removed(before: &[Placed], after: &[Placed], lost: &[LostLabel]) -> Vec<crate
         .collect()
 }
 
-/// Every widget in the file, with its instance id, object and page.
+/// Every widget in the file, with its instance id, object and page; not those placed again
+/// (`use`): what they show is kept for the widget of its own.
 pub(crate) fn widget_keys(rt: &crate::state::Runtime) -> Vec<Placed> {
     let pages = rt.config.pages.iter().zip(&rt.widget_ids).enumerate();
     pages
         .flat_map(|(pi, (page, ids))| {
-            page.widgets.iter().zip(ids).map(move |(w, id)| Placed {
+            page.widgets.iter().zip(ids).filter(|(w, _)| w.uses.is_none()).map(move |(w, id)| Placed {
                 plugin: w.plugin.clone(),
                 id: id.clone(),
                 widget: serde_json::to_value(w).unwrap_or(Value::Null),
@@ -603,7 +604,8 @@ pub(crate) fn pin_new_ids(value: &mut Value, mut taken: HashSet<String>) -> Vec<
     let auto = instance_ids(value);
     let mut out = Vec::new();
     for (w, was) in widgets_mut(value).zip(auto) {
-        if file_id(w).is_some() {
+        // One placed again (`use`) has no id of its own: it follows the one it shows, below.
+        if file_id(w).is_some() || w.contains_key("use") {
             continue;
         }
         let plugin = w.get("plugin").and_then(Value::as_str).unwrap_or("").to_string();
@@ -614,6 +616,10 @@ pub(crate) fn pin_new_ids(value: &mut Value, mut taken: HashSet<String>) -> Vec<
         taken.insert(id.clone());
         w.insert("id".into(), json!(id));
         out.push((was, id));
+    }
+    for w in widgets_mut(value) {
+        let Some(new) = w.get("use").and_then(Value::as_str).and_then(|u| out.iter().find(|(was, _)| was == u)).map(|(_, id)| id.clone()) else { continue };
+        w.insert("use".into(), json!(new));
     }
     out
 }

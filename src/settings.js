@@ -11,8 +11,9 @@ import { bySize, CELLS, GAP, heightClass, layoutsOf, nearestShape, rowsPx, sizeL
 import { hasWidget, loadCatalog, previewSrc, sourceLink, uninstallButton } from "./gallery.js";
 import { h, icon as svgIcon, trapFocus, categoryIcon, holdHeight } from "./dom.js";
 import { modal, ask } from "./dialog.js";
-import { read, commit, edit, takenIds } from "./config.js";
+import { read, commit, edit, takenIds, ownerOf, usesOf, removeWidget } from "./config.js";
 import { appAt } from "./apps.js";
+import { placeable, placeAgain, againList, pageName, cardOn } from "./widget-again.js";
 import { t } from "./i18n.js";
 import { permissionsLink } from "./access-settings.js";
 
@@ -52,13 +53,15 @@ export async function openWidgetSettings(id, env, opts = {}) {
  * the drawer. `build(base, widget)` returns the patches; an empty list saves nothing. Resolves to true
  * when saved (or nothing to save). `quick`: a widget's own small edit (host.config.patch), its config backups coalesced.
  */
-export function saveWidget(id, build, env, quick = false) {
+export function saveWidget(id, build, env, quick = false, pi = null) {
   // On CONFLICT the patches are built again on the widget as it is now (config.js edit): `build`
   // reads only the widget, so a save just before (a resize let go a moment ago) is kept, not refused.
+  // With `pi`, its card on that page: one placed again there has a size of its own (docs/profiles.md §6.3).
   return edit(env, (s) => {
-    const at = locate(s, id) ?? appAt(s.config, id);
+    const again = pi === null ? null : usesOf(s, id).find((u) => u.pi === pi);
+    const at = again || locate(s, id) || appAt(s.config, id);
     const ops = at ? build(at.base, at.widget) : null;
-    if (ops?.length && at.widget.id === undefined) ops.push({ op: "set", path: `${at.base}/id`, value: id });
+    if (ops?.length && !again && at.widget.id === undefined) ops.push({ op: "set", path: `${at.base}/id`, value: id });
     return ops;
   }, { quick });
 }
@@ -70,6 +73,8 @@ export async function openAddWidget(pi, env, query = "") {
   const page = s.config?.pages?.[pi];
   if (!page) return env.notify(t("glyx.yml does not match the dashboard; reload it first."));
   const where = page.name ? t("To {page}", { page: page.name }) : "";
+  // A widget of another page, shown here too (docs/profiles.md §6.3).
+  const again = { items: placeable(s, pi), pick: (id) => placeAgain(env, id, pi) };
   pickWidget(s, takenIds(s), async (picked) => {
     // Then its size, with the widget running at it (add-size.js); Back leaves it out.
     const widget = await chooseSize(picked, s, pi, env);
@@ -83,7 +88,7 @@ export async function openAddWidget(pi, env, query = "") {
     // Done once added: its title is the plugin's name (or the setup's) and its options the
     // defaults. The drawer opens only when a required option still needs filling, at that field.
     if (ok) env.afterReload(() => env.statusOf?.(widget.id) === "setup" && openWidgetSettings(widget.id, env, { setup: true }));
-  }, where, env, query);
+  }, where, env, query, again);
 }
 
 // Categories of the "Add widget" picker, in sidebar order: a manifest's `category` names one;
@@ -112,7 +117,7 @@ const PICK_CAT = "glyx.addWidget.category";
  * offers to install its widget source, through the import summary as the Gallery does. `where`
  * says where it goes, under the title. `env`: settingsEnv (invoke, cellPx, lab).
  */
-export function pickWidget(s, taken, onPick, where = "", env = null, initialQuery = "") {
+export function pickWidget(s, taken, onPick, where = "", env = null, initialQuery = "", again = null) {
   const used = new Set(taken);
   // A preset's and a plugin's text may be { en, vi }: shown in the system's language, searched in every one (`find`: the manifest's `texts`, a catalog's from gallery.js localize).
   const own = (p) => ({ name: text(p.name), description: text(p.description), find: [allText(p.name), allText(p.description)].join(" "), preset: p });
@@ -239,7 +244,8 @@ export function pickWidget(s, taken, onPick, where = "", env = null, initialQuer
     const visible = entries.filter(shown).sort((a, b) => b.installed - a.installed || a.m.name.localeCompare(b.m.name));
     const cats = CATEGORIES.filter(([k]) => entries.some((e) => e.cat === k));
     const count = (k) => visible.filter((e) => k === "all" || e.cat === k).length;
-    if (cat !== "all" && !cats.some(([k]) => k === cat)) cat = "all";
+    const others = again?.items.length ? [["again", t("On other pages"), "grid"]] : [];
+    if (cat !== "all" && !cats.some(([k]) => k === cat) && !others.length) cat = "all";
     side.replaceChildren(h("div", { class: "aw-label" }, t("Widgets")),
       ...[["all", t("All widgets"), "grid"], ...cats].map(([k, label, ic]) => h("button", {
         type: "button", class: `aw-cat aw-c-${k}${count(k) ? "" : " none"}`, "aria-current": String(k === cat),
@@ -249,12 +255,15 @@ export function pickWidget(s, taken, onPick, where = "", env = null, initialQuer
           draw();
         },
       }, categoryIcon(k, CATEGORIES.findIndex(([c]) => c === k) + 1), label, h("span", { class: "aw-n" }, String(count(k))))),
+      ...others.map(([k, label, ic]) => h("button", { type: "button", class: "aw-cat aw-c-again", "aria-current": String(k === cat), onclick: () => ((cat = k), draw()) },
+        h("span", { class: "aw-dot" }, svgIcon(ic)), label, h("span", { class: "aw-n" }, String(again.items.length)))),
       h("div", { class: "aw-disc" }, h("div", { class: "aw-label" }, t("More in the Gallery")),
         ...[["templates", t("Page templates"), "store"], ["sources", t("More widgets"), "plus"]].map(([tab, label, ic]) => h("button", {
           type: "button", class: "aw-cat", title: t("Opens the Gallery"), onclick: () => gallery(tab),
         }, h("span", { class: "aw-dot" }, svgIcon(ic)), label, h("span", { class: "aw-n" }, svgIcon("out"))))));
     note.textContent = note.title = catalogNote || t("Chips are ready-made setups: the widget's own, and ◆ from glyx.org. Point at one to see it; click it to add it.");
 
+    if (cat === "again") return (note.textContent = ""), list.replaceChildren(...againList(again.items, query, (id) => (close(), again.pick(id))));
     const groups = (cat === "all" ? cats : cats.filter(([k]) => k === cat))
       .map(([k, label, ic]) => [label, ic, visible.filter((e) => e.cat === k)])
       .filter(([, , es]) => es.length);
@@ -441,11 +450,9 @@ function previewShape(manifest, variant) {
   return [...pool].sort((a, b) => score(a) - score(b))[0];
 }
 
+/** Widget `id` as one of its own (not one placed again, docs/profiles.md §6.3): its options are there. */
 function locate(s, id) {
-  for (const [pi, ids] of (s.widgetIds || []).entries())
-    for (const [wi, wid] of ids.entries())
-      if (wid === id) return { pi, wi, base: `/pages/${pi}/widgets/${wi}`, widget: s.config.pages[pi].widgets[wi] };
-  return null;
+  return ownerOf(s, id);
 }
 
 /** On CONFLICT: if this widget is unchanged in the new file, the same patches move to its new place. */
@@ -487,6 +494,9 @@ function drawer(id, s, env, opts = {}) {
     return null;
   }
 
+  // Opened from a card placed again on the page shown (docs/profiles.md §6.3): the options are
+  // the widget's, its place and size are this card's own, and it leaves this page only.
+  const { again, spot, elsewhere } = cardOn(s, id, at, env.pageIndex?.());
   const orig = structuredClone(at.widget);
   const manifest = s.plugins[orig.plugin];
   const variants = Object.entries(manifest?.variants || {});
@@ -497,9 +507,9 @@ function drawer(id, s, env, opts = {}) {
   // This computer's own values of options (device-options.js): shown here, kept apart on save.
   const here = keptHere(s.deviceOptions?.[id], manifest?.config, () => [draft.config, orig.config ?? {}]);
   // Rows the widget is fixed at: `rows`, or a px `height` from before the grid read as rows.
-  const origRows = widgetRows(orig) ?? undefined;
+  const origRows = widgetRows(spot.widget) ?? undefined;
   // Cells it takes: `cols`, or a px `width` from before the grid.
-  const origCols = widgetCells(orig) ?? undefined;
+  const origCols = widgetCells(spot.widget) ?? undefined;
   const draft = {
     title: orig.title,
     refresh: orig.refresh,
@@ -508,7 +518,7 @@ function drawer(id, s, env, opts = {}) {
     rows: origRows,
     cols: origCols,
     // Fixed: the size is the user's and Smart layout keeps it (docs/ui/free-grid-layout.md).
-    fixed: !!orig.fixed,
+    fixed: !!spot.widget.fixed,
     style: { ...orig.style },
   };
   // A size picked here: the other widgets on the page make room as Smart layout says. Their
@@ -525,7 +535,7 @@ function drawer(id, s, env, opts = {}) {
   // Stacked with the widget before it in the page's list: the two take turns in one place
   // (docs/widget-architecture.md §13.22).
   const pageList = s.config.pages[at.pi].widgets;
-  const above = at.wi > 0 ? pageList[at.wi - 1] : null;
+  const above = !again && at.wi > 0 ? pageList[at.wi - 1] : null;
   const aboveBase = `/pages/${at.pi}/widgets/${at.wi - 1}`;
   const origStacked = !!(above && orig.stack && above.stack === orig.stack);
   draft.stacked = origStacked;
@@ -575,7 +585,7 @@ function drawer(id, s, env, opts = {}) {
   const origLabel = { tray: s.config.label?.tray, pills: s.config.label?.pills ?? [] };
   const label = structuredClone(origLabel);
   // A source written as a plugin id stands for the first widget of that plugin.
-  const ofPlugin = (s.widgetIds || []).flat().filter((wid) => locate(s, wid)?.widget.plugin === orig.plugin);
+  const ofPlugin = [...new Set((s.widgetIds || []).flat())].filter((wid) => locate(s, wid)?.widget.plugin === orig.plugin);
   const firstOfPlugin = ofPlugin[0] === id;
   let labelPreviewed = false;
   let pillsPane = null;
@@ -605,7 +615,8 @@ function drawer(id, s, env, opts = {}) {
     h("button", { class: "btn", title: t("Close without saving (Esc)"), onclick: () => cancel() }, t("Cancel")),
     btnSave,
   );
-  el.append(head(heading, manifest ? `${manifest.name} · ${orig.plugin}` : orig.plugin,
+  const kind = manifest ? `${manifest.name} · ${orig.plugin}` : orig.plugin;
+  el.append(head(heading, elsewhere.length ? h("span", {}, kind, h("small", { class: "d-also" }, t("Also on {pages}, with the same settings and data", { pages: elsewhere.join(", ") }))) : kind,
     manifest && h("span", { class: `aw-ico d-ico aw-c-${cat}` }, widgetIcon(manifest))), tabBar, body, footer);
   root.append(scrim, el);
   el.addEventListener("keydown", (e) => {
@@ -1168,17 +1179,20 @@ function drawer(id, s, env, opts = {}) {
     };
     put("title", draft.title || undefined, orig.title);
     put("refresh", draft.refresh || undefined, orig.refresh);
+    // Its size is the card's: one placed again has its own (docs/profiles.md §6.3).
+    const size = spot.widget;
+    const putSize = (k, value, was) => !equal(value, was) && out.push(value === undefined ? { op: "remove", path: `${spot.base}/${k}` } : { op: "set", path: `${spot.base}/${k}`, value });
     // A changed height is written as rows; "auto" written by hand stays while the height stays automatic.
     if (draft.rows !== origRows) {
-      put("rows", draft.rows, orig.rows);
-      if (typeof orig.height === "number") put("height", undefined, orig.height);
+      putSize("rows", draft.rows, size.rows);
+      if (typeof size.height === "number") putSize("height", undefined, size.height);
     }
     // A width is written as cells.
     if (draft.cols !== origCols) {
-      put("cols", draft.cols, orig.cols);
-      put("width", undefined, orig.width);
+      putSize("cols", draft.cols, size.cols);
+      putSize("width", undefined, size.width);
     }
-    put("fixed", draft.fixed || undefined, orig.fixed || undefined);
+    putSize("fixed", draft.fixed || undefined, size.fixed || undefined);
     // Joining the stack of the widget above, or starting one with it: both get its name.
     if (draft.stacked !== origStacked) {
       if (draft.stacked) {
@@ -1226,7 +1240,7 @@ function drawer(id, s, env, opts = {}) {
     keepPlaces = !!places;
     const ok = await persist(list);
     keepPlaces = false;
-    const kept = ok && places && (await env.savePlaces?.(at.pi, places, { [id]: { fixed: true } }));
+    const kept = ok && places && (await env.savePlaces?.(spot.pi, places, { [id]: { fixed: true } }));
     if (places) env.previewPlaces?.(null, !!kept);
   }
 
@@ -1273,7 +1287,9 @@ function drawer(id, s, env, opts = {}) {
   }
 
   function openMenu() {
-    const pages = (s.config.pages || []).map((p, pi) => [pi, p]).filter(([pi]) => pi !== at.pi);
+    // Not to a page that has it already: one card cannot be in two places of a page.
+    const has = new Set([at, ...usesOf(s, id)].map((x) => x.pi));
+    const pages = (s.config.pages || []).map((p, pi) => [pi, p]).filter(([pi]) => !has.has(pi));
     const item = (label, fn, hint = "", cls = "") => h("button", {
       type: "button", role: "menuitem", class: `d-mi${cls ? ` ${cls}` : ""}`, onclick: () => (closeMenu(), fn()),
     }, h("span", {}, label), hint ? h("small", {}, hint) : "");
@@ -1321,10 +1337,12 @@ function drawer(id, s, env, opts = {}) {
     delete copy.hidden;
     // It goes where it fits, after the rest of its stack in the page's list.
     delete copy.y;
-    let end = at.wi + 1;
-    while (orig.stack && pageList[end]?.stack === orig.stack) end++;
+    let end = spot.wi + 1;
+    while (!again && orig.stack && pageList[end]?.stack === orig.stack) end++;
+    // On the page shown, with the card's own size.
+    if (again) for (const k of ["rows", "cols", "fixed", "height", "width"]) if (again.widget[k] === undefined) delete copy[k]; else copy[k] = again.widget[k];
     // The host copies the states this widget's plugin marks copyOnDuplicate to the copy (§5.4).
-    list.push({ op: "insert", path: `/pages/${at.pi}/widgets/${end}`, value: copy, duplicateOf: id });
+    list.push({ op: "insert", path: `/pages/${spot.pi}/widgets/${end}`, value: copy, duplicateOf: id });
     // Secrets are kept by widget id, and Settings cannot read them back to copy them.
     const hasSecrets = savedSecrets.length > 0 || Object.keys(secretDraft).length > 0;
     if (await persist(list)) {
@@ -1339,6 +1357,8 @@ function drawer(id, s, env, opts = {}) {
   async function moveTo(pi) {
     if (!valid()) return;
     const page = s.config.pages[pi];
+    // A card placed again moves; the widget stays where it is.
+    if (again) return void ((await persist([...ops(), ...again.moveTo(pi, page)])) && env.notify(t("Moved \"{name}\" to {page}.", { name: draft.title || defaultTitle, page: pageName(s, pi) })));
     // Joining or leaving a stack here does not apply: the widget leaves this page.
     const list = ops().filter((o) => !o.path.endsWith("/stack"));
     if (orig.stack) {
@@ -1371,8 +1391,12 @@ function drawer(id, s, env, opts = {}) {
     // The host takes its tray value and pills out with it, and Undo puts them back (settings/mod.rs).
     const named = [origLabel.tray, ...origLabel.pills.map((p) => (typeof p === "string" ? p : p?.source))].filter(Boolean).map((x) => x.split("#")[0]);
     const shown = named.includes(id) || (ofPlugin.length === 1 && named.includes(orig.plugin));
-    const note = (savedSecrets.length ? ` ${t("Its saved secrets are deleted too.")}` : "") + (shown ? ` ${t("It leaves the tray and pills too.")}` : "");
     const name = draft.title || defaultTitle;
+    // Shown on another page too, it leaves this one only: what it stored, its secrets and its
+    // pills stay with it there (docs/profiles.md §6.3).
+    const gone = again ? { ops: [{ op: "remove", path: again.base }], moved: at } : removeWidget(s, id, at);
+    const note = gone.moved ? ` ${t("It stays on {page}, with its settings and data.", { page: pageName(s, gone.moved.pi) })}`
+      : (savedSecrets.length ? ` ${t("Its saved secrets are deleted too.")}` : "") + (shown ? ` ${t("It leaves the tray and pills too.")}` : "");
     // It asks in the footer, where Remove was clicked, not at the top of the tab above the fold.
     const kept = [...footer.childNodes];
     const esc = (e) => {
@@ -1389,11 +1413,12 @@ function drawer(id, s, env, opts = {}) {
     const btnKeep = h("button", { class: "btn", onclick: keep }, t("Keep"));
     footer.classList.add("ask");
     footer.replaceChildren(
-      h("div", { class: "d-ask" }, t("Remove \"{name}\" from the dashboard?", { name }), note ? h("small", {}, note.trim()) : ""),
+      h("div", { class: "d-ask" }, gone.moved ? t("Remove \"{name}\" from this page?", { name }) : t("Remove \"{name}\" from the dashboard?", { name }), note ? h("small", {}, note.trim()) : ""),
       btnKeep,
       h("button", { class: "btn danger", onclick: async () => {
-        if (!(await commit(env, rev, [{ op: "remove", path: at.base }], retarget(id, at)))) return keep();
+        if (!(await commit(env, rev, gone.ops, gone.moved ? null : retarget(id, at)))) return keep();
         close();
+        if (gone.moved) return;
         // What it stored waits in the trash for 7 days; Undo puts it back where it was, with it.
         env.undoRemove?.(t("Removed \"{name}\".", { name }), { plugin: orig.plugin, id, config: at.widget, at: { page: at.pi, index: at.wi } });
       } }, t("Remove")));

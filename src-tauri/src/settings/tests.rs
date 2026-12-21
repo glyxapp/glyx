@@ -300,6 +300,13 @@ fn restore_pins_ids() {
     // A file with comments of its own goes back word for word; so does one with every id written.
     let commented = format!("# mine\n{text}");
     assert_eq!(pin_ids(&commented, false), commented);
+    // One placed again (`use`) gets none: it goes by the id of the one it shows, and with one
+    // the file would not be valid (two computers' dashboards met, docs/profiles.md §6.5).
+    let again = "pages:\n- name: A\n  widgets:\n  - plugin: glyx.rss\n- name: B\n  widgets:\n  - use: rss-1\n";
+    let pinned = pin_ids(again, false);
+    assert!(config::parse(&pinned).is_ok(), "{pinned}");
+    let v: Value = yaml_serde::from_str(&pinned).unwrap();
+    assert_eq!((v["pages"][0]["widgets"][0]["id"].clone(), v["pages"][1]["widgets"][0].get("id")), (json!("rss-1"), None));
     let all = "pages:\n- name: A\n  widgets:\n  - plugin: glyx.rss\n    id: news\n";
     assert_eq!(pin_ids(all, false), all);
     // Numbered as the dashboard numbers it: a widget of a retired plugin, which runs as two,

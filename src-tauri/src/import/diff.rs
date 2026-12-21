@@ -111,7 +111,8 @@ pub(super) fn summarize<'a>(old: &Config, new: &Config, plugin: impl Fn(&str) ->
 }
 
 pub(super) fn widgets(cfg: &Config) -> Vec<(&str, &WidgetCfg)> {
-    cfg.pages.iter().flat_map(|p| p.widgets.iter().map(move |w| (p.name.as_str(), w))).collect()
+    // One placed again (`use`) is the other widget's: nothing of its own to tell.
+    cfg.pages.iter().flat_map(|p| p.widgets.iter().filter(|w| w.uses.is_none()).map(move |w| (p.name.as_str(), w))).collect()
 }
 
 /// Saved secrets belong to a widget `id` (svc::secret). An imported widget that reuses the id of
@@ -158,8 +159,21 @@ pub(super) fn rekey<'a>(value: &mut Value, current: &Config, plugin: &impl Fn(&s
     }
     if template {
         follow_label(value, &renamed);
+        follow_uses(value, &renamed);
     }
     warnings
+}
+
+/// Widgets placed again (`use`, docs/profiles.md §6.3) follow the widgets they show to their
+/// new ids, (old, new).
+pub(super) fn follow_uses(value: &mut Value, renamed: &[(String, String)]) {
+    let pages = value.get_mut("pages").and_then(Value::as_array_mut).into_iter().flatten();
+    for w in pages.filter_map(|p| p.get_mut("widgets").and_then(Value::as_array_mut)).flatten().filter_map(Value::as_object_mut) {
+        let Some(u) = w.get("use").and_then(Value::as_str) else { continue };
+        if let Some((_, new)) = renamed.iter().find(|(old, _)| old == u) {
+            w.insert("use".into(), json!(new));
+        }
+    }
 }
 
 /// The tray and pill sources of a template follow its widgets' new ids, (old, new).

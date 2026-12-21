@@ -33,4 +33,9 @@ export default {
   "Your day": "Một ngày của bạn",
   "+ Add moment": "+ Thêm khoảnh khắc",
   "+ Start with morning and night": "+ Bắt đầu với buổi sáng và buổi tối",
+  "Keep the profile": "Giữ nguyên profile",
+  "{profile} (not there)": "{profile} (không còn)",
+  "Profile": "Profile",
+  "Its page last open": "Trang mở lần cuối của nó",
+  "Moments are this computer's own: the other computers you sync with keep theirs.": "Moments là của riêng máy này: các máy khác đồng bộ cùng vẫn giữ moments của chúng.",
 };

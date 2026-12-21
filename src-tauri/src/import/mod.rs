@@ -1150,7 +1150,7 @@ fn exported_ids(text: &str) -> Vec<(String, String)> {
 fn runtime_widgets(value: &Value) -> Vec<(String, String)> {
     let Ok(cfg) = config::from_value(value) else { return Vec::new() };
     let ids = crate::state::assign_ids(&cfg);
-    crate::state::widgets_with_ids(&cfg, &ids).map(|(w, id)| (w.plugin.clone(), id.clone())).collect()
+    crate::state::widgets_with_ids(&cfg, &ids).filter(|(w, _)| w.uses.is_none()).map(|(w, id)| (w.plugin.clone(), id.clone())).collect()
 }
 
 /// How many widgets of a bundle's config have data of their own in it.
@@ -1172,16 +1172,28 @@ fn bundle_widgets(text: &str, data: &serde_json::Map<String, Value>) -> usize {
 /// written or not (apply_to_file).
 fn add_pages(state: &AppState, path: &Path, backup_dir: &Path, p: Pages, look: bool, allow_drop: bool) -> Result<(), String> {
     let mut taken = taken_ids(state);
-    let mut ops = Vec::new();
-    for mut page in p.pages {
+    let mut pages = Value::Array(p.pages);
+    // A widget placed again (`use`) has no id of its own: it follows the one it shows (diff::follow_uses).
+    let mut renamed = Vec::new();
+    for page in pages.as_array_mut().into_iter().flatten() {
         for w in page.get_mut("widgets").and_then(Value::as_array_mut).into_iter().flatten().filter_map(Value::as_object_mut) {
+            if w.contains_key("use") {
+                continue;
+            }
             let plugin = w.get("plugin").and_then(Value::as_str).unwrap_or("").to_string();
             let id = settings::fresh_id(&plugin, &taken);
             if config::valid_widget_id(&id) {
                 taken.insert(id.clone());
-                w.insert("id".into(), json!(id));
+                if let Some(old) = w.insert("id".into(), json!(id)).and_then(|v| v.as_str().map(str::to_string)) {
+                    renamed.push((old, id));
+                }
             }
         }
+    }
+    let mut wrapped = json!({ "pages": pages });
+    diff::follow_uses(&mut wrapped, &renamed);
+    let mut ops = Vec::new();
+    for page in wrapped["pages"].as_array().cloned().unwrap_or_default() {
         ops.push(Patch::Insert { path: "/pages/-".into(), value: page, duplicate_of: None });
     }
     if look {

@@ -41,6 +41,7 @@ moments:
 - Without `moments` (or with an empty list) Glyx behaves as before.
 - A malformed `at`, an unknown `days`, a skin or preset that does not exist, or two moments at the same time on a shared day: a config error like any theme error (the old layout is kept, a banner reports it).
 - A `page` that points to a page no longer there: a warning only (yellow banner). The moment still changes the theme, not the page. Renaming a page with double-click/F2 makes the moment follow the new name (in the same write).
+- `profile: <id>` (since 2026-12-20, [profiles.en.md](profiles.en.md) §5): the moment opens that profile, at its page `page`, or without `page` at the profile's page last open. Moments are each computer's own, not synced ([profiles.en.md](profiles.en.md) §6.2).
 
 ## 4. Which moment is running
 

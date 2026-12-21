@@ -89,7 +89,7 @@ theme:
 
 window:
   mode: normal                # normal | top | widget | tray
-  opacity: 0.95               # 0.2–1.0
+  opacity: 1.0                # 0.2–1.0
   backdrop: auto              # auto hay none (= trong, nhìn rõ desktop) | blur | mica | acrylic: làm mờ thứ nằm sau; Mica/Acrylic thành màu đặc khi cửa sổ không focus
   frames: fade                # fade | keep: viền thẻ, mép cửa sổ và bóng thẻ mờ theo opacity, hoặc giữ như skin vẽ; fade không được ghi ra
   desktop: cards              # cards | window: ghim xuống màn hình nền (mode: widget) thì chỉ các thẻ nằm trên hình nền (cửa sổ không nền, không backdrop, không ảnh nền) hay giữ cả nền cửa sổ như các mode khác; cards thì không ghi
@@ -475,7 +475,7 @@ Một list có thể có field `secret` trong `item` (link lịch riêng của A
 │ Tray & pills │ Accent       [■ #7aa2f7]  ● ● ● ● ●  (5 màu gợi ý)   │
 │ Plugins   ᴬ  │ Density      ( Comfortable | Compact )               │
 │ Privacy      │ Corner radius ──●────── 10 px                        │
-│ Data         │ Window opacity ────────●─ 95%                        │
+│ Data         │ Window opacity ─────────● 100%                       │
 │ Diagnostics 2│                                                      │
 │ About        │                                         [Open YAML]  │
 └──────────────┴──────────────────────────────────────────────────────┘
@@ -501,7 +501,7 @@ Thiết kế ban đầu (phác thảo trên và bảng dưới); những gì đ�
 |---|---|---|
 | General | Window mode (Window / Always on top / Desktop widget / Tray popup); Start with Windows; Reopen mini app windows | `/window`; autostart qua `app_autostart`, áp ngay, không vào file |
 | Appearance | Colors: skin ([themes.md](themes.md)), *Light or dark* (`theme.preset`: Dark / Light / Same as Windows / By time of day), motion (Full / Still / Off), accent (mặc định theo theme, 6 màu gợi ý, màu tuỳ chọn), wallpaper (của máy này, không vào file) và accent lấy từ wallpaper. Transparency: background effect (Clear / Blur / Mica / Acrylic), window opacity | `/theme`, `/window` |
-| Moments | Các moment trong ngày, mỗi moment một thẻ: giờ, tên, ngày, trang mở và theme mang theo ([moments.md](moments.md) §6, `src/moments-settings.js`); lưu bằng *Save* của panel | `/moments` |
+| Moments | Các moment trong ngày, mỗi moment một thẻ: giờ, tên, ngày, profile và trang mở ([profiles.md](profiles.md) §5), theme mang theo ([moments.md](moments.md) §6, `src/moments-settings.js`); lưu bằng *Save* của panel | `/moments` |
 | Tray & pills | Một trang hai phần (`src/tray-settings.js` `labelPage`), mỗi phần một tên: *Tray icon* rồi *Pills*. Link tới trang cũ `pills` mở trang này ở phần Pills (`app-settings.js` `MOVED`). **Tray icon:** trên cùng là đoạn cuối taskbar phóng to: icon Glyx như Windows nhận (chữ, bỏ `%` khi quá 2 ký tự, thanh theo màu level) và tooltip của nó, lấy giá trị thật từ `label_shown`; *None* thì là icon Glyx thường. Dưới đó là *Value in the tray*. Đổi là hiện ngay trên tray thật, chưa ghi file. **Pills:** trên cùng là màn hình thu nhỏ: pill xếp từ góc bắt đầu, mỗi cái với giá trị thật nó đang hiện (`label_shown`: chữ lớn và dòng phụ, hoặc các hàng tên/thanh/giá trị/ghi chú) theo mức chi tiết và opacity, hình khối khi chưa có giá trị; bấm một góc để đổi góc bắt đầu. Danh sách pill (số thứ tự, nguồn + mức chi tiết, lên/xuống, xoá; *+ Add a pill…* chọn luôn nguồn); *Style* (mức chi tiết mặc định, góc bắt đầu, opacity, hideFullscreen, hideFromCapture) chỉ hiện khi có pill. Hình được hỏi lại mỗi 2 giây khi trang đang mở | `/label` |
 | Pet | Pet nào sống trên dashboard, chọn trong một album thẻ (*None*, mỗi pet đã cài với ảnh xem trước, *More in the Gallery*), và option của nó ([extension-kinds.md](extension-kinds.md) §4, `src/pet-settings.js` `petPage`). Lưu bằng Save | `/pet` |
 | Assistant | Trợ lý: bật/tắt, AI, key, các widget nó được đọc ([assistant.md](assistant.md), `src/pet-settings.js` `assistantPage`). Lưu bằng Save | `/assistant` |
@@ -590,6 +590,7 @@ Nút **+** trên thanh tiêu đề (cạnh nút Mini apps; trước đây là h�
   - Setup làm sẵn dạng chip: preset của plugin (§4.4) và widget của gallery cho plugin đó (có dấu ◆). Trỏ vào chip thì preview đổi theo: preset chạy thật với option của nó (`lab_open` với `config`), widget của gallery dùng ảnh chụp. Bấm chip là thêm setup đó; *Add* thêm với option mặc định.
   - Widget của gallery được đọc qua `gallery_widget` và thêm như một preset (qua bước chọn cỡ, vào đúng trang). Nó được kiểm tra như một import: đọc biến môi trường thì bị từ chối; trỏ vào mạng nội bộ thì mở hộp xác nhận import để cảnh báo.
   - Plugin chưa cài (chỉ có trên gallery) có nút *Install…*, mở hộp xác nhận cài gói như Gallery. Bản không có Advanced ghi *Needs Glyx Advanced*.
+- *Ở trang khác* (trong danh sách bên trái, khi có) liệt kê widget của các trang khác, theo trang, có từ hai profile thì kèm profile trước; *Hiện cả ở đây* đặt widget đó lên cả trang này, ghi `use: <id của nó>`, cùng thẻ, cùng tuỳ chọn và dữ liệu (docs/profiles.md §6.3, `src/widget-again.js`). Drawer của nó ghi *Cũng có ở …*; cỡ và chỗ là của riêng nó, và *Gỡ* chỉ bỏ nó khỏi trang này.
 - Bộ lọc *All / Installed / From glyx.org* cạnh ô tìm kiếm. Ô tìm kiếm (phím `/`) lọc theo tên, mô tả và tên setup.
 - Catalog đọc một lần mỗi lần chạy app (`loadCatalog` trong `src/gallery.js`). Không tới được glyx.org thì vẫn hiện các widget đã cài.
 - Manifest khai báo hai trường tuỳ chọn:

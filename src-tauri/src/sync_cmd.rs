@@ -21,6 +21,10 @@ impl crate::svc::sync::engine::Dashboard for AppDashboard {
         log::info!("sync: a change to the dashboard from computer {by} (glyx.yml backed up first)");
         crate::settings::backups::board_apply(&self.0, puts, gone, drop_comments)
     }
+
+    fn claim(&self, name: &str, drop_comments: bool) -> Result<(), crate::svc::sync::board::Refused> {
+        crate::settings::backups::board_claim(&self.0, name, drop_comments)
+    }
 }
 
 /// Runs `f` on the service, off the window's thread.
@@ -174,17 +178,6 @@ pub async fn sync_plugins(app: AppHandle) -> CallResult<Vec<Value>> {
 pub async fn sync_plugin(app: AppHandle, plugin: String, synced: bool) -> CallResult<()> {
     on(app, move |s| {
         s.plugin_set(&plugin, synced);
-        Ok(())
-    })
-    .await
-}
-
-/// Whether this computer shares its dashboard (glyx.yml) with the others. Turned on, it takes
-/// the one they share when there is one (its own is backed up first), else gives its own.
-#[tauri::command]
-pub async fn sync_dashboard(app: AppHandle, shared: bool) -> CallResult<()> {
-    on(app, move |s| {
-        s.dashboard_set(shared);
         Ok(())
     })
     .await

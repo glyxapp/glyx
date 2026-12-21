@@ -51,11 +51,29 @@ pub fn layout_get(state: State<'_, AppState>) -> Value {
                 .widgets
                 .iter()
                 .enumerate()
-                .map(|(wi, w)| {
+                .map(|(wi, place_cfg)| {
                     let id = &rt.widget_ids[pi][wi];
                     // Where it is on the page's grid, for every kind of card (docs/settings.md §3.2).
+                    let w = place_cfg;
                     let place = json!({ "x": w.x, "y": w.y, "cols": w.cols, "rows": w.rows, "pinned": w.fixed });
-                    let mut card = if w.hidden {
+                    // A widget placed again (docs/profiles.md §6.3) is the card of the widget it
+                    // shows, at a place of its own; turned off here, or that one turned off, it is off.
+                    let shown = w.uses.as_deref().map(|u| crate::config::owner_of(&rt.config, &rt.widget_ids, u).filter(|(op, ..)| *op != pi));
+                    let twice = w.uses.is_some() && page.widgets[..wi].iter().any(|x| x.uses == w.uses);
+                    let w = match shown {
+                        Some(Some((_, _, owner))) if !twice => owner,
+                        _ => w,
+                    };
+                    let mut card = if let (Some(None), _) | (Some(_), true) = (&shown, twice) {
+                        let error = if twice || matches!(shown, Some(None)) && crate::config::owner_of(&rt.config, &rt.widget_ids, place_cfg.uses.as_deref().unwrap_or_default()).is_some() {
+                            "This widget is on this page already"
+                        } else {
+                            "The widget it shows is not there"
+                        };
+                        // Twice on a page, it cannot have the card's id: one id is one card.
+                        let id = if twice || error.contains("already") { format!("{id}~{wi}") } else { id.clone() };
+                        json!({ "id": id, "plugin": "", "title": place_cfg.uses, "status": "invalid", "error": error })
+                    } else if w.hidden || place_cfg.hidden {
                         let title = w.title.clone().or_else(|| rt.plugins.get(&w.plugin).map(|p| p.manifest.name.to_string()));
                         json!({ "id": id, "plugin": w.plugin, "title": title, "hidden": true })
                     } else {
@@ -118,10 +136,17 @@ pub fn layout_get(state: State<'_, AppState>) -> Value {
                             o.entry(k.clone()).or_insert_with(|| v.clone());
                         }
                     }
+                    // One placed again has its own place, and says which page has the widget.
+                    if let (Some(o), Some(Some((home, ..)))) = (card.as_object_mut(), shown) {
+                        if let Some(own) = crate::state::own_place(place_cfg).as_object() {
+                            o.extend(own.clone());
+                        }
+                        o.insert("use".into(), json!(home));
+                    }
                     card
                 })
                 .collect();
-            json!({ "name": page.name, "mode": page.mode, "theme": page.theme, "sync": page.sync, "widgets": widgets })
+            json!({ "name": page.name, "profile": page.profile, "mode": page.mode, "theme": page.theme, "sync": page.sync, "widgets": widgets })
         })
         .collect();
     json!({
@@ -131,6 +156,10 @@ pub fn layout_get(state: State<'_, AppState>) -> Value {
         "sdk": format!("{base}/_sdk"),
         "window": rt.config.window,
         "pages": pages,
+        // The groups of pages, and this computer's Windows name, which a profile made here
+        // carries (docs/profiles.md §4.3).
+        "profiles": rt.config.profiles,
+        "computer": std::env::var("COMPUTERNAME").unwrap_or_default(),
         // The day's moments (docs/moments.md): the shell works out which one runs.
         "moments": rt.config.moments,
         "error": rt.error,
@@ -318,7 +347,7 @@ fn saved_options<'a>(cfg: &'a crate::config::Config, ids: &'a [Vec<String>], id:
     if let Some(plugin) = crate::config::app_of(id) {
         return Some(cfg.apps.get(plugin).map_or(&NONE_SAVED, |a| &a.config));
     }
-    crate::state::widgets_with_ids(cfg, ids).find(|(_, w)| *w == id).map(|(w, _)| &w.config)
+    crate::state::widgets_with_ids(cfg, ids).find(|(w, wid)| *wid == id && w.uses.is_none()).map(|(w, _)| &w.config)
 }
 
 /// One list op of `config.patch` on `list` (docs/widget-data.md §6.2), so a widget that adds or

@@ -1,10 +1,11 @@
 // The right-click menu of a page's tab (main.js): Rename, the skin of the page
-// (pages[].theme.skin, docs/themes.md §6), the app's skin when it has none, Delete page, and
-// Only on this computer (pages[].sync: false, docs/sync.md §6.4).
+// (pages[].theme.skin, docs/themes.md §6), the app's skin when it has none, Delete page,
+// Only on this computer (pages[].sync: false, docs/sync.md §6.4), and Move to profile
+// (pages[].profile, docs/profiles.md §4.2).
 
 import { h } from "./dom.js";
 import { menuItem, popMenu } from "./context-menu.js";
-import { edit } from "./config.js";
+import { edit, removePage } from "./config.js";
 import { ask } from "./dialog.js";
 import { t } from "./i18n.js";
 import { SKINS, DEFAULT_SKIN, skinOf } from "./themes/index.js";
@@ -12,9 +13,10 @@ import { SKINS, DEFAULT_SKIN, skinOf } from "./themes/index.js";
 /**
  * Opens the menu under `tab`. `page` is the page in the layout, `appSkin` the app's skin id;
  * `rename()`, `skin(id)` (null: the app's), `remove()` (null: not offered) and `keepHere(on)` do what is chosen. Arrows move in it, Esc closes
- * it, and the focus goes back to the tab.
+ * it, and the focus goes back to the tab. `profiles`: the other profiles { id, name }, which
+ * `moveTo(id)` moves the page to.
  */
-export function openTabMenu(tab, { page, appSkin, rename, skin, remove, keepHere }) {
+export function openTabMenu(tab, { page, appSkin, rename, skin, remove, keepHere, profiles = [], moveTo }) {
   const own = page.theme?.skin || null;
   const app = skinOf(appSkin || DEFAULT_SKIN);
   const item = menuItem;
@@ -32,6 +34,8 @@ export function openTabMenu(tab, { page, appSkin, rename, skin, remove, keepHere
     h("div", { class: "am-sep" }),
     // Not shared with the other computers that share the dashboard.
     ...(keepHere ? [item(t("Only on this computer"), () => keepHere(page.sync !== false), { role: "menuitemcheckbox", "aria-checked": String(page.sync === false) }),
+      h("div", { class: "am-sep" })] : []),
+    ...(profiles.length && moveTo ? [h("div", { class: "am-head" }, t("Move to profile")), ...profiles.map((p) => item(p.name, () => moveTo(p.id))),
       h("div", { class: "am-sep" })] : []),
     h("div", { class: "am-head" }, t("Skin of this page")),
     radio(null, t("Same as the app ({name})", { name: app.name })),
@@ -51,6 +55,16 @@ export function setPageOwn(pages, pi, env, on) {
   });
 }
 
+/** Moves page `pi` of `pages` to profile `id` (`profile` in glyx.yml). */
+export function setPageProfile(pages, pi, env, id) {
+  const page = pages[pi];
+  return edit(env, (s) => {
+    if (s?.config.pages?.[pi]?.name !== page?.name) return env.notify(t("Page \"{name}\" was changed in glyx.yml in the meantime.", { name: page?.name })), false;
+    if (!(s.config.profiles || []).some((p) => p.id === id)) return null;
+    return [{ op: "set", path: `/pages/${pi}/profile`, value: id }];
+  });
+}
+
 /**
  * Deletes page `pi` of `pages` from glyx.yml after asking, as the layout editor's × does: what its
  * widgets stored stays in Settings › Data & backups. The last page cannot go. `env`: settingsEnv
@@ -65,7 +79,8 @@ export async function deletePage(pages, pi, env, shift) {
     : t("Delete page \"{name}\" and its {n} widgets? What the widgets stored stays in Settings › Data & backups.", { name: page.name, n });
   if ((await ask(q, [[t("Delete"), "danger", true], [t("Keep"), "", false]])) !== true) return;
   // The page is found by its place in glyx.yml, which is only right while it still has its name there.
-  const opsIn = (s) => (s?.config.pages?.[pi]?.name === page.name && s.config.pages.length > 1 ? [{ op: "remove", path: `/pages/${pi}` }] : null);
+  // A widget shown again on another page moves there (config.js removePage).
+  const opsIn = (s) => (s?.config.pages?.[pi]?.name === page.name && s.config.pages.length > 1 ? removePage(s, pi) : null);
   const gone = () => env.notify(t("Page \"{name}\" was changed in glyx.yml in the meantime; it was not deleted.", { name: page.name }));
   let back = null;
   // Built again on the file as it is when another save came between (config.js edit).

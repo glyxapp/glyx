@@ -5,6 +5,7 @@
 
 import { ask, modal } from "./dialog.js";
 import { h } from "./dom.js";
+import { menuItem, popMenu } from "./context-menu.js";
 import { text } from "./text.js";
 import { showCode } from "./sync-codes.js";
 import { spacesPart } from "./sync-spaces.js";
@@ -41,21 +42,23 @@ const DID = {
 };
 
 /**
- * Setting sync up is two choices, then one form: where the computers meet (WAYS), and whether
- * this computer starts the group or joins one (STEPS). Each is [id, label, note].
+ * Setting sync up is one choice, then one short form: whether this computer starts the group or
+ * joins one (STEPS); in the form, where the computers meet (WAYS), Glyx's own server unless
+ * another is picked. Each is [id, label, note].
  */
-const WAYS = [
-  ["server", t("Sync server"), t("A glyx-sync server you run or trust. An account is optional: without one, your other computers join with an invite code.")],
-  ["folder", t("Folder or cloud storage"), t("A OneDrive or Dropbox folder, a network drive, WebDAV or S3. No server and no account.")],
-];
 const STEPS = [
   ["start", t("Start a new group"), t("This is your first computer: it makes the group.")],
   ["join", t("Join a group"), t("Another of your computers already syncs.")],
 ];
-/** On a server, how this computer starts (with an account or none) or joins (the account, or a code). */
-// No account comes first and is chosen until the user picks one: the login fields show only then.
 /** Glyx's own glyx-sync, open to anyone (docs/guides/self-host-sync-server.md runs another). */
 const PUBLIC_SERVER = "https://sync.glyx.org";
+const WAYS = [
+  ["glyx", t("Glyx's server"), t("sync.glyx.org, free. It only ever holds sealed data.")],
+  ["server", t("Another server"), t("A glyx-sync server you run or trust.")],
+  ["folder", t("A folder"), t("A folder OneDrive, Dropbox or Syncthing carries, a network drive, WebDAV or S3. No server and no account.")],
+];
+/** On a server, how this computer starts (with an account or none) or joins (the account, or a code). */
+// No account comes first and is chosen until the user picks one: the login fields show only then.
 
 const USING = {
   start: [["none", t("No account"), t("Your other computers join with an invite made here. The recovery key shown next is the group's only way back in.")],
@@ -198,15 +201,19 @@ function changePassword(env) {
 export function syncPage(ctx) {
   const { env, group, item } = ctx;
   const root = h("div", { class: "sync-page" }, h("div", { class: "as-row as-empty" }, t("Loading…")));
-  /** While sync is off: where the computers meet (WAYS), whether this one starts or joins (STEPS), and with what (USING); null until chosen. */
-  let way = null;
+  /** While sync is off: whether this computer starts or joins (STEPS), null until chosen; where the computers meet (WAYS), and with what (USING). */
   let step = null;
+  // Glyx's own server unless another was used last time.
+  const saved = localStorage.getItem("glyx-sync-server") || "";
+  let way = saved && saved !== PUBLIC_SERVER ? "server" : "glyx";
   const using = { start: "none", join: "code" };
   /** The fields of the setup forms, made once, so what is typed stays while the choices change. */
   const kept = {};
   const keep = (key, make) => (kept[key] ??= make());
   /** The status last drawn: the choices above draw the page again from it, with nothing fetched. */
   let last = null;
+  /** Whether More (what syncs, the account, spaces, activity, leaving) is open: kept across a redraw. */
+  let moreOpen = false;
   const said = (e) => env.notify(e?.message || String(e));
   const call = async (cmd, args, after = true) => {
     try {
@@ -239,52 +246,43 @@ export function syncPage(ctx) {
       onclick: () => pick(id),
     }, h("span", { class: "sync-choice-name" }, name), h("span", { class: "sync-choice-desc" }, note))));
   /** A small segmented choice; the chosen option's note goes under the row's name. */
-  const seg = (label, list, value, pick) => h("div", { class: "f-seg", role: "radiogroup", "aria-label": label },
-    ...list.map(([id, name]) => h("button", { type: "button", role: "radio", "aria-checked": String(id === value), "data-using": id, onclick: () => pick(id) }, name)));
-  /** A question above its choices, as one row of the card. */
-  const question = (n, q, control) => h("div", { class: "as-row sync-pick" },
-    h("div", { class: "sync-pick-q" }, h("span", { class: "sync-pick-n" }, String(n)), q), control);
+  const seg = (label, list, value, pick, attr = "using") => h("div", { class: "f-seg", role: "radiogroup", "aria-label": label },
+    ...list.map(([id, name]) => h("button", { type: "button", role: "radio", "aria-checked": String(id === value), [`data-${attr}`]: id, onclick: () => pick(id) }, name)));
+  /** The note of the option chosen in `list`. */
+  const noteOf = (list, id) => list.find(([k]) => k === id)?.[2] || "";
   /** The form's last row: what happens, then the one button that does it. */
   const go = (note, action) => h("div", { class: "as-row sync-go" }, h("div", { class: "as-desc" }, note), action);
   const redraw = () => last && render(last);
 
   /**
-   * Off: two choices (where, and start or join), then only the form they lead to, with one
-   * button. Each choice stays on show above it, so another is one click away.
+   * Off: one choice (start or join), then only the short form it leads to, with one button.
+   * Where defaults to Glyx's server, so starting is one click; another place is picked in the form.
    */
   function off(status) {
     const why = status.state === "off" ? t("Your data is on this computer only.") : (hostText(status.error) || STATES[status.state] || "");
-    const intro = t("Off. {why} Whichever way you choose, your data is sealed on this computer before it leaves, so whatever carries it cannot read it.", { why });
-    const name = keep("name", () => field(t("This computer's name"), { value: status.host || "", maxlength: "80" }));
-    const picks = [question(1, t("Where do your computers meet?"), choices(t("Where"), WAYS, way, "way", (id) => ((way = id), redraw())))];
-    if (way) picks.push(question(2, t("Is this your first computer?"), choices(t("This computer"), STEPS, step, "step", (id) => ((step = id), redraw()))));
-    const head = group(t("Set up sync"), intro, ...picks);
-    if (!way || !step) return [head];
-    const nameRow = item(t("This computer's name"), t("What your other computers call it."), name);
-    return [head, ...(way === "server" ? onServer(nameRow, name) : inFolder(nameRow, name))];
+    const intro = t("Off. {why} Your data is sealed on this computer before it leaves, so whatever carries it cannot read it.", { why });
+    const head = group(t("Set up sync"), intro, h("div", { class: "as-row sync-pick" },
+      choices(t("This computer"), STEPS, step, "step", (id) => ((step = id), redraw()))));
+    if (!step) return [head];
+    // The name is the computer's own (sync_cmd.rs name_or_host); Computers › Rename changes it.
+    const name = status.host || "";
+    const whereNote = h("div", { class: "as-desc" }, noteOf(WAYS, way),
+      ...(way === "server" && step === "start"
+        ? [h("span", { class: "as-links" }, h("button", { type: "button", class: "link", onclick: () => env.invoke("sync_guide_open").catch(said) }, t("How to run your own")))] : []));
+    const whereRow = item(t("Where"), whereNote, seg(t("Where"), WAYS, way, (id) => ((way = id), redraw()), "way"));
+    return [head, group(null, null, whereRow, ...(way === "folder" ? inFolder(name) : onServer(name)))];
   }
 
-  /** The server's address, kept for next time. */
-  // Under the address: Glyx's own server typed in with a click and, when starting, the guide to
-  // running one of your own (sync_guide_open: a page of the repository, in Glyx's language).
-  const serverNote = (step, field) => {
-    const use = h("button", { type: "button", class: "link", onclick: () => {
-      field.value = PUBLIC_SERVER;
-      field.focus();
-    } }, t("Use sync.glyx.org, Glyx's free server"));
-    const own = h("button", { type: "button", class: "link", onclick: () => env.invoke("sync_guide_open").catch(said) }, t("How to run your own"));
-    return h("div", { class: "as-desc" },
-      step === "start" ? t("Its address. It only ever holds sealed data.") : t("The same server the other computer syncs with."),
-      h("span", { class: "as-links" }, use, ...(step === "start" ? [own] : [])));
-  };
-  const serverField = () => keep("server", () => field(t("Server address"), { placeholder: "https://sync.example.com", value: localStorage.getItem("glyx-sync-server") || "" }));
+  const serverField = () => keep("server", () => field(t("Server address"), { placeholder: "https://sync.example.com", value: saved !== PUBLIC_SERVER ? saved : "" }));
+  /** The server's address, kept for next time, and this computer's name. */
   const onTheServer = (server, name) => {
-    localStorage.setItem("glyx-sync-server", server.value.trim());
-    return { server: server.value.trim(), name: name.value.trim() };
+    const address = way === "glyx" ? PUBLIC_SERVER : server.value.trim();
+    localStorage.setItem("glyx-sync-server", address);
+    return { server: address, name };
   };
 
   /** On a server: started with an account or none; joined with the account, or an invite code or the recovery key. */
-  function onServer(nameRow, name) {
+  function onServer(name) {
     const server = serverField();
     const login = keep("login", () => field(t("Login"), { placeholder: "you@example.com" }));
     const password = keep("password", () => field(t("Password"), { type: "password" }));
@@ -301,10 +299,12 @@ export function syncPage(ctx) {
       }
     };
     const how = using[step];
-    const [, , howNote] = USING[step].find(([id]) => id === how);
-    const howRow = item(step === "start" ? t("Account") : t("Join with"), howNote, seg(step === "start" ? t("Account") : t("Join with"), USING[step], how, (id) => ((using[step] = id), redraw())));
-    const serverRow = item(t("Server"), serverNote(step, server), server);
+    const howLabel = step === "start" ? t("Account") : t("Join with");
+    const howRow = item(howLabel, noteOf(USING[step], how), seg(howLabel, USING[step], how, (id) => ((using[step] = id), redraw())));
+    const serverRows = way === "server"
+      ? [item(t("Server"), step === "start" ? t("Its address.") : t("The same server the other computer syncs with."), server)] : [];
     const accountRows = [item(t("Login"), null, login), item(t("Password"), step === "start" ? t("At least 8 characters.") : null, password), second.row];
+    const keyNext = t("A recovery key is shown next: write it down.");
 
     if (step === "start" && how === "account") {
       const start = button(t("Start syncing"), async () => {
@@ -318,9 +318,9 @@ export function syncPage(ctx) {
         ], key, { retype: true });
         draw();
       }, "primary");
-      return [group(t("Start a group on a server"), null, howRow, serverRow, ...accountRows,
-        item(t("This is a new account"), t("Turn on to make the account on that server now. Leave it off for one you made on the server's web page."), create), nameRow,
-        go(t("Makes your group on the server and starts sending this computer's data. A recovery key is shown next: write it down."), start))];
+      return [...serverRows, howRow, ...accountRows,
+        item(t("This is a new account"), t("Turn on to make the account on that server now. Leave it off for one you made on the server's web page."), create),
+        go(keyNext, start)];
     }
     if (step === "start") {
       const alone = button(t("Start syncing"), async () => {
@@ -329,8 +329,7 @@ export function syncPage(ctx) {
         await showCode(t("Your recovery key"), [t("With no account, this key is the root of your group. Keep it somewhere safe and off this computer.")], key, { retype: true });
         draw();
       }, "primary");
-      return [group(t("Start a group on a server"), null, howRow, serverRow, nameRow,
-        go(t("Makes your group on the server and starts sending this computer's data. A recovery key is shown next: write it down."), alone))];
+      return [...serverRows, howRow, go(keyNext, alone)];
     }
     const joined = t("Brings its data here, and this computer's there: nothing of either is taken out.");
     if (how === "account") {
@@ -341,19 +340,18 @@ export function syncPage(ctx) {
           draw();
         }
       }, "primary");
-      return [group(t("Join a group on a server"), null, howRow, serverRow, ...accountRows, nameRow, go(joined, signIn))];
+      return [...serverRows, howRow, ...accountRows, go(joined, signIn)];
     }
     const join = button(t("Join"), () => {
       // An invite is 13 characters and a check, a recovery key 26: told apart by length.
       const typed = code.value.replace(/[\s-]/g, "");
       return call("sync_join", { ...onTheServer(server, name), how: typed.length > 16 ? "recovery" : "invite", code: code.value.trim() });
     }, "primary");
-    return [group(t("Join a group on a server"), null, howRow, serverRow,
-      item(t("Code"), t("An invite code is used up by the first computer that joins with it."), code), nameRow, go(joined, join))];
+    return [...serverRows, howRow, item(t("Code"), null, code), go(joined, join)];
   }
 
   /** In a folder (or a WebDAV share, or an S3 bucket): no server, so no address, no login. */
-  function inFolder(nameRow, name) {
+  function inFolder(name) {
     const folder = keep("folder", () => field(t("Folder"), { placeholder: "C:\\Users\\you\\OneDrive\\Glyx sync", value: localStorage.getItem("glyx-sync-folder") || "" }));
     // Or a WebDAV share (Nextcloud, a NAS) or an S3 bucket (MinIO, R2, B2, Amazon): the same group,
     // kept there instead of in a folder of this computer's.
@@ -390,32 +388,31 @@ export function syncPage(ctx) {
       localStorage.setItem("glyx-sync-folder", folder.value.trim());
       const val = (o) => Object.fromEntries(Object.entries(o).map(([k, f]) => [k, f.value.trim()]));
       const place = kind.value === "webdav" ? { kind: "webdav", ...val(dav) } : kind.value === "s3" ? { kind: "s3", ...val(s3) } : null;
-      return { folder: place ? "" : folder.value.trim(), name: name.value.trim(), ...(place ? { place } : {}) };
+      return { folder: place ? "" : folder.value.trim(), name, ...(place ? { place } : {}) };
     };
-    const kindRow = item(t("Kept in"), t("A folder a sync program such as OneDrive, Dropbox or Syncthing carries, a network drive, a WebDAV share or an S3 bucket."), kind);
-    const note = t("It holds only sealed files: whoever keeps the folder cannot read them. A change takes as long as the folder takes to carry it.");
+    const kindRow = item(t("Kept in"), null, kind);
     if (step === "start") {
       const start = button(t("Start syncing"), async () => {
         const key = await call("sync_start", there(), false);
         if (!key) return;
         await showCode(t("Your group's code"), [
-          `${t("Type this on each of your other computers to bring it into the group (Settings › Sync › Folder or cloud storage › Join a group, the same folder).")} `
+          `${t("Type this on each of your other computers to bring it into the group (Settings › Sync › Join a group › A folder, the same folder).")} `
             + t("It is also the one way back in when every computer is lost."),
           t("Glyx cannot show it again. Write it down, or keep it in a password manager, before you go on."),
         ], key, { retype: true });
         draw();
       }, "primary");
-      return [group(t("Start a group in a folder"), note, kindRow, ...placeRows, nameRow,
-        go(t("Starts a group there. The group's code shown next is what your other computers type to come in."), start))];
+      return [kindRow, ...placeRows,
+        go(t("Starts a group there. The group's code shown next is what your other computers type to come in."), start)];
     }
     const join = button(t("Join"), () => {
       // An invite is 13 characters and a check, the group's code 26: told apart by length.
       const typed = code.value.replace(/[\s-]/g, "");
       return call("sync_join", { ...there(), how: typed.length > 16 ? "recovery" : "invite", code: code.value.trim() });
     }, "primary");
-    return [group(t("Join a group in a folder"), note, kindRow, ...placeRows, nameRow,
+    return [kindRow, ...placeRows,
       item(t("Code"), t("The group's code, or an invite code made on a computer that syncs."), code),
-      go(t("Brings its data here, and this computer's there: nothing of either is taken out."), join))];
+      go(t("Brings its data here, and this computer's there: nothing of either is taken out."), join)];
   }
 
   /** On: the state, the computers, what this one syncs, what waits. */
@@ -495,7 +492,10 @@ export function syncPage(ctx) {
       : m.login ? t("Signed in as {login} on {server}.", { login: m.login, server: m.server || "?" }) : t("No account on {server}.", { server: m.server || "?" });
     const head = group(t("Sync"), where,
       item(line, `${t("{pushed} sent and {pulled} received since Glyx started.", { pushed: status.pushed || 0, pulled: status.pulled || 0 })}${room}`,
-        h("div", { class: "as-btns" }, button(t("Check"), async () => {
+        h("div", { class: "as-btns" }, button(t("Sync now"), () => call("sync_now")),
+          button(status.paused ? t("Resume") : t("Pause"), () => call("sync_pause", { paused: !status.paused })))));
+    const check = item(t("Compare"), m.folder ? t("Looks, entry by entry, whether this computer and the folder hold the same. Nothing is changed.")
+      : t("Looks, entry by entry, whether this computer and the server hold the same. Nothing is changed."), button(t("Check"), async () => {
           // What a round would do now, with nothing done: all the same means the two sides hold the same.
           const found = await call("sync_check", {}, false);
           if (!found) return;
@@ -512,8 +512,7 @@ export function syncPage(ctx) {
             : m.folder ? t("Compared with the folder, entry by entry: all {n} are the same here and there.", same)
               : t("Compared with the server, entry by entry: all {n} are the same here and there.", same);
           await ask(msg, [[t("OK"), "primary", true]]);
-        }), button(t("Sync now"), () => call("sync_now")),
-          button(status.paused ? t("Resume") : t("Pause"), () => call("sync_pause", { paused: !status.paused })))), ...password);
+    }));
     const heldRows = held.map((x) => item(t("{plugin}: {lose} of {have} items would go", { plugin: x.plugin, lose: x.lose, have: x.have }),
       `${t("A change of \"{key}\" made on another computer takes most of it out.", { key: x.key })} `
         + t("Nothing was changed here; your data as it is now is backed up before it is let through."),
@@ -527,11 +526,11 @@ export function syncPage(ctx) {
       // A folder does not say when a computer was last there, nor how far it has read.
       const behind = d.behind === 1 ? t("{n} change behind", { n: d.behind }) : t("{n} changes behind", { n: d.behind });
       const note = `${how}${d.seen ? ` · ${t("seen {ago}", { ago: ago(d.seen) })}` : ""}${d.behind ? ` · ${behind}` : ""}`;
-      const rename = button(t("Rename"), async () => {
+      const rename = async () => {
         const next = await askText(t("Rename"), t("What your computers call this one."), d.name);
         if (next) await call("sync_device_rename", { device: d.id, name: next });
-      });
-      const remove = button(t("Remove…"), async () => {
+      };
+      const remove = async () => {
         const sure = await ask([
           t("Remove {name}? It can no longer sync, and what your other computers write from now on is sealed with a key it does not have.", { name: d.name }),
           ...(m.folder ? [t("Everything in the folder is sealed again with that key, which takes a moment; if it can still reach the folder, it can still read what was there before.")] : []),
@@ -540,17 +539,22 @@ export function syncPage(ctx) {
         ].join(" "),
         [[t("Remove"), "primary", "remove"], [t("Remove, and erase it there"), "", "erase"], [t("Cancel"), "", false]]);
         if (sure) await call("sync_device_remove", { device: d.id, erase: sure === "erase" });
-      });
+      };
       // This computer is that one, installed anew: what that one kept as its own becomes this one's.
-      const replace = button(t("This computer replaces it…"), async () => {
+      const replace = async () => {
         const sure = await ask([
           t("Is this computer {name}, set up again (Windows installed anew, a new disk)?", { name: d.name }),
           t("What {name} kept as its own (the numbers each computer counts for itself) becomes this computer's, added to its own, and {name} is removed from the group.", { name: d.name }),
           t("This computer's data is backed up first."),
         ].join(" "), [[t("Replace it"), "primary", true], [t("Cancel"), "", false]]);
         if (sure) await call("sync_forget", { device: d.id, adopt: true });
-      });
-      return item(me ? t("{name} (this computer)", { name: d.name }) : d.name, note, h("div", { class: "as-btns" }, rename, me ? "" : replace, me ? "" : remove));
+      };
+      if (me) return item(t("{name} (this computer)", { name: d.name }), note, button(t("Rename"), rename));
+      // Another computer's actions, rare all three, under one button.
+      const more = h("button", { class: "btn small sync-more-btn", type: "button", "aria-haspopup": "menu", title: t("More"), "aria-label": t("More for {name}", { name: d.name }) }, "⋯");
+      more.onclick = () => popMenu([menuItem(t("Rename…"), rename), menuItem(t("This computer replaces it…"), replace), menuItem(t("Remove…"), remove)],
+        { anchor: more, align: "right", returnTo: more });
+      return item(d.name, note, more);
     });
     // What a computer that is no longer in the group kept as its own is still here, as history.
     const live_ids = new Set(live.map((d) => d.id));
@@ -571,8 +575,8 @@ export function syncPage(ctx) {
       if (!made) return;
       const date = new Date(made.expires).toLocaleString();
       await showCode(t("Invite code"), [
-        m.folder ? t("On the other computer: Settings › Sync › Folder or cloud storage › Join a group, the same folder, then type this code. It is good until {date}.", { date })
-          : `${t("On the other computer: Settings › Sync › Sync server › Join a group › With an invite code, the same server, then type this code.")} `
+        m.folder ? t("On the other computer: Settings › Sync › Join a group › A folder, the same folder, then type this code. It is good until {date}.", { date })
+          : `${t("On the other computer: Settings › Sync › Join a group, the same server, then type this code.")} `
             + t("It is good until {date} and for one computer.", { date }),
         m.folder ? t("Or type the group's code there: it does not run out.") : m.login ? t("Or sign in there with your account: no code needed.") : "",
       ].filter(Boolean), made.code);
@@ -596,14 +600,11 @@ export function syncPage(ctx) {
       const { picker, rows } = shared ? spaces.rows(p) : { picker: "", rows: [] };
       return [item(p.plugin, `${first}${each}${here}`.trim(), h("div", { class: "as-btns" }, earlier, picker, shared || each ? box : "")), ...rows];
     });
-    const board = h("input", { type: "checkbox", class: "f-switch" });
-    board.checked = !!status.dashboard;
-    board.onchange = () => call("sync_dashboard", { shared: board.checked }, false);
+    // The dashboard always syncs (docs/profiles.md §6.5): said, with nothing to turn off.
     const boardRow = item(t("Dashboard"), [
-      t("The same pages and widgets on your computers, page by page, with what each widget keeps for itself."),
-      t("A page another computer changed is changed here too (glyx.yml is backed up first, Data & backups › Backups › Config)."),
-      t("The window, the tray and pills, and a page written with sync: false stay this computer's own."),
-    ].join(" "), board);
+      t("Always synced, page by page: each computer's pages are a profile of their own, chosen in the title bar."),
+      t("The window, the tray and pills, the moments, and a page written with sync: false stay this computer's own."),
+    ].join(" "), "");
     // A page changed here that another computer's change replaced: theirs stands until the user
     // puts this computer's back (engine/board.rs put_board_back).
     // `how`: both changed it, this computer had deleted the page, or the other one deleted it.
@@ -651,6 +652,17 @@ export function syncPage(ctx) {
     });
     const another = m.folder ? t("An invite code, good for a day; or the group's code.") : t("An invite code, good for 7 days.");
     const activity = t("What sync did on this computer, the latest first: names of widgets and of what they keep, never the data itself.");
+    // What is seldom needed, folded: which widgets sync (each unless turned off) and what of the
+    // dashboard does, the account, spaces, a check, the log, leaving.
+    const more = h("details", { class: "as-more sync-more", ontoggle: (e) => (moreOpen = e.currentTarget.open) }, h("summary", {}, t("More")),
+      group(t("What this computer syncs"), t("Turned off, a widget's data neither leaves this computer nor comes to it."),
+        boardRow, ...(pluginRows.length ? pluginRows : [h("div", { class: "as-row as-empty" }, t("No widget keeps data yet."))])),
+      ...(password.length ? [group(t("Account"), null, ...password)] : []),
+      ...(spaces.group ? [spaces.group] : []),
+      group(t("Activity"), `${activity}${log.file ? ` ${t("All of it is in {file}", { file: log.file })}` : ""}`,
+        check, ...(logRows.length ? logRows : [h("div", { class: "as-row as-empty" }, t("Nothing yet."))])),
+      group(t("Leave"), null, item(t("Stop syncing here"), t("The other computers go on."), leave)));
+    more.open = moreOpen;
     return [
       ...joined,
       ...review,
@@ -660,15 +672,12 @@ export function syncPage(ctx) {
         ...deviceRows, ...goneRows, ...inviteRows, item(t("Another computer"), another, add),
         ...(recode ? [item(t("Group's code"), t("If the code got out, give the group a new one. Every computer stays in."), recode)] : [])),
       ...(spaces.outside ? [spaces.outside] : []),
-      ...(spaces.group ? [spaces.group] : []),
-      group(t("What this computer syncs"), t("Turned off, a widget's data neither leaves this computer nor comes to it."),
-        boardRow, ...boardHeld, ...boardReplaced, ...(pluginRows.length ? pluginRows : [h("div", { class: "as-row as-empty" }, t("No widget keeps data yet."))])),
+      // A change to the dashboard that waits for the user stays in sight.
+      ...(boardHeld.length || boardReplaced.length ? [group(t("Dashboard"), null, ...boardHeld, ...boardReplaced)] : []),
       ...(lostRows.length ? [group(t("Replaced by a later change"),
         t("The same thing was changed on two computers before they met: the later change stands, and the other is kept here for 30 days. Put back, it stands on every computer."),
         ...lostRows)] : []),
-      group(t("Activity"), `${activity}${log.file ? ` ${t("All of it is in {file}", { file: log.file })}` : ""}`,
-        ...(logRows.length ? logRows : [h("div", { class: "as-row as-empty" }, t("Nothing yet."))])),
-      group(t("Leave"), null, item(t("Stop syncing here"), t("The other computers go on."), leave)),
+      more,
     ];
   }
 

@@ -26,6 +26,11 @@ pub trait Dashboard: Send + Sync {
     /// Puts parts of computer `by` in the file: `puts` by part, `gone` the pages it deleted.
     /// `drop_comments`: the user said this change may drop the file's comments.
     fn apply(&self, puts: &BTreeMap<String, Value>, gone: &[String], by: &str, drop_comments: bool) -> Result<(), Refused>;
+    /// Makes this computer's pages a profile of its own, named `name`, each page with an id
+    /// (board.rs `claim`), before it first meets the others'. Nothing to do: Ok.
+    fn claim(&self, _name: &str, _drop_comments: bool) -> Result<(), Refused> {
+        Ok(())
+    }
 }
 
 /// A part of the dashboard this computer had changed since the computers last agreed on it, put
@@ -86,11 +91,37 @@ impl Engine {
         }
     }
 
+    /// Before this computer first meets the others' dashboard, as it joins a group or the
+    /// dashboard comes to be shared (it has agreed on no part of it yet): its pages become a
+    /// profile of its own, with ids (docs/profiles.md §6.5), so the two dashboards sit side by
+    /// side, their pages of one name two pages. Until that is done, no part goes or comes; held
+    /// for the file's comments, it waits for the user as a change that came would.
+    pub(super) fn claim_board(&mut self) {
+        let Some(dash) = self.dashboard.clone().filter(|_| !self.board_claimed) else { return };
+        if self.index.blocks.values().any(|e| e.plugin == BOARD && e.rev.is_some()) {
+            self.board_claimed = true;
+            return;
+        }
+        match dash.claim(&self.name, self.board_say == Some(true)) {
+            Ok(()) => {
+                self.board_claimed = true;
+                self.held_board = None;
+                self.board_say = None;
+            }
+            Err(Refused::Comments) => self.held_board = Some(HeldBoard { by: self.name.clone() }),
+            Err(Refused::Failed(e)) => {
+                // Not made: the dashboards meet as they are, as before.
+                log::warn!("sync: this computer's pages could not be made a profile of their own: {e}");
+                self.board_claimed = true;
+            }
+        }
+    }
+
     /// Sends the parts of the dashboard that changed here since the computers last agreed on
     /// them, and says which pages were deleted here. Another computer sent one first: that one
     /// stands, and is put in the file here.
     pub(super) fn push_board(&mut self, round: &mut Round) -> Result<(), Failure> {
-        let Some(dash) = self.dashboard.clone() else { return Ok(()) };
+        let Some(dash) = self.dashboard.clone().filter(|_| self.board_claimed) else { return Ok(()) };
         let Some(parts) = dash.parts() else {
             // Not read: once it reads again, what did not go in meanwhile is tried.
             self.board_unfit_file = None;
@@ -210,6 +241,10 @@ impl Engine {
         if self.index.blocks.get(name).is_some_and(|e| e.seq >= seq) || self.index.board_unfit.get(name).is_some_and(|s| *s >= seq) {
             return;
         }
+        // This computer's pages are not a profile of their own yet (`claim_board`): it waits.
+        if !self.board_claimed {
+            return round.waiting.push((name.to_string(), seq));
+        }
         let gone = doc.get("gone") == Some(&Value::Bool(true));
         let value = if gone { Value::Null } else { doc.get("value").cloned().unwrap_or(Value::Null) };
         if !gone && value.is_null() || !(key == "rest" || key == "order" || key.starts_with("page:")) {
@@ -219,6 +254,8 @@ impl Engine {
         if key == "order" {
             self.index.board_order = Some(value.clone());
         }
+        // The shared settings met the first time: this computer's profiles stay, after theirs.
+        let first = key == "rest" && self.index.blocks.get(name).and_then(|e| e.rev).is_none();
         // glyx.yml does not read as a config just now: nothing of it is compared (a page
         // deleted there would pass for deleted here too, and be sent back once the file
         // reads) nor put in. Tried again once it reads (`push_board`).
@@ -243,9 +280,10 @@ impl Engine {
             // which follows the pages).
             let agreed = self.index.blocks.get(name).and_then(|e| e.rev);
             let mine_lost = key != "order" && agreed.is_some_and(|r| r != board::hash(&here));
+            let put = if first { board::first_rest(&here, &value) } else { value.clone() };
             let (mut puts, pages_gone): (BTreeMap<String, Value>, Vec<String>) = match key.strip_prefix("page:") {
                 Some(page) if gone => (BTreeMap::new(), vec![page.to_string()]),
-                _ => (BTreeMap::from([(key.clone(), value.clone())]), Vec::new()),
+                _ => (BTreeMap::from([(key.clone(), put)]), Vec::new()),
             };
             // A page that comes after the order naming it (changed since the order was last
             // written; a computer that joins, a part tried again) would be left at the end,

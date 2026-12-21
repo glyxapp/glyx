@@ -149,6 +149,9 @@ async function computer(name) {
     env: {
       ...process.env,
       GLYX_CONFIG_DIR: configDir,
+      // Its Windows name, which names it in the group (sync_cmd.rs name_or_host) and its
+      // profile (docs/profiles.md §6.5): two computers, two names.
+      COMPUTERNAME: name.toUpperCase(),
       WEBVIEW2_USER_DATA_FOLDER: path.join(dir, "webview"),
       GLYX_OFFSCREEN: process.env.GLYX_ONSCREEN ? "" : "1",
       // Removing a computer asks for Windows Hello (sync_cmd.rs here_in_person): nobody is at
@@ -232,14 +235,19 @@ const inPage = (pc, js) => pc.shell.run(`(() => { const all = [...document.query
 async function chooseWay(pc, way, step, using) {
   await syncPage(pc);
   const q = (sel) => pc.shell.run(`!!document.querySelector('.appset .sync-page ${sel}')`);
-  if (!(await until(async () => (await q(`[data-way="${way}"]`)) === true, 8000))) return false;
-  const ways = await pc.shell.run(`document.querySelectorAll(".appset .sync-page [data-way]").length`);
-  const before = await pc.shell.run(`document.querySelectorAll(".appset .sync-page input").length`);
-  await pc.shell.run(`document.querySelector('.appset .sync-page [data-way="${way}"]').click()`);
+  // Start or join first, with nothing to type yet; then where (Glyx's server unless another is
+  // picked) and how, in the short form that follows (sync-settings.js off).
   if (!(await until(async () => (await q(`[data-step="${step}"]`)) === true, 8000))) return false;
+  const steps = await pc.shell.run(`document.querySelectorAll(".appset .sync-page [data-step]").length`);
+  const before = await pc.shell.run(`document.querySelectorAll(".appset .sync-page input").length`);
   await pc.shell.run(`document.querySelector('.appset .sync-page [data-step="${step}"]').click()`);
-  if (using) await pc.shell.run(`document.querySelector('.appset .sync-page [data-using="${using}"]')?.click()`);
-  return ways === 2 && before === 0 && until(async () => (await q("input")) === true, 8000);
+  if (!(await until(async () => (await q(`[data-way="${way}"]`)) === true, 8000))) return false;
+  await pc.shell.run(`document.querySelector('.appset .sync-page [data-way="${way}"]').click()`);
+  if (using) {
+    await until(async () => (await q(`[data-using="${using}"]`)) === true, 8000);
+    await pc.shell.run(`document.querySelector('.appset .sync-page [data-using="${using}"]')?.click()`);
+  }
+  return steps === 2 && before === 0 && until(async () => (await q("input")) === true, 8000);
 }
 /** Types into the field of the page named `label` (a switch: turned on or off); false when there is none. */
 const fill = (pc, label, value) => inPage(pc, `const i = all.find((x) => x.tagName === "INPUT" && x.getAttribute("aria-label") === ${JSON.stringify(label)});
@@ -313,7 +321,7 @@ if (process.env.GLYX_SYNC_FOLDER) {
   await home.type("Was at home already");
   check(await office.has("Written at the office") && await home.has("Was at home already"), "each has a task of its own");
   check(await chooseWay(office, "folder", "start"), "Settings › Sync, off, asks where and whether to start or join first; then only the folder's form");
-  check(await fill(office, "Folder", shared) && await fill(office, "This computer's name", "OFFICE"), "the office types the folder and its name");
+  check(await fill(office, "Folder", shared), "the office types the folder");
   if (process.env.GLYX_SHOT) {
     // A picture of the page while sync is off, the folder's way chosen.
     await sleep(500);
@@ -331,7 +339,7 @@ if (process.env.GLYX_SYNC_FOLDER) {
   check(inFolder.length >= 4 && !inFolder.some((b) => b.includes("Written at the office") || b.includes("glyx.todo") || b.includes("OFFICE")), "the folder holds nothing a reader of it can make sense of, not a computer's name");
   check(Boolean((await home.invoke("sync_join", { folder: path.join(work, "nothing-here"), name: "HOME", how: "recovery", code: begun.ok })).error), "a folder with no group in it is not joined");
   const homeFolder = await chooseWay(home, "folder", "join");
-  const typed = homeFolder && await fill(home, "Folder", shared) && await fill(home, "This computer's name", "HOME")
+  const typed = homeFolder && await fill(home, "Folder", shared)
     && await fill(home, "Group's code or invite code", begun.ok.toLowerCase().replaceAll("-", " ")) && await press(home, "Join");
   check(typed && await until(async () => Boolean((await home.status()).member), 30000), "home joins with the group's code, typed in lower case in Settings › Sync", await home.status());
   await closeSettings(home);
@@ -405,8 +413,8 @@ check(await office.has("Written at the office") && await home.has("Was at home a
 const account = { login: `smoke-${Date.now()}@example.com`, password: "a long password" };
 // In Settings › Sync, as a person would: the server's way, an account made there.
 check(await chooseWay(office, "server", "start", "account"), "Settings › Sync, off, asks where and whether to start or join first; then only the server's form");
-check(await fill(office, "Server address", serverUrl) && await fill(office, "This computer's name", "OFFICE") && await fill(office, "Login", account.login)
-  && await fill(office, "Password", account.password) && await fill(office, "This is a new account", true), "the office types the server, its name and a new account");
+check(await fill(office, "Server address", serverUrl) && await fill(office, "Login", account.login)
+  && await fill(office, "Password", account.password) && await fill(office, "This is a new account", true), "the office types the server and a new account");
 await press(office, "Start syncing");
 const shownKey = await typeBack(office);
 const started = { ok: shownKey.code };
@@ -421,7 +429,7 @@ console.log("Home joins with an invite code, hours later");
 const invite = (await office.invoke("sync_invite", { days: 7 })).ok;
 check(/^[0-9A-Z]{4}-[0-9A-Z]{4}-[0-9A-Z]{4}-[0-9A-Z]{2}$/.test(invite?.code || ""), "the office makes a code good for a week", invite);
 const withCode = await chooseWay(home, "server", "join", "code");
-const joined = withCode && await fill(home, "Server address", serverUrl) && await fill(home, "This computer's name", "HOME")
+const joined = withCode && await fill(home, "Server address", serverUrl)
   && await fill(home, "Invite code or recovery key", invite.code.toLowerCase()) && await press(home, "Join");
 check(joined && await until(async () => Boolean((await home.status()).member), 30000), "home joins with it, typed in lower case under Sync server › Join a group › With an invite code", await home.status());
 await closeSettings(home);
@@ -564,7 +572,8 @@ check(await until(async () => {
   return ["New in your group", "HOME joined", "Computers", "What this computer syncs", "OFFICE (this computer)", "HOME", "glyx.todo", "Activity"].every((w) => have.includes(w));
 }, 15000), "lists both computers and what syncs, and says that HOME is new", await labels());
 const buttons = (await office.shell.run(`[...document.querySelectorAll(".appset .sync-page button")].map((b) => b.textContent.trim())`)) || [];
-check(["Check", "Earlier versions…", "This computer replaces it…", "Not me: remove it"].every((b) => buttons.includes(b)), "with a check, earlier versions, and a computer replaced", buttons);
+// Another computer's Rename, Replace and Remove are under its ⋯ button (sync-settings.js).
+check(["Check", "Earlier versions…", "⋯", "Not me: remove it"].every((b) => buttons.includes(b)), "with a check, earlier versions, and another computer's ⋯ menu", buttons);
 await office.shell.run(`[...document.querySelectorAll(".appset .sync-page button")].find((b) => b.textContent.trim() === "OK")?.click()`);
 check(await until(async () => !(await came()) && !((await labels()) || []).includes("New in your group"), 10000), "seen, the note of the new computer goes", (await office.status()).joined);
 // The versions of the list, in their dialog.
@@ -619,7 +628,7 @@ check(!removed.error, "removed", removed);
 check(await until(async () => (await home.status()).state === "removed", 25000), "home is told, and stops", await home.status());
 check(/removed from your sync group/.test((await strip(home)) || ""), "home says so in a strip under the title bar", await strip(home));
 await home.shell.run(`[...document.querySelectorAll("#syncBar button")].find((b) => b.textContent.trim() === "Open Sync settings")?.click()`);
-check(await until(async () => (await home.shell.run(`!!document.querySelector('.appset .as-link[data-for="sync"][aria-current]') && !!document.querySelector(".appset .sync-page [data-way]")`)) === true, 8000),
+check(await until(async () => (await home.shell.run(`!!document.querySelector('.appset .as-link[data-for="sync"][aria-current]') && !!document.querySelector(".appset .sync-page [data-step]")`)) === true, 8000),
   "its button opens Settings › Sync, where setting up sync is asked again");
 await closeSettings(home);
 check((await home.shown()).includes("Typed at home"), "home's data stays where it is");
@@ -631,7 +640,7 @@ check(!(await home.shown()).includes("After home was removed"), "and it gets not
 
 console.log("Home signs in with the account");
 // In Settings › Sync: Sync server › Join a group › With my account, Sign in.
-const signIn = await chooseWay(home, "server", "join", "account") && await fill(home, "Server address", serverUrl) && await fill(home, "This computer's name", "HOME")
+const signIn = await chooseWay(home, "server", "join", "account") && await fill(home, "Server address", serverUrl)
   && await fill(home, "Login", account.login) && await fill(home, "Password", account.password) && await press(home, "Sign in");
 check(signIn && await until(async () => Boolean((await home.status()).member), 30000), "signed in there, with nothing carried from the office", await home.status());
 await closeSettings(home);
@@ -677,24 +686,28 @@ await office.type("After the web removal");
 check(await office.has("After the web removal"), "the office has its own task", await office.shown());
 check(!backAgain.error && await home.has("After the web removal", 40000), "home signs in again and reads what is written with the new key", [backAgain, await home.shown()]);
 
-console.log("The dashboard, shared");
+console.log("The dashboard, always shared (docs/profiles.md §6.5)");
 const cards = (pc) => pc.shell.run(`[...document.querySelectorAll("#dash .widget")].map((w) => w.dataset.plugin)`);
-check((await office.invoke("sync_dashboard", { shared: true })).error === undefined, "the office shares its dashboard");
-// The office adds a Notes card (glyx.json edited, as Settings would write it).
 const officeConfig = path.join(work, "office", "config", "glyx.json");
-const board = JSON.parse(fs.readFileSync(officeConfig, "utf8"));
-board.pages[0].widgets.push({ plugin: "glyx.notes", x: 8, y: 0, cols: 8, rows: 8 });
+const homeConfig = path.join(work, "home", "config", "glyx.json");
+const readBoard = (file) => JSON.parse(fs.readFileSync(file, "utf8"));
+// Each computer's pages became a profile of its own as it joined, and the other's came in beside them.
+const profileCount = (file) => (readBoard(file).profiles || []).length;
+check(await until(async () => profileCount(officeConfig) === 2 && profileCount(homeConfig) === 2, 30000), "each computer's pages are a profile of their own, on both",
+  [readBoard(officeConfig).profiles, readBoard(homeConfig).profiles]);
+// The office adds a Notes card to a page of its own profile (glyx.json edited, as Settings would write it).
+const board = readBoard(officeConfig);
+const officeName = (await office.status()).member?.name;
+const officeProfile = board.profiles.find((p) => p.name === officeName)?.id;
+const officePage = board.pages.find((p) => p.profile === officeProfile) || board.pages[0];
+officePage.widgets.push({ plugin: "glyx.notes", x: 8, y: 0, cols: 8, rows: 8 });
 fs.writeFileSync(officeConfig, JSON.stringify(board, null, 2));
-check(await until(async () => ((await cards(office)) || []).includes("glyx.notes"), 15000), "it adds a Notes card", await cards(office));
-await sleep(5000);
-check(!((await cards(home)) || []).includes("glyx.notes"), "home, which keeps its own dashboard, is not touched", await cards(home));
-check((await home.invoke("sync_dashboard", { shared: true })).error === undefined, "home shares its dashboard too");
-check(await until(async () => ((await cards(home)) || []).includes("glyx.notes"), 20000), "and gets the office's, Notes card and all, with no restart", await cards(home));
+const notesOn = (file) => readBoard(file).pages.find((p) => p.id === officePage.id)?.widgets.some((w) => w.plugin === "glyx.notes");
+check(await until(async () => notesOn(officeConfig), 15000), "it adds a Notes card", await cards(office));
+check(await until(async () => notesOn(homeConfig), 20000), "home gets the office's page, Notes card and all, with no restart", readBoard(homeConfig).pages.map((p) => p.name));
 const homeBackups = fs.readdirSync(path.join(work, "home", "config", "backup")).filter((f) => f.startsWith("glyx-"));
 check(homeBackups.length >= 1, "its own dashboard from before is in its config backups", homeBackups);
-check((await home.status()).dashboard === true && (await office.status()).dashboard === true, "both say so in their status");
 // Page by page: home adds a page, and one of its own (sync: false); the office gets the first only.
-const homeConfig = path.join(work, "home", "config", "glyx.json");
 const homeBoard = JSON.parse(fs.readFileSync(homeConfig, "utf8"));
 homeBoard.pages.push({ name: "Reading", widgets: [] }, { name: "Laptop only", sync: false, widgets: [] });
 fs.writeFileSync(homeConfig, JSON.stringify(homeBoard, null, 2));
@@ -703,7 +716,7 @@ const officePages = () => JSON.parse(fs.readFileSync(officeConfig, "utf8")).page
 check(await until(async () => officePages().includes("Reading"), 30000), "a page home adds reaches the office", officePages());
 check(!officePages().includes("Laptop only"), "home's own page does not", officePages());
 check(await until(async () => ((await tabsOf(office)) || []).some((t) => t.includes("Reading")), 15000), "and shows as a tab there", await tabsOf(office));
-check(JSON.parse(fs.readFileSync(officeConfig, "utf8")).pages[0].widgets.some((w) => w.plugin === "glyx.notes"), "the office's Home keeps its Notes card", officePages());
+check(notesOn(officeConfig), "the office's page keeps its Notes card", officePages());
 
 console.log("A space for the office alone");
 const space = await office.invoke("sync_space_new", { name: "Work", devices: [] });

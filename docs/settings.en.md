@@ -89,7 +89,7 @@ theme:
 
 window:
   mode: normal                # normal | top | widget | tray
-  opacity: 0.95               # 0.2–1.0
+  opacity: 1.0                # 0.2–1.0
   backdrop: auto              # auto or none (= clear, the desktop fully visible) | blur | mica | acrylic: blurs what is behind; Mica/Acrylic become a solid colour when the window is not focused
   frames: fade                # fade | keep: card borders, the window edge and card shadows fade with opacity, or stay as the skin draws them; fade is not written
   desktop: cards              # cards | window: pinned to the desktop (mode: widget), only the cards on the wallpaper (no window background, backdrop or picture) or the whole window as in the other modes; cards is not written
@@ -475,7 +475,7 @@ A list may have a `secret` field in `item` (Agenda's private calendar links: eac
 │ Tray & pills │ Accent       [■ #7aa2f7]  ● ● ● ● ●  (5 suggestions) │
 │ Plugins   ᴬ  │ Density      ( Comfortable | Compact )               │
 │ Privacy      │ Corner radius ──●────── 10 px                        │
-│ Data         │ Window opacity ────────●─ 95%                        │
+│ Data         │ Window opacity ─────────● 100%                       │
 │ Diagnostics 2│                                                      │
 │ About        │                                         [Open YAML]  │
 └──────────────┴──────────────────────────────────────────────────────┘
@@ -501,7 +501,7 @@ The initial design (the sketch above and the table below); what was actually bui
 |---|---|---|
 | General | Window mode (Window / Always on top / Desktop widget / Tray popup); Start with Windows; Reopen mini app windows | `/window`; autostart through `app_autostart`, applied at once, not in the file |
 | Appearance | Colors: skin ([themes.md](themes.en.md)), *Light or dark* (`theme.preset`: Dark / Light / Same as Windows / By time of day), motion (Full / Still / Off), accent (default per theme, 6 suggested colours, a custom colour), wallpaper (this computer's, not in the file) and an accent taken from the wallpaper. Transparency: background effect (Clear / Blur / Mica / Acrylic), window opacity | `/theme`, `/window` |
-| Moments | The moments of the day, one card per moment: time, name, days, the page opened and the theme it brings ([moments.md](moments.en.md) §6, `src/moments-settings.js`); saved with the panel's *Save* | `/moments` |
+| Moments | The moments of the day, one card per moment: time, name, days, the profile and page opened ([profiles.en.md](profiles.en.md) §5), the theme it brings ([moments.md](moments.en.md) §6, `src/moments-settings.js`); saved with the panel's *Save* | `/moments` |
 | Tray & pills | One page of two parts (`src/tray-settings.js` `labelPage`), each under its name: *Tray icon*, then *Pills*. A link to the old `pills` page opens this one at Pills (`app-settings.js` `MOVED`). **Tray icon:** at the top, an enlarged end of the taskbar: the Glyx icon as Windows receives it (text, `%` dropped beyond 2 characters, a bar coloured by level) and its tooltip, with real values from `label_shown`; *None* gives the plain Glyx icon. Below that is *Value in the tray*. A change shows at once on the real tray, before the file is written. **Pills:** at the top, a scaled-down screen: pills stacked from the starting corner, each with the real value it shows (`label_shown`: large text and a sub-line, or rows of name/bar/value/note) by detail level and opacity, as blocks when there is no value yet; click a corner to change the starting corner. The pill list (number, source + detail level, up/down, delete; *+ Add a pill…* picks the source directly); *Style* (default detail level, starting corner, opacity, hideFullscreen, hideFromCapture) shows only when there are pills. The image is refreshed every 2 seconds while the page is open | `/label` |
 | Pet | Which pet lives on the dashboard, picked from an album of cards (*None*, each installed pet with its preview, *More in the Gallery*), and its options ([extension-kinds.md](extension-kinds.en.md) §4, `src/pet-settings.js` `petPage`). Saved with Save | `/pet` |
 | Assistant | The assistant: on or off, AI, keys, the widgets it may read ([assistant.md](assistant.en.md), `src/pet-settings.js` `assistantPage`). Saved with Save | `/assistant` |
@@ -590,6 +590,7 @@ The **+** button in the title bar (after the Mini apps button; formerly a *+ Add
   - Ready-made setups as chips: the plugin's presets (§4.4) and the gallery's widgets for that plugin (marked ◆). Hovering a chip changes the preview: a preset runs for real with its options (`lab_open` with `config`), a gallery widget uses a screenshot. Clicking a chip adds that setup; *Add* adds it with default options.
   - A gallery widget is read through `gallery_widget` and added like a preset (through the size step, onto the right page). It is checked like an import: reading environment variables is rejected; pointing at the local network opens the import confirmation dialog to warn.
   - A plugin not installed yet (only on the gallery) has an *Install…* button, which opens the package install confirmation as in the Gallery. An edition without Advanced says *Needs Glyx Advanced*.
+- *On other pages* (in the list on the left, when there are any) lists the widgets of the other pages, by page and, with two profiles or more, its profile first; *Show here too* places that widget on this page as well, written `use: <its id>`, the same card with its options and data (docs/profiles.md §6.3, `src/widget-again.js`). Its drawer says *Also on …*; its size and place are its own, and *Remove* takes it off this page only.
 - An *All / Installed / From glyx.org* filter next to the search box. The search box (key `/`) filters by name, description and setup names.
 - The catalog is read once per app run (`loadCatalog` in `src/gallery.js`). If glyx.org cannot be reached, the installed widgets still show.
 - The manifest declares two optional fields:

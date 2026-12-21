@@ -28,6 +28,50 @@ export function takenIds(s) {
   return [...(s.widgetIds || []).flat(), ...(s.trashed || []), ...shared.filter((x) => typeof x === "string")];
 }
 
+/** What a widget placed again (`use`, docs/profiles.md §6.3) has of its own: its place. */
+export const PLACE_KEYS = ["x", "y", "cols", "rows", "fixed", "hidden"];
+
+/** Each widget of `s` with its instance id and place in the file: { pi, wi, id, base, widget }. */
+function placed(s) {
+  return (s.config?.pages || []).flatMap((p, pi) => (p.widgets || []).map((widget, wi) =>
+    ({ pi, wi, id: s.widgetIds?.[pi]?.[wi], base: `/pages/${pi}/widgets/${wi}`, widget })));
+}
+
+/** Widget `id` as one of its own, not placed again: { pi, wi, id, base, widget }, or null. */
+export function ownerOf(s, id) {
+  return placed(s).find((w) => w.id === id && !w.widget.use) || null;
+}
+
+/** The places widget `id` is shown again on other pages, in the file's order. */
+export function usesOf(s, id) {
+  return placed(s).filter((w) => w.widget.use === id);
+}
+
+/**
+ * The ops that take widget `id` (`at`, one of its own) out of glyx.yml. Shown again on another
+ * page, it is not gone: the first of those places becomes the widget, with its options and id (so
+ * what it stored and its secrets stay), at that place. `moved` is that place, else null.
+ */
+export function removeWidget(s, id, at) {
+  const [first] = usesOf(s, id);
+  if (!first) return { ops: [{ op: "remove", path: at.base }], moved: null };
+  const value = { ...at.widget, id };
+  for (const k of ["stack", "height", "width"]) delete value[k];
+  for (const k of PLACE_KEYS) if (first.widget[k] === undefined) delete value[k]; else value[k] = first.widget[k];
+  return { ops: [{ op: "set", path: first.base, value }, { op: "remove", path: at.base }], moved: first };
+}
+
+/**
+ * The ops that delete page `pi`: each widget of its own on it that another page shows again moves
+ * there first (removeWidget), so what it stored stays; then the page goes.
+ */
+export function removePage(s, pi) {
+  const moves = placed(s).filter((w) => w.pi === pi && !w.widget.use && w.id)
+    .flatMap((w) => removeWidget({ ...s, config: { ...s.config, pages: s.config.pages.map((p, i) => (i === pi ? { ...p, widgets: [] } : p)) } }, w.id, w).ops)
+    .filter((o) => o.op === "set");
+  return [...moves, { op: "remove", path: `/pages/${pi}` }];
+}
+
 /**
  * `fn` (async) run one at a time: a call while one is under way runs once more after it (one
  * for every call meanwhile), so what an older run read never lands over a newer one.
@@ -232,6 +276,9 @@ export async function restoreLastGood(env) {
  * has it: a widget on a page, the pet, the assistant or a service. Null when it is not there now.
  */
 export function blockedPath(s, id) {
+  // One placed again (docs/profiles.md §6.3) shows a widget of another page: that one is it.
+  const own = ownerOf(s, id);
+  if (own) return own.base;
   if (id === "@pet") return s.config?.pet ? "/pet" : null;
   if (id === "@assistant") return s.config?.assistant ? "/assistant" : null;
   if (id.startsWith("@svc:")) {

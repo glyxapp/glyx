@@ -685,6 +685,9 @@ struct Board {
     /// The file does not read as a config just now.
     unread: Mutex<bool>,
     applied: Mutex<usize>,
+    /// The Windows name this computer's pages are claimed under before it first meets the
+    /// others' (`Dashboard::claim`); none: they are not.
+    device: Option<String>,
 }
 
 impl Board {
@@ -714,6 +717,61 @@ impl Dashboard for Board {
         *self.applied.lock().unwrap() += 1;
         Ok(())
     }
+    fn claim(&self, name: &str, drop_comments: bool) -> Result<(), crate::svc::sync::board::Refused> {
+        let Some(device) = &self.device else { return Ok(()) };
+        let mut value = self.value.lock().unwrap();
+        let mut n = 0;
+        let mut new_id = |prefix: &str| {
+            n += 1;
+            format!("{prefix}{device}-{n}")
+        };
+        let mut claimed = value.clone();
+        if !crate::svc::sync::board::claim(&mut claimed, device, name, &mut new_id) {
+            return Ok(());
+        }
+        if *self.comments.lock().unwrap() && !drop_comments {
+            return Err(crate::svc::sync::board::Refused::Comments);
+        }
+        *value = claimed;
+        // Written as a config is, without the comments.
+        *self.comments.lock().unwrap() = false;
+        Ok(())
+    }
+}
+
+#[test]
+fn two_dashboards_shared_the_first_time_sit_side_by_side_each_a_profile_of_its_own() {
+    let (_place, mut pc) = pcs("board-claim", &["a", "b"]);
+    let board = |device: &str, page: &str| Arc::new(Board { value: Mutex::new(json!({ "theme": { "preset": "dark" }, "pages": [{ "name": "Home" }, { "name": page }] })), device: Some(device.into()), ..Board::default() });
+    let (home, office) = (board("HOME-PC", "Media"), board("OFFICE-PC", "Work"));
+    // Office's glyx.yml has comments: making its profile waits for the user, and nothing goes.
+    *office.comments.lock().unwrap() = true;
+    pc[0].e.name = "Home".into();
+    pc[1].e.name = "Office".into();
+    pc[0].e.share_dashboard(Some(home.clone()));
+    pc[1].e.share_dashboard(Some(office.clone()));
+    pc[0].round(10);
+    assert_eq!(pc[1].round(11).pushed, 0);
+    assert!(pc[1].e.held_board.is_some());
+    assert_eq!(office.pages(), ["Home", "Work"]);
+    pc[1].e.say_board(true);
+    for now in 12..16 {
+        pc[(now % 2) as usize].round(now);
+    }
+    // Both Homes are there, each in the profile of its computer, on both.
+    for b in [&home, &office] {
+        let v = b.value.lock().unwrap().clone();
+        let mut names = b.pages();
+        names.sort();
+        assert_eq!(names, ["Home", "Home", "Media", "Work"], "{v}");
+        let profiles: Vec<&str> = v["profiles"].as_array().unwrap().iter().map(|p| p["device"].as_str().unwrap()).collect();
+        assert_eq!(profiles.len(), 2, "{v}");
+        assert!(profiles.contains(&"HOME-PC") && profiles.contains(&"OFFICE-PC"));
+        let device_of = |page: &Value| v["profiles"].as_array().unwrap().iter().find(|p| p["id"] == page["profile"]).map(|p| p["device"].clone());
+        let media = v["pages"].as_array().unwrap().iter().find(|p| p["name"] == "Media").unwrap();
+        assert_eq!(device_of(media), Some(json!("HOME-PC")));
+    }
+    assert_eq!(home.value.lock().unwrap()["profiles"], office.value.lock().unwrap()["profiles"]);
 }
 
 #[test]

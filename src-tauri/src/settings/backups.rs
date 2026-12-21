@@ -146,6 +146,25 @@ pub(crate) fn board_parts_of(text: &str, json: bool) -> Option<crate::svc::sync:
 /// the user's is written only when they said it may be (`drop_comments`, or *Always save* in
 /// Settings, prefs.rs): the write drops them.
 pub(crate) fn board_apply(app: &AppHandle, puts: &std::collections::BTreeMap<String, Value>, gone: &[String], drop_comments: bool) -> Result<(), crate::svc::sync::board::Refused> {
+    board_write(app, drop_comments, |value| crate::svc::sync::board::apply_to(value, puts, gone))
+}
+
+/// Makes this computer's pages a profile of its own, named `name` (its name in the group) and
+/// made by this computer's Windows name, each page with an id, before it first meets the
+/// others' dashboard (svc/sync/board.rs `claim`, docs/profiles.md §6.5). Written as
+/// `board_apply` writes, glyx.yml backed up first.
+pub(crate) fn board_claim(app: &AppHandle, name: &str, drop_comments: bool) -> Result<(), crate::svc::sync::board::Refused> {
+    let device = std::env::var("COMPUTERNAME").unwrap_or_default();
+    let mut new_id = |prefix: &str| format!("{prefix}{}", crate::svc::sync::crypto::hex(&crate::svc::sync::crypto::random::<4>()));
+    board_write(app, drop_comments, |value| {
+        crate::svc::sync::board::claim(value, &device, name, &mut new_id);
+    })
+}
+
+/// glyx.yml with `change` made to it, as the dashboard of another computer goes in: the result
+/// must be a valid config, the file is backed up first, widgets it no longer has go to the trash
+/// and those it brings back from there come with what they stored.
+fn board_write(app: &AppHandle, drop_comments: bool, change: impl FnOnce(&mut Value)) -> Result<(), crate::svc::sync::board::Refused> {
     use crate::svc::sync::board::Refused;
     let failed = |e: String| Refused::Failed(e);
     let state = app.state::<AppState>();
@@ -160,17 +179,22 @@ pub(crate) fn board_apply(app: &AppHandle, puts: &std::collections::BTreeMap<Str
     {
         let _guard = WRITE.lock().unwrap();
         let current = read_config(&path).map_err(|e| failed(e.message))?;
-        if !json && has_user_comments(&current) && !drop_comments && !crate::prefs::drop_comments(&state.paths.data_root) {
-            return Err(Refused::Comments);
-        }
         let mut value = parse_value(&current, json).map_err(|e| failed(format!("glyx.yml does not read: {e}")))?;
         config::columns_to_grid(&mut value);
-        crate::svc::sync::board::apply_to(&mut value, puts, gone);
+        let before = value.clone();
+        change(&mut value);
+        // Nothing to change: nothing written, and nothing asked of the comments.
+        if value == before {
+            return Ok(());
+        }
         config::from_value(&value).map_err(|e| failed(format!("the dashboard with the other computer's change is not a valid one: {e}")))?;
         let text = if json { serde_json::to_string_pretty(&value).map_err(|e| failed(e.to_string()))? + "\n" } else { config::to_yaml(&value).map_err(|e| failed(e.to_string()))? };
         let written = pin_ids(&text, json);
         if current == written {
             return Ok(());
+        }
+        if !json && has_user_comments(&current) && !drop_comments && !crate::prefs::drop_comments(&state.paths.data_root) {
+            return Err(Refused::Comments);
         }
         write_with_backup(&path, Backup::to(&backup_dir), &current, &written).map_err(|e| failed(e.to_string()))?;
     }
@@ -208,7 +232,7 @@ pub fn settings_restore_preview(state: State<'_, AppState>, name: String) -> Cal
     let text = std::fs::read_to_string(&source).or_internal()?;
     let cfg = config::parse(&text).map_err(|e| CallError::new(Code::Invalid, format!("{name} is not a valid config: {e}")))?;
     let ids = assign_ids(&cfg);
-    let then: HashSet<(String, String)> = widgets_with_ids(&cfg, &ids).map(|(w, id)| (w.plugin.clone(), id.clone())).collect();
+    let then: HashSet<(String, String)> = widgets_with_ids(&cfg, &ids).filter(|(w, _)| w.uses.is_none()).map(|(w, id)| (w.plugin.clone(), id.clone())).collect();
     let trashed: HashSet<(String, String)> = state.storage.trash().into_iter().map(|t| (t.plugin, t.id)).collect();
     let rt = state.runtime.read().unwrap();
     let now: HashSet<(String, String)> = widget_keys(&rt).into_iter().map(|w| (w.plugin, w.id)).collect();
@@ -248,7 +272,8 @@ pub(super) fn pin_ids(text: &str, json: bool) -> String {
     let mut pinned = false;
     for (w, id) in widgets_mut(&mut value).zip(ids) {
         let Some(id) = id else { continue };
-        if file_id(w).is_none() && config::valid_widget_id(&id) {
+        // One placed again (`use`, docs/profiles.md §6.3) goes by the id of the one it shows.
+        if file_id(w).is_none() && !w.contains_key("use") && config::valid_widget_id(&id) {
             w.insert("id".into(), json!(id));
             pinned = true;
         }

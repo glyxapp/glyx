@@ -17,7 +17,7 @@
 import { pickWidget } from "./settings.js";
 import { CELLS, NEAT_COLS, ROW, TIER_ROWS, fitRow, rowsFor, rowsPx, sizeLimits, snapCols, snapRows, tierLabel, widgetCells, widgetRows } from "./grid.js";
 import { smartLayout, tierLayout, placeAll, report, settleAround, snapLeft, fillGaps, fitOf as contentFit } from "./smart-layout.js";
-import { read, commit } from "./config.js";
+import { read, commit, PLACE_KEYS } from "./config.js";
 import { ask } from "./dialog.js";
 import { h } from "./dom.js";
 import { t } from "./i18n.js";
@@ -50,13 +50,15 @@ export async function startEdit(env) {
 
 /**
  * Instance ids as the host gives them (state.rs assign_ids): a widget's `id`, else
- * `<plugin short name>-<n>` in order of appearance, skipping ids that are taken.
+ * `<plugin short name>-<n>` in order of appearance, skipping ids that are taken. One placed
+ * again (`use`, docs/profiles.md §6.3) has the id it shows, and takes it from no one.
  */
 export function assignIds(pages) {
   const all = pages.flatMap((p) => p.widgets || []);
-  const taken = new Set(all.map((w) => w.id).filter(Boolean));
+  const taken = new Set(all.filter((w) => !w.use).map((w) => w.id).filter(Boolean));
   const next = {};
   return all.map((w) => {
+    if (w.use) return w.use;
     if (w.id) return w.id;
     const short = w.plugin.split(".").pop() || w.plugin;
     let id;
@@ -85,11 +87,51 @@ export function removedWidgets(original, startIds, pages, plugins = {}) {
     const page = pages.findIndex((x) => x.__pi === pi);
     (p.widgets || []).forEach((w, wi) => {
       const id = startIds[k++];
-      if (kept.has(id) || page < 0) return;
+      // One placed again is the other widget's: nothing of its own to put back.
+      if (kept.has(id) || page < 0 || w.use) return;
       out.push({ name: w.title || plugins[w.plugin]?.name || w.plugin, args: { plugin: w.plugin, id, config: w, at: { page, index: wi } } });
     });
   });
   return out;
+}
+
+/**
+ * Each widget placed again (`use`) of `pages` looks like the one it shows while the layout is
+ * edited (its plugin, title, options, for its card and its size limits), marked `__look`;
+ * `ownPlaces` takes that off again. The widgets they show, by id, as the file has them.
+ */
+export function dressUses(pages) {
+  const all = widgetsOf(pages);
+  const owners = new Map(all.filter((w) => !w.use).map((w) => [w.__id, structuredClone(w)]));
+  for (const w of all.filter((x) => x.use)) {
+    const o = owners.get(w.use);
+    if (!o) continue;
+    for (const k of ["plugin", "title", "variant", "style", "config"]) if (o[k] !== undefined) w[k] = structuredClone(o[k]);
+    w.__look = true;
+  }
+  return owners;
+}
+
+/**
+ * `pages` to write as `dressUses` found them (`owners`): a widget placed again keeps only its
+ * place. One whose widget was removed takes its place instead, the first of them, with its
+ * options and id, so what it stored stays (docs/profiles.md §6.3).
+ */
+export function ownPlaces(pages, owners) {
+  const all = widgetsOf(pages);
+  const have = new Set(all.filter((w) => !w.use).map((w) => w.id ?? w.__id));
+  for (const w of all.filter((x) => x.use)) {
+    const o = owners.get(w.use);
+    if (o && !have.has(w.use)) {
+      have.add(w.use);
+      const place = Object.fromEntries(PLACE_KEYS.filter((k) => w[k] !== undefined).map((k) => [k, w[k]]));
+      for (const k of Object.keys(w)) if (k !== "__id") delete w[k];
+      Object.assign(w, structuredClone(o), { id: w.__id }, place);
+      for (const k of ["stack", "height", "width", ...PLACE_KEYS]) if (place[k] === undefined) delete w[k];
+      continue;
+    }
+    for (const k of Object.keys(w)) if (!["use", "__id", ...PLACE_KEYS].includes(k)) delete w[k];
+  }
 }
 
 /** A page's cards: each widget, or a stack's widgets together. */
@@ -135,6 +177,7 @@ function editor(s, env) {
   // A widget removed in this session reaches the trash only on Done, so its id stays taken
   // until then; otherwise a new widget would take over its data and secrets.
   const startIds = flat.map((w) => w.__id);
+  const owners = dressUses(pages);
   let current = Math.min(env.pageIndex(), Math.max(0, pages.length - 1));
   // Every page gets its places worked out once, as the dashboard has them.
   for (const p of pages) arrangePage(p);
@@ -864,7 +907,9 @@ function editor(s, env) {
     const label = s.config.label || {};
     const named = [label.tray, ...(label.pills || []).map((p) => (typeof p === "string" ? p : p?.source))].filter(Boolean).map((x) => x.split("#")[0]);
     const alone = (w) => widgetsOf(pages).filter((x) => x.plugin === w.plugin).length === 1;
-    const shown = ws.some((w) => named.includes(w.__id) || (alone(w) && named.includes(w.plugin)));
+    // One placed again leaves only this page: the widget stays, pills and all (ownPlaces).
+    const again = (w) => w.use || widgetsOf(pages).some((x) => x.use === w.__id);
+    const shown = ws.some((w) => !again(w) && (named.includes(w.__id) || (alone(w) && named.includes(w.plugin))));
     const q = shown ? t("Remove {names} from the dashboard? They leave the tray and pills too. Nothing is saved until you click Done.", { names })
       : t("Remove {names} from the dashboard? Nothing is saved until you click Done.", { names });
     if (await ask(q, [[t("Remove"), "danger", true], [t("Keep"), "", false]])) {
@@ -937,6 +982,7 @@ function editor(s, env) {
   /** The pages to write: every widget with its place; widgets whose host-given id would change get it written down. */
   function result() {
     const out = structuredClone(pages);
+    ownPlaces(out, owners);
     const all = widgetsOf(out);
     const was = all.map((w) => w.__id);
     for (const w of all) {
@@ -962,7 +1008,7 @@ function editor(s, env) {
       const fresh = assignIds(out);
       const taken = new Set(all.map((w) => w.id).filter(Boolean));
       all.forEach((w, i) => {
-        if (!w.id && was[i] && fresh[i] !== was[i] && !taken.has(was[i]) && /^[A-Za-z0-9_-]{1,40}$/.test(was[i])) {
+        if (!w.id && !w.use && was[i] && fresh[i] !== was[i] && !taken.has(was[i]) && /^[A-Za-z0-9_-]{1,40}$/.test(was[i])) {
           w.id = was[i];
           pinned = true;
         }

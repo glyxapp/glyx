@@ -100,7 +100,6 @@
     "allow-sync-attach",
     "allow-sync-plugins",
     "allow-sync-plugin",
-    "allow-sync-dashboard",
     "allow-sync-held",
     "allow-sync-held-decide",
     "allow-sync-log",

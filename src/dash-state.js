@@ -44,6 +44,8 @@ export const dash = {
   appliedBackdrop: null,
   /** A page's tab is a text box now (tabs.js renamePage): a reload must not draw the tabs over it. */
   renaming: false,
+  /** The profile button is a text box just now (profile-menu.js): a reload leaves it as it is. */
+  renamingProfile: false,
 };
 
 /**

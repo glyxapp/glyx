@@ -20,6 +20,10 @@ pub struct Config {
     pub theme: Theme,
     pub window: WindowCfg,
     pub label: LabelCfg,
+    /// Groups of pages, each the computer that made it's (docs/profiles.md §4.1); none: every
+    /// page is in one profile.
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub profiles: Vec<Profile>,
     pub pages: Vec<Page>,
     /// The pet that lives beside the dashboard (docs/extension-kinds.md §4); none when
     /// left out.
@@ -183,7 +187,11 @@ pub struct Moment {
     /// `every` (not set), `weekdays`, `weekend`, or a list of `mon` … `sun`.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub days: Option<MomentDays>,
-    /// The page it opens when it starts, by name; not set: the page shown stays.
+    /// The profile it opens when it starts, by id (docs/profiles.md §5); not set: by `page`.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub profile: Option<String>,
+    /// The page it opens when it starts, by name; not set: the page shown stays (with a
+    /// `profile`: that profile's page last open).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub page: Option<String>,
     #[serde(default, skip_serializing_if = "MomentTheme::is_empty")]
@@ -390,7 +398,7 @@ pub struct WindowCfg {
 
 impl Default for WindowCfg {
     fn default() -> Self {
-        Self { mode: "normal".into(), opacity: 0.95, backdrop: "auto".into(), frames: "fade".into(), desktop: "cards".into() }
+        Self { mode: "normal".into(), opacity: 1.0, backdrop: "auto".into(), frames: "fade".into(), desktop: "cards".into() }
     }
 }
 
@@ -508,6 +516,18 @@ impl Default for OverlayCfg {
     }
 }
 
+/// A group of pages (docs/profiles.md §4.1): what shows, the title bar choosing among them.
+#[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
+pub struct Profile {
+    /// What its pages and moments know it by; kept when it is renamed.
+    pub id: String,
+    pub name: String,
+    /// The Windows name of the computer that made it (docs/profiles.md §4.3); none: every
+    /// computer's.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub device: Option<String>,
+}
+
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct Page {
     /// What the computers that share their dashboard know the page by (docs/sync.md §6.4); none:
@@ -515,6 +535,10 @@ pub struct Page {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub id: Option<String>,
     pub name: String,
+    /// The profile it is in, by id (docs/profiles.md §4.1); none, or one not in `profiles`: the
+    /// first.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub profile: Option<String>,
     /// `false`: on this computer only, not shared with the others (docs/sync.md §6.4).
     #[serde(default = "yes", skip_serializing_if = "is_yes")]
     pub sync: bool,
@@ -563,7 +587,13 @@ pub const PAGE_MODES: [&str; 2] = ["dynamic", "fit"];
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct WidgetCfg {
+    /// Empty for a widget placed again (`uses`).
+    #[serde(default, skip_serializing_if = "String::is_empty")]
     pub plugin: String,
+    /// The id of a widget of another page this one shows again, with its options and what it
+    /// stored (docs/profiles.md §6.3): only its place is its own. No `plugin`, `id` or options.
+    #[serde(rename = "use", default, skip_serializing_if = "Option::is_none")]
+    pub uses: Option<String>,
     /// Optional name to refer to this widget, e.g. from `label.pills`.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub id: Option<String>,
@@ -1052,6 +1082,7 @@ pub fn validate(cfg: &Config) -> Result<(), String> {
             return Err(format!("label notes must be show, hover or hide (got \"{n}\")"));
         }
     }
+    validate_uses(cfg)?;
     let mut ids = std::collections::HashSet::new();
     let widgets = cfg.pages.iter().flat_map(|p| &p.widgets);
     for id in widgets.filter_map(|w| w.id.as_deref()) {
@@ -1079,7 +1110,75 @@ pub fn validate(cfg: &Config) -> Result<(), String> {
             return Err(format!("pages[{pi}].theme.skin must be one of {} (got \"{s}\")", ids.join(", ")));
         }
     }
+    validate_profiles(&cfg.profiles)?;
     validate_moments(&cfg.moments)
+}
+
+/// docs/profiles.md §6.3: a widget is either one of its own (`plugin`) or another placed again
+/// (`use`), never both; one placed again has no id or options of its own. One that names no
+/// widget is only a warning (`use_warnings`).
+fn validate_uses(cfg: &Config) -> Result<(), String> {
+    for (pi, page) in cfg.pages.iter().enumerate() {
+        for (wi, w) in page.widgets.iter().enumerate() {
+            let at = format!("pages[{pi}].widgets[{wi}]");
+            match &w.uses {
+                None if w.plugin.is_empty() => return Err(format!("{at} needs a plugin, or use: the id of a widget to show again")),
+                None => {}
+                Some(_) if !w.plugin.is_empty() => return Err(format!("{at} has both plugin and use: a widget shown again has the other's plugin")),
+                Some(_) if w.id.is_some() => return Err(format!("{at} has both id and use: a widget shown again goes by the other's id")),
+                Some(u) if !valid_widget_id(u) => return Err(format!("{at}.use may only use letters, digits, - and _ (at most 40, got \"{u}\")")),
+                Some(_) => {}
+            }
+        }
+    }
+    Ok(())
+}
+
+/// The widget `id` names among those of their own (not placed again), with its page: what a
+/// widget placed again (`use`) shows. Ids as `state::assign_ids` gives them, `ids`.
+pub fn owner_of<'a>(cfg: &'a Config, ids: &[Vec<String>], id: &str) -> Option<(usize, usize, &'a WidgetCfg)> {
+    cfg.pages.iter().zip(ids).enumerate().find_map(|(pi, (p, ids))| {
+        p.widgets.iter().zip(ids).enumerate().find(|(_, (w, wid))| w.uses.is_none() && *wid == id).map(|(wi, (w, _))| (pi, wi, w))
+    })
+}
+
+/// Widgets placed again whose widget is not there, or is on the same page already (one card
+/// cannot be in two places at once): they show as a card that says so.
+pub fn use_warnings(cfg: &Config, ids: &[Vec<String>]) -> Vec<String> {
+    let mut out = Vec::new();
+    for (pi, page) in cfg.pages.iter().enumerate() {
+        for w in &page.widgets {
+            let Some(u) = w.uses.as_deref() else { continue };
+            match owner_of(cfg, ids, u) {
+                None => out.push(format!("A widget on page \"{}\" shows widget \"{u}\" again, which is not there", page.name)),
+                Some((op, ..)) if op == pi => out.push(format!("Widget \"{u}\" is on page \"{}\" twice; it shows once", page.name)),
+                Some(_) if page.widgets.iter().filter(|x| x.uses.as_deref() == Some(u)).count() > 1 => {
+                    out.push(format!("Widget \"{u}\" is on page \"{}\" twice; it shows once", page.name))
+                }
+                Some(_) => {}
+            }
+        }
+    }
+    out.dedup();
+    out
+}
+
+/// docs/profiles.md §4.1: each profile has a plain id of its own and a name. A page or a moment
+/// naming one that is not there is only a warning (`moment_warnings`).
+fn validate_profiles(profiles: &[Profile]) -> Result<(), String> {
+    let mut ids = std::collections::HashSet::new();
+    for (i, p) in profiles.iter().enumerate() {
+        if !valid_widget_id(&p.id) {
+            return Err(format!("profiles[{i}].id may only use letters, digits, - and _ (at most 40, got \"{}\")", p.id));
+        }
+        if !ids.insert(p.id.as_str()) {
+            return Err(format!("profile id \"{}\" is used twice", p.id));
+        }
+        if p.name.trim().is_empty() {
+            return Err(format!("profiles[{i}].name must not be empty"));
+        }
+    }
+    Ok(())
 }
 
 /// Puts the default in place of each value this Glyx does not know: a newer Glyx may write
@@ -1198,12 +1297,14 @@ fn validate_moments(moments: &[Moment]) -> Result<(), String> {
     Ok(())
 }
 
-/// Moments that name a page the config does not have: they change the theme but no page.
+/// Moments that name a page or a profile the config does not have: they change the theme but
+/// no page. Pages in a profile that is not there: they show in the first (docs/profiles.md §4.1).
 pub fn moment_warnings(cfg: &Config) -> Vec<String> {
-    cfg.moments
-        .iter()
-        .filter_map(|m| m.page.as_deref().filter(|p| !cfg.pages.iter().any(|x| x.name == *p)).map(|p| format!("Moment \"{}\" opens page \"{p}\", which is not there; it only changes the theme", m.name)))
-        .collect()
+    let known = |id: &str| cfg.profiles.iter().any(|p| p.id == id);
+    let pages = cfg.pages.iter().filter_map(|p| p.profile.as_deref().filter(|id| !known(id)).map(|id| format!("Page \"{}\" is in profile \"{id}\", which is not there; it shows in the first profile", p.name)));
+    let profiles = cfg.moments.iter().filter_map(|m| m.profile.as_deref().filter(|id| !known(id)).map(|id| format!("Moment \"{}\" opens profile \"{id}\", which is not there; it only changes the theme", m.name)));
+    let moments = cfg.moments.iter().filter_map(|m| m.page.as_deref().filter(|p| !cfg.pages.iter().any(|x| x.name == *p)).map(|p| format!("Moment \"{}\" opens page \"{p}\", which is not there; it only changes the theme", m.name)));
+    pages.chain(profiles).chain(moments).collect()
 }
 
 /// Widget ids appear in label sources (`id#channel`) and secret names, so keep them plain.
@@ -1373,6 +1474,56 @@ mod tests {
         // The default skin is not written, so files from before skins stay as they were.
         let written = to_yaml(&serde_json::to_value(Config::default()).unwrap()).unwrap();
         assert!(!written.contains("skin") && !written.contains("motion"));
+    }
+
+    #[test]
+    fn profiles() {
+        let cfg = parse(
+            "profiles: [{ id: p-o, name: Office, device: OFFICE }, { id: p-h, name: Home }]\n\
+             pages: [{ name: Work, profile: p-o }, { name: Media, profile: p-h }, { name: Lost, profile: p-x }]\n\
+             moments: [{ name: Night, at: '21:00', profile: p-h }, { name: Gone, at: '07:00', profile: p-y }]",
+        )
+        .unwrap();
+        assert_eq!((cfg.profiles[0].device.as_deref(), cfg.profiles[1].device.as_deref(), cfg.pages[1].profile.as_deref()), (Some("OFFICE"), None, Some("p-h")));
+        // A page or a moment in a profile that is not there only warns.
+        let w = moment_warnings(&cfg);
+        assert_eq!(w.len(), 2, "{w:?}");
+        assert!(w[0].contains("\"Lost\"") && w[1].contains("\"Gone\""));
+        // Written back as read, and not at all when there are none.
+        let written = to_yaml(&serde_json::to_value(&cfg).unwrap()).unwrap();
+        assert_eq!(parse(&written).unwrap().profiles, cfg.profiles);
+        assert!(!to_yaml(&serde_json::to_value(parse("pages: [{ name: A }]").unwrap()).unwrap()).unwrap().contains("profile"));
+        let err = |yaml: &str| parse(yaml).unwrap_err();
+        assert!(err("profiles: [{ id: a, name: A }, { id: a, name: B }]").contains("used twice"));
+        assert!(err("profiles: [{ id: 'a b', name: A }]").contains("profiles[0].id"));
+        assert!(err("profiles: [{ id: a, name: ' ' }]").contains("profiles[0].name"));
+    }
+
+    #[test]
+    fn a_widget_placed_again_on_another_page() {
+        let cfg = parse(
+            "pages:\n\
+             - { name: Work, widgets: [{ plugin: glyx.notes }, { plugin: glyx.clock, id: c }] }\n\
+             - { name: Home, widgets: [{ use: notes-1, x: 6, cols: 8 }, { use: c }, { use: gone }] }\n\
+             - { name: Twice, widgets: [{ use: c }, { use: c }] }",
+        )
+        .unwrap();
+        let ids = crate::state::assign_ids(&cfg);
+        // It has the id of the widget it shows, and does not take it from one with none written.
+        assert_eq!(ids, [vec!["notes-1", "c"], vec!["notes-1", "c", "gone"], vec!["c", "c"]]);
+        assert_eq!(owner_of(&cfg, &ids, "notes-1").map(|(pi, wi, w)| (pi, wi, w.plugin.as_str())), Some((0, 0, "glyx.notes")));
+        assert_eq!(cfg.pages[1].widgets[0].uses.as_deref(), Some("notes-1"));
+        let w = use_warnings(&cfg, &ids);
+        assert_eq!(w.len(), 2, "{w:?}");
+        assert!(w[0].contains("\"gone\"") && w[1].contains("\"Twice\" twice"));
+        // Written back as read: `use`, and no empty plugin.
+        let written = to_yaml(&serde_json::to_value(&cfg.pages[1].widgets[0]).unwrap()).unwrap();
+        assert!(written.contains("use: notes-1") && !written.contains("plugin"), "{written}");
+        let err = |yaml: &str| parse(yaml).unwrap_err();
+        assert!(err("pages: [{ name: A, widgets: [{ x: 1 }] }]").contains("needs a plugin, or use"));
+        assert!(err("pages: [{ name: A, widgets: [{ plugin: glyx.clock, use: c }] }]").contains("both plugin and use"));
+        assert!(err("pages: [{ name: A, widgets: [{ use: c, id: d }] }]").contains("both id and use"));
+        assert!(err("pages: [{ name: A, widgets: [{ use: 'a b' }] }]").contains("widgets[0].use"));
     }
 
     #[test]

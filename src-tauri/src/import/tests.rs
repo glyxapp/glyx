@@ -549,7 +549,7 @@ pages: []
         assert_eq!(w.matches("The assistant Ask").count(), 1, "said once: {w}");
         // The summary lists what changes beside the pages.
         let texts: Vec<String> = s["changes"].as_array().unwrap().iter().map(|c| format!("{} {} · {}", c["op"], c["text"].as_str().unwrap(), c["detail"].as_str().unwrap())).collect();
-        for want in ["\"mod\" Assistant Ask · settings changed", "\"mod\" Service Sync · settings changed", "\"mod\" Tray icon · none → notes-1", "\"add\" Pills · notes-2", "\"add\" Mini app Notes · its own settings", "\"mod\" Window · opacity 0.95 → 0.5"] {
+        for want in ["\"mod\" Assistant Ask · settings changed", "\"mod\" Service Sync · settings changed", "\"mod\" Tray icon · none → notes-1", "\"add\" Pills · notes-2", "\"add\" Mini app Notes · its own settings", "\"mod\" Window · opacity 1 → 0.5"] {
             assert!(texts.iter().any(|t| t.starts_with(want)), "{want} in {texts:#?}");
         }
     }

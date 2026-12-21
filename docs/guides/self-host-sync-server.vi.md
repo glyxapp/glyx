@@ -42,7 +42,7 @@ Lần build đầu mất vài phút. `docker compose logs` phải có dòng `gly
 
 ## 3. Nối Glyx vào
 
-Trên máy đầu tiên, *Settings › Sync › Sync server*: gõ `https://sync.tên-miền-của-bạn`, chọn **Start a new group**, rồi tạo tài khoản hoặc đi không cần tài khoản. Giữ kỹ recovery key nó hiện ra. Trên các máy khác, chọn **Join a group**: đăng nhập, hoặc gõ mã mời tạo ở máy đầu tiên (*Computers › Add a computer*).
+Trên máy đầu tiên, *Settings › Sync*: chọn **Start a new group**, đặt **Where** là **Another server** và gõ `https://sync.tên-miền-của-bạn`, rồi tạo tài khoản hoặc đi không cần tài khoản. Giữ kỹ recovery key nó hiện ra. Trên các máy khác, chọn **Join a group** trên cùng máy chủ đó: đăng nhập, hoặc gõ mã mời tạo ở máy đầu tiên (*Computers › Add a computer*).
 
 ## Ai được dùng
 

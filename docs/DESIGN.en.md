@@ -319,7 +319,7 @@ window:
   mode: widget            # normal | top | widget | tray
   position: { x: 40, y: 40 }
   size: { width: 1200, height: 800 }
-  opacity: 0.95
+  opacity: 1.0
 
 label:                    # see section 13.1
   tray: glyx.weather

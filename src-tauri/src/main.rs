@@ -243,7 +243,6 @@ fn main() {
             sync_cmd::sync_attach,
             sync_cmd::sync_plugins,
             sync_cmd::sync_plugin,
-            sync_cmd::sync_dashboard,
             sync_cmd::sync_held,
             sync_cmd::sync_held_decide,
             sync_cmd::sync_log,

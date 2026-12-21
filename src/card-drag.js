@@ -70,8 +70,9 @@ export function placeOps(s, pi, places, extra = {}, mode = undefined, stacked = 
         if (wc[k] !== undefined) ops.push({ op: "remove", path: `${base}/${k}` });
       } else if (wc[k] !== v) ops.push({ op: "set", path: `${base}/${k}`, value: v });
     }
-    // A widget given an id-less place keeps finding its secrets and pills by id.
-    if ((r || extra[ids[wi]]) && wc.id === undefined) ops.push({ op: "set", path: `${base}/id`, value: ids[wi] });
+    // A widget given an id-less place keeps finding its secrets and pills by id; one placed
+    // again goes by the id of the one it shows (docs/profiles.md §6.3).
+    if ((r || extra[ids[wi]]) && wc.id === undefined && !wc.use) ops.push({ op: "set", path: `${base}/id`, value: ids[wi] });
   });
   return [...ops, ...modeOps];
 }
@@ -242,7 +243,7 @@ export function dragToResize(w, grip) {
         w.draft = null;
         board.applyLook(w);
         if (!was.fixed) return;
-        const ok = await saveWidget(w.id, (base, widget) => autoHeight(base, widget), ENV);
+        const ok = await saveWidget(w.id, (base, widget) => autoHeight(base, widget), ENV, false, pi);
         if (ok) board.preview(w.id, { fixed: false });
         return;
       }
@@ -275,7 +276,7 @@ export function dragToResize(w, grip) {
   });
   grip.addEventListener("dblclick", async () => {
     if (!lookOf(w).fixed) return;
-    const ok = await saveWidget(w.id, (base, widget) => autoHeight(base, widget), ENV);
+    const ok = await saveWidget(w.id, (base, widget) => autoHeight(base, widget), ENV, false, dash.pageIndex);
     if (ok) board.preview(w.id, { fixed: false });
   });
 }

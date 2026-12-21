@@ -41,6 +41,7 @@ moments:
 - Không có `moments` (hoặc danh sách rỗng) thì Glyx như trước.
 - `at` sai dạng, `days` lạ, skin hay preset không có, hay hai moment cùng giờ vào một ngày chung: lỗi config như mọi lỗi theme (giữ layout cũ, banner báo).
 - `page` trỏ tới trang không còn: chỉ cảnh báo (banner vàng). Moment vẫn đổi theme, không đổi trang. Đổi tên trang bằng double-click/F2 thì moment đi theo tên mới (cùng một lần ghi).
+- `profile: <id>` (từ 2026-12-20, [profiles.md](profiles.md) §5): moment mở profile đó, ở trang `page` của nó, không ghi `page` thì trang mở lần cuối của profile. Moments là của từng máy, không đồng bộ ([profiles.md](profiles.md) §6.2).
 
 ## 4. Moment nào đang chạy
 

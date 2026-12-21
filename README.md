@@ -141,7 +141,7 @@ theme:
 
 window:
   mode: normal          # normal | top | widget | tray
-  opacity: 0.95
+  opacity: 1.0
   backdrop: auto        # behind a see-through window: auto (clear) | none | blur | mica | acrylic
 
 label:
