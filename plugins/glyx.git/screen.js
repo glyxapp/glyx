@@ -3155,8 +3155,6 @@ const GitScreen = (() => {
   }
 
   function setTab(tab) {
-    // Branches clicked while there: back to the table of every branch.
-    if (tab === "branches" && V.tab === "branches" && !V.home) V.br.sel = null;
     V.tab = tab;
     host.storage.set("tab", tab).catch(() => {});
     draw();
@@ -3269,7 +3267,9 @@ const GitScreen = (() => {
       b.dataset.tab = t;
       b.title = label;
       b.setAttribute("aria-label", label);
-      b.addEventListener("click", () => setTab(t));
+      // The rail's Branches clicked while there: back to the table of every branch. Only the rail:
+      // Compare and History of a branch's menu go to Branches at that branch.
+      b.addEventListener("click", () => (t === "branches" && V.tab === "branches" && !V.home && (V.br.sel = null), setTab(t)));
       if (t === "changes") rail.append(el("span", "gr-sp"));
       rail.append(b);
     }
