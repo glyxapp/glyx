@@ -84,7 +84,7 @@ fn repo_id(args: &Value) -> CallResult<String> {
 fn reads(method: Method, args: &Value) -> bool {
     use Method::*;
     match method {
-        GitStatus | GitDiff | GitBranches | GitLog | GitShow | GitCompare | GitTree | GitFile | GitBlame | GitSummary | GitAuthors => true,
+        GitStatus | GitDiff | GitBranches | GitLog | GitShow | GitCompare | GitTree | GitFile | GitBlame | GitSummary | GitAuthors | GitBranchStats => true,
         GitStash => matches!(args.get("do").and_then(Value::as_str), None | Some("list")),
         _ => false,
     }
@@ -128,6 +128,7 @@ pub async fn in_repo(c: &Call<'_>, method: Method, args: &Value) -> CallResult<V
             GitFile => git::file(dir, &args),
             GitBlame => git::blame(dir, &args),
             GitAuthors => git::authors(dir, &args),
+            GitBranchStats => git::branch_stats(dir, &args),
             GitWrite => git::write(dir, &args),
             GitIgnore => git::ignore(dir, &args),
             // `git.openWith`: `{ path, with: "code" | "default" }`, a text file of the working

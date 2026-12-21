@@ -402,6 +402,80 @@ pub fn authors(dir: &Path, args: &Value) -> Res {
     Ok(json!({ "authors": list }))
 }
 
+/// The branch the repository counts from: the remote's own HEAD (`origin/main`), its branch here
+/// when there is one; else `main`, `master`, or the branch checked out.
+fn default_branch(dir: &Path) -> Option<String> {
+    let local = |n: &str| Run::read(dir, ["rev-parse", "--verify", "-q", &format!("refs/heads/{n}")]).go().is_ok_and(|o| o.ok());
+    if let Ok(o) = Run::read(dir, ["symbolic-ref", "-q", "--short", "refs/remotes/origin/HEAD"]).go() {
+        let r = o.text().trim().to_string();
+        if o.ok() && !r.is_empty() {
+            let short = r.split_once('/').map_or(r.as_str(), |(_, b)| b).to_string();
+            return Some(if local(&short) { short } else { r });
+        }
+    }
+    for n in ["main", "master"] {
+        if local(n) {
+            return Some(n.into());
+        }
+    }
+    let o = Run::read(dir, ["branch", "--show-current"]).go().ok()?;
+    let cur = o.text().trim().to_string();
+    (o.ok() && !cur.is_empty()).then_some(cur)
+}
+
+/// Every branch here and on the remotes as a table holds it, as Azure DevOps lists them:
+/// `{ base, branches: [{ name, kind, id, author, time, behind, ahead }] }`; `behind` and `ahead`
+/// count from `{ base }` (the default branch when left out; null where git cannot count).
+pub fn branch_stats(dir: &Path, args: &Value) -> Res {
+    if !has_head(dir) {
+        return Ok(json!({ "base": null, "branches": [] }));
+    }
+    let base = match opt_rev(args, "base")? {
+        Some(b) => Some(b.to_string()),
+        None => default_branch(dir),
+    };
+    let fmt = |ab: bool| {
+        let mut f = String::from("--format=%(refname)%1f%(objectname:short)%1f%(authorname)%1f%(authordate:unix)");
+        if let (true, Some(b)) = (ab, &base) {
+            f.push_str(&format!("%1f%(ahead-behind:{b})"));
+        }
+        f
+    };
+    // Ahead and behind in one run (git 2.41 and later); without them where that fails.
+    let run = |ab: bool| Run::read(dir, ["for-each-ref".to_string(), "--sort=-authordate".into(), fmt(ab), "refs/heads".into(), "refs/remotes".into()]).go();
+    let out = match run(true) {
+        Ok(o) if o.ok() => o,
+        _ => need(run(false)?)?,
+    };
+    let list: Vec<Value> = out
+        .text()
+        .lines()
+        .filter_map(|line| {
+            let f: Vec<&str> = line.split('\x1f').collect();
+            let full = *f.first()?;
+            let (kind, name) = if let Some(n) = full.strip_prefix("refs/heads/") {
+                ("local", n)
+            } else {
+                ("remote", full.strip_prefix("refs/remotes/")?)
+            };
+            if kind == "remote" && name.ends_with("/HEAD") {
+                return None;
+            }
+            let (ahead, behind) = f.get(4).and_then(|ab| ab.split_once(' ')).map_or((Value::Null, Value::Null), |(a, b)| (json!(a.parse::<u64>().ok()), json!(b.parse::<u64>().ok())));
+            Some(json!({
+                "name": name,
+                "kind": kind,
+                "id": f.get(1).copied().unwrap_or(""),
+                "author": f.get(2).copied().unwrap_or(""),
+                "time": f.get(3).and_then(|t| t.parse::<i64>().ok()),
+                "ahead": ahead,
+                "behind": behind,
+            }))
+        })
+        .collect();
+    Ok(json!({ "base": base, "branches": list }))
+}
+
 /// The branches here and on the remotes, the tags, and the remotes' names: `{ branches, remotes }`,
 /// the latest commit first.
 pub fn branches(dir: &Path) -> Res {
@@ -416,6 +490,7 @@ pub fn checkout(dir: &Path, args: &Value) -> Res {
     let mut a = os(["switch"]);
     if let Some(name) = text_arg(args, "create") {
         a.extend(["-c".into(), parse::branch_name(name).map_err(bad)?.into()]);
+        a.extend(tracking(args));
         if let Some(from) = opt_rev(args, "ref")? {
             a.push(from.into());
         }
@@ -432,7 +507,13 @@ pub fn checkout(dir: &Path, args: &Value) -> Res {
     Ok(json!(true))
 }
 
-/// `{ do, name }`: `create` (from `{ from }`, without moving to it), `rename` to `{ to }`,
+/// A new branch's `{ track }`: true, it tracks the remote branch it starts from (`--track`);
+/// false, it does not (`--no-track`); left out, as git is set to.
+fn tracking(args: &Value) -> Option<OsString> {
+    args.get("track").and_then(Value::as_bool).map(|t| OsString::from(if t { "--track" } else { "--no-track" }))
+}
+
+/// `{ do, name }`: `create` (from `{ from }`, without moving to it; `{ track }` as for checkout), `rename` to `{ to }`,
 /// `delete` (`{ force: true }` when it holds commits no other branch has), or `deleteRemote` for
 /// `<remote>/<branch>`, which asks the remote to delete it.
 pub fn branch(dir: &Path, args: &Value) -> Res {
@@ -440,6 +521,7 @@ pub fn branch(dir: &Path, args: &Value) -> Res {
     let run = match text_arg(args, "do") {
         Some("create") => {
             let mut a = os(["branch"]);
+            a.extend(tracking(args));
             a.push(parse::branch_name(name).map_err(bad)?.into());
             if let Some(from) = opt_rev(args, "from")? {
                 a.push(from.into());

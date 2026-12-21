@@ -134,6 +134,7 @@ methods! {
     GitBlame = "git.blame",
     GitSummary = "git.summary",
     GitAuthors = "git.authors",
+    GitBranchStats = "git.branchStats",
     GitWrite = "git.write",
     GitIgnore = "git.ignore",
     GitOpenWith = "git.openWith",
@@ -284,7 +285,7 @@ pub async fn dispatch(c: &Call<'_>, method: Method, args: Value) -> CallResult<V
         GitRepos => git::list(c).await,
         GitAddRepo => git::add(c).await,
         GitRemoveRepo => git::remove(c, &args).await,
-        GitStatus | GitDiff | GitStage | GitUnstage | GitDiscard | GitApply | GitCommit | GitBranches | GitCheckout | GitBranch | GitAct | GitSync | GitLog | GitShow | GitCompare | GitTree | GitFile | GitBlame | GitSummary | GitAuthors | GitWrite | GitIgnore | GitOpenWith | GitStash | GitOpen => {
+        GitStatus | GitDiff | GitStage | GitUnstage | GitDiscard | GitApply | GitCommit | GitBranches | GitCheckout | GitBranch | GitAct | GitSync | GitLog | GitShow | GitCompare | GitTree | GitFile | GitBlame | GitSummary | GitAuthors | GitBranchStats | GitWrite | GitIgnore | GitOpenWith | GitStash | GitOpen => {
             git::in_repo(c, method, &args).await
         }
         LanStatus => lan::status(c).await,

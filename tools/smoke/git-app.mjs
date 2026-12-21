@@ -238,10 +238,19 @@ check(byAuthor[0].length === 0 && /No commit found/.test(byAuthor[1]), "Author: 
 await searchFor("message", "");
 await shot("git-history");
 await place("branches");
+// No branch picked: every branch as a table, folders by their names' parts, Behind | Ahead of main.
+check(await until(async () => (await page.run(`document.querySelectorAll(".cols.tbl .btb .btr:not(.btr-h):not(.btr-d)").length`)) >= 2, 8000), "Branches opens on the table of every branch", await text(".cols:not([hidden]) .btb"));
+const tb = JSON.parse(await page.run(`(() => { const t = document.querySelector(".cols.tbl .btb"); const row = (k) => t.querySelector('.btr[data-key="' + k + '"]'); const one = row("feature/one"); return JSON.stringify({ head: [...t.querySelectorAll(".btr-h .btc")].map((c) => c.textContent).join("|"), folder: !!row("feature/"), main: row("main")?.textContent, one: one && [one.querySelector(".btc-a").textContent, one.querySelector(".ba-b").textContent, one.querySelector(".ba-a").textContent], tabs: [...t.querySelectorAll(".btb-t .it-b")].map((b) => b.textContent).join("|") }); })()`));
+check(tb.head === "Branch|Commit|Author|Authored date|Behind | Ahead|" && tb.folder && /Default/.test(tb.main) && tb.one && tb.one[0] === "Smoke" && tb.one[1] === "2" && tb.one[2] === "1" && /^All\d+\|Local\d+\|Remote\d+\|Stale\d+$/.test(tb.tabs), "the table: its columns, feature/ a folder, main the default, feature/one by Smoke 2 behind 1 ahead", tb);
+await shot("git-branches-table");
+await page.run(`(() => { const r = document.querySelector('.cols.tbl .btr[data-key="feature/one"]'); r.dispatchEvent(new MouseEvent("click", { bubbles: true })); })()`);
+check(await until(async () => !(await page.run(`!!document.querySelector(".cols.tbl")`)) && /Branches\s*\/\s*feature\/one/.test(await text(".cols:not([hidden]) .bh")), 8000), "a row clicked: the branch's page, Branches / feature/one over it", await text(".cols:not([hidden]) .bh"));
+await page.run(`document.querySelector(".cols:not([hidden]) .bh-up").click()`);
+check(await until(async () => !!(await page.run(`!!document.querySelector(".cols.tbl")`)), 5000), "Branches / takes it back to the table");
 check(await until(async () => /feature\/one/.test(await text(".cols:not([hidden]) .hs-l .br")), 8000), "the branches are listed", await text(".cols:not([hidden]) .hs-l .br"));
 await click(".cols:not([hidden]) .hs-l .br", "feature/one");
 // A branch picked: its history first, no comparison run.
-check(await until(async () => (await page.run(`document.querySelectorAll(".cols:not([hidden]) .bb .fh-l .cr").length`)) === 3 && /3 commits on feature\/one/.test(await text(".cols:not([hidden]) .bb .fh-l")), 8000), "feature/one picked: its 3 commits, not a comparison", await text(".cols:not([hidden]) .bb"));
+check(await until(async () => (await page.run(`document.querySelectorAll(".cols:not([hidden]) .bb .fh-l .cr").length`)) === 3 && !!(await page.run(`document.querySelector(".cols:not([hidden]) .bb .fh > .hb .fb-q")`)), 8000), "feature/one picked: its 3 commits under a bar to narrow them, not a comparison", await text(".cols:not([hidden]) .bb"));
 check(!(await page.run(`document.querySelector(".cols:not([hidden]) .bb .bx")`)), "and no comparison bar");
 await click(".cols:not([hidden]) .bb .fh-l .cr", "Add extra");
 check(await until(async () => /extra\.js/.test(await text(".cols:not([hidden]) .bb .rv-l .fr")), 8000), "a commit clicked: its files below", await text(".cols:not([hidden]) .bb"));
@@ -299,6 +308,11 @@ check(inText.taken && inText.menu[0] === "Copy line" && ["Edit", "Copy file name
 await click(".cols:not([hidden]) .it-b", "History");
 check(await until(async () => (await page.run(`document.querySelectorAll(".cols:not([hidden]) .fh-l .cr").length`)) === 2 && /Change line five/.test(await text(".cols:not([hidden]) .fh-l")), 8000), "History: the two commits that changed it", await text(".cols:not([hidden]) .fh-l"));
 check((await page.run(`document.querySelector(".cols:not([hidden]) .fh > .dv").hidden`)) === true, "the list alone: no diff until a commit is clicked");
+// The bar over the list narrows it: words of the messages.
+await page.run(`(() => { const q = document.querySelector(".cols:not([hidden]) .fh .hb .fb-q"); q.value = "five"; q.dispatchEvent(new Event("input")); })()`);
+check(await until(async () => (await page.run(`document.querySelectorAll(".cols:not([hidden]) .fh-l .cr").length`)) === 1 && /1 commit found/.test(await text(".cols:not([hidden]) .fh .hb .fb-n")), 8000), "History's bar: words narrow it to the commit that has them, 1 commit found", await text(".cols:not([hidden]) .fh .hb"));
+await page.run(`(() => { const q = document.querySelector(".cols:not([hidden]) .fh .hb .fb-q"); q.value = ""; q.dispatchEvent(new Event("input")); })()`);
+await until(async () => (await page.run(`document.querySelectorAll(".cols:not([hidden]) .fh-l .cr").length`)) === 2, 8000);
 // Who, when and which after their icons; then a commit a line, and back.
 check((await page.run(`document.querySelectorAll(".cols:not([hidden]) .fh-l .cr .cr-mi svg").length`)) === 6, "History's rows: who, when and which after their icons");
 await shot("git-file-history");
@@ -309,6 +323,14 @@ await shot("git-file-history-dense");
 await page.run(`document.querySelector(".cols:not([hidden]) .fh-v button[data-dense='0']").click()`);
 await click(".cols:not([hidden]) .fh-l .cr", "Change line five");
 check(await until(async () => /line five/.test(await text(".cols:not([hidden]) .fh .dl.add")), 8000), "a commit clicked: what it did to the file, below", await text(".cols:not([hidden]) .fh .dv-b"));
+// Beside the list, then on the whole pane, then below again.
+const lay = async (k) => (await page.run(`document.querySelector(".cols:not([hidden]) .fh .fh-lay button[data-lay='${k}']").click()`), page.run(`JSON.stringify((() => { const f = document.querySelector(".cols:not([hidden]) .fh"); const l = f.querySelector(".fh-l").getBoundingClientRect(); const d = f.querySelector(":scope > .dv").getBoundingClientRect(); return { cls: f.className, list: [Math.round(l.left), Math.round(l.width)], diff: [Math.round(d.left), Math.round(d.width)] }; })())`));
+const beside = JSON.parse(await lay("beside"));
+check(/lay-beside/.test(beside.cls) && beside.diff[0] >= beside.list[0] + beside.list[1] - 2 && beside.list[1] > 200, "Beside: the list left, the changes right", beside);
+await shot("git-history-beside");
+const full = JSON.parse(await lay("full"));
+check(/lay-full/.test(full.cls) && full.list[1] === 0, "Full: the changes on the whole pane, the list out of the way", full);
+await lay("below");
 await shot("git-file-history");
 await page.run(`document.querySelector('.cols:not([hidden]) .fh .dv-x [aria-label^="Close"]').click()`);
 check(await until(async () => (await page.run(`document.querySelector(".cols:not([hidden]) .fh > .dv").hidden`)) === true, 3000), "× closes it, the list taking the room again");
@@ -360,6 +382,17 @@ check(branchMenu.taken && ["Switch to it", "Browse its files", "Delete…"].ever
 const lined = await page.run(`(() => { const n = [...document.querySelectorAll(".cols:not([hidden]) .hs-l .br")].find((x) => x.textContent.includes("feature/one")); const r = n.getBoundingClientRect(); n.dispatchEvent(new MouseEvent("contextmenu", { bubbles: true, cancelable: true, clientX: r.left + 10, clientY: r.top + 5 })); const xs = [...document.querySelectorAll(".gm .g-mi .gm-l")].map((l) => Math.round(l.getBoundingClientRect().left)); document.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape" })); return JSON.stringify([...new Set(xs)]); })()`);
 check(JSON.parse(lined).length === 1, "and its labels start in one column", lined);
 await place("files");
+
+console.log("Create a new branch");
+await page.run(`GitScreen.act.tab("branches")`);
+await until(async () => !!(await page.run(`!!document.querySelector(".cols:not([hidden]) .hs-h .btn")`)), 5000);
+await page.run(`document.querySelector(".cols:not([hidden]) .hs-h .btn").click()`);
+await until(async () => !!(await page.run(`!!document.querySelector("dialog .nb")`)), 5000);
+const nb = JSON.parse(await page.run(`(() => { const f = document.querySelector("dialog .nb"); const i = f.querySelectorAll("input[type=text]"); const c = f.querySelectorAll(".ga-check"); return JSON.stringify({ title: f.querySelector(".nb-h").textContent, labels: [...f.querySelectorAll(".g-field > span")].map((s) => s.textContent), base: i[1].value, checkout: c[0].querySelector("input").checked, track: c[1].hidden, buttons: [...f.querySelectorAll(".ga-row .btn")].map((b) => b.textContent) }); })()`));
+check(nb.title === "Create a new branch" && nb.labels.join() === "Branch name,Based on" && nb.base === "main" && nb.checkout && nb.track && nb.buttons.join() === "Cancel,Create", "New branch asks as Visual Studio does: name, Based on main, Checkout branch ticked, no Track for a local base, Create and Cancel", nb);
+await page.run(`(() => { const f = document.querySelector("dialog .nb"); const i = f.querySelectorAll("input[type=text]"); i[0].value = "feature/nb"; i[0].dispatchEvent(new Event("input")); i[1].value = "feature/one"; i[1].dispatchEvent(new Event("input")); f.querySelector(".ga-check input").click(); f.querySelector(".ga-row .btn.primary").click(); })()`);
+check(await until(async () => /feature\/nb/.test(git("branch", "--list", "feature/nb")), 8000) && git("rev-parse", "feature/nb") === git("rev-parse", "feature/one") && /^main$/m.test(git("branch", "--show-current")), "Create, Checkout unticked: feature/nb made at feature/one, main still checked out", git("branch"));
+git("branch", "-D", "feature/nb");
 
 console.log("Edit a change, in Changes");
 await place("changes");

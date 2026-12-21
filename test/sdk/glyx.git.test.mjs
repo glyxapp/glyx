@@ -156,7 +156,9 @@ test("Files shows the branch checked out, a folder opened, a file read, its hist
   // Its history on dev: the commits that touched it, the latest first.
   await wait(p, 'await GitScreen.act.item("history")');
   await p.settle();
-  assert.match(root(), /2 commits changed main\.js on dev/);
+  // A bar over it to narrow it, in place of a line saying what it holds; its two commits.
+  assert.equal(p.run('!!document.querySelector(".fh .hb .fb-q") && !!document.querySelector(".fh .hb .fb-a")'), true);
+  assert.equal(p.run('document.querySelectorAll(".fh-l .cr").length'), 2);
   assert.match(p.run('document.querySelector(".fh-l").textContent'), /Add the settings page.*First commit/s);
   // Who wrote each line: a run of one commit's lines names it once.
   await wait(p, 'await GitScreen.act.item("blame")');
@@ -306,7 +308,7 @@ test("back and forward go where the user was: a file, a folder, Home, another pl
   assert.deepEqual(where(), { tab: "changes", home: false, sel: "src/main.js", it: "history" });
   await wait(p, 'await GitScreen.act.back()');
   assert.equal(where().tab, "files");
-  assert.match(p.run('document.querySelector(".fh-l").textContent'), /commits changed main\.js/);
+  assert.match(p.run('document.querySelector(".fh-l").textContent'), /Add the settings page/);
   await wait(p, 'await GitScreen.act.back()');
   assert.deepEqual(where(), { tab: "files", home: false, sel: "src/main.js", it: "content" });
   await wait(p, 'await GitScreen.act.back()');

@@ -604,3 +604,107 @@ dialog.ga::backdrop{background:rgb(0 0 0 / .42)}
 
 /* A history's Load more. */
 .fh-more{display:block;margin:8px auto 4px}
+/* A branch under Local or Remote sits in from its heading: its icon under the heading's name. */
+.cs-fold~.br{padding-left:22px}
+
+/* Create a new branch: a title, the fields one under the other, the boxes close under them. */
+.nb .nb-h{font-size:14px;font-weight:600}
+.nb .g-field{margin-bottom:10px}
+.nb .ga-check{margin-top:6px}
+.nb .ga-check[hidden]{display:none}
+
+/* A history's bar: the words and the author, what was found, the switch at the end. */
+.hb{display:flex;align-items:center;gap:8px;padding:8px 10px;border-bottom:1px solid var(--line)}
+.hb .hx-l{height:30px;padding-left:9px;gap:6px;border:1px solid color-mix(in srgb,var(--text) 11%,transparent);border-radius:7px;background:color-mix(in srgb,var(--text) 4%,var(--surface));color:var(--faint);transition:border-color .15s,box-shadow .15s}
+.hb .hx-l:focus-within{border-color:color-mix(in srgb,var(--accent) 65%,transparent);box-shadow:0 0 0 3px color-mix(in srgb,var(--accent) 16%,transparent)}
+.gs .hb .hx-l svg{flex:none;width:13px;height:13px}
+.hb .hx-f{flex:1 1 auto;width:auto;min-width:0;height:28px;padding:0 8px 0 0;border:0;background:none;outline:none;font-size:12.5px}
+.hb .fb-ql{flex:1 1 320px;min-width:160px;max-width:460px}
+.hb .fb-al{flex:0 1 220px;min-width:120px}
+.hb .fb-n{margin-left:auto;font-size:12px;color:var(--faint);white-space:nowrap}
+.hb .fh-v{flex:none}
+.hb .fb-n:empty+.fh-v{margin-left:auto}
+.fh>.hb{flex:none}
+
+/* A history and what its commit picked changed: beside the list (the list and its bar left, the
+   commit's bar and its changes right), or on the whole pane (the list and its bar out of the way). */
+.fh-lay{flex:none}
+.fh-lay .g-icon-btn{width:26px;height:22px}
+.gs .fh-lay svg{width:13px;height:13px}
+.fh.open.lay-beside{display:grid;grid-template-columns:minmax(300px,38%) minmax(0,1fr);grid-template-rows:auto auto minmax(0,1fr)}
+.fh.open.lay-beside>.hb{grid-column:1;grid-row:1;flex-wrap:wrap}
+.fh.open.lay-beside>.fh-l{grid-column:1;grid-row:2/4;max-height:none;min-height:0;border-bottom:0;border-right:1px solid var(--line)}
+.fh.open.lay-beside>.dv{grid-column:2;grid-row:1/4;min-height:0}
+.fh.open.lay-beside>.bl-h{grid-column:2;grid-row:1}
+.fh.open.lay-beside>.rv{grid-column:2;grid-row:2/4;min-height:0}
+.fh.open.lay-beside .fh-l.dense .cr{height:48px}
+.fh.open.lay-beside .fh-l.dense .cr-b{flex-direction:column;align-items:stretch;gap:4px}
+.fh.open.lay-beside .fh-l .cr-mi{grid-template-columns:minmax(0,max-content) max-content max-content}
+.fh.open.lay-full>.hb,.fh.open.lay-full>.fh-l{display:none}
+/* Below, beside, full stay in a narrow diff, where Inline | Side by side give way. */
+@container dv (max-width:560px){.dv-x .g-seg.fh-lay{display:flex}}
+/* A history's bar, balanced: the words take the room, the author a set width, what was found and
+   the switch at the right, all one height, its edges in line with the rows under it. */
+.hb{gap:10px;padding:8px 16px 8px 12px}
+.hb .fb-ql{flex:1 1 auto;max-width:none}
+.hb .fb-al{flex:0 0 220px}
+.hb .hx-l{height:30px}
+.hb .fh-v{height:30px;box-sizing:border-box;align-items:center}
+.hb .fh-v .g-icon-btn{height:26px;width:28px}
+.hb .fb-n:empty{display:none}
+.hb .fb-n{margin-left:0;padding:0 2px}
+@container (max-width:620px){.hb .fb-al{flex-basis:150px}}
+
+/* ---- Branches as a table, as Azure DevOps lists them (no branch picked): a head with the title,
+   the search and New branch; tabs; a row a branch or folder, folders by the parts of the names,
+   columns that line up; Behind | Ahead as two counts either side of a line, a bar under each. */
+.cols.tbl{grid-template-columns:minmax(0,1fr)}
+.cols.tbl>.hs,.cols.tbl>.hd{display:none}
+.cols:not(.tbl)>.btb{display:none}
+.btb{display:flex;flex-direction:column;min-height:0;min-width:0}
+.btb-h{display:flex;align-items:center;gap:12px;padding:16px 20px 6px}
+.btb-h h2{margin:0;font-size:18px;font-weight:600}
+.btb-n{font-size:12px;color:var(--faint)}
+.btb-s{flex:0 1 300px;height:32px;padding-left:10px;gap:7px;border:1px solid color-mix(in srgb,var(--text) 11%,transparent);border-radius:8px;background:color-mix(in srgb,var(--text) 4%,var(--surface));color:var(--faint)}
+.btb-s:focus-within{border-color:color-mix(in srgb,var(--accent) 65%,transparent);box-shadow:0 0 0 3px color-mix(in srgb,var(--accent) 16%,transparent)}
+.gs .btb-s svg{flex:none;width:13px;height:13px}
+.btb-s .hx-f{flex:1 1 auto;width:auto;min-width:0;height:30px;padding:0 8px 0 0;border:0;background:none;outline:none;font-size:13px}
+.btb-h .btn{height:32px}
+.btb-t{padding:0 20px}
+.btb-t .cs-n{margin-left:6px}
+.btb-b{flex:1 1 auto;min-height:0;overflow:auto;padding:0 12px 16px}
+.btr{display:grid;grid-template-columns:minmax(240px,1fr) 92px minmax(120px,190px) 120px 170px 40px;align-items:center;min-height:40px;padding:0 8px;border-bottom:1px solid color-mix(in srgb,var(--line) 70%,transparent);font-size:13px;cursor:pointer}
+.btr:not(.btr-h):hover{background:var(--hover)}
+.btr-h{position:sticky;top:0;z-index:1;min-height:34px;background:var(--surface);border-bottom-color:var(--line);font-size:11.5px;font-weight:600;color:var(--faint);cursor:default}
+.btc{min-width:0;padding:0 8px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.btc-n{display:flex;align-items:center;gap:7px;padding-left:calc(8px + var(--d,0) * 20px)}
+.gs .btc-n svg{flex:none;width:14px;height:14px;color:var(--faint)}
+.btc-n .tr-tw,.btc-n .tr-gap{flex:none;width:12px;height:12px}
+.btc-n .tr-gap{display:inline-block}
+.btn-n{overflow:hidden;text-overflow:ellipsis}
+.btr-d .btn-n{font-weight:500}
+.btr-d .gs svg,.gs .btr-d .btc-n svg:not(.tr-tw){color:color-mix(in srgb,var(--warn) 70%,var(--faint))}
+.btc-n .rc{flex:none}
+.btr-cmp{flex:none;height:22px;padding:0 8px;font-size:11.5px;visibility:hidden}
+.btr:hover .btr-cmp,.btr:focus-within .btr-cmp{visibility:visible}
+.btc-id{padding:0;border:0;background:none;color:var(--accent);font-size:12px;cursor:pointer}
+.btc-id:hover{text-decoration:underline}
+.btc-a,.btc-t{color:var(--dim)}
+.btc-ba{display:grid;grid-template-columns:1fr 1fr;align-items:center}
+.btr-h .btc-ba{display:block;text-align:center}
+.ba-b,.ba-a{position:relative;display:flex;flex-direction:column;gap:3px;font-size:12px;font-variant-numeric:tabular-nums;color:var(--dim);padding:0 6px}
+.ba-b{align-items:flex-end;border-right:1px solid var(--line)}
+.ba-a{align-items:flex-start}
+.ba-b i,.ba-a i{display:block;height:3px;border-radius:2px;order:2}
+.ba-b i{background:color-mix(in srgb,var(--warn) 60%,transparent)}
+.ba-a i{background:color-mix(in srgb,var(--accent) 70%,transparent)}
+.btc-x{display:flex;justify-content:flex-end;padding:0}
+.btc-x .g-icon-btn{width:28px;height:28px;opacity:.5}
+.btr:hover .btc-x .g-icon-btn{opacity:1}
+.bh-c{display:inline-flex;align-items:center;gap:6px;margin-right:2px}
+.bh-up{padding:0;border:0;background:none;color:var(--dim);font:inherit;font-size:13px;cursor:pointer}
+.bh-up:hover{color:var(--accent);text-decoration:underline}
+.bh-sl{color:var(--faint)}
+@container gs (max-width:900px){.btr{grid-template-columns:minmax(200px,1fr) 84px 110px 150px 40px}.btr>.btc-a{display:none}}
+.btc-n .tr-tw{transition:transform .12s;color:var(--faint)}
+.btc-n .tr-tw.open{transform:rotate(90deg)}

@@ -25,6 +25,8 @@ const GitScreen = (() => {
     homeView: "grid",
     // The history of a file, a folder or a branch, a commit a line (true) or two.
     histDense: false,
+    // Where a history shows what the commit picked changed: below the list, beside it, or on the whole pane.
+    histLay: "below",
     // Files: the branch read (null: the one checked out), what is seen of the file picked
     // (content, history, compare, blame), the folders open and those read, the file picked.
     fs: { ref: null, it: "content", open: new Set(), dirs: new Map(), sel: null, turn: 0 },
@@ -425,14 +427,92 @@ const GitScreen = (() => {
     if (await op(null, (id) => host.git.checkout({ repo: id, ...args }), () => T("switched", { branch: args.track ? x.name.slice(x.name.indexOf("/") + 1) : args.ref }))) stale();
   }
 
+  /**
+   * Create a new branch, as Visual Studio asks it: its name; what it is based on (any branch,
+   * remote or tag, picked from a list that narrows as it is typed, or a commit); Checkout branch;
+   * and, based on a remote branch, Track remote branch, the name then taken from it until typed.
+   */
   async function newBranch(from) {
-    const a = await U.ask(T("newBranchFrom", { from: from || Git.branchOf(S.status) }), { ok: T("createSwitch"), also: { label: T("create") }, input: { label: T("branchName"), placeholder: "feature/…" } });
-    if (!a || !a.value) return;
-    const name = a.value.replace(/\s+/g, "-");
-    const done = a.also
-      ? await op(null, (id) => host.git.branch({ repo: id, do: "create", name, ...(from ? { from } : {}) }))
-      : await op(null, (id) => host.git.checkout({ repo: id, create: name, ...(from ? { ref: from } : {}) }), () => T("switched", { branch: name }));
-    if (done) stale();
+    const all = await branches().catch(() => []);
+    const remotes = new Set(all.filter((x) => x.kind === "remote").map((x) => x.name));
+    const base0 = from || S.status?.branch || "HEAD";
+    const form = el("form", "ga-form nb");
+    const d = el("dialog", "ga", form);
+    const name = el("input");
+    name.type = "text";
+    name.spellcheck = false;
+    name.autocomplete = "off";
+    name.placeholder = "feature/…";
+    const base = el("input");
+    base.type = "text";
+    base.spellcheck = false;
+    base.autocomplete = "off";
+    base.value = base0;
+    base.setAttribute("list", "nb-refs");
+    const refs = el("datalist");
+    refs.id = "nb-refs";
+    for (const x of all) {
+      const o = el("option");
+      o.value = x.name;
+      o.label = T(x.kind === "tag" ? "tags" : x.kind);
+      refs.append(o);
+    }
+    const box = (label, on) => {
+      const c = el("input");
+      c.type = "checkbox";
+      c.checked = on;
+      return [c, el("label", "ga-check", c, el("span", "", label))];
+    };
+    const [co, coRow] = box(T("checkoutBranch"), true);
+    const [tr, trRow] = box(T("trackRemote"), true);
+    // A remote branch picked: Track shows, and the name follows it (origin/x → x) until typed.
+    let typed = false;
+    const auto = (r) => r.slice(r.indexOf("/") + 1);
+    const follow = () => {
+      const r = base.value.trim();
+      const remote = remotes.has(r);
+      trRow.hidden = !remote;
+      if (remote && (!typed || !name.value.trim())) name.value = auto(r);
+    };
+    name.addEventListener("input", () => (typed = !!name.value.trim()));
+    base.addEventListener("input", follow);
+    follow();
+    const ok = U.btn(T("create"), null, "primary");
+    ok.type = "submit";
+    const done = (r) => {
+      d.close?.();
+      d.remove();
+      resolve(r);
+    };
+    let resolve;
+    const answer = new Promise((r) => (resolve = r));
+    form.append(
+      el("p", "ga-text nb-h", T("newBranchTitle")),
+      el("label", "g-field", el("span", "", T("branchName")), name),
+      el("label", "g-field", el("span", "", T("basedOn")), base, refs),
+      coRow,
+      trRow,
+      el("div", "ga-row", U.btn(T("cancel"), () => done(null)), ok),
+    );
+    form.addEventListener("submit", (e) => {
+      e.preventDefault();
+      const n = name.value.trim().replace(/\s+/g, "-");
+      if (!n) return name.focus();
+      if (!base.value.trim()) return base.focus();
+      done({ name: n, from: base.value.trim(), checkout: co.checked, track: remotes.has(base.value.trim()) ? tr.checked : undefined });
+    });
+    d.addEventListener("cancel", (e) => (e.preventDefault(), done(null)));
+    document.body.append(d);
+    if (typeof d.showModal === "function") d.showModal();
+    else d.setAttribute("open", "");
+    (name.value ? base : name).focus();
+    const a = await answer;
+    if (!a) return;
+    const track = a.track === undefined ? {} : { track: a.track };
+    const ok2 = a.checkout
+      ? await op(null, (id) => host.git.checkout({ repo: id, create: a.name, ref: a.from, ...track }), () => T("switched", { branch: a.name }))
+      : await op(null, (id) => host.git.branch({ repo: id, do: "create", name: a.name, from: a.from, ...track }), () => T("branchMade", { branch: a.name }));
+    if (ok2) stale();
   }
 
   // ---- Files: a branch's folders and files, as committed ----
@@ -484,7 +564,8 @@ const GitScreen = (() => {
     const hist = { list: el("div", "fh-l"), v: newViewer() };
     hist.list.setAttribute("role", "listbox");
     U.listKeys(hist.list, ".cr");
-    hist.node = el("div", "fh", hist.list, hist.v.node);
+    // The bar over the list, not in it: it stays as the list scrolls and is drawn anew.
+    hist.node = el("div", "fh", histBar(V.fs, () => fileHistory(V.fs.hpath)), hist.list, hist.v.node);
     hist.v.node.hidden = true;
     // Esc closes the diff of the commit picked.
     hist.node.addEventListener("keydown", (e) => e.key === "Escape" && V.fs.histSel && (e.preventDefault(), closeFileDiff(V.fs.sel)));
@@ -1090,14 +1171,18 @@ const GitScreen = (() => {
   async function fileHistory(path) {
     const F = V.fs;
     const h = P.files.hist;
-    const key = `${repo()}|${fsRef()}|${path}`;
+    F.hpath = path;
+    const bar = histBar(F, () => fileHistory(F.hpath));
+    // What is typed in the bar narrows it: the words in the messages, the author.
+    const by = { ...(F.hq ? { search: F.hq } : {}), ...(F.ha ? { author: F.ha } : {}) };
+    const key = `${repo()}|${fsRef()}|${path}|${F.hq || ""}|${F.ha || ""}`;
     if (F.histKey !== key) {
       F.histKey = key;
       F.hist = null;
       h.list.replaceChildren(el("div", "dm", T("loading")));
       let r;
       try {
-        r = await host.git.log({ repo: repo(), ref: fsRef(), ...(path ? { paths: [path] } : {}), limit: 200 });
+        r = await host.git.log({ repo: repo(), ref: fsRef(), ...(path ? { paths: [path] } : {}), ...by, limit: 200 });
       } catch (e) {
         if (F.histKey === key) h.list.replaceChildren(el("div", "dm warn", e?.message || String(e)));
         return;
@@ -1111,13 +1196,14 @@ const GitScreen = (() => {
     const list = F.hist || [];
     // A click opens its diff below; the same click again closes it.
     const pick = (c) => ((F.histSel = F.histSel === c.id ? null : c.id), fileHistory(path));
-    const rows = list.map((c) => commitRow(c, null, 0, c.id === F.histSel, pick, { icons: true }));
-    if (!rows.length) rows.push(el("div", "dm", T("noFileHistory")));
+    const rows = list.map((c) => commitRow(c, null, 0, c.id === F.histSel, pick, { icons: true, subject: F.hq }));
+    if (!rows.length) rows.push(el("div", "dm", T(F.hq || F.ha ? "foundNone" : "noFileHistory")));
     h.list.classList.toggle("dense", V.histDense);
-    host.ui.keepFocus(h.list, () => h.list.replaceChildren(histHead(T(F.histMore ? "fileCommitsMore" : "fileCommitsN", { n: list.length, ref: fsLabel(), name: path ? GitDiff.split(path)[0] : T("theRepo") })), ...rows));
+    bar.say(list, F.histMore);
+    host.ui.keepFocus(h.list, () => h.list.replaceChildren(...rows));
     // Past the first 200: the next, as the list is scrolled to its end or Load more is clicked.
     moreAtEnd(h.list, F.histMore && list.length > 0, async () => {
-      const r = await host.git.log({ repo: repo(), ref: fsRef(), ...(path ? { paths: [path] } : {}), skip: list.length, limit: 200 });
+      const r = await host.git.log({ repo: repo(), ref: fsRef(), ...(path ? { paths: [path] } : {}), ...by, skip: list.length, limit: 200 });
       if (F.histKey !== key) return;
       F.hist = [...list, ...(r.commits || [])];
       F.histMore = r.more;
@@ -1126,6 +1212,7 @@ const GitScreen = (() => {
     const c = list.find((x) => x.id === F.histSel);
     const [name] = GitDiff.split(path);
     h.node.classList.toggle("open", !!c);
+    layOf(h.node);
     h.v.node.hidden = !c;
     const shut = U.iconBtn("close", T("closeDiff"), () => closeFileDiff(path));
     h.v.show(c ? {
@@ -1134,7 +1221,7 @@ const GitScreen = (() => {
       letter: "M",
       // Which commit, then the commit whole in Commits, and the way to close it.
       buttons: [el("span", "fh-t", el("span", "mono", c.id.slice(0, 7)), " ", c.subject), U.btn(T("openCommit"), () => openCommit(c.id), "sm quiet", "commit")],
-      end: [shut],
+      end: [layButtons(), shut],
       load: (o) => host.git.diff({ repo: repo(), of: "commit", commit: c.id, ...(path ? { paths: [path] } : {}), ...o }),
       empty: T("noChangeIn", { name }),
     } : null);
@@ -1664,7 +1751,99 @@ const GitScreen = (() => {
     list.addEventListener("scroll", () => list.scrollTop + list.clientHeight >= list.scrollHeight - 200 && go());
   }
 
-  function histHead(text) {
+  /**
+   * The bar over a history (a file's, a folder's, a branch's), in place of a line saying what it
+   * holds: its words searched in the messages, its author (suggested, the most commits first),
+   * how many were found, the switch between two lines and one. `st.hq`, `st.ha`: what is typed;
+   * `run`, a pause after a key, fetches the history again with them. Made once and kept by `st`,
+   * so what is typed and the focus stay while the list is drawn anew.
+   */
+  function histBar(st, run) {
+    if (st.hbar) return st.hbar;
+    let wait = 0;
+    const later = () => {
+      clearTimeout(wait);
+      wait = setTimeout(() => ((st.hq = q.value.trim()), (st.ha = a.value.trim()), run()), 300);
+    };
+    const field = (cls, ph) => {
+      const f = el("input", `hx-f ${cls}`);
+      f.type = "search";
+      f.placeholder = ph;
+      f.spellcheck = false;
+      f.autocomplete = "off";
+      f.setAttribute("aria-label", ph);
+      f.addEventListener("input", later);
+      f.addEventListener("keydown", (e) => e.key === "Escape" && f.value && (e.stopPropagation(), (f.value = ""), later()));
+      return f;
+    };
+    const q = field("fb-q", T("searchMessages"));
+    const a = field("fb-a", T("scope_author"));
+    const who = el("datalist");
+    who.id = `fb-who-${Math.random().toString(36).slice(2, 8)}`;
+    a.setAttribute("list", who.id);
+    a.addEventListener("focus", () => {
+      if (who.childElementCount) return;
+      host.git.authors({ repo: repo() }).then((r) => {
+        for (const x of r.authors || []) {
+          const o = el("option");
+          o.value = x.name;
+          o.label = `${x.email} · ${T("commitsN", { n: x.commits })}`;
+          who.append(o);
+        }
+      }, () => {});
+    });
+    const count = el("span", "fb-n");
+    const bar = el("div", "fh-hd hb", el("label", "hx-l fb-ql", U.ico("search"), q), el("label", "hx-l fb-al", U.ico("user"), a, who), count, histSwitch());
+    st.hbar = bar;
+    bar.say = (list, more) => {
+      const on = !!(st.hq || st.ha);
+      count.textContent = !on ? "" : !list.length ? T("foundNone") : T(more ? "foundMore" : list.length === 1 ? "foundOne" : "foundN", { n: list.length });
+    };
+    return bar;
+  }
+
+  /** `fn` draws anew what holds `bar`: the field that had the focus has it again, its caret kept. */
+  function keepBar(bar, fn) {
+    const f = bar.contains(document.activeElement) ? document.activeElement : null;
+    const at = f ? [f.selectionStart, f.selectionEnd] : null;
+    fn();
+    if (f && f.isConnected && document.activeElement !== f) {
+      f.focus();
+      try {
+        f.setSelectionRange(...at);
+      } catch {}
+    }
+  }
+
+  /**
+   * Where what the commit picked changed shows, beside × of its bar: below the list, beside it,
+   * or on the whole pane (the list and its bar out of the way until × or Esc). V.histLay, kept,
+   * every history following it at once.
+   */
+  function layButtons() {
+    const seg = el("div", "g-seg fh-lay");
+    for (const [k, icon, tip] of [["below", "below", "layBelow"], ["beside", "beside", "layBeside"], ["full", "full", "layFull"]]) {
+      const b = U.iconBtn(icon, T(tip), () => {
+        V.histLay = k;
+        host.storage.set("histLay", k).catch(() => {});
+        for (const f of document.querySelectorAll(".fh")) layOf(f);
+        for (const x of document.querySelectorAll(".fh-lay button")) x.setAttribute("aria-pressed", String(x.dataset.lay === k));
+      });
+      b.dataset.lay = k;
+      b.setAttribute("aria-pressed", String(V.histLay === k));
+      seg.append(b);
+    }
+    return seg;
+  }
+
+  /** A history's pane laid out as V.histLay says. */
+  function layOf(node) {
+    node.classList.toggle("lay-beside", V.histLay === "beside");
+    node.classList.toggle("lay-full", V.histLay === "full");
+  }
+
+  /** The switch between a commit on two lines and on one (V.histDense, kept), every history following it at once. */
+  function histSwitch() {
     const seg = el("div", "g-seg fh-v");
     for (const [k, icon] of [[false, "rows"], [true, "list"]]) {
       const b = U.iconBtn(icon, T(k ? "histDense" : "histFull"), () => {
@@ -1677,7 +1856,7 @@ const GitScreen = (() => {
       b.setAttribute("aria-pressed", String(V.histDense === k));
       seg.append(b);
     }
-    return el("div", "rv-h fh-hd", el("span", "", text), seg);
+    return seg;
   }
 
   function commitRow(c, g, lanes, selected, onPick, hl = {}) {
@@ -2046,13 +2225,167 @@ const GitScreen = (() => {
     const body = el("div", "bb");
     const rv = review();
     const commits = el("div", "bc");
-    return { node: el("div", "cols", el("aside", "hs", el("div", "hs-h", find, U.btn(T("newBranch"), () => newBranch(null), "sm", "plus")), list), el("div", "hd", head, body)), list, head, body, rv, commits };
+    // Every branch as a table, as Azure DevOps lists them: shown while no branch is picked.
+    const tq = el("input", "hx-f bt-q");
+    tq.type = "search";
+    tq.placeholder = T("searchBranch");
+    tq.setAttribute("aria-label", T("searchBranch"));
+    tq.addEventListener("input", () => ((V.br.tq = tq.value.trim().toLowerCase()), drawTable()));
+    const ttabs = el("nav", "it btb-t");
+    ttabs.setAttribute("role", "tablist");
+    const tbody = el("div", "btb-b");
+    const tcount = el("span", "btb-n");
+    const table = el(
+      "div",
+      "btb",
+      el("div", "btb-h", el("h2", "", T("branchesTitle")), tcount, el("span", "g-grow"), el("label", "hx-l btb-s", U.ico("search"), tq), U.btn(T("newBranch"), () => newBranch(null), "primary", "plus")),
+      ttabs,
+      tbody,
+    );
+    return { node: el("div", "cols", el("aside", "hs", el("div", "hs-h", find, U.btn(T("newBranch"), () => newBranch(null), "sm", "plus")), list), el("div", "hd", head, body), table), list, head, body, rv, commits, table, ttabs, tbody, tcount };
+  }
+
+  /** Back to the table of every branch. */
+  function allBranches() {
+    V.br.sel = null;
+    drawBranches();
+    showBranch();
+    remember();
+  }
+
+  /** A branch of the table opened: its page, its history first. */
+  function openBranch(name) {
+    const B = V.br;
+    B.sel = name;
+    B.base = null;
+    B.view = "history";
+    drawBranches();
+    showBranch();
+    remember();
+  }
+
+  /**
+   * The table of every branch, as Azure DevOps has it: tabs (All, Local, Remote, Stale), a search,
+   * New branch; the branches in folders by the parts of their names (fix/, origin/…), each with its
+   * latest commit, its author and date, how far it is behind and ahead of the default branch
+   * (git.branchStats), Compare on hover and its menu. A click opens the branch.
+   */
+  async function drawTable() {
+    const B = V.br;
+    const b = P.branches;
+    const key = `${repo()}|${S.status?.head || ""}`;
+    if (B.statsKey !== key) {
+      B.statsKey = key;
+      B.stats = null;
+      b.tbody.replaceChildren(el("div", "dm", T("loading")));
+      try {
+        B.stats = await host.git.branchStats({ repo: repo() });
+      } catch (e) {
+        if (B.statsKey === key) b.tbody.replaceChildren(el("div", "dm warn", e?.message || String(e)));
+        return;
+      }
+      if (B.statsKey !== key) return;
+    }
+    if (!B.stats) return;
+    const fmt = (n) => (host.format?.number ? host.format.number(n, { digits: 0 }) : String(n));
+    const all = B.stats.branches || [];
+    const base = B.stats.base;
+    const cur = S.status?.branch;
+    const old = Date.now() / 1000 - 90 * 86400;
+    const tabs = { all: all, local: all.filter((x) => x.kind === "local"), remote: all.filter((x) => x.kind === "remote"), stale: all.filter((x) => x.time && x.time < old) };
+    const tab = tabs[B.tt] ? B.tt : "all";
+    b.ttabs.replaceChildren(...Object.keys(tabs).map((k) => {
+      const t = el("button", "it-b", T(`bt_${k}`), el("span", "cs-n", String(tabs[k].length)));
+      t.type = "button";
+      t.setAttribute("role", "tab");
+      t.setAttribute("aria-selected", String(k === tab));
+      t.dataset.tt = k;
+      t.addEventListener("click", () => ((B.tt = k), drawTable()));
+      return t;
+    }));
+    const q = B.tq || "";
+    const list = tabs[tab].filter((x) => !q || x.name.toLowerCase().includes(q));
+    b.tcount.textContent = base ? T("comparedWith", { base }) : "";
+    // The folders: a name's parts but the last; folders first, then branches, each by name.
+    const root = { dirs: new Map(), leaves: [] };
+    for (const x of list) {
+      const parts = x.name.split("/");
+      let n = root;
+      for (const p of parts.slice(0, -1)) {
+        if (!n.dirs.has(p)) n.dirs.set(p, { dirs: new Map(), leaves: [] });
+        n = n.dirs.get(p);
+      }
+      n.leaves.push(x);
+    }
+    const count = (n) => n.leaves.length + [...n.dirs.values()].reduce((a, d) => a + count(d), 0);
+    const top = Math.max(1, ...list.map((x) => Math.max(x.ahead || 0, x.behind || 0)));
+    const bar = (n) => `${n ? Math.max(6, Math.round((Math.log10(1 + n) / Math.log10(1 + top)) * 100)) : 0}%`;
+    const rows = [];
+    const walk = (n, depth, path) => {
+      for (const [name, d] of [...n.dirs].sort((a, c) => a[0].localeCompare(c[0]))) {
+        const p = `${path}${name}/`;
+        const open = !!q || !B.tfold?.has(p);
+        const r = el("div", "btr btr-d", el("div", "btc btc-n", twisty(open), U.ico("folder"), el("span", "btn-n", name), el("span", "cs-n", String(count(d)))));
+        r.style.setProperty("--d", depth);
+        r.dataset.key = p;
+        r.addEventListener("click", () => {
+          B.tfold ??= new Set();
+          B.tfold.has(p) ? B.tfold.delete(p) : B.tfold.add(p);
+          drawTable();
+        });
+        rows.push(r);
+        if (open) walk(d, depth + 1, p);
+      }
+      for (const x of [...n.leaves].sort((a, c) => a.name.localeCompare(c.name))) {
+        const leaf = x.name.slice(x.name.lastIndexOf("/") + 1);
+        const isBase = x.name === base;
+        const cmp = U.btn(T("fileCompare"), () => compareFrom(x.name), "sm quiet btr-cmp");
+        const more = U.iconBtn("dots", T("more"), async (e, btn) => {
+          const full = (await branches()).find((y) => y.name === x.name);
+          if (full) U.menu(btn, branchItems(full, false), { right: true });
+        });
+        const id = el("button", "btc-id mono", x.id);
+        id.type = "button";
+        id.title = T("openCommit");
+        id.addEventListener("click", (e) => (e.stopPropagation(), openCommit(x.id)));
+        const ba = isBase ? el("div", "btc btc-ba") : el("div", "btc btc-ba",
+          el("span", "ba-b", el("i", "", ""), x.behind == null ? "" : fmt(x.behind)),
+          el("span", "ba-a", x.ahead == null ? "" : fmt(x.ahead), el("i", "", "")));
+        if (!isBase) {
+          ba.querySelector(".ba-b i").style.width = bar(x.behind);
+          ba.querySelector(".ba-a i").style.width = bar(x.ahead);
+          ba.title = T("behindAhead", { behind: x.behind ?? "?", ahead: x.ahead ?? "?", base });
+        }
+        const r = el(
+          "div",
+          "btr",
+          el("div", "btc btc-n", el("span", "tr-gap"), U.ico(x.kind === "remote" ? "cloud" : "branch"), el("span", "btn-n", leaf), x.name === cur ? el("span", "rc head", T("current")) : null, isBase ? el("span", "rc", T("defaultBranch")) : null, isBase ? null : cmp),
+          el("div", "btc", id),
+          el("div", "btc btc-a", x.author),
+          el("div", "btc btc-t", U.rel(x.time)),
+          ba,
+          el("div", "btc btc-x", more),
+        );
+        r.style.setProperty("--d", depth);
+        r.title = x.name;
+        r.dataset.key = x.name;
+        r.querySelector(".btc-t").title = U.when(x.time);
+        r.addEventListener("click", (e) => !e.target.closest("button") && openBranch(x.name));
+        rows.push(r);
+      }
+    };
+    walk(root, 0, "");
+    const head = el("div", "btr btr-h", ...["thBranch", "thCommit", "thAuthor", "thDate", "thBehindAhead", ""].map((k, i) => el("div", `btc${i === 4 ? " btc-ba" : ""}`, k ? T(k) : "")));
+    const sc = b.tbody.scrollTop;
+    b.tbody.replaceChildren(head, ...(rows.length ? rows : [el("div", "dm", T("noBranches"))]));
+    b.tbody.scrollTop = sc;
   }
 
   async function loadBranches(force) {
     await branches(force);
     const B = V.br;
-    if (!B.list.some((b) => b.name === B.sel)) B.sel = (B.list.find((b) => b.current) || B.list[0])?.name ?? null;
+    // Nothing picked, or what was picked gone: the table of every branch.
+    if (B.sel && !B.list.some((b) => b.name === B.sel)) B.sel = null;
     drawBranches();
     showBranch();
   }
@@ -2121,11 +2454,20 @@ const GitScreen = (() => {
     return B.list.find((b) => b.kind === "local" && !b.current && /^(main|master|dev|develop)$/.test(b.name))?.name || null;
   }
 
+  /** "Branches /" before a branch's name: back to the table of every branch. */
+  function crumbUp() {
+    const up = el("button", "bh-up", T("branchesTitle"));
+    up.type = "button";
+    up.addEventListener("click", allBranches);
+    return el("span", "bh-c", up, el("span", "bh-sl", "/"));
+  }
+
   async function showBranch() {
     const B = V.br;
     const b = P.branches;
     const x = (B.list || []).find((y) => y.name === B.sel);
-    if (!x) return (b.head.replaceChildren(), b.body.replaceChildren(el("div", "dm", T("pickBranch", { base: Git.branchOf(S.status) }))));
+    b.node.classList.toggle("tbl", !x);
+    if (!x) return drawTable();
     const cur = B.list.find((y) => y.current);
     const curName = cur?.name || "HEAD";
     const base = baseFor(x);
@@ -2139,7 +2481,7 @@ const GitScreen = (() => {
       b.head,
       // One line: the branch, where it pushes (dim), what can be done. Its latest commit is the
       // first of History below, so it is not said here too.
-      el("div", "bh-t", U.ico(x.kind === "tag" ? "tag" : x.kind === "remote" ? "cloud" : "branch"), el("h2", "", x.name), x.current ? el("span", "rc head", T("current")) : null, x.upstream ? el("span", "bh-up", `→ ${x.upstream}${x.ahead ? ` ↑${x.ahead}` : ""}${x.behind ? ` ↓${x.behind}` : ""}`) : null, el("span", "g-grow"), ...acts),
+      el("div", "bh-t", crumbUp(), U.ico(x.kind === "tag" ? "tag" : x.kind === "remote" ? "cloud" : "branch"), el("h2", "", x.name), x.current ? el("span", "rc head", T("current")) : null, x.upstream ? el("span", "bh-up", `→ ${x.upstream}${x.ahead ? ` ↑${x.ahead}` : ""}${x.behind ? ` ↓${x.behind}` : ""}`) : null, el("span", "g-grow"), ...acts),
     );
     // Looking at a branch is its history first; comparing it is a tab of its own, run only when
     // asked for (a remote's branch against the one checked out can be thousands of files).
@@ -2276,17 +2618,21 @@ const GitScreen = (() => {
   async function branchLog(x, tabs) {
     const B = V.br;
     const b = P.branches;
-    const key = `${repo()}|${x.name}|${x.id}`;
+    B.hon = [x, tabs];
+    const hbar = histBar(B, () => branchLog(...B.hon));
+    // What is typed in the bar narrows it: the words in the messages, the author.
+    const by = { ...(B.hq ? { search: B.hq } : {}), ...(B.ha ? { author: B.ha } : {}) };
+    const key = `${repo()}|${x.name}|${x.id}|${B.hq || ""}|${B.ha || ""}`;
     if (B.logKey !== key) {
       B.logKey = key;
       B.log = null;
       B.logSel = null;
-      b.body.replaceChildren(tabs, el("div", "dm", T("loading")));
+      keepBar(hbar, () => b.body.replaceChildren(tabs, el("div", "fh", hbar, el("div", "dm", T("loading")))));
       let r;
       try {
-        r = await host.git.log({ repo: repo(), ref: x.name, limit: 200 });
+        r = await host.git.log({ repo: repo(), ref: x.name, ...by, limit: 200 });
       } catch (e) {
-        if (B.logKey === key) b.body.replaceChildren(tabs, el("div", "dm warn", e?.message || String(e)));
+        if (B.logKey === key) keepBar(hbar, () => b.body.replaceChildren(tabs, el("div", "fh", hbar, el("div", "dm warn", e?.message || String(e)))));
         return;
       }
       if (B.logKey !== key) return;
@@ -2298,30 +2644,33 @@ const GitScreen = (() => {
     list.setAttribute("role", "listbox");
     U.listKeys(list, ".cr");
     const pick = (c) => ((B.logSel = B.logSel === c.id ? null : c.id), branchLog(x, tabs));
-    list.append(histHead(T(B.logMore ? "branchCommitsMore" : "branchCommitsN", { n: B.log.length, branch: x.name })), ...B.log.map((c) => commitRow(c, null, 0, c.id === B.logSel, pick, { icons: true })));
+    list.append(...B.log.map((c) => commitRow(c, null, 0, c.id === B.logSel, pick, { icons: true, subject: B.hq })));
+    if (!B.log.length) list.append(el("div", "dm", T("foundNone")));
+    hbar.say(B.log, B.logMore);
     // Past the first 200: the next, as the list is scrolled to its end or Load more is clicked.
     moreAtEnd(list, B.logMore, async () => {
-      const r = await host.git.log({ repo: repo(), ref: x.name, skip: B.log.length, limit: 200 });
+      const r = await host.git.log({ repo: repo(), ref: x.name, ...by, skip: B.log.length, limit: 200 });
       if (B.logKey !== key) return;
       B.log = [...B.log, ...(r.commits || [])];
       B.logMore = r.more;
       branchLog(x, tabs);
     });
     const c = B.log.find((y) => y.id === B.logSel);
-    const wrap = el("div", `fh${c ? " open" : ""}`, list);
+    const wrap = el("div", `fh${c ? " open" : ""}`, hbar, list);
+    layOf(wrap);
     const close = () => ((B.logSel = null), branchLog(x, tabs));
     wrap.addEventListener("keydown", (e) => e.key === "Escape" && B.logSel && (e.preventDefault(), close()));
     const top = b.body.querySelector(".fh-l")?.scrollTop || 0;
     if (c) {
       const shut = U.iconBtn("close", T("closeDiff"), close);
-      const bar = el("div", "bl-h", el("span", "fh-t", el("span", "mono", c.id.slice(0, 7)), " ", c.subject), U.btn(T("openCommit"), () => openCommit(c.id), "sm quiet", "commit"), shut);
+      const bar = el("div", "bl-h", el("span", "fh-t", el("span", "mono", c.id.slice(0, 7)), " ", c.subject), U.btn(T("openCommit"), () => openCommit(c.id), "sm quiet", "commit"), layButtons(), shut);
       wrap.append(bar, b.rv.node);
       const id = c.id;
       host.git.show({ repo: repo(), commit: id }).then((d) => {
         if (B.logSel === id) b.rv.set(d.files, (f) => changeTarget(`c:${id}`, f, { of: "commit", commit: id }));
       }, U.fail);
     }
-    host.ui.keepFocus(b.body, () => b.body.replaceChildren(tabs, wrap));
+    keepBar(hbar, () => host.ui.keepFocus(b.body, () => b.body.replaceChildren(tabs, wrap)));
     list.scrollTop = top;
   }
 
@@ -2704,6 +3053,7 @@ const GitScreen = (() => {
     resetFiles(true);
     V.fs.shown = null;
     V.br.list = null;
+    V.br.statsKey = null;
     V.hist.loaded = false;
     V.hist.detail = null;
     V.st.list = null;
@@ -2726,6 +3076,8 @@ const GitScreen = (() => {
   }
 
   function setTab(tab) {
+    // Branches clicked while there: back to the table of every branch.
+    if (tab === "branches" && V.tab === "branches" && !V.home) V.br.sel = null;
     V.tab = tab;
     host.storage.set("tab", tab).catch(() => {});
     draw();
@@ -2855,7 +3207,8 @@ const GitScreen = (() => {
     let beat = 0;
     host.onTick("second", () => ++beat % (POLL / 1000) === 0 && tick());
     host.onVisibility?.((v) => v && tick());
-    Promise.all([host.storage.get("view").catch(() => null), host.storage.get("tab").catch(() => null), host.storage.get("homeView").catch(() => null), host.storage.get("histDense").catch(() => null)]).then(([view, tab, homeView, dense]) => {
+    Promise.all([host.storage.get("view").catch(() => null), host.storage.get("tab").catch(() => null), host.storage.get("homeView").catch(() => null), host.storage.get("histDense").catch(() => null), host.storage.get("histLay").catch(() => null)]).then(([view, tab, homeView, dense, lay]) => {
+      if (["below", "beside", "full"].includes(lay)) V.histLay = lay;
       if (homeView === "list" || homeView === "grid") V.homeView = homeView;
       if (typeof dense === "boolean") V.histDense = dense;
       if (view && typeof view.split === "boolean") V.split = view.split;

@@ -461,6 +461,17 @@ export function fakeGit(o) {
       for (const c of r.commits) n.set(c.author, { name: c.author, email: c.email, commits: (n.get(c.author)?.commits || 0) + 1 });
       return { authors: [...n.values()].sort((a, b) => b.commits - a.commits) };
     }),
+    // Every branch with its author, its date and how far it is from main (made up: the commits
+    // each side has that the other has not, from what the fake knows).
+    "git.branchStats": act((r) => {
+      const base = r.branches.main ? "main" : r.current;
+      const bc = byId(r, r.branches[base]) || {};
+      const row = (name, kind, id) => {
+        const c = byId(r, id) || {};
+        return { name, kind, id: short(id || ""), author: c.author || "", time: c.time || 0, ahead: name === base ? 0 : only(r, c, bc).length, behind: name === base ? 0 : only(r, bc, c).length };
+      };
+      return { base, branches: [...Object.entries(r.branches).map(([n, id]) => row(n, "local", id)), ...Object.entries(r.remote).map(([n, id]) => row(n, "remote", id))] };
+    }),
     "git.openWith": act((r, a) => (o.log("git", `would open ${a.path} with ${a.with}`), true)),
     "git.stash": act((r, a) => {
       const what = a.do || "list";

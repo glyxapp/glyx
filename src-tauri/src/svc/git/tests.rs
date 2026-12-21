@@ -372,6 +372,47 @@ fn a_push_and_a_pull_go_through_a_remote() {
 }
 
 #[test]
+fn every_branch_is_counted_behind_and_ahead_of_the_default_one() {
+    let Some(r) = Repo::new("stats") else { return };
+    r.write("a.txt", "one\n");
+    r.commit_all("First");
+    checkout(r.dir(), &json!({ "create": "fix/x" })).unwrap();
+    r.write("b.txt", "b\n");
+    r.commit_all("Fix");
+    checkout(r.dir(), &json!({ "ref": "main" })).unwrap();
+    r.write("c.txt", "c\n");
+    r.commit_all("Main moves");
+    let t = branch_stats(r.dir(), &json!({})).unwrap();
+    assert_eq!(t["base"], "main");
+    let x = t["branches"].as_array().unwrap().iter().find(|b| b["name"] == "fix/x").unwrap().clone();
+    assert_eq!((x["kind"].as_str(), x["author"].as_str(), x["ahead"].as_u64(), x["behind"].as_u64()), (Some("local"), Some("Tester"), Some(1), Some(1)));
+    assert!(x["time"].as_i64().unwrap() > 1_600_000_000);
+    let other = branch_stats(r.dir(), &json!({ "base": "fix/x" })).unwrap();
+    let m = other["branches"].as_array().unwrap().iter().find(|b| b["name"] == "main").unwrap().clone();
+    assert_eq!((m["ahead"].as_u64(), m["behind"].as_u64()), (Some(1), Some(1)));
+    assert!(branch_stats(r.dir(), &json!({ "base": "--evil" })).is_err());
+}
+
+#[test]
+fn a_new_branch_from_a_remote_one_tracks_it_or_not() {
+    let Some(r) = Repo::new("track") else { return };
+    let Some(remote) = Repo::new("track-remote") else { return };
+    remote.write("a.txt", "one\n");
+    remote.commit_all("First");
+    r.git(&["remote", "add", "origin", &remote.dir().to_string_lossy()]);
+    sync(r.dir(), &json!({ "do": "fetch" })).unwrap();
+    let upstream = |name: &str| Run::read(r.dir(), ["rev-parse", "--abbrev-ref", &format!("{name}@{{upstream}}")]).go().unwrap();
+    // Checked out and tracking.
+    checkout(r.dir(), &json!({ "create": "mine", "ref": "origin/main", "track": true })).unwrap();
+    assert_eq!(status(r.dir()).unwrap()["upstream"], "origin/main");
+    // Made, not checked out, not tracking.
+    branch(r.dir(), &json!({ "do": "create", "name": "loose", "from": "origin/main", "track": false })).unwrap();
+    assert!(!upstream("loose").ok(), "no upstream: {}", upstream("loose").text());
+    branch(r.dir(), &json!({ "do": "create", "name": "kept", "from": "origin/main", "track": true })).unwrap();
+    assert_eq!(upstream("kept").text().trim(), "origin/main");
+}
+
+#[test]
 fn a_folder_inside_a_repository_names_its_top_and_one_outside_names_none() {
     let Some(r) = Repo::new("top") else { return };
     r.write("deep/er/f.txt", "x\n");
