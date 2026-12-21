@@ -4,6 +4,8 @@ All notable changes to Glyx. The release workflow publishes the section of a ver
 
 ## [Unreleased]
 
+## [1.5.1] - 2026-12-22
+
 ### Dashboard
 
 - Pinned to the desktop, the title bar is always shown, a card over your widgets, instead of hiding until the mouse is over the window while still taking its room. Right-click the page's free space to change the window's mode too (*Unpin from the desktop*, *Keep on top of other apps*).
@@ -18,7 +20,6 @@ All notable changes to Glyx. The release workflow publishes the section of a ver
 - *Git*: a right-click opens the app's own menu for what is under the pointer, as Visual Studio's Git window does: a file or folder (its content, history, comparison, blame, copy its path, show it in Explorer), a changed file (stage, unstage, discard), a commit (copy its id, new branch, check out, cherry-pick, revert, reset), a branch or tag (switch, merge, rebase, compare, browse its files, rename, delete), a stash (pop, apply, drop), a repository on Home; Copy first when text is selected. The webview's menu (Inspect, Reload) no longer shows in the app.
 - *Git*: comparing branches, the other branch is picked from a list you can type in to narrow it (here, on the remotes, tags), and ⇄ turns the comparison round: what the other branch has that this one has not, its files, commits and counts. A file's *Compare* has both too.
 - *Git*: picking a branch shows its history first, a commit's files and changes a click away; its *Content* tab lists its folders and files without checking it out; comparing it is its own *Compare* tab, run only when you open it.
-- *Git*: in *Branches*, click *Local*, *Remote* or *Tags* to fold or open that group, as in Visual Studio; a search shows every group open, with what it matched highlighted in each name, as in the branch menus.
 - *Git*: in *Commits*, what the filters matched is highlighted: the words in each commit's message, the author's name, the start of its id, in the list and in the commit shown. The *Commit id* field comes first in the bar, since a commit's id shows that commit whatever the other fields say.
 - *Git*: in *Commits*, the *File or folder* field finds a part of a path, any case: `invoke-agent` finds the commits that touched `tools/agent-e2e/Invoke-AgentE2E.ps1`, where the whole path was needed before.
 - *Git*: *Commits* has one filter bar, as Azure DevOps has: the branch first (any branch or tag, or all of them, picked from a list you can type in), then a commit's id (typed, it shows that commit alone, and the other filters dim until it is cleared), the words of the message (or, by its button, a file or folder, or the code a change added or took away, on Enter), the author (suggested as you type, from who wrote the commits, the most first), and from and to a day; they all apply together, and how many commits were found is said beside them, with *Clear filters*. Ctrl+F goes to the words, Esc clears a field.
@@ -32,8 +33,7 @@ All notable changes to Glyx. The release workflow publishes the section of a ver
 - *Git*: the author is suggested in the app's own box under the field, in Commits and over a history, rather than the webview's list with its arrow: the name with what was typed marked, its email and commits under it, the most commits first; ↑ ↓ Enter and Esc.
 - *Git*: a branch's History draws the graph of its commits, the coloured lines Commits has, on two lines a commit or one (none while its bar narrows the list).
 - *Git*: a branch's page has the pane to itself (the table lists the branches; its name, a click, goes to another), and comparing names its two sides in the header, *Branches / ocr against [main ▾] ⇄* (⇄ turns it round), the tabs' row then *↑ ahead* and *↓ behind* as marks, *Files changed* and *Commits* with their counts, what is compared (*Changes on this branch*, *All differences*) in a menu of its own.
-- *Git*: *New branch* asks as Visual Studio does: the branch's name, what it is *Based on* (any branch, remote branch or tag, from a list that narrows as it is typed), *Checkout branch*, and, based on a remote branch, *Track remote branch*, its name then taken from it (origin/x → x).
-- *Git*: the branches sit in from their *Local* and *Remote* headings.
+- *Git*: *New branch* asks as Visual Studio does: the branch's name, what it is *Based on* (any branch, remote branch or tag, from a list that narrows as it is typed), *Switch to the new branch*, and, based on a remote branch, *Track remote branch*, its name then taken from it (origin/x → x).
 - *Git*: the history of a file, a folder or a branch shows who, when and which commit after their icons, and switches to a commit a line (the switch at the list's head, kept).
 - *Git*: leaving an edit not saved (another tab, file, place, Home, back or forward) asks first: *Save*, *Drop them*, or *Cancel* to stay in the editor.
 - *Git*: right-click in a file's text, its blame or a diff for *Copy line*, then what the file has (edit it, open it in Code, its history, blame; copy its path, name or content). A file's menu, right-click or ⋯ over its diff, copies its name or its content: the content as you are looking at it, at that commit, on that branch, or in your working folder.
