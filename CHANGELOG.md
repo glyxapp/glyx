@@ -2,21 +2,7 @@
 
 All notable changes to Glyx. The release workflow publishes the section of a version as its release notes, so write each one for people installing Glyx.
 
-## [Unreleased]
-
-### Sync and LAN
-
-- *Settings › Sync* is simpler to set up: choose *Start a new group* or *Join a group*, and one short form follows. It uses Glyx's own server unless you pick *Another server* or *A folder* under *Where*, so starting takes one click. This computer is named after Windows; *Rename* under *Computers* changes it.
-- Once sync is on, the page shows the state and your computers, and what needs you when something does. Where each widget's data goes, the account, spaces, *Check*, the activity log and *Leave* are folded under *More*, and another computer's *Rename*, *Replace* and *Remove* are under its *⋯* button.
-- The dashboard always syncs, so the *Dashboard* switch is gone. The first time a computer shares it (it joins a group, or it had the switch off), its pages become a profile of its own, named after the computer, and the other computers' pages come in beside them in profiles of their own: two pages both called *Home* stay two pages, and nothing of either computer's dashboard is replaced. Pick what shows with the profile button in the title bar.
-- Where a widget's data goes is a space, picked on its row under *More*: *Every computer*, a space of some of them, or *Only this computer*, a space of this one alone made the first time you pick it. The on/off switch each computer had for a widget, and for one of its collections, is gone: it was no protection, and a computer joining later knew nothing of it. One you had turned off stays off on that computer, and its row says so, with *Sync it here again*; picking a space for it moves its data there first, then turns it back on.
-- What you have read goes to your other computers too: RSS stories you hid or opened, Hacker News stories you opened, and the releases you have seen, so a story read at the office is no longer new at home.
-- Numbers each computer counts for itself stay apart and show on the others. *Typing* keeps each day's keys and words, and its card's *Other computers* row shows today's on the others. A *Focus timer* used on two computers counts each one's rounds, shown as "+2 on OFFICE". In *Typing practice* each test notes the computer it was typed on, and *Progress* shows each computer's best of each kind beside the overall one.
-- Moments stay on each computer: they are no longer synced, since when to show what depends on where the computer is. Update Glyx on every computer of the group together: an older version that gets the dashboard from a newer one clears its own moments (glyx.yml is backed up first).
-
-### Settings
-
-- On first run the window is fully opaque: *Window opacity* starts at 100% instead of 95%.
+## [1.5.0] - 2026-12-21
 
 ### Dashboard
 
@@ -24,6 +10,20 @@ All notable changes to Glyx. The release workflow publishes the section of a ver
 - **One widget on several pages**: *Add widget* lists the widgets of your other pages under *On other pages*, and *Show here too* puts one on this page as well: the same widget, with its settings and what it stored, so the Notes of your Office profile can be on your Home profile too. Its size and place are its own, and removing it from one page leaves it on the others; removing the widget itself, or its page, keeps it on the next page that shows it.
 - Full screen (⤢ or F11) hides the title bar, so the dashboard has the whole screen. Move the mouse to the top edge of the screen to bring it back; F11 or Esc returns to a window.
 - Glyx follows Windows' *Animation effects* when they change while it runs. A Glyx opened while you were connected over Remote Desktop, where Windows turns animations off, kept the *Weather scene* and the skin's background still once you were back at the computer, until you quit Glyx and opened it again.
+
+### Sync and LAN
+
+- **Update Glyx on every computer of your sync group together.** Moments stay on each computer now: they are no longer synced, since when to show what depends on where the computer is, and an older version that gets the dashboard from a newer one clears its own moments (glyx.yml is backed up first).
+- *Settings › Sync* is simpler to set up: choose *Start a new group* or *Join a group*, and one short form follows. It uses Glyx's own server unless you pick *Another server* or *A folder* under *Where*, so starting takes one click. This computer is named after Windows; *Rename* under *Computers* changes it.
+- Once sync is on, the page shows the state and your computers, and what needs you when something does. Where each widget's data goes, the account, spaces, *Check*, the activity log and *Leave* are folded under *More*, and another computer's *Rename*, *Replace* and *Remove* are under its *⋯* button.
+- The dashboard always syncs, so the *Dashboard* switch is gone. The first time a computer shares it (it joins a group, or it had the switch off), its pages become a profile of its own, named after the computer, and the other computers' pages come in beside them in profiles of their own: two pages both called *Home* stay two pages, and nothing of either computer's dashboard is replaced. Pick what shows with the profile button in the title bar.
+- Where a widget's data goes is a space, picked on its row under *More*: *Every computer*, a space of some of them, or *Only this computer*, a space of this one alone made the first time you pick it. The on/off switch each computer had for a widget, and for one of its collections, is gone: it was no protection, and a computer joining later knew nothing of it. One you had turned off stays off on that computer, and its row says so, with *Sync it here again*; picking a space for it moves its data there first, then turns it back on.
+- What you have read goes to your other computers too: RSS stories you hid or opened, Hacker News stories you opened, and the releases you have seen, so a story read at the office is no longer new at home.
+- Numbers each computer counts for itself stay apart and show on the others. *Typing* keeps each day's keys and words, and its card's *Other computers* row shows today's on the others. A *Focus timer* used on two computers counts each one's rounds, shown as "+2 on OFFICE". In *Typing practice* each test notes the computer it was typed on, and *Progress* shows each computer's best of each kind beside the overall one.
+
+### Settings
+
+- On first run the window is fully opaque: *Window opacity* starts at 100% instead of 95%.
 
 ## [1.4.7] - 2026-12-18
 
