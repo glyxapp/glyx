@@ -168,6 +168,9 @@ impl<'a> Run<'a> {
         if self.literal {
             cmd.env("GIT_LITERAL_PATHSPECS", "1");
         }
+        // A pathspec the app writes (log's part of a path) means what it says whatever the
+        // user's environment asks of them.
+        cmd.env_remove("GIT_GLOB_PATHSPECS").env_remove("GIT_NOGLOB_PATHSPECS").env_remove("GIT_ICASE_PATHSPECS");
         #[cfg(windows)]
         {
             use std::os::windows::process::CommandExt;

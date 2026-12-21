@@ -452,3 +452,116 @@ fn a_files_lines_are_blamed_and_a_repository_summed_up() {
     assert_eq!(s["last"]["subject"], "second");
     assert!(s["remote"].is_null());
 }
+
+#[test]
+fn history_is_searched_by_author_and_by_what_a_change_added_or_took_away() {
+    let Some(r) = Repo::new("search") else { return };
+    r.write("a.txt", "one\n");
+    r.commit_all("First");
+    r.write("a.txt", "one\nneedle here\n");
+    stage(r.dir(), &json!({ "all": true })).unwrap();
+    r.git(&["-c", "user.name=Ann Other", "-c", "user.email=ann@example.com", "commit", "-qm", "Add a line"]);
+    r.write("a.txt", "one\n");
+    r.commit_all("Take it away");
+    let subjects = |args: Value| -> Vec<String> { log(r.dir(), &args).unwrap()["commits"].as_array().unwrap().iter().map(|c| c["subject"].as_str().unwrap().to_string()).collect() };
+    // By author, name or address, case aside, as plain text.
+    assert_eq!(subjects(json!({ "author": "ann other" })), ["Add a line"]);
+    assert_eq!(subjects(json!({ "author": "ann@example" })), ["Add a line"]);
+    assert_eq!(subjects(json!({ "author": "tester" })), ["Take it away", "First"]);
+    // By what a change added or took away: both commits that touched "needle".
+    assert_eq!(subjects(json!({ "code": "needle" })), ["Take it away", "Add a line"]);
+    // By day: all three were made today; none before 2000; a date git would read otherwise refused.
+    assert_eq!(subjects(json!({ "since": "2000-01-01", "until": "2099-12-31" })).len(), 3);
+    assert!(subjects(json!({ "until": "2000-01-01" })).is_empty());
+    assert!(matches!(log(r.dir(), &json!({ "since": "yesterday" })), Err(Error::Bad(_))));
+    // Who wrote them, the most commits first, for the author field to suggest.
+    let who = authors(r.dir(), &json!({})).unwrap();
+    assert_eq!(who["authors"][0]["name"], "Tester");
+    assert_eq!(who["authors"][0]["commits"], 2);
+    assert_eq!((who["authors"][1]["name"].as_str(), who["authors"][1]["email"].as_str()), (Some("Ann Other"), Some("ann@example.com")));
+    // Not a pattern: a dot is a dot.
+    assert!(subjects(json!({ "author": "a.n" })).is_empty());
+    assert!(matches!(log(r.dir(), &json!({ "code": "two\nlines" })), Err(Error::Bad(_))));
+}
+
+#[test]
+fn history_is_searched_by_part_of_a_files_path() {
+    let Some(r) = Repo::new("like") else { return };
+    r.write("tools/agent-e2e/Invoke-AgentE2E.ps1", "one\n");
+    r.commit_all("The suite");
+    r.write("src/main.rs", "fn main() {}\n");
+    r.commit_all("The app");
+    r.write("odd [1].txt", "x\n");
+    r.commit_all("An odd name");
+    let subjects = |args: Value| -> Vec<String> { log(r.dir(), &args).unwrap()["commits"].as_array().unwrap().iter().map(|c| c["subject"].as_str().unwrap().to_string()).collect() };
+    // Part of a name, any case; a folder; across folders; a Windows path typed in.
+    assert_eq!(subjects(json!({ "file": "invoke-agent" })), ["The suite"]);
+    assert_eq!(subjects(json!({ "file": "agent-e2e/" })), ["The suite"]);
+    assert_eq!(subjects(json!({ "file": "e2e/invoke" })), ["The suite"]);
+    assert_eq!(subjects(json!({ "file": "tools\\agent-e2e" })), ["The suite"]);
+    assert_eq!(subjects(json!({ "file": "MAIN.RS" })), ["The app"]);
+    // Git's wildcards are the text's own: `[1]` finds the odd name (not a "1"), `*` is a star.
+    assert_eq!(subjects(json!({ "file": "[1]" })), ["An odd name"]);
+    assert!(subjects(json!({ "file": "s*n" })).is_empty());
+    assert!(subjects(json!({ "file": "nothing like it" })).is_empty());
+    // A path given whole stays a path, and the two are not mixed.
+    assert_eq!(subjects(json!({ "paths": ["src/main.rs"] })), ["The app"]);
+    assert!(matches!(log(r.dir(), &json!({ "file": "main", "paths": ["src/main.rs"] })), Err(Error::Bad(_))));
+}
+
+#[test]
+fn a_working_file_is_read_and_written_with_its_line_ends_and_mark_kept() {
+    let Some(r) = Repo::new("edit") else { return };
+    std::fs::write(r.dir().join("crlf.txt"), b"\xEF\xBB\xBFone\r\ntwo\r\n").unwrap();
+    r.write("lf.txt", "one\ntwo\n");
+    r.write("src/a.js", "let a = 1;\n");
+    std::fs::write(r.dir().join("latin.txt"), b"caf\xE9\n").unwrap();
+    std::fs::write(r.dir().join("bin.dat"), b"a\0b").unwrap();
+    r.commit_all("files");
+
+    // Read as the page edits it: \n lines, no mark, and how the file had them.
+    let got = file(r.dir(), &json!({ "path": "crlf.txt", "work": true })).unwrap();
+    assert_eq!((got["text"].as_str(), got["crlf"].as_bool(), got["bom"].as_bool()), (Some("one\ntwo\n"), Some(true), Some(true)));
+    // Written back with them.
+    write(r.dir(), &json!({ "path": "crlf.txt", "text": "one\ntwo\nthree\n" })).unwrap();
+    assert_eq!(std::fs::read(r.dir().join("crlf.txt")).unwrap(), b"\xEF\xBB\xBFone\r\ntwo\r\nthree\r\n");
+    write(r.dir(), &json!({ "path": "lf.txt", "text": "uno\r\ndos\n" })).unwrap();
+    assert_eq!(r.read("lf.txt"), "uno\ndos\n");
+    write(r.dir(), &json!({ "path": "src/a.js", "text": "let a = 2;\n" })).unwrap();
+    // The change is the working folder's: Changes lists it.
+    assert_eq!(r.files(), [".M crlf.txt", ".M lf.txt", ".M src/a.js"]);
+    // No file of the page's beside it.
+    assert!(std::fs::read_dir(r.dir().join("src")).unwrap().count() == 1);
+
+    // Refused: git's own folder, a path leaving the repository, a folder, a file not there,
+    // a binary one, one not in UTF-8.
+    for path in [".git/config", "src/.GIT/x", "../x.txt", "src", "none.txt"] {
+        assert!(write(r.dir(), &json!({ "path": path, "text": "x" })).is_err(), "{path}");
+    }
+    assert!(matches!(write(r.dir(), &json!({ "path": "bin.dat", "text": "x" })), Err(Error::Bad(_))));
+    assert!(matches!(write(r.dir(), &json!({ "path": "latin.txt", "text": "cafe" })), Err(Error::Bad(_))));
+    assert_eq!(std::fs::read(r.dir().join("latin.txt")).unwrap(), b"caf\xE9\n");
+
+    // What Windows would run is never opened with its program.
+    assert!(runs(Path::new("x.bat")) && runs(Path::new("x.PS1")) && runs(Path::new("x.js")) && runs(Path::new("Makefile")));
+    assert!(!runs(Path::new("x.md")) && !runs(Path::new("x.sql")));
+}
+
+#[test]
+fn files_are_ignored_and_those_tracked_taken_out_of_git_kept_on_disk() {
+    let Some(r) = Repo::new("ignore") else { return };
+    r.write(".gitignore", "*.log\n");
+    r.write("keep.txt", "k\n");
+    r.write("deploy/.env", "SECRET=1\n");
+    r.commit_all("first");
+    r.write("#odd name.txt", "x\n");
+    ignore(r.dir(), &json!({ "paths": ["deploy/.env", "#odd name.txt"] })).unwrap();
+    assert_eq!(r.read(".gitignore"), "*.log\n/deploy/.env\n/\\#odd name.txt\n");
+    // Still on disk; out of git, to be committed as such; the new file no longer listed.
+    assert!(r.dir().join("deploy/.env").is_file());
+    assert_eq!(r.files(), [".M .gitignore", "D. deploy/.env"]);
+    // Twice: no line twice.
+    ignore(r.dir(), &json!({ "paths": ["deploy/.env"] })).unwrap();
+    assert_eq!(r.read(".gitignore").matches("/deploy/.env").count(), 1);
+    assert!(matches!(ignore(r.dir(), &json!({ "paths": ["../x"] })), Err(Error::Bad(_))));
+}

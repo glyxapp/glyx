@@ -19,7 +19,10 @@ import { t } from "./i18n.js";
 
 // Calls only from a click or key in a page someone sees: a file picker, a file opened, a sweep of
 // the network, a pairing, a permission or receiving asked for (docs/lan-drop.md §6.7, DESIGN.md §4.3).
-const ON_CLICK = new Set(["lan.pickAndSend", "lan.open", "lan.rescan", "lan.pair", "lan.unpair", "lan.share", "lan.askReceive", "lan.stopReceiving", "permissions.request", "git.addRepo"]);
+const ON_CLICK = new Set([
+  "lan.pickAndSend", "lan.open", "lan.rescan", "lan.pair", "lan.unpair", "lan.share", "lan.askReceive", "lan.stopReceiving",
+  "permissions.request", "git.addRepo", "git.openWith",
+]);
 
 export { ASK_PER_MIN };
 

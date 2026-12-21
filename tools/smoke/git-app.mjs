@@ -178,10 +178,19 @@ const files = () => page.run(`JSON.stringify(Git.state.status.files.map((f) => f
 const settled = () => until(async () => (await page.run(`!Git.state.busy`)) === true, 15000);
 const noted = () => text(".gnotes");
 const place = (tab) => click(`.gr-b[data-tab="${tab}"]`);
+// A right-click: the app's own menu at the pointer, never the webview's (Inspect).
+const rightClick = (sel, has) => page.run(`(() => { const n = [...document.querySelectorAll(${JSON.stringify(sel)})].find((x) => ${has ? `x.textContent.includes(${JSON.stringify(has)})` : "true"}); if (!n) return "none"; const r = n.getBoundingClientRect(); const e = new MouseEvent("contextmenu", { bubbles: true, cancelable: true, clientX: r.left + 10, clientY: r.top + 5 }); n.dispatchEvent(e); const m = [...document.querySelectorAll(".gm .g-mi")].map((b) => b.textContent); document.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape" })); return JSON.stringify({ taken: e.defaultPrevented, menu: m }); })()`);
 
 check((await page.run(`GitScreen.state.tab`)) === "files" && !!(await page.run(`document.querySelector('.gr-b[data-tab="files"][aria-current="page"]')`)), "it opens at Files, picked in the rail");
 await place("changes");
 check(await until(async () => (await page.run(`document.querySelectorAll(".cl-lists .fr").length`)) === 3, 8000), "Changes lists the three files", await text(".cl-lists .fr"));
+// The bar has no branch nor sync buttons: they are on top of Changes, by the commit.
+check((await page.run(`!document.querySelector(".gh .gh-br") && !document.querySelector(".gh .gh-sync")`)) === true, "the top bar: back, forward, Home and the repository only");
+const syncRow = JSON.parse(await page.run(`(() => { const r = document.querySelector(".cols:not([hidden]) .cs-sy").getBoundingClientRect(); const h = document.querySelector(".cols:not([hidden]) .dv-h").getBoundingClientRect(); return JSON.stringify({ row: Math.round(r.height), head: Math.round(h.height) }); })()`));
+check(syncRow.row === syncRow.head, "the branch and sync row is one line, as high as the diff's header beside it", syncRow);
+check(/^main/.test(await text(".cols:not([hidden]) .cs-sy .gh-br")) && /Fetch.*Pull.*Publish/s.test(await text(".cols:not([hidden]) .cs-sy .gh-sync")), "Changes: the branch checked out, Fetch, Pull, Publish", await text(".cols:not([hidden]) .cs-sy"));
+// A changed file shows its diff: no Edit | Diff switch; Discard and Stage last, Stage the last of all.
+await click(".cl-lists .fr", "app.js");
 check(await until(async () => (await page.run(`document.querySelectorAll(".cols:not([hidden]) .dv-b .dl").length`)) > 0, 8000), "the first file's diff is drawn", await text(".cols:not([hidden]) .dv-b"));
 await click(".cl-lists .fr", "app.js");
 check(await until(async () => (await page.run(`document.querySelectorAll(".cols:not([hidden]) .dv-b .dk").length`)) === 2, 8000), "app.js has two hunks", await text(".cols:not([hidden]) .dh-at"));
@@ -206,6 +215,27 @@ await place("history");
 check(await until(async () => (await page.run(`document.querySelectorAll(".cols:not([hidden]) .hs-l .cr").length`)) === 4, 8000), "the history has the four commits of main", await text(".cols:not([hidden]) .hs-l .cr-s"));
 check(await until(async () => /From the Git app/.test(await text(".cols:not([hidden]) .ci-s")) && /new file\.txt/.test(await text(".cols:not([hidden]) .rv-l .fr")), 8000), "and the latest one's message and file", await text(".cols:not([hidden]) .ci"));
 check((await page.run(`document.querySelectorAll(".cols:not([hidden]) .hs-l svg.cg").length`)) === 4, "each with its place in the graph");
+// The search looks in what is picked: the code a change added or took away, the author, a file.
+check(!!(await page.run(`document.querySelector(".cols:not([hidden]).hx > .hx-b .hx-q")`)) && /^main/.test(await text(".cols:not([hidden]) .hx-b .hx-br")) && (await page.run(`(() => { const b = document.querySelector(".cols:not([hidden]) .hx-b"); return b.children[0].classList.contains("hx-br") && !!b.children[1].querySelector(".hx-i"); })()`)) && !/This branch/.test(await text(".cols:not([hidden]) .hx-b")), "Commits: one filter bar, the branch, then the commit id; no This branch / All branches", await text(".cols:not([hidden]) .hx-b"));
+const byDays = JSON.parse(await page.run(`(async () => { GitScreen.act.filter({ until: "2000-01-01" }); await new Promise((r) => setTimeout(r, 1500)); const none = GitScreen.state.hist.commits.length; GitScreen.act.filter({ until: "", since: "2000-01-01", author: "smoke" }); await new Promise((r) => setTimeout(r, 1500)); return JSON.stringify([none, GitScreen.state.hist.commits.length]); })()`));
+check(byDays[0] === 0 && byDays[1] === 4, "days and an author together: none before 2000, Smoke's 4 since", byDays);
+await page.run(`GitScreen.act.filter({ since: "", author: "" })`);
+// A commit's id typed: the branch and the other filters dim and wait; cleared, they come back.
+const byIdState = await page.run(`(async () => { const f = document.querySelector(".cols:not([hidden]) .hx-i"); f.value = GitScreen.state.hist.commits[2].id.slice(0, 7); f.dispatchEvent(new Event("input")); const off = [...document.querySelectorAll(".cols:not([hidden]) .hx-b > .off")].length; await new Promise((r) => setTimeout(r, 1500)); const one = [GitScreen.state.hist.commits.length, document.querySelector(".hs-n").textContent]; f.value = ""; f.dispatchEvent(new Event("input")); await new Promise((r) => setTimeout(r, 1500)); return JSON.stringify({ off, one, back: [...document.querySelectorAll(".cols:not([hidden]) .hx-b > .off")].length, all: GitScreen.state.hist.commits.length }); })()`);
+const bi = JSON.parse(byIdState);
+check(bi.off === 5 && bi.one[0] === 1 && /^Commit [0-9a-f]{7}$/.test(bi.one[1]) && bi.back === 0 && bi.all === 4, "an id typed: the five other filters dim, that commit alone; cleared, all back", bi);
+// The author is suggested as typed; a file is one of what the words look in.
+const suggest = await page.run(`(async () => { const a = document.querySelector(".cols:not([hidden]) .hx-a"); a.dispatchEvent(new Event("focus")); await new Promise((r) => setTimeout(r, 1200)); const list = document.getElementById(a.getAttribute("list")); return JSON.stringify([...list.options].map((o) => o.value + " / " + o.textContent)); })()`);
+check(/Smoke \/ smoke@example\.com · 4 commits/.test(suggest), "Author suggests who wrote the commits, the most first", suggest);
+check(!(await page.run(`document.querySelector(".cols:not([hidden]) .hx-p")`)) && /File or folder/.test(await page.run(`(() => { document.querySelector(".cols:not([hidden]) .hs-sc").click(); const t = [...document.querySelectorAll(".gm .g-mi")].map((b) => b.textContent).join("|"); document.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape" })); return t; })()`)), "File or folder is one of what the words look in, not a field of its own");
+const searchFor = async (scope, q) => (await page.run(`(async () => { GitScreen.act.search(${JSON.stringify(scope)}, ${JSON.stringify(q)}); await new Promise((r) => setTimeout(r, 1500)); return JSON.stringify([GitScreen.state.hist.commits.map((c) => c.subject), document.querySelector(".hs-n").textContent]); })()`));
+const byCode = JSON.parse(await searchFor("code", "line five"));
+check(JSON.stringify(byCode[0]) === JSON.stringify(["Change line five"]) && /1 commit found/.test(byCode[1]), "Code: the commit that added \"line five\"", byCode);
+const byFile = JSON.parse(await searchFor("file", "README.md"));
+check(JSON.stringify(byFile[0]) === JSON.stringify(["Say more", "First"]), "File: the commits that changed README.md", byFile);
+const byAuthor = JSON.parse(await searchFor("author", "nobody here"));
+check(byAuthor[0].length === 0 && /No commit found/.test(byAuthor[1]), "Author: none found, and said", byAuthor);
+await searchFor("message", "");
 await shot("git-history");
 await place("branches");
 check(await until(async () => /feature\/one/.test(await text(".cols:not([hidden]) .hs-l .br")), 8000), "the branches are listed", await text(".cols:not([hidden]) .hs-l .br"));
@@ -219,6 +249,13 @@ check(await until(async () => /export const extra/.test(await text(".cols:not([h
 await shot("git-branch-history");
 await page.run(`document.querySelector('.cols:not([hidden]) .bb .bl-h [aria-label^="Close"]').click()`);
 check(await until(async () => !(await page.run(`document.querySelector(".cols:not([hidden]) .bb .fh.open")`)), 3000), "× closes it");
+// Content: the branch's files as it has them, without checking it out; a folder a click away.
+check(!/Add extra|null|undefined/.test(await text(".cols:not([hidden]) .bh")), "the branch's header does not repeat its latest commit", await text(".cols:not([hidden]) .bh"));
+await click(".cols:not([hidden]) .bb .it-b", "Content");
+check(await until(async () => /src/.test(await text(".cols:not([hidden]) .bb .fd-n")) && /README\.md/.test(await text(".cols:not([hidden]) .bb .fd-n")), 8000), "Content: feature/one's top folder", await text(".cols:not([hidden]) .bb"));
+await click(".cols:not([hidden]) .bb .fd-r", "src");
+check(await until(async () => /extra\.js/.test(await text(".cols:not([hidden]) .bb .fd-n")) && /^\/src$/.test(await text(".cols:not([hidden]) .bb .bt .bt-crumb")), 8000), "src: extra.js, its path on the tabs' row", await text(".cols:not([hidden]) .bb"));
+await shot("git-branch-content");
 await click(".cols:not([hidden]) .bb .it-b", "Compare");
 check(await until(async () => /1 ahead/.test(await text(".cols:not([hidden]) .bx-s")) && /extra\.js/.test(await text(".cols:not([hidden]) .rv-l .fr")), 8000), "feature/one against main: one commit ahead, one file", `${await text(".cols:not([hidden]) .bx-s")} / ${await text(".cols:not([hidden]) .rv-l .fr")}`);
 check(await until(async () => /export const extra/.test(await text(".cols:not([hidden]) .rv .dv-b")), 8000), "with its diff");
@@ -256,6 +293,9 @@ check(await until(async () => (await page.run(`!!document.querySelector('.cols:n
 await click(".cols:not([hidden]) .fs-l .tr", "app.js");
 check(/^main\/\/src\/app\.js/.test(await text(".cols:not([hidden]) .fs-crumb")), "the header: the branch, then the path", await text(".cols:not([hidden]) .fs-crumb"));
 check(await until(async () => (await page.run(`document.querySelectorAll(".cols:not([hidden]) .fv .fl").length`)) === 40 && /line five/.test(await text(".cols:not([hidden]) .fv")) && !/LINE 3/.test(await text(".cols:not([hidden]) .fv")), 8000), "its 40 lines as committed, not as changed", await text(".cols:not([hidden]) .dv-t"));
+// A right-click in the file's text: its line, then what the file has.
+const inText = JSON.parse(await rightClick(".cols:not([hidden]) .fv .fl", "line five"));
+check(inText.taken && inText.menu[0] === "Copy line" && ["Edit", "Copy file name", "Copy file content", "History", "Blame"].every((x) => inText.menu.includes(x)), "right-click in a file's text: Copy line, Edit, copy its name and content, History, Blame", inText);
 await click(".cols:not([hidden]) .it-b", "History");
 check(await until(async () => (await page.run(`document.querySelectorAll(".cols:not([hidden]) .fh-l .cr").length`)) === 2 && /Change line five/.test(await text(".cols:not([hidden]) .fh-l")), 8000), "History: the two commits that changed it", await text(".cols:not([hidden]) .fh-l"));
 check((await page.run(`document.querySelector(".cols:not([hidden]) .fh > .dv").hidden`)) === true, "the list alone: no diff until a commit is clicked");
@@ -274,10 +314,11 @@ await click(".cols:not([hidden]) .it-b", "Compare");
 check(await until(async () => (await page.run(`document.querySelector(".cols:not([hidden]) .fc .bp .bp-l")?.textContent`)) === "feature/one", 8000), "Compare: against feature/one, the other branch", await page.run(`document.querySelector(".cols:not([hidden]) .fc .bp .bp-l")?.textContent`));
 check(await until(async () => /same/i.test(await text(".cols:not([hidden]) .fc .dv-b")), 8000), "app.js is the same on both", await text(".cols:not([hidden]) .fc .dv-b"));
 
-// A right-click: the app's own menu at the pointer, never the webview's (Inspect).
-const rightClick = (sel, has) => page.run(`(() => { const n = [...document.querySelectorAll(${JSON.stringify(sel)})].find((x) => ${has ? `x.textContent.includes(${JSON.stringify(has)})` : "true"}); if (!n) return "none"; const r = n.getBoundingClientRect(); const e = new MouseEvent("contextmenu", { bubbles: true, cancelable: true, clientX: r.left + 10, clientY: r.top + 5 }); n.dispatchEvent(e); const m = [...document.querySelectorAll(".gm .g-mi")].map((b) => b.textContent); document.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape" })); return JSON.stringify({ taken: e.defaultPrevented, menu: m }); })()`);
 const fileMenu = JSON.parse(await rightClick(".cols:not([hidden]) .fs-l .tr", "app.js"));
-check(fileMenu.taken && ["Content", "History", "Compare", "Blame", "Copy path", "Show in Explorer"].every((x) => fileMenu.menu.includes(x)), "right-click on a file: Content, History, Compare, Blame, Copy path, Show in Explorer", fileMenu);
+check(fileMenu.taken && ["Content", "History", "Compare", "Blame", "Copy path", "Copy file name", "Copy file content", "Show in Explorer"].every((x) => fileMenu.menu.includes(x)), "right-click on a file: Content, History, Compare, Blame, Copy path, file name, file content, Show in Explorer", fileMenu);
+// Copy file content: app.js as main has it committed, to the clipboard.
+await page.run(`(() => { const n = [...document.querySelectorAll(".cols:not([hidden]) .fs-l .tr")].find((x) => x.textContent.includes("app.js")); const r = n.getBoundingClientRect(); n.dispatchEvent(new MouseEvent("contextmenu", { bubbles: true, cancelable: true, clientX: r.left + 10, clientY: r.top + 5 })); [...document.querySelectorAll(".gm .g-mi")].find((b) => b.textContent === "Copy file content").click(); })()`);
+check(await until(async () => /Copied the content of app\.js/.test(await noted()), 5000), "Copy file content copies it", await noted());
 const empty = JSON.parse(await rightClick(".cols:not([hidden]) .ph"));
 check(empty.taken && empty.menu.length === 0, "on nothing of the app's: no menu, not the webview's either", empty);
 
@@ -293,7 +334,12 @@ console.log("Right-click on a change, a commit, a branch");
 await place("changes");
 await until(async () => (await page.run(`document.querySelectorAll(".cl-lists .fr").length`)) > 0, 5000);
 const changeMenu = JSON.parse(await rightClick(".cl-lists .fr", "app.js"));
+await click(".cl-lists .fr", "app.js");
+await until(async () => /LINE 36/.test(await text(".cols:not([hidden]) .ch-m .dv-b .dl.add")), 8000);
+const inDiff = JSON.parse(await rightClick(".cols:not([hidden]) .ch-m .dv-b .dl.add", "LINE 36"));
+check(inDiff.taken && inDiff.menu[0] === "Copy line" && inDiff.menu.includes("Copy file content"), "right-click in a diff: Copy line, then the file's", inDiff);
 check(changeMenu.taken && changeMenu.menu[0] === "Stage" && changeMenu.menu.includes("Discard changes") && changeMenu.menu.includes("History"), "a changed file: Stage, Discard changes, then its History", changeMenu);
+check(["Show the changes", "Edit", "Visual Studio Code", "Ignore and untrack…"].every((x) => changeMenu.menu.includes(x)), "and Show the changes, Edit, Visual Studio Code, Ignore and untrack", changeMenu);
 await place("history");
 await until(async () => (await page.run(`document.querySelectorAll(".cols:not([hidden]) .hs-l .cr").length`)) > 0, 5000);
 const commitMenu = JSON.parse(await rightClick(".cols:not([hidden]) .hs-l .cr"));
@@ -307,13 +353,65 @@ const lined = await page.run(`(() => { const n = [...document.querySelectorAll("
 check(JSON.parse(lined).length === 1, "and its labels start in one column", lined);
 await place("files");
 
+console.log("Edit a change, in Changes");
+await place("changes");
+await click(".cl-lists .fr", "app.js");
+const order = await page.run(`[...document.querySelectorAll(".cols:not([hidden]) .ch-m > .dv .dv-x > *")].map((n) => n.textContent.trim() || n.getAttribute("aria-label") || "").filter(Boolean).join(" | ")`);
+check(/^Inline\s*Side by side \| Open with \| More \| Discard changes \| Stage$/.test(order) && !(await page.run(`document.querySelector(".ed-mode")`)), "the diff's buttons: view, Open with, more, then Discard and Stage", order);
+// A double-click on a line of the diff: the editor there, at that line.
+await until(async () => /LINE 36/.test(await text(".cols:not([hidden]) .ch-m .dv-b .dl.add")), 8000);
+await page.run(`(() => { const r = [...document.querySelectorAll(".cols:not([hidden]) .ch-m .dv-b .dl.add")].find((x) => /LINE 36/.test(x.textContent)); r.dispatchEvent(new MouseEvent("dblclick", { bubbles: true })); })()`);
+check(await until(async () => /LINE 36/.test(await page.run(`document.querySelector(".cols:not([hidden]) .ch-ed .ed-t")?.value || ""`)), 8000), "app.js opens to edit, as the working folder has it");
+const marks = await page.run(`document.querySelectorAll(".cols:not([hidden]) .ch-ed .ed-g .gm-m").length`);
+check(marks === 2, "its two changed lines are marked", marks);
+const caret = await page.run(`(() => { const a = document.querySelector(".cols:not([hidden]) .ch-ed .ed-t"); return a.value.slice(0, a.selectionStart).split("\\n").length; })()`);
+check(caret === 36, "the caret on the line double-clicked", caret);
+const appBefore = fs.readFileSync(path.join(repo, "src/app.js"), "utf8");
+await page.run(`(() => { const a = document.querySelector(".cols:not([hidden]) .ch-ed .ed-t"); a.value = a.value + "line 41\\n"; a.dispatchEvent(new Event("input")); a.dispatchEvent(new KeyboardEvent("keydown", { key: "s", ctrlKey: true, bubbles: true })); })()`);
+check(await until(async () => /line 41/.test(fs.readFileSync(path.join(repo, "src/app.js"), "utf8")), 5000), "typed and Ctrl+S: written");
+check(await until(async () => (await page.run(`!document.querySelector(".cols:not([hidden]) .ch-ed:not([hidden])") && document.querySelectorAll(".cols:not([hidden]) .ch-m .dv-b .dl").length > 0`)) === true, 5000), "and back to its diff");
+await shot("git-change-edit");
+fs.writeFileSync(path.join(repo, "src/app.js"), appBefore);
+await settled();
+
+console.log("Edit a file of the working folder");
+await place("files");
+await page.run(`GitScreen.act.pick("README.md")`);
+await until(async () => /README\.md/.test(await text(".cols:not([hidden]) .fs-crumb")), 5000);
+await click(".cols:not([hidden]) .dv-x .btn", "Edit");
+check(await until(async () => /^# Try/.test(await page.run(`document.querySelector(".cols:not([hidden]) .ed-t")?.value || ""`)), 5000), "Edit: README.md as the working folder has it, in a field");
+await page.run(`(() => { const a = document.querySelector(".cols:not([hidden]) .ed-t"); a.value = a.value + "A line typed here.\\n"; a.dispatchEvent(new Event("input")); })()`);
+await shot("git-edit");
+// Leaving with edits not saved asks first: Cancel stays in the editor, the edits kept.
+await page.run(`[...document.querySelectorAll(".cols:not([hidden]) .it-b")].find((b) => b.textContent === "History").click()`);
+check(await until(async () => /Save your edits to README\.md first\?/.test(await text("dialog.ga")), 5000), "a tab clicked while editing asks: save the edits first?", await text("dialog.ga"));
+await page.run(`[...document.querySelectorAll("dialog.ga button")].find((b) => b.textContent === "Cancel").click()`);
+check(await until(async () => !(await page.run(`!!document.querySelector("dialog.ga")`)) && /A line typed here\./.test(await page.run(`document.querySelector(".cols:not([hidden]) .ed-t")?.value || ""`)), 5000), "Cancel: still editing, the edits kept");
+await page.run(`(() => { const a = document.querySelector(".cols:not([hidden]) .ed-t"); a.value = a.value + "Edited in Glyx.\\n"; a.dispatchEvent(new Event("input")); a.dispatchEvent(new KeyboardEvent("keydown", { key: "s", ctrlKey: true, bubbles: true })); })()`);
+check(await until(async () => /Edited in Glyx\./.test(fs.readFileSync(path.join(repo, "README.md"), "utf8")), 5000), "Ctrl+S writes it to the file", fs.readFileSync(path.join(repo, "README.md"), "utf8"));
+check(await until(async () => (await files()).includes(".M README.md"), 8000) && !(await page.run(`document.querySelector(".cols:not([hidden]) .ed-t")`)), "and Changes has it; the editor closes", await files());
+check(fs.readdirSync(repo).every((n) => !n.includes("glyx-edit")), "no file of the editor's left beside it");
+// Drop them: the tab clicked opens, the file as it was.
+const beforeDrop = fs.readFileSync(path.join(repo, "README.md"), "utf8");
+await click(".cols:not([hidden]) .dv-x .btn", "Edit");
+await until(async () => !!(await page.run(`!!document.querySelector(".cols:not([hidden]) .ed-t")`)), 5000);
+await page.run(`(() => { const a = document.querySelector(".cols:not([hidden]) .ed-t"); a.value += "Not kept.\\n"; a.dispatchEvent(new Event("input")); [...document.querySelectorAll(".cols:not([hidden]) .it-b")].find((b) => b.textContent === "History").click(); })()`);
+await until(async () => !!(await page.run(`!!document.querySelector("dialog.ga")`)), 5000);
+await page.run(`[...document.querySelectorAll("dialog.ga button")].find((b) => b.textContent === "Drop them").click()`);
+check(await until(async () => (await page.run(`document.querySelector(".cols:not([hidden]) .it-b[aria-selected=true]")?.dataset.it`)) === "history" && !(await page.run(`!!document.querySelector(".cols:not([hidden]) .ed-t")`)), 5000) && fs.readFileSync(path.join(repo, "README.md"), "utf8") === beforeDrop, "Drop them: History opens, the file untouched", await page.run(`document.querySelector(".cols:not([hidden]) .it-b[aria-selected=true]")?.dataset.it`));
+await click(".cols:not([hidden]) .it-b", "Content");
+const noClick = await page.run(`(async () => { try { await host.git.openWith({ repo: Git.state.repo, path: "README.md", with: "code" }); return "opened"; } catch (e) { return e.code; } })()`);
+check(noClick === "NO_GESTURE", "Open with runs nothing without a click", noClick);
+git("checkout", "--", "README.md");
+await until(async () => !(await files()).includes("README.md"), 8000);
+
 console.log("Home");
 await click(".gh-home");
 check(await until(async () => (await page.run(`document.querySelectorAll(".hm-c").length`)) === 2 && /commits/.test(await text(".hm-c")), 15000), "two repositories as cards, with what each holds", await text(".hm"));
 const tryCard = await page.run(`[...document.querySelectorAll(".hm-c")].find((c) => c.textContent.includes("try-repo"))?.textContent || ""`);
 const tryCommits = Number(git("rev-list", "--count", "HEAD").trim());
 check(new RegExp(`2branches.*0tags.*${tryCommits}commits.*4files`, "s").test(tryCard) && !/Push|Pull/.test(tryCard), `try-repo: 2 branches, ${tryCommits} commits, 4 files; no Push or Pull`, tryCard);
-check((await page.run(`document.querySelector(".gh-sync").hidden && document.querySelector(".gr").hidden && [...document.querySelectorAll(".gh-b")].every((b) => b.hidden || getComputedStyle(b).display === "none")`)) === true, "no repository shown as picked: the bar's repository, branch and sync buttons and the rail hide");
+check((await page.run(`document.querySelector(".gh-sync").hidden && document.querySelector(".gr").hidden && [...document.querySelectorAll(".gh .gh-b")].every((b) => b.hidden || getComputedStyle(b).display === "none")`)) === true, "no repository shown as picked: the bar's repository, branch and sync buttons and the rail hide");
 await shot("git-home");
 await page.run(`document.querySelectorAll(".hm-v button")[1].click()`);
 check(await until(async () => (await page.run(`document.querySelectorAll(".hm-l .hm-r:not(.hm-hr)").length`)) === 2, 5000), "and as a table, a row each");

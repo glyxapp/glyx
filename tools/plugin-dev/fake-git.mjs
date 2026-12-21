@@ -367,8 +367,13 @@ export function fakeGit(o) {
       if (!head) return { commits: [], more: false };
       let list = a.base ? only(r, head, resolve(r, a.base)) : a.all ? r.commits : reach(r, head);
       if (a.search) list = list.filter((c) => c.subject.toLowerCase().includes(String(a.search).toLowerCase()));
+      if (a.author) list = list.filter((c) => `${c.author} ${c.email}`.toLowerCase().includes(String(a.author).toLowerCase()));
+      if (a.code) list = list.filter((c) => c.files.some((f) => patchOf(f.path).includes(String(a.code))));
       const paths = pathsOf(a);
       if (paths.length) list = list.filter((c) => c.files.some((f) => paths.includes(f.path)));
+      // Part of a path, any case, a \ as /: as git.log's `:(icase)*part*`.
+      const part = String(a.file || "").replace(/\\/g, "/").replace(/^\/+|\/+$/g, "").toLowerCase();
+      if (a.file) list = list.filter((c) => c.files.some((f) => f.path.toLowerCase().includes(part)));
       const skip = a.skip || 0;
       const limit = Math.min(500, a.limit || 100);
       return { commits: list.slice(skip, skip + limit).map((c) => listed(r, c)), more: list.length > skip + limit };
@@ -439,6 +444,24 @@ export function fakeGit(o) {
         remote: "https://github.com/you/demo.git",
       };
     }),
+    // The working folder's file, edited: a change Changes lists.
+    "git.write": act((r, a) => {
+      o.log("git", `wrote ${a.path}`);
+      if (!r.files.some((f) => f.path === a.path)) r.files.push({ path: a.path, x: ".", y: "M" });
+      return { size: String(a.text || "").length };
+    }),
+    "git.ignore": act((r, a) => {
+      const paths = pathsOf(a);
+      r.files = r.files.filter((f) => !paths.includes(f.path) || (f.x !== "?" && (f.x = "D") && (f.y = ".")));
+      if (!r.files.some((f) => f.path === ".gitignore")) r.files.push({ path: ".gitignore", x: "?", y: "?" });
+      return true;
+    }),
+    "git.authors": act((r) => {
+      const n = new Map();
+      for (const c of r.commits) n.set(c.author, { name: c.author, email: c.email, commits: (n.get(c.author)?.commits || 0) + 1 });
+      return { authors: [...n.values()].sort((a, b) => b.commits - a.commits) };
+    }),
+    "git.openWith": act((r, a) => (o.log("git", `would open ${a.path} with ${a.with}`), true)),
     "git.stash": act((r, a) => {
       const what = a.do || "list";
       if (what === "list") return { stashes: r.stashes.map((s, index) => ({ index, time: s.time, oid: oidOf(s), message: s.message })) };

@@ -31,7 +31,7 @@ const DIRECT = new Set([
   "netinfo.status", "netinfo.history", "netinfo.setup", "netinfo.ports", "netinfo.kill", "netinfo.devices", "netinfo.speedtest",
   // Not git.addRepo: Windows' folder picker opens only from a click, which the main window checks.
   "git.repos", "git.removeRepo", "git.status", "git.diff", "git.stage", "git.unstage", "git.discard", "git.apply", "git.commit", "git.branches", "git.checkout", "git.branch", "git.act", "git.sync", "git.log", "git.show", "git.compare",
-  "git.tree", "git.file", "git.blame", "git.summary", "git.stash", "git.open",
+  "git.tree", "git.file", "git.blame", "git.summary", "git.authors", "git.write", "git.ignore", "git.stash", "git.open",
 ]);
 
 /** Whether the window makes frame message `m` itself; else it goes to the main window. */

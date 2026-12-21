@@ -320,3 +320,78 @@ test("back and forward go where the user was: a file, a folder, Home, another pl
   assert.equal(nav.at, nav.n - 1);
   assert.equal(p.run('document.querySelectorAll(".gh-nav")[1].disabled'), true);
 });
+
+test("Commits are searched by message, author, id or file, and say how many were found", async () => {
+  const p = await mockHost(DIR, { mode: "panel", locale: "en-US" });
+  await p.settle();
+  p.run('GitScreen.act.tab("history")');
+  await p.settle();
+  const found = () => json(p, '({ subjects: GitScreen.state.hist.commits.map((c) => c.subject), count: document.querySelector(".hs-n").textContent })');
+  // An's commits are on feature/sync-queue: All branches finds them, by name or address, case aside.
+  p.run("GitScreen.state.hist.all = true");
+  await wait(p, 'await GitScreen.act.search("author", "AN@example")');
+  assert.deepEqual(found().subjects, ["Sync: retry a failed push", "Sync: a first sketch of the queue"]);
+  assert.equal(found().count, "2 commits found");
+  p.run("GitScreen.state.hist.all = false");
+  await wait(p, 'await GitScreen.act.search("file", "src/settings.js")');
+  assert.deepEqual(found().subjects, ["Settings: remember the last tab", "Add the settings page"]);
+  // Part of a name, any case, finds them too.
+  await wait(p, 'await GitScreen.act.search("file", "SETTINGS.J")');
+  assert.deepEqual(found().subjects, ["Settings: remember the last tab", "Add the settings page"]);
+  const id = json(p, "GitScreen.state.hist.commits[1].id").slice(0, 7);
+  await wait(p, `await GitScreen.act.search("id", "${id}")`);
+  assert.deepEqual(found().subjects, ["Add the settings page"]);
+  // Filters together: an author and a file.
+  await wait(p, 'await GitScreen.act.filter({ id: "", search: "", author: "cleon", file: "src/main.js" })');
+  assert.deepEqual(found().subjects, ["Add the settings page", "First commit"]);
+  // What a search matched is marked in the list: the words of the message, any case; the id's start.
+  await wait(p, 'await GitScreen.act.search("message", "SETTINGS")');
+  await p.settle();
+  assert.deepEqual(json(p, '[...document.querySelectorAll(".cr-t mark")].map((m) => m.textContent)'), ["Settings", "settings"]);
+  await wait(p, `await GitScreen.act.search("id", "${id.slice(0, 4)}")`);
+  await p.settle();
+  assert.deepEqual(json(p, '[...document.querySelectorAll(".cr-m .mono mark")].map((m) => m.textContent)'), [id.slice(0, 4)]);
+  await wait(p, 'await GitScreen.act.search("message", "nothing like this")');
+  assert.equal(found().count, "No commit found");
+  await wait(p, 'await GitScreen.act.search("message", "")');
+  assert.equal(found().count, "");
+});
+
+test("a file is edited on the branch checked out, and not on another", async () => {
+  const p = await mockHost(DIR, { mode: "panel", locale: "en-US" });
+  await p.settle();
+  await wait(p, 'await GitScreen.act.dir("src")');
+  p.run('GitScreen.act.pick("src/main.js")');
+  await p.settle();
+  const edit = () => json(p, '(() => { const b = [...document.querySelectorAll(".dv-x .btn")].find((x) => x.textContent === "Edit"); return b ? { disabled: !!b.disabled } : null; })()');
+  assert.deepEqual(edit(), { disabled: false });
+  await wait(p, 'await GitScreen.act.edit("src/main.js")');
+  assert.match(json(p, 'document.querySelector(".ed-t").value'), /src\/main\.js on dev/);
+  assert.equal(edit(), null, "no Edit button while editing");
+  // On another branch, Edit says to switch to it first.
+  await wait(p, 'GitScreen.state.fs.editing = null; await GitScreen.act.browse("main")');
+  p.run('GitScreen.act.pick("src/main.js")');
+  await p.settle();
+  assert.deepEqual(edit(), { disabled: true });
+});
+
+test("Branches: Local, Remote and Tags fold and open on their heading, and all open while searching, what matched marked", async () => {
+  const p = await mockHost(DIR, { mode: "panel", locale: "en-US" });
+  await p.settle();
+  await wait(p, 'await GitScreen.act.tab("branches")');
+  await p.settle();
+  const list = () => json(p, '[...[...document.querySelectorAll(".hs-l")].find((l) => l.querySelector(".cs-fold")).children].map((e) => e.dataset.kind ? `${e.getAttribute("aria-expanded") === "true" ? "v" : ">"} ${e.dataset.kind}` : e.dataset.key)');
+  assert.deepEqual(list(), ["v local", "dev", "main", "feature/sync-queue", "v remote", "origin/dev", "origin/main", "origin/feature/sync-queue", "v tag", "v1.3.0"]);
+  p.run('GitScreen.act.fold("remote")');
+  assert.deepEqual(list(), ["v local", "dev", "main", "feature/sync-queue", "> remote", "v tag", "v1.3.0"]);
+  // A search opens every group, so nothing it finds is hidden; cleared, the fold is as it was.
+  p.run('GitScreen.act.findBranch("sync")');
+  assert.deepEqual(list(), ["v local", "feature/sync-queue", "v remote", "origin/feature/sync-queue"]);
+  // What it matched is marked in each name.
+  assert.deepEqual(json(p, '[...document.querySelectorAll(".br-n mark")].map((m) => m.textContent)'), ["sync", "sync"]);
+  assert.equal(p.run('[...document.querySelectorAll(".br-n")].find((n) => n.querySelector("mark")).textContent'), "feature/sync-queue");
+  p.run('GitScreen.act.findBranch("")');
+  assert.deepEqual(list(), ["v local", "dev", "main", "feature/sync-queue", "> remote", "v tag", "v1.3.0"]);
+  p.run('GitScreen.act.fold("remote")');
+  assert.equal(list().length, 10);
+});

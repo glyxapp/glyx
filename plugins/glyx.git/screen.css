@@ -33,8 +33,8 @@ html[data-scheme=light] :is(.gs,.gm,.ga){color-scheme:light}
 .gh-b:hover:not(:disabled),.gh-b[aria-expanded=true]{background:var(--hover)}
 .gh-b svg{color:var(--dim)}
 .gh-b svg:last-child{width:12px;height:12px}
-.gh-b+.gh-b{border-color:var(--line);background:var(--surface)}
-.gh-b+.gh-b>svg:first-child{color:var(--accent)}
+.gh-b.gh-br{border-color:var(--line);background:var(--surface)}
+.gh-b.gh-br>svg:first-child{color:var(--accent)}
 .gh-l{font-weight:600;font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .gh-sync[hidden],.gh-b[hidden]{display:none}
 .gh-sync{display:flex;align-items:center;gap:2px;margin-left:8px;padding-left:8px;border-left:1px solid var(--line);min-width:0}
@@ -69,6 +69,13 @@ html[data-scheme=light] :is(.gs,.gm,.ga){color-scheme:light}
 .cs{position:sticky;top:0;z-index:1;display:flex;align-items:center;gap:6px;height:30px;padding:0 2px 0 8px;background:var(--surface);font-size:11px;font-weight:600;letter-spacing:.05em;text-transform:uppercase;color:var(--faint)}
 .cs-n{padding:0 6px;border-radius:99px;background:var(--sel-bg-quiet);font-size:10.5px;letter-spacing:0;color:var(--dim)}
 .cs .g-icon-btn{width:24px;height:24px}
+.cs-fold{width:100%;border:0;border-radius:6px;padding-left:4px;text-align:left;cursor:pointer}
+.cs-fold:hover:not(:disabled){color:var(--dim)}
+.cs-fold:disabled{cursor:default}
+.cs-fold:focus-visible{outline:2px solid var(--accent);outline-offset:-2px}
+.cs-fold .tr-tw{width:12px;height:12px;flex:none;transition:transform .12s}
+.cs-fold .tr-tw.open{transform:rotate(90deg)}
+.cs-fold:disabled .tr-tw{opacity:.4}
 .cl-more{padding:8px;font-size:12px;color:var(--faint)}
 .dm{padding:32px 20px;text-align:center;color:var(--dim);font:13px/1.5 var(--font);white-space:normal}
 .dm.warn{color:var(--warn)}
@@ -224,6 +231,8 @@ html[data-scheme=light] :is(.gs,.gm,.ga){color-scheme:light}
 .gm-gap{width:16px;flex:none}
 .gm-find{display:block;width:calc(100% - 8px);margin:4px}
 .gm-list{max-height:320px;overflow:auto}
+/* What a search matched: in a name (the Branches list, the branch menus) and in Commits (screen.js marked). */
+:where(.gs,.gm) mark.hit{padding:0;border-radius:2px;background:color-mix(in srgb,var(--accent) 32%,transparent);color:inherit;font-weight:600}
 .gm-e{padding:8px 10px 4px}
 .gm-none{padding:10px;font-size:12.5px;color:var(--dim)}
 dialog.ga{width:min(440px,calc(100vw - 40px));padding:18px 18px 16px;border:1px solid var(--border);border-radius:12px;background:var(--surface-2);color:var(--text);box-shadow:0 16px 48px rgb(0 0 0 / .35);font:13.5px/1.5 var(--font)}
@@ -251,7 +260,7 @@ dialog.ga::backdrop{background:rgb(0 0 0 / .42)}
 .gh .gh-home[aria-pressed=true]{background:var(--sel-bg);color:var(--text)}
 .gh .gh-nav{width:26px;height:28px;color:var(--dim)}
 .gh .gh-nav:disabled{opacity:.35;cursor:default}
-.gh .gh-nav+.gh-home{margin-left:4px}
+.gh .gh-b+.gh-nav{margin-left:6px}
 .hm{max-width:880px;margin:0 auto;padding:24px 24px 40px}
 .hm-h{display:flex;align-items:flex-end;gap:16px;margin-bottom:14px}
 .hm-h>div:first-child{flex:1 1 auto;min-width:0}
@@ -438,3 +447,130 @@ dialog.ga::backdrop{background:rgb(0 0 0 / .42)}
 .bl-h{display:flex;align-items:center;gap:8px;min-height:38px;padding:0 8px 0 14px;border-bottom:1px solid var(--line)}
 .bl-h .g-icon-btn{width:28px;height:28px}
 .bb>.fh>.rv{flex:1 1 auto;min-height:0}
+
+/* Changes: on top, in one row as high as the pane's header beside it, the branch checked out
+   and Fetch, Pull and Push; a button with nothing to do is its icon. What is under way or failed
+   takes a line under them. */
+.cs-sy{display:flex;flex-wrap:wrap;align-items:center;gap:0 4px;min-height:38px;padding:0 6px 0 8px;border-bottom:1px solid var(--line)}
+.cs-sy .gh-br{flex:0 1 auto;max-width:170px;height:26px}
+.cs-sy .gh-sync{flex:1 0 auto;flex-wrap:wrap;justify-content:flex-end;margin:0;padding:0;border:0}
+.cs-sy .gh-sync .btn{height:26px;padding:0 8px}
+.cs-sy .gh-sync .btn.quiet{font-size:0;gap:0;padding:0 6px}
+.cs-sy :is(.gh-busy,.gh-s.err){display:block;order:9;flex-basis:100%;margin:0 0 6px;white-space:normal}
+/* A diff's pane with nothing picked has no header to show. */
+.dv-h:has(> .dv-t:empty):has(> .dv-x:empty){display:none}
+/* Files' chip says which branch is read: quiet while it is the one checked out, a chip with
+   Not checked out when it is another. */
+.fs-ref.same{border-color:transparent;background:none;color:var(--dim);font-weight:500}
+.fs-ref.same:hover{background:var(--hover);color:var(--text)}
+.bb>.bt-tree{flex:1 1 auto;min-height:0}
+.bt-crumb{flex:0 1 auto;min-width:0;margin-left:auto;align-self:center}
+.bt{align-items:stretch}
+.bh-up{flex:0 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:12px;color:var(--faint)}
+
+
+/* Commits' search: what to look in, then the field; how many it found under them. */
+.hs-q{display:flex;flex-basis:100%;min-width:0}
+.hs-sc{display:inline-flex;align-items:center;gap:5px;flex:none;height:28px;padding:0 7px 0 8px;border:1px solid var(--field-border);border-right:0;border-radius:7px 0 0 7px;background:var(--surface-2);color:var(--dim);font-size:12px;cursor:pointer}
+.hs-sc:hover{color:var(--text)}
+.gs .hs-sc svg{width:13px;height:13px}
+.gs .hs-sc svg:last-child{width:10px;height:10px}
+.hs-q .hs-f{flex:1 1 auto;border-radius:0 7px 7px 0}
+.hs-n:not(:empty){padding:6px 14px 2px;font-size:12px;color:var(--dim)}
+
+/* Editing a file: a bar (what is edited, saved or not, Cancel, Save), then numbered lines beside
+   the field, in the code's own face. */
+.ed{grid-column:1/-1;display:flex;flex-direction:column;height:100%;min-height:0;font-family:var(--font)}
+.ed-b{display:flex;align-items:center;gap:8px;padding:6px 10px 6px 14px;border-bottom:1px solid var(--line);background:color-mix(in srgb,var(--accent) 8%,transparent);font-size:12.5px}
+.gs .ed-b>svg{width:14px;height:14px;color:var(--accent)}
+.ed-s{color:var(--faint)}
+.ed-w{flex:1 1 auto;min-height:0;display:flex}
+.ed-g{flex:none;margin:0;padding:8px 10px 40px 8px;min-width:5ch;overflow:hidden;text-align:right;color:var(--faint);font:12px/1.5 var(--code);user-select:none;background:color-mix(in srgb,var(--text) 3%,transparent)}
+.ed-t{flex:1 1 auto;min-width:0;margin:0;padding:8px 12px 40px;border:0;outline:none;resize:none;background:var(--surface);color:var(--text);font:13px/1.5 var(--code);white-space:pre;overflow:auto;tab-size:4}
+.ed-g{font-size:13px}
+.ed-draft{display:flex;align-items:center;gap:8px;margin:8px 12px;padding:6px 10px;border-radius:8px;background:color-mix(in srgb,var(--warn) 12%,transparent);color:var(--warn);font:12.5px var(--font)}
+.gs .ed-draft svg{width:14px;height:14px}
+.ed-draft span{flex:1 1 auto}
+.fv:has(.ed){display:flex;overflow:hidden}
+.fv>.ed{flex:1 1 auto;height:auto}
+.ch-m>.ch-ed{flex:1 1 auto;min-height:0;display:flex}
+.ch-ed>.ed{flex:1 1 auto}
+/* Changes: the file open to edit at once; its bar as high as the pane's header, the line
+   numbers of what changed since the last commit tinted, as an editor's gutter. */
+.ed-b.live{min-height:38px;padding:0 8px 0 12px;background:none}
+.ed-b.live .dv-n{font-size:13px}
+.ed-b .ed-mode button{height:24px;font-size:12px}
+.ed-b [hidden]{display:none}
+.ed-g .gm-a{color:var(--ok);box-shadow:inset -3px 0 0 var(--ok)}
+
+.ed-g .gm-m{color:var(--warn);box-shadow:inset -3px 0 0 var(--warn)}
+.ed-g .gm-d{box-shadow:inset -3px -2px 0 var(--err)}
+.ed-g:has(>span){padding-right:0}
+.ed-g>span{display:inline-block;width:100%;padding-right:10px}
+
+/* Commits: a filter bar across the place, the list and the commit under it. */
+.cols.hx{grid-template-rows:auto minmax(0,1fr)}
+.hx-b{grid-column:1/-1;position:relative;display:flex;align-items:center;gap:10px;min-height:46px;padding:8px 12px;border-bottom:1px solid var(--line)}
+.hx-b .hs-q{flex:0 1 560px;min-width:220px;position:relative}
+.hx-b .hs-f{height:30px;padding-right:30px}
+.hx-b .hs-sc{height:30px}
+.hx-b .hs-x{position:absolute;right:3px;top:3px;width:24px;height:24px}
+.hx-b .hs-x[hidden]{display:none}
+.hx-b .g-seg{flex:none}
+.hx-b .g-seg button{height:26px;font-size:12px;flex:none;padding:0 12px}
+.hx-b .hs-n{padding:0;margin-left:auto;white-space:nowrap}
+.hx>.hs{border-top:0}
+/* While git looks: a line runs under the bar, the list that is there dims. */
+.hx-run{position:absolute;left:0;right:0;bottom:-1px;height:2px;overflow:hidden;pointer-events:none}
+.hx.busy .hx-run::after{content:"";position:absolute;top:0;bottom:0;width:30%;background:var(--accent);animation:hx-run 1s ease-in-out infinite}
+@keyframes hx-run{0%{left:-30%}100%{left:100%}}
+.hx.busy .hs-l,.hx.busy .hd{opacity:.55;transition:opacity .15s .1s}
+@media (prefers-reduced-motion:reduce){.hx.busy .hx-run::after{animation:none;left:0;width:100%;opacity:.6}}
+.dv-hint{flex:0 3 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;font-size:11.5px;color:var(--faint)}
+.dv-hint::before{content:"· "}
+.ch-m .dv-b .dl,.ch-m .dv-b .dl2{cursor:text}
+
+/* Commits' filters: the branch, the words (what to look in by its button), the author, a file,
+   the days, a commit's id; all in one bar that wraps when narrow. */
+.hx-b{flex-wrap:wrap;gap:8px}
+.hx-b .hx-br{height:30px;max-width:200px}
+.hx-b .hs-q{flex:1 1 260px;max-width:420px;min-width:200px}
+.hx-f{height:30px;min-width:0;padding:0 8px;border:1px solid var(--field-border);border-radius:7px;background:var(--surface);font-size:12.5px;color:var(--text)}
+.hs-q .hx-q{flex:1 1 auto;border-radius:0 7px 7px 0}
+.hx-l{display:inline-flex;align-items:center;gap:6px;height:30px;padding-left:8px;border:1px solid var(--field-border);border-radius:7px;background:var(--surface);color:var(--faint);font-size:12px;cursor:text}
+.gs .hx-l svg{width:13px;height:13px}
+.hx-l .hx-f{height:28px;border:0;background:none;padding-left:0}
+.hx-l .hx-a,.hx-l .hx-p{width:130px}
+.hx-l .hx-i{width:90px;font-family:var(--mono)}
+.hx-l.hx-dl .hx-f{width:118px;color-scheme:inherit}
+.hx-hash{font-weight:600}
+.hx-l:focus-within,.hx-b .hs-q:focus-within .hx-f{border-color:var(--accent)}
+.hx-b .hx-clear[hidden]{display:none}
+/* A commit's id given: the other filters dim and wait; the id's field stands out. */
+.hx-b>:is(.bp,.hs-q,.hx-l){transition:opacity .15s}
+.hx-b>.off{opacity:.38;pointer-events:none}
+.hx-il:has(.hx-i:not(:placeholder-shown)){border-color:var(--accent)}
+
+/* ---- Commits' filter bar, settled (2026-12-21): every field one look, 34 px, a soft border, a
+   gentle ring on focus; widths by what each holds: the branch and the days as they are, the id
+   one hash wide, the words the widest, the author half of that; the count and Clear at the end. */
+.hx-b{gap:8px;padding:10px 12px}
+.hx-b>*{flex:none}
+.hx-b :is(.hx-br,.hs-q,.hx-l){height:34px;border:1px solid color-mix(in srgb,var(--text) 11%,transparent);border-radius:8px;background:color-mix(in srgb,var(--text) 4%,var(--surface));transition:border-color .15s,box-shadow .15s,background .15s,opacity .15s}
+.hx-b :is(.hx-br,.hs-q,.hx-l):hover{border-color:color-mix(in srgb,var(--text) 20%,transparent)}
+.hx-b :is(.hs-q,.hx-l):focus-within,.hx-b .hx-br[aria-expanded=true]{border-color:color-mix(in srgb,var(--accent) 65%,transparent);box-shadow:0 0 0 3px color-mix(in srgb,var(--accent) 16%,transparent);background:var(--surface)}
+.hx-b .hx-br{max-width:190px;padding:0 10px;font-size:13px}
+.hx-b .hx-il{flex:0 0 200px}
+.hx-b .hs-q{display:flex;align-items:center;flex:2 1 320px;min-width:240px;max-width:none;overflow:hidden}
+.hx-b .hx-l:not(.hx-il):not(.hx-dl){flex:1 1 200px;min-width:170px;max-width:300px}
+.hx-b .hx-l{padding-left:10px;gap:7px}
+.hx-b .hx-l .hx-f,.hx-b .hs-q .hx-f{flex:1 1 auto;width:auto;min-width:0;height:32px;padding:0 10px 0 0;border:0;border-radius:0;background:none;font-size:13px;outline:none}
+.hx-b .hs-q .hs-sc{height:32px;padding:0 6px 0 10px;border:0;border-right:1px solid color-mix(in srgb,var(--text) 10%,transparent);border-radius:0;background:none}
+.hx-b .hs-q .hx-q{padding-left:10px}
+.hx-b .hx-l.hx-dl .hx-f{flex:none;width:128px}
+.hx-b .hx-il .hx-f{font-family:var(--mono)}
+.hx-b .hx-f::placeholder{color:var(--faint)}
+.hx-b .hx-f:focus-visible{outline:none}
+.hx-b .hs-n{margin-left:auto}
+.hx-b>.g-grow{display:none}
+.hx-b .hx-il:has(.hx-i:not(:placeholder-shown)){border-color:color-mix(in srgb,var(--accent) 65%,transparent)}

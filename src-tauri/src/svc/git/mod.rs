@@ -262,6 +262,48 @@ pub fn unstage(dir: &Path, args: &Value) -> Res {
     Ok(json!(true))
 }
 
+/// `{ paths }` from now on ignored: a line each at the end of the top `.gitignore` (made when
+/// there is none; `/` before it, so it names that file and no other of that name; a leading `#`
+/// or `!` and trailing spaces escaped), and those git tracked taken out of it (`rm --cached`):
+/// the files stay in the folder, and the next commit says they are gone.
+pub fn ignore(dir: &Path, args: &Value) -> Res {
+    let paths = paths_arg(args, "paths")?;
+    if paths.is_empty() {
+        return Err(Error::Bad("paths: the files to ignore".into()));
+    }
+    let lock = writing(dir);
+    let _one = lock.lock().unwrap_or_else(|e| e.into_inner());
+    let file = dir.join(".gitignore");
+    let mut text = std::fs::read_to_string(&file).unwrap_or_default();
+    let have: std::collections::HashSet<String> = text.lines().map(|l| l.trim_end().to_string()).collect();
+    let crlf = text.contains("\r\n");
+    let nl = if crlf { "\r\n" } else { "\n" };
+    if !text.is_empty() && !text.ends_with('\n') {
+        text.push_str(nl);
+    }
+    for p in &paths {
+        let p = p.replace('\\', "/");
+        let mut line = String::from("/");
+        for (i, c) in p.chars().enumerate() {
+            if (i == 0 && (c == '#' || c == '!')) || matches!(c, '*' | '?' | '[' | '\\') {
+                line.push('\\');
+            }
+            line.push(c);
+        }
+        let n = line.trim_end_matches(' ').len();
+        if n < line.len() {
+            line = format!("{}{}", &line[..n], "\\ ".repeat(line.len() - n));
+        }
+        if !have.contains(&line) {
+            text.push_str(&line);
+            text.push_str(nl);
+        }
+    }
+    std::fs::write(&file, text).map_err(|e| Error::Git(e.to_string()))?;
+    need(Run::write(dir, ["rm", "--cached", "-r", "-q", "--ignore-unmatch", FROM_STDIN[0], FROM_STDIN[1]]).literal().stdin(on_stdin(&paths)).go()?)?;
+    Ok(json!(true))
+}
+
 /// Throws away what is changed and not staged in `{ paths }` (each goes back to what is staged,
 /// or to HEAD), and deletes the new files of `{ untracked }`. Not undone: the page asks first.
 pub fn discard(dir: &Path, args: &Value) -> Res {
@@ -337,6 +379,27 @@ pub fn commit(dir: &Path, args: &Value) -> Res {
 
 fn remotes(dir: &Path) -> Vec<String> {
     Run::read(dir, ["remote"]).go().map(|o| o.text().lines().map(str::to_string).filter(|l| !l.is_empty()).collect()).unwrap_or_default()
+}
+
+/// Who wrote the commits, for the author field to suggest: `{ all? }` (every branch; else HEAD's).
+/// `{ authors: [{ name, email, commits }] }`, the most commits first, 500 at most.
+pub fn authors(dir: &Path, args: &Value) -> Res {
+    if !has_head(dir) {
+        return Ok(json!({ "authors": [] }));
+    }
+    let what = if flag(args, "all") { "--all" } else { "HEAD" };
+    let out = need(Run::read(dir, ["shortlog", "-sne", what, "--"]).go()?)?;
+    let mut list: Vec<Value> = out
+        .text()
+        .lines()
+        .filter_map(|line| {
+            let (n, who) = line.trim_start().split_once('\t')?;
+            let (name, email) = who.rsplit_once(" <").map_or((who, ""), |(n, e)| (n, e.trim_end_matches('>')));
+            Some(json!({ "name": name.trim(), "email": email, "commits": n.trim().parse::<u64>().unwrap_or(0) }))
+        })
+        .collect();
+    list.truncate(500);
+    Ok(json!({ "authors": list }))
 }
 
 /// The branches here and on the remotes, the tags, and the remotes' names: `{ branches, remotes }`,
@@ -474,9 +537,10 @@ pub fn sync(dir: &Path, args: &Value) -> Res {
     Ok(json!({ "said": said(&out) }))
 }
 
-/// Commits, the latest first: `{ ref?, all?, base?, skip?, limit?, path?, search? }`. Of `ref`
+/// Commits, the latest first: `{ ref?, all?, base?, skip?, limit?, paths?, file?, search?, author?, code?, since?, until? }`. Of `ref`
 /// (HEAD when none), of every branch with `all`, or those `ref` has that `base` has not; only
-/// those that touched `path`; only those whose message holds `search`. `{ commits, more }`.
+/// those that touched `paths`, or a file whose path holds `file` (any case, part of a name or a
+/// folder: the search field's); only those whose message holds `search`. `{ commits, more }`.
 pub fn log(dir: &Path, args: &Value) -> Res {
     if !has_head(dir) {
         return Ok(json!({ "commits": [], "more": false }));
@@ -487,8 +551,30 @@ pub fn log(dir: &Path, args: &Value) -> Res {
     // One more than asked: whether there are more.
     a.push(format!("-n{}", limit + 1).into());
     a.push(format!("--skip={skip}").into());
-    if let Some(s) = text_arg(args, "search") {
-        a.extend(["-i".into(), "--fixed-strings".into(), format!("--grep={s}").into()]);
+    // What to look for, each a plain string (never a pattern git reads): in the message, in the
+    // author's name or address, and in the changes themselves (`-S`: commits that add or take
+    // away that text).
+    let search = pattern(args, "search")?;
+    let author = pattern(args, "author")?;
+    let code = pattern(args, "code")?;
+    if search.is_some() || author.is_some() {
+        a.extend(["-i".into(), "--fixed-strings".into()]);
+    }
+    if let Some(s) = search {
+        a.push(format!("--grep={s}").into());
+    }
+    if let Some(s) = author {
+        a.push(format!("--author={s}").into());
+    }
+    if let Some(s) = code {
+        a.push(format!("-S{s}").into());
+    }
+    // A day each, YYYY-MM-DD, both ends kept: from its start, to its end.
+    if let Some(d) = day(args, "since")? {
+        a.push(format!("--since={d} 00:00:00").into());
+    }
+    if let Some(d) = day(args, "until")? {
+        a.push(format!("--until={d} 23:59:59").into());
     }
     let head = opt_rev(args, "ref")?;
     match (opt_rev(args, "base")?, flag(args, "all")) {
@@ -497,12 +583,61 @@ pub fn log(dir: &Path, args: &Value) -> Res {
         (None, false) => a.extend(head.map(OsString::from)),
     }
     a.push("--".into());
-    a.extend(paths_arg(args, "paths")?.iter().map(OsString::from));
-    let out = need(Run::read(dir, a).literal().go()?)?;
+    let paths = paths_arg(args, "paths")?;
+    let run = match pattern(args, "file")? {
+        None => {
+            a.extend(paths.iter().map(OsString::from));
+            Run::read(dir, a).literal()
+        }
+        // Part of a path: git's own matching, `*` across folders, any case; the text is the
+        // page's with git's wildcards escaped, so it is no pattern of the page's.
+        Some(_) if !paths.is_empty() => return Err(Error::Bad("file and paths: one or the other".into())),
+        Some(part) => {
+            a.push(format!(":(icase)*{}*", part_pathspec(part)).into());
+            Run::read(dir, a)
+        }
+    };
+    let out = need(run.go()?)?;
     let mut commits = parse::log(&out.stdout);
     let more = commits.len() as u64 > limit;
     commits.truncate(limit as usize);
     Ok(json!({ "commits": commits, "more": more }))
+}
+
+/// A day as `YYYY-MM-DD`, and nothing else git would read in a date.
+fn day<'a>(args: &'a Value, key: &str) -> Res<Option<&'a str>> {
+    match text_arg(args, key) {
+        None => Ok(None),
+        Some(d) if d.len() == 10 && d.bytes().enumerate().all(|(i, b)| if i == 4 || i == 7 { b == b'-' } else { b.is_ascii_digit() }) => Ok(Some(d)),
+        Some(_) => Err(Error::Bad(format!("{key}: a day, as 2026-12-21"))),
+    }
+}
+
+/// Part of a path as the text of a pathspec: git's wildcards taken as they are, each in a class
+/// of its own (`[*]`; a `\` would not do: git for Windows reads it as `/`), and a `\` as `/` (a
+/// Windows path typed in). A `]` outside a class is itself already.
+fn part_pathspec(part: &str) -> String {
+    let mut out = String::with_capacity(part.len() + 8);
+    for ch in part.trim_matches(['/', '\\']).chars() {
+        match ch {
+            '\\' => out.push('/'),
+            '*' | '?' | '[' => {
+                out.push('[');
+                out.push(ch);
+                out.push(']');
+            }
+            _ => out.push(ch),
+        }
+    }
+    out
+}
+
+/// A string to look for in a log: one line, 200 characters at most.
+fn pattern<'a>(args: &'a Value, key: &str) -> Res<Option<&'a str>> {
+    match text_arg(args, key) {
+        Some(s) if s.len() > 200 || s.contains(['\0', '\n', '\r']) => Err(Error::Bad(format!("{key}: one line of 200 characters at most"))),
+        other => Ok(other),
+    }
 }
 
 /// One commit whole: `{ commit }`. Who, when, the message, and the files it changed against its
@@ -621,6 +756,9 @@ pub fn tree(dir: &Path, args: &Value) -> Res {
 /// for a file that holds a NUL near its start; `cut` past what a page draws; `exact: false` when
 /// it is not UTF-8 throughout.
 pub fn file(dir: &Path, args: &Value) -> Res {
+    if flag(args, "work") {
+        return work_read(dir, args);
+    }
     let path = text_arg(args, "path").ok_or_else(|| Error::Bad("path: a file of the repository".into()))?;
     let what = at(args, Some(path))?;
     let size = need(Run::read(dir, ["cat-file", "-s", &what]).go()?)?.text().trim().parse::<u64>().unwrap_or(0);
@@ -697,6 +835,122 @@ pub fn summary(dir: &Path, _args: &Value) -> Res {
         v["remote"] = json!(parse::bare_url(&o.text()));
     }
     Ok(v)
+}
+
+/// The largest file the page reads or writes in the working folder, as text.
+const MAX_EDIT: u64 = 2 << 20;
+
+/// File `{ path }` of the working folder, where the page may read and write it: inside the
+/// repository once links are followed (a folder linked from elsewhere is not), never in git's
+/// own folder, an existing regular file (not a link).
+pub fn work_file(dir: &Path, args: &Value) -> Res<PathBuf> {
+    let rel = text_arg(args, "path").ok_or_else(|| Error::Bad("path: a file of the repository".into()))?;
+    let rel = parse::rel_path(rel).map_err(bad)?;
+    if rel.split(['/', '\\']).any(|part| part.eq_ignore_ascii_case(".git")) {
+        return Err(Error::Bad("a file of git's own folder is not the page's".into()));
+    }
+    let place = dir.join(rel.replace('/', std::path::MAIN_SEPARATOR_STR));
+    let meta = std::fs::symlink_metadata(&place).map_err(|_| Error::Git(format!("{rel} is not in the working folder")))?;
+    if !meta.file_type().is_file() {
+        return Err(Error::Bad(format!("{rel} is not a file (a folder or a link)")));
+    }
+    let top = std::fs::canonicalize(dir).map_err(|e| Error::Git(e.to_string()))?;
+    let real = std::fs::canonicalize(&place).map_err(|e| Error::Git(e.to_string()))?;
+    if !real.starts_with(&top) {
+        return Err(Error::Bad(format!("{rel} is outside the repository")));
+    }
+    Ok(place)
+}
+
+/// How a text file's lines end and whether it starts with a byte order mark: kept on a write.
+fn shape(bytes: &[u8]) -> (bool, bool) {
+    let bom = bytes.starts_with(&[0xEF, 0xBB, 0xBF]);
+    let lf = bytes.iter().filter(|b| **b == b'\n').count();
+    let crlf = bytes.windows(2).filter(|w| w == b"\r\n").count();
+    (bom, lf > 0 && crlf * 2 > lf)
+}
+
+fn is_binary(bytes: &[u8]) -> bool {
+    bytes[..bytes.len().min(8000)].contains(&0)
+}
+
+/// `git.file` with `{ work: true }`: the file as the working folder has it now, to edit. `{ text,
+/// size, binary, crlf, bom, exact }`; `text` with `\n` lines and no mark, as the page edits it.
+fn work_read(dir: &Path, args: &Value) -> Res {
+    let place = work_file(dir, args)?;
+    let size = std::fs::metadata(&place).map(|m| m.len()).unwrap_or(0);
+    if size > MAX_EDIT {
+        return Err(Error::Bad(format!("the file is larger than {} MB, too large to edit here", MAX_EDIT >> 20)));
+    }
+    let bytes = std::fs::read(&place).map_err(|e| Error::Git(e.to_string()))?;
+    if is_binary(&bytes) {
+        return Ok(json!({ "text": null, "size": size, "binary": true }));
+    }
+    let (bom, crlf) = shape(&bytes);
+    let body = if bom { &bytes[3..] } else { &bytes[..] };
+    let exact = std::str::from_utf8(body).is_ok();
+    let text = String::from_utf8_lossy(body).replace("\r\n", "\n");
+    Ok(json!({ "text": text, "size": size, "binary": false, "crlf": crlf, "bom": bom, "exact": exact }))
+}
+
+/// Writes `{ path, text }` over a text file of the working folder, its line ends and byte order
+/// mark as they were; through a file beside it, so a failed write leaves the file whole. Refused
+/// for a file that is not UTF-8 throughout (the page's text would replace its odd bytes).
+pub fn write(dir: &Path, args: &Value) -> Res {
+    let place = work_file(dir, args)?;
+    let text = args.get("text").and_then(Value::as_str).ok_or_else(|| Error::Bad("text: the file's new text".into()))?;
+    if text.len() as u64 > MAX_EDIT {
+        return Err(Error::Bad(format!("the text is larger than {} MB", MAX_EDIT >> 20)));
+    }
+    let lock = writing(dir);
+    let _one = lock.lock().unwrap_or_else(|e| e.into_inner());
+    let old = std::fs::read(&place).map_err(|e| Error::Git(e.to_string()))?;
+    if old.len() as u64 > MAX_EDIT || is_binary(&old) {
+        return Err(Error::Bad("not a text file this can edit".into()));
+    }
+    let (bom, crlf) = shape(&old);
+    if std::str::from_utf8(if bom { &old[3..] } else { &old[..] }).is_err() {
+        return Err(Error::Bad("the file is not UTF-8 throughout: edit it in an editor that keeps its bytes".into()));
+    }
+    let lf = text.replace("\r\n", "\n");
+    let body = if crlf { lf.replace('\n', "\r\n") } else { lf };
+    let mut bytes = Vec::with_capacity(body.len() + 3);
+    if bom {
+        bytes.extend_from_slice(&[0xEF, 0xBB, 0xBF]);
+    }
+    bytes.extend_from_slice(body.as_bytes());
+    let name = place.file_name().map(|n| n.to_string_lossy().into_owned()).unwrap_or_default();
+    let temp = place.with_file_name(format!(".{name}.glyx-edit"));
+    std::fs::write(&temp, &bytes).map_err(|e| Error::Git(e.to_string()))?;
+    if let Err(e) = std::fs::rename(&temp, &place) {
+        let _ = std::fs::remove_file(&temp);
+        return Err(Error::Git(e.to_string()));
+    }
+    Ok(json!({ "size": bytes.len() }))
+}
+
+/// Kinds of file Windows runs rather than shows when opened with "its" program: never opened so.
+const RUNS: &[&str] = &[
+    "exe", "com", "bat", "cmd", "ps1", "psm1", "psd1", "vbs", "vbe", "js", "jse", "wsf", "wsh", "hta", "msi", "msp", "scr", "cpl", "pif", "lnk", "url", "reg", "jar", "appref-ms", "application", "gadget", "msc", "inf", "ins", "sct", "shb", "shs", "chm", "xll", "dll", "sys",
+];
+
+/// Whether `path` is one Windows would run when opened with its program.
+pub fn runs(path: &Path) -> bool {
+    path.extension().and_then(|e| e.to_str()).is_some_and(|e| RUNS.iter().any(|r| r.eq_ignore_ascii_case(e))) || path.extension().is_none()
+}
+
+/// Visual Studio Code's program, where its installer puts it (for this user, then for all).
+pub fn vscode() -> Option<PathBuf> {
+    let mut places = Vec::new();
+    if let Some(local) = std::env::var_os("LOCALAPPDATA") {
+        places.push(PathBuf::from(local).join("Programs").join("Microsoft VS Code").join("Code.exe"));
+    }
+    for key in ["ProgramFiles", "ProgramFiles(x86)"] {
+        if let Some(pf) = std::env::var_os(key) {
+            places.push(PathBuf::from(pf).join("Microsoft VS Code").join("Code.exe"));
+        }
+    }
+    places.into_iter().find(|p| p.is_file())
 }
 
 /// Where `{ path }` of the repository is on this computer (the repository's folder with none):

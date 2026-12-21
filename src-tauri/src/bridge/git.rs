@@ -84,7 +84,7 @@ fn repo_id(args: &Value) -> CallResult<String> {
 fn reads(method: Method, args: &Value) -> bool {
     use Method::*;
     match method {
-        GitStatus | GitDiff | GitBranches | GitLog | GitShow | GitCompare | GitTree | GitFile | GitBlame | GitSummary => true,
+        GitStatus | GitDiff | GitBranches | GitLog | GitShow | GitCompare | GitTree | GitFile | GitBlame | GitSummary | GitAuthors => true,
         GitStash => matches!(args.get("do").and_then(Value::as_str), None | Some("list")),
         _ => false,
     }
@@ -127,6 +127,24 @@ pub async fn in_repo(c: &Call<'_>, method: Method, args: &Value) -> CallResult<V
             GitTree => git::tree(dir, &args),
             GitFile => git::file(dir, &args),
             GitBlame => git::blame(dir, &args),
+            GitAuthors => git::authors(dir, &args),
+            GitWrite => git::write(dir, &args),
+            GitIgnore => git::ignore(dir, &args),
+            // `git.openWith`: `{ path, with: "code" | "default" }`, a text file of the working
+            // folder in Visual Studio Code, or in the program Windows has for it; never one Windows
+            // would run (git::runs). On a click only (frame-calls.js).
+            GitOpenWith => {
+                let place = git::work_file(dir, &args).map_err(told)?;
+                return match args.get("with").and_then(Value::as_str).unwrap_or("default") {
+                    "code" => {
+                        let code = git::vscode().ok_or_else(|| CallError::new(Code::NotFound, "Visual Studio Code is not installed"))?;
+                        std::process::Command::new(code).arg(&place).spawn().map(|_| json!(true)).or_internal()
+                    }
+                    "default" if git::runs(&place) => Err(CallError::new(Code::Failed, "this kind of file would run, not open: open it in an editor instead")),
+                    "default" => app.opener().open_path(place.to_string_lossy(), None::<&str>).map(|()| json!(true)).or_internal(),
+                    other => Err(CallError::bad_args(format!("with: code or default (got {other:?})"))),
+                };
+            }
             GitSummary => git::summary(dir, &args),
             GitStash => git::stash(dir, &args),
             // `git.open`: `{ path? }` shown in Explorer (the repository's folder with none). Never

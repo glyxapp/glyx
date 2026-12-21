@@ -34,7 +34,7 @@ const GitScreen = (() => {
     sel: null,
     amend: false,
     hist: { all: false, search: "", commits: [], rows: [], lanes: [], more: false, loading: false, loaded: false, sel: null, detail: null, turn: 0 },
-    br: { list: null, remotes: [], filter: "", sel: null, base: null, mergeBase: true, part: "files", cmp: null, commits: null },
+    br: { list: null, remotes: [], filter: "", fold: new Set(), sel: null, base: null, mergeBase: true, part: "files", cmp: null, commits: null },
     // Stashes, under Changes: `pane` while the one picked is shown on the right.
     st: { list: null, sel: null, pane: false },
   };
@@ -73,7 +73,7 @@ const GitScreen = (() => {
       if (!target) return title.replaceChildren();
       const f = target.file;
       const [name, dir] = GitDiff.split(f.path);
-      U.put(title, U.tag(target.letter), el("b", "dv-n", name), el("span", "dv-d", dir), f.orig ? el("span", "dv-o", T("renamedFrom", { name: f.orig })) : null);
+      U.put(title, U.tag(target.letter), el("b", "dv-n", name), el("span", "dv-d", dir), f.orig ? el("span", "dv-o", T("renamedFrom", { name: f.orig })) : null, target.hint ? el("span", "dv-hint", target.hint) : null);
       title.title = f.path;
       const seg = el("div", "g-seg");
       for (const [split, label] of [[false, T("inlineView")], [true, T("splitView")]]) {
@@ -88,10 +88,13 @@ const GitScreen = (() => {
         { label: T("fullFile"), checked: V.full, run: () => setView({ full: !V.full }) },
         "-",
         { label: T("copyPath"), icon: "copy", run: () => host.clipboard.write(f.path).then(() => U.note(T("copied")), U.fail) },
+        { label: T("copyFileName"), icon: "copy", run: () => host.clipboard.write(name).then(() => U.note(T("copied")), U.fail) },
+        f.status !== "D" && { label: T("copyContent"), icon: "copy", run: () => copyContent(f.path, target.contentRef ?? null) },
         { label: T("showFolder"), icon: "folder", run: () => host.git.open({ repo: repo(), path: f.path }).catch(U.fail) },
         ...(target.items?.length ? ["-", ...target.items] : []),
       ];
-      tools.append(...(target.buttons || []), seg, U.iconBtn("dots", T("more"), (e, b) => U.menu(b, items, { right: true })), ...(target.end || []));
+      // How to look (the view, Open with, more), then what to do with it, the main thing last.
+      tools.append(...(target.buttons || []), seg, ...(target.lead || []), U.iconBtn("dots", T("more"), (e, b) => U.menu(b, items, { right: true })), ...(target.actions || []), ...(target.end || []));
     }
 
     /**
@@ -170,7 +173,13 @@ const GitScreen = (() => {
       const added = files.reduce((n, f) => n + (f.added || 0), 0);
       const deleted = files.reduce((n, f) => n + (f.deleted || 0), 0);
       const head = el("div", "rv-h", T("filesN", { n: files.length }), " ", el("b", "g-up", `+${added}`), " ", el("b", "g-down", `−${deleted}`));
-      list.replaceChildren(head, ...files.map((f) => U.fileRow(f, { letter: f.status, selected: f.path === sel, key: f.path, counts: [f.added, f.deleted], onPick: pick })));
+      list.replaceChildren(head, ...files.map((f) => {
+        const row = U.fileRow(f, { letter: f.status, selected: f.path === sel, key: f.path, counts: [f.added, f.deleted], onPick: pick });
+        // Which version a right-click copies the content of (see changeTarget).
+        const ref = make?.(f)?.contentRef;
+        row.dataset.ref = ref == null ? "" : ref;
+        return row;
+      }));
     }
     function pick(f) {
       sel = f.path;
@@ -195,6 +204,9 @@ const GitScreen = (() => {
       key: `${prefix}:${f.path}`,
       file: f,
       letter: f.status,
+      // Its content, for Copy file content: at that commit, at the head of the range, or the
+      // working folder's (null) when the range ends there.
+      contentRef: args.of === "commit" ? args.commit : args.of === "range" ? args.head || null : null,
       load: (o) => host.git.diff({ repo: repo(), paths: f.orig ? [f.orig, f.path] : [f.path], ...args, ...o }),
     };
   }
@@ -210,7 +222,7 @@ const GitScreen = (() => {
     P.home.setAttribute("aria-pressed", String(V.home));
     P.home.hidden = !S.repos.length;
     // Home lists every repository: nothing of the open one's branch or sync over it.
-    P.branch.hidden = !r || !st || V.home;
+    P.branch.hidden = !r || !st;
     P.sync.hidden = V.home;
     P.branch.replaceChildren(U.ico("branch"), el("span", "gh-l", Git.branchOf(st)), U.ico("chevron"));
     P.branch.disabled = busy;
@@ -219,13 +231,19 @@ const GitScreen = (() => {
       const state = st.gone ? T("gone") : !st.upstream ? (st.branch ? T("noUpstream") : "") : !st.ahead && !st.behind ? T("upToDate", { upstream: st.upstream }) : "";
       if (S.busy) sync.push(el("span", "gh-busy", S.busy));
       else if (S.error) sync.push(el("span", "gh-s err", S.error.message || String(S.error)));
-      else if (state) sync.push(el("span", "gh-s", state));
+      // How the branch stands with its remote: said on the branch's chip (hover), so the row
+      // stays one line; what is under way or failed stays in sight under it.
+      P.branch.title = state ? `${Git.branchOf(st)}\n${state}` : Git.branchOf(st);
       const fetch = U.btn(T("fetch"), () => syncNow("fetch"), "quiet", "fetch");
       const pull = U.btn(st.behind ? `${T("pull")} ${st.behind}` : T("pull"), () => syncNow("pull"), st.behind ? "hot" : "quiet", "down");
       const push = U.btn(!st.upstream && st.branch ? T("publish") : st.ahead ? `${T("push")} ${st.ahead}` : T("push"), () => syncNow("push"), st.ahead || (!st.upstream && st.branch) ? "hot" : "quiet", "up");
       pull.disabled = busy || !st.upstream || st.gone;
       push.disabled = busy || !st.branch || !st.oid;
       fetch.disabled = busy;
+      // A button with nothing to do is its icon alone: named on hover.
+      fetch.title = T("fetch");
+      pull.title = st.behind ? T("pullN", { n: st.behind }) : T("pull");
+      push.title = !st.upstream && st.branch ? T("publish") : st.ahead ? T("pushN", { n: st.ahead }) : T("push");
       const more = U.iconBtn("dots", T("more"), (e, b) =>
         U.menu(b, [
           { label: T("pullRebase"), icon: "down", disabled: pull.disabled, run: () => syncNow("pull", { how: "rebase" }) },
@@ -283,7 +301,30 @@ const GitScreen = (() => {
     Git.remove(r.id).catch(U.fail);
   }
 
-  /** A menu of branches to move to, with a field that narrows it. */
+  /**
+   * `text` in a span of class `cls`, each place `q` is found in it (any case) a <mark>: what a
+   * search matched, shown as it is typed. `q` is lower case, as the fields keep it.
+   */
+  function marked(cls, text, q) {
+    return el("span", cls, ...marks(text, q));
+  }
+  /** `text` in parts for el(): text, and a <mark> where `q` is found. */
+  function marks(text, q) {
+    text = text ?? "";
+    const low = text.toLowerCase();
+    // A letter whose lower case is longer (İ) would shift the places: then nothing is marked.
+    if (!q || low.length !== text.length) return [text];
+    const parts = [];
+    let at = 0;
+    for (let i = low.indexOf(q); i >= 0; i = low.indexOf(q, at)) {
+      if (i > at) parts.push(text.slice(at, i));
+      parts.push(el("mark", "hit", text.slice(i, i + q.length)));
+      at = i + q.length;
+    }
+    if (at < text.length) parts.push(text.slice(at));
+    return parts;
+  }
+
   /**
    * A field that narrows a list of branches as it is typed, the list in groups (here, on the
    * remotes, tags): Enter takes the first, the arrows move through them. `[find, list]` for a menu.
@@ -304,7 +345,7 @@ const GitScreen = (() => {
         if (!of.length) continue;
         rows.push(el("div", "g-eyebrow gm-e", T(kind === "tag" ? "tags" : kind)));
         for (const x of of) {
-          const item = el("button", "g-mi", o.checked(x) ? U.ico("check") : el("span", "gm-gap"), el("span", "gm-l", x.name), el("span", "gm-h", U.rel(x.time)));
+          const item = el("button", "g-mi", o.checked(x) ? U.ico("check") : el("span", "gm-gap"), marked("gm-l", x.name, q), el("span", "gm-h", U.rel(x.time)));
           item.type = "button";
           item.title = x.name;
           item.setAttribute("role", "menuitem");
@@ -336,6 +377,7 @@ const GitScreen = (() => {
     const all = await branches();
     const cur = Git.branchOf(S.status);
     U.menu(b, [
+      el("div", "g-eyebrow gm-e", T("switchToBranch")),
       ...branchList({ all, kinds: ["local", "remote"], checked: (x) => x.current, pick: checkout }),
       "-",
       // Comparing is something done to a branch, not a place: it opens Branches at this one, its
@@ -459,14 +501,10 @@ const GitScreen = (() => {
   async function refMenu(b) {
     const all = await branches();
     const now = fsRef();
-    const items = [];
+    // Reading only: nothing is checked out from here (Switch to it is in Branches).
+    const items = [el("div", "g-eyebrow gm-e", T("viewFilesOf"))];
     if (V.fs.ref) items.push({ label: T("backToCurrent", { branch: Git.branchOf(S.status) }), icon: "undo", run: () => browse(null) }, "-");
-    for (const kind of ["local", "remote", "tag"]) {
-      const of = all.filter((x) => x.kind === kind).slice(0, 30);
-      if (!of.length) continue;
-      items.push(el("div", "g-eyebrow gm-e", T(kind === "tag" ? "tags" : kind)));
-      for (const x of of) items.push({ label: x.name, hint: U.rel(x.time), checked: x.name === now || (!V.fs.ref && x.current), run: () => browse(x.current ? null : x.name) });
-    }
+    items.push(...branchList({ all, kinds: ["local", "remote", "tag"], checked: (x) => x.name === now || (!V.fs.ref && x.current), pick: (x) => browse(x.current ? null : x.name) }));
     U.menu(b, items, { wide: true });
   }
 
@@ -516,6 +554,7 @@ const GitScreen = (() => {
     const cur = S.status?.branch;
     U.put(p.ref, U.ico("branch"), el("span", "fs-rn", fsLabel()), F.ref && F.ref !== cur ? el("span", "fs-rw", T("notCheckedOut")) : null, U.ico("chevron"));
     p.ref.title = T("browsingHint");
+    p.ref.classList.toggle("same", !F.ref || F.ref === cur);
     const out = treeRows();
     const top = p.list.scrollTop;
     host.ui.keepFocus(p.list, () => p.list.replaceChildren(...out));
@@ -633,6 +672,18 @@ const GitScreen = (() => {
     p.tools.replaceChildren();
     const sizeTag = el("span", "dv-d");
     drawCrumb(path, isDir, sizeTag);
+    // A file: Edit (in the working folder, on the branch checked out), Open with…
+    if (!isDir && F.entry?.kind !== "module") {
+      const here = !F.ref || F.ref === S.status?.branch;
+      const editing = F.editing === path;
+      const [edit, open] = editButtons(path, () => startEdit(path));
+      edit.disabled = !here;
+      edit.title = here ? T("editHint") : T("editOnlyHere", { branch: Git.branchOf(S.status) });
+      // Open with opens the working folder's file: on another branch it may differ, or not be.
+      open.disabled = !here;
+      if (!editing) p.tools.append(edit);
+      p.tools.append(open);
+    }
     p.tools.append(
       U.iconBtn("copy", T("copyPath"), () => host.clipboard.write(path || "/").then(() => U.note(T("copied")), U.fail)),
       U.iconBtn("folder", T("showFolder"), () => host.git.open({ repo: repo(), ...(path ? { path } : {}) }).catch(U.fail)),
@@ -653,6 +704,7 @@ const GitScreen = (() => {
     if (it === "compare") return fileCompare(path);
     if (it === "blame") return fileBlame(path);
     if (isDir) return folderView(path);
+    if (F.editing === path) return drawEditor(path);
     const key = `${repo()}|${fsRef()}|${path}`;
     if (F.shown === key && p.box.firstChild) return;
     F.shown = key;
@@ -691,6 +743,8 @@ const GitScreen = (() => {
       tail.push(more);
     }
     if (got.cut) tail.push(el("div", "dm warn fv-n", T("fileCut", { size: size(got.size) })));
+    // Edits not saved yet, kept while the user looked elsewhere: said over the file.
+    if (F.drafts?.has(path)) notes.unshift(el("div", "ed-draft", U.ico("pen"), el("span", "", T("draftKept")), U.btn(T("draftGoOn"), () => startEdit(path), "sm primary"), U.btn(T("draftDrop"), () => (F.drafts.delete(path), (F.shown = null), showTreeFile()), "sm quiet")));
     p.box.style.setProperty("--nw", nw);
     p.box.replaceChildren(...notes, ...rows, ...tail);
     p.box.scrollTop = 0;
@@ -750,6 +804,284 @@ const GitScreen = (() => {
     p.box.style.removeProperty("--nw");
     p.box.replaceChildren(el("div", "fd", el("div", "fd-r fd-h", el("span", ""), el("span", "fd-n", T("colName")), el("span", "fd-s", T("statSize"))), ...rows, got.more ? el("div", "cl-more", T("moreEntries")) : null));
     p.box.scrollTop = 0;
+  }
+
+  // ---- Editing a file of the working folder ----
+  /** Visual Studio Code, or the program Windows has for the file (host.git.openWith refuses what would run). */
+  function openWith(path, how) {
+    host.git.openWith({ repo: repo(), path, with: how }).then(() => U.note(T("openedIn", { name: GitDiff.split(path)[0] })), (e) => U.note(e?.code === "NOT_FOUND" && how === "code" ? T("noCode") : e?.message || String(e), "err"));
+  }
+
+  /** Edit mode for `path`: its text as the working folder has it now (a draft kept, if any). */
+  /** The working folder's text of `path`, to edit: `{ orig, text }` (a draft kept, if any), or null when it cannot be. */
+  async function readToEdit(path) {
+    const F = V.fs;
+    let got;
+    try {
+      got = await host.git.file({ repo: repo(), path, work: true });
+    } catch (e) {
+      return U.note(e?.message || String(e), "err"), null;
+    }
+    if (got.binary) return U.note(T("binaryFile", { size: size(got.size) }), "err"), null;
+    if (got.exact === false) return U.note(T("editNotUtf8"), "err"), null;
+    F.drafts ??= new Map();
+    return { path, orig: got.text, text: F.drafts.get(path) ?? got.text };
+  }
+
+  async function startEdit(path) {
+    const F = V.fs;
+    const E = await readToEdit(path);
+    if (!E) return;
+    // The editor is the Content tab's, whichever tab was open.
+    F.it = "content";
+    F.editing = path;
+    F.edit = E;
+    F.shown = null;
+    showTreeFile();
+  }
+
+  /** Whether a change of Changes opens to edit: a file of the working folder there, as text. */
+  const editable = (f, staged) => !!f && !staged && !f.conflict && f.y !== "D";
+
+  /**
+   * Changes: the file picked, edited where its diff was (a double-click on a line, or Edit in its
+   * menu), at that line, its changed lines marked; Save (Ctrl+S) or Revert (Esc) back to the diff.
+   */
+  async function openChangeEditor(f, line) {
+    const c = P.changes;
+    if (V.chEdit?.path === f.path || V.chOpening === f.path) return;
+    V.chOpening = f.path;
+    const [E, marks] = await Promise.all([readToEdit(f.path), changeMarks(f)]);
+    if (V.chOpening !== f.path) return;
+    V.chOpening = null;
+    if (!E) {
+      // Not editable after all (binary, not UTF-8): its diff.
+      V.chEdit = null;
+      showChangesPane();
+      return c.v.show(fileTarget(f, false), { quiet: true });
+    }
+    V.chEdit = E;
+    V.st.pane = false;
+    showChangesPane();
+    const [, open] = editButtons(f.path, null);
+    const [name, dir] = GitDiff.split(f.path);
+    editorInto(c.ed, f.path, E, (saved) => {
+      V.chEdit = null;
+      if (saved) U.note(T("savedHere", { name }));
+      showChangesPane();
+      drawChanges();
+      c.v.again();
+    }, {
+      marks,
+      line,
+      lead: [U.tag(f.x === "?" ? "?" : f.y), el("b", "dv-n", name), el("span", "dv-d", dir)],
+      tools: [open],
+    });
+  }
+
+  /** Edit and Open with, for a file of the working folder (Changes' diff, Files' content). */
+  function editButtons(path, run) {
+    return [
+      U.btn(T("edit"), run, "sm", "pen"),
+      U.btn(T("openWith"), (e, b) => U.menu(b, [
+        { label: T("openInCode"), icon: "pen", run: () => openWith(path, "code") },
+        { label: T("openInProgram"), icon: "file", run: () => openWith(path, "default") },
+      ], { right: true }), "sm quiet", "file"),
+    ];
+  }
+
+  /** The editor: numbered lines beside a field; Save (Ctrl+S), Cancel (Esc). */
+  function drawEditor(path) {
+    const F = V.fs;
+    const p = P.files;
+    p.box.style.removeProperty("--nw");
+    editorInto(p.box, path, F.edit, (saved) => {
+      F.editing = null;
+      F.edit = null;
+      F.shown = null;
+      showTreeFile();
+      if (saved) U.note(T("saved", { name: GitDiff.split(path)[0] }));
+    });
+  }
+
+  /** The editor on screen with what it holds, or null (see editorInto). */
+  let live = null;
+
+  /**
+   * Before leaving an editor with edits not saved: Save them, Drop them, or stay (false).
+   * True when there is nothing to ask, or once saved or dropped.
+   */
+  async function leaveEdit() {
+    if (!live || !live.area.isConnected || !live.dirty()) return true;
+    const it = live;
+    const r = await U.ask(T("leaveEditsQ", { name: it.name }), { ok: T("saveNow"), also: { label: T("draftDrop"), danger: true } });
+    if (!r) {
+      it.area.focus();
+      return false;
+    }
+    if (r.also) {
+      it.drop();
+      return true;
+    }
+    return (await it.save()) === true;
+  }
+
+  /**
+   * A click that would take the user from an editor with edits not saved (a tab, a file, a place,
+   * Home, a button outside the editor) waits for leaveEdit, then goes on: to the same control
+   * found again, the screen having been drawn anew. In capture, before the control's own handler.
+   */
+  let passing = false;
+  document.addEventListener("click", async (e) => {
+    if (passing || !live || !live.area.isConnected || !live.dirty()) return;
+    const t = e.target instanceof Element ? e.target : null;
+    if (!t || t.closest(".ed, dialog, .gm")) return;
+    const hit = t.closest("button, a, [role=tab], .tr, .fr, .cr, .fd-r, .hl, .bl-r, summary");
+    if (!hit) return;
+    e.preventDefault();
+    e.stopImmediatePropagation();
+    const sig = { tag: hit.tagName, cls: hit.classList[0], key: hit.dataset.key, title: hit.title, text: hit.textContent };
+    if (!(await leaveEdit())) return;
+    const again = hit.isConnected ? hit : [...document.querySelectorAll(sig.tag)].find((n) => n.classList[0] === sig.cls && n.dataset.key === sig.key && n.title === sig.title && n.textContent === sig.text);
+    if (!again) return;
+    passing = true;
+    try {
+      again.click();
+    } finally {
+      passing = false;
+    }
+  }, true);
+
+  /**
+   * An editor of `path` in `box`: numbered lines beside a field; Save (Ctrl+S) writes the file
+   * (host.git.write), Cancel (Esc) asks before dropping edits. `E`: `{ orig, text }`; `done(saved)`.
+   */
+  function editorInto(box, path, E, done, o = {}) {
+    const F = V.fs;
+    F.drafts ??= new Map();
+    const area = el("textarea", "ed-t");
+    area.value = E.text;
+    area.spellcheck = false;
+    area.setAttribute("aria-label", T("editing", { name: path }));
+    const gutter = el("pre", "ed-g");
+    // The line numbers, a line changed since the last commit marked (`o.marks`: line -> a, m, d).
+    const count = () => {
+      const n = area.value.split("\n").length;
+      const kids = [];
+      for (let i = 1; i <= n; i++) {
+        const m = o.marks?.get(i);
+        kids.push(el("span", m ? `gm-${m}` : "", String(i)), "\n");
+      }
+      gutter.replaceChildren(...kids);
+      gutter.scrollTop = area.scrollTop;
+    };
+    count();
+    const state = el("span", "ed-s");
+    const dirty = () => area.value !== E.orig;
+    const save1 = U.btn(T("save"), () => save(), "sm primary");
+    const undo1 = U.btn(o.always ? T("revertEdits") : T("cancel"), () => cancel(), "sm quiet");
+    const mark = () => {
+      state.textContent = dirty() ? T("unsaved") : o.always ? "" : T("noEdits");
+      // Always open (Changes): Save and Revert only once something was typed.
+      if (o.always) save1.hidden = undo1.hidden = !dirty();
+    };
+    mark();
+    area.addEventListener("input", () => {
+      E.text = area.value;
+      dirty() ? F.drafts.set(path, area.value) : F.drafts.delete(path);
+      count();
+      mark();
+    });
+    area.addEventListener("scroll", () => (gutter.scrollTop = area.scrollTop));
+    area.addEventListener("keydown", (e) => {
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "s") (e.preventDefault(), save());
+      else if (e.key === "Escape" && (!o.always || dirty())) (e.preventDefault(), cancel());
+      else if (e.key === "Tab" && !e.ctrlKey && !e.altKey) {
+        // A tab is typed into the file, not a move to the next button.
+        e.preventDefault();
+        area.setRangeText("\t", area.selectionStart, area.selectionEnd, "end");
+        area.dispatchEvent(new Event("input"));
+      }
+    });
+    async function save() {
+      if (!dirty()) return o.always ? null : done(false);
+      try {
+        await host.git.write({ repo: repo(), path, text: area.value });
+      } catch (e) {
+        U.note(e?.message || String(e), "err");
+        return false;
+      }
+      F.drafts.delete(path);
+      if (live?.area === area) live = null;
+      await Git.refresh(true);
+      done(true);
+      return true;
+    }
+    // The editor open now, for leaveEdit: asked before anything takes the user away from it.
+    live = {
+      area,
+      name: GitDiff.split(path)[0],
+      dirty,
+      save,
+      drop: () => {
+        F.drafts.delete(path);
+        live = null;
+        done(false);
+      },
+    };
+    async function cancel() {
+      if (dirty() && !(await U.ask(T("dropEditsQ", { name: GitDiff.split(path)[0] }), { ok: T("draftDrop"), danger: true }))) return area.focus();
+      F.drafts.delete(path);
+      if (live?.area === area) live = null;
+      done(false);
+    }
+    const lead = o.always ? [] : [U.ico("pen"), el("b", "", T("editingWork"))];
+    const bar = el("div", `ed-b${o.always ? " live" : ""}`, ...lead, ...(o.lead || []), state, el("span", "g-grow"), ...(o.tools || []), undo1, save1);
+    box.replaceChildren(el("div", "ed", bar, el("div", "ed-w", gutter, area)));
+    if (!o.always) {
+      area.focus();
+      // At the line asked for: the caret at its start, it a few lines from the top.
+      if (o.line > 1) {
+        const lines = area.value.split("\n");
+        const at = lines.slice(0, o.line - 1).reduce((n, l) => n + l.length + 1, 0);
+        area.setSelectionRange(at, at);
+        const h = parseFloat(getComputedStyle(area).lineHeight) || 19.5;
+        area.scrollTop = Math.max(0, (o.line - 4) * h);
+        gutter.scrollTop = area.scrollTop;
+      }
+    }
+    return area;
+  }
+
+  /** From a working file's diff (or a new file whole), which of its lines changed: a added, m changed, d a line taken away before it. */
+  async function changeMarks(f) {
+    const marks = new Map();
+    let got;
+    try {
+      got = await host.git.diff({ repo: repo(), of: f.x === "?" ? "untracked" : "work", paths: [f.path], context: 0 });
+    } catch {
+      return marks;
+    }
+    for (const file of GitDiff.parse(got.text || "")) {
+      for (const h of file.hunks) {
+        let gone = 0;
+        let last = 0;
+        for (const l of h.lines) {
+          if (l.t === "-") gone++;
+          else if (l.t === "+") {
+            marks.set(l.n, gone > 0 ? "m" : "a");
+            if (gone > 0) gone--;
+            last = l.n;
+          } else {
+            if (gone > 0 && l.n) marks.set(l.n, marks.get(l.n) || "d");
+            gone = 0;
+            if (l.n) last = l.n;
+          }
+        }
+        if (gone > 0) marks.set(Math.max(1, last || h.newStart || 1), marks.get(last) || "d");
+      }
+    }
+    return marks;
   }
 
   /** The commits that touched the file on the branch read, and what one did to it. */
@@ -1000,7 +1332,7 @@ const GitScreen = (() => {
   const keyOf = (sel) => (sel ? `${sel.staged ? "s" : "w"}:${sel.path}` : "");
 
   /** Changes, with the stashes under the lists: `stashes` (buildStashes) lends its list and its detail. */
-  function buildChanges(stashes) {
+  function buildChanges(stashes, branchBtn, sync) {
     const msg = el("textarea", "cm-t");
     msg.rows = 3;
     msg.placeholder = T("message");
@@ -1040,9 +1372,28 @@ const GitScreen = (() => {
     const box = el("details", "sb", sum, stashes.list);
     box.open = true;
     lists.append(box);
-    const side = el("aside", "cl", el("div", "cm", msg, el("div", "cm-r", commit, stash, el("label", "cm-a", amend, el("span", "", T("amendShort"))), el("span", "g-grow"), more)), banner, lists);
+    // The branch checked out, how it stands with its remote, and Fetch, Pull and Push: here, by
+    // the commit they follow, as Visual Studio's Git Changes has them; not over every place.
+    const side = el("aside", "cl", el("div", "cs-sy", branchBtn, sync), el("div", "cm", msg, el("div", "cm-r", commit, stash, el("label", "cm-a", amend, el("span", "", T("amendShort"))), el("span", "g-grow"), more)), banner, lists);
     side.querySelector(".cm-a").title = T("amend");
-    return { node: el("div", "cols", side, el("div", "ch-m", v.node, stashes.detail)), msg, commit, stash, amend, banner, lists, v, box, count };
+    // A double-click on a line of the diff: the file edited there, at that line.
+    v.node.addEventListener("dblclick", (e) => {
+      const row = e.target.closest(".dl, .dl2");
+      if (!row || e.target.closest(".dh, button")) return;
+      const { unstaged } = Git.lists(S.status);
+      const f = V.sel && !V.sel.staged && unstaged.find((x) => x.path === V.sel.path);
+      if (!editable(f, false)) return;
+      // The line of the file as it is now: the row's own, else the next row that has one.
+      const numOf = (r) => Number((r.classList.contains("dl2") ? r.children[2] : r.children[1])?.textContent) || 0;
+      let n = numOf(row);
+      for (let r = row.nextElementSibling; !n && r; r = r.nextElementSibling) if (r.matches(".dl, .dl2")) n = numOf(r);
+      window.getSelection?.()?.removeAllRanges();
+      openChangeEditor(f, n || 1);
+    });
+    // Where a changed file is edited, in place of its diff.
+    const ed = el("div", "dv-b fv ch-ed");
+    ed.hidden = true;
+    return { node: el("div", "cols", side, el("div", "ch-m", v.node, stashes.detail, ed)), msg, commit, stash, amend, banner, lists, v, box, count, ed };
   }
 
   function drawCommit() {
@@ -1067,11 +1418,18 @@ const GitScreen = (() => {
     };
     if (f.conflict) return t;
     if (staged) {
-      t.buttons = [U.btn(T("unstage"), () => unstage([f]), "sm", "minus")];
+      // Edited here, the working folder's file: what is staged stays, the edit is a change on top.
+      if (f.x !== "D" && f.y !== "D") t.lead = [editButtons(f.path, null)[1]];
+      t.actions = [U.btn(T("unstage"), () => unstage([f]), "sm", "minus")];
       // A hunk goes back out of what is staged; with the whole file shown, a hunk is the file.
       t.hunkActions = (file, h) => [{ label: T("unstageHunk"), icon: "minus", run: () => op(null, () => hunk("index", true)(file, h)) }];
     } else {
-      t.buttons = [U.btn(T("discard"), () => discard([f]), "sm quiet", "undo"), U.btn(T("stage"), () => stage([f]), "sm", "plus")];
+      if (editable(f, false)) {
+        t.lead = [editButtons(f.path, null)[1]];
+        // Edited where it is read: a double-click on a line opens the editor there.
+        t.hint = T("dblEdit");
+      }
+      t.actions = [U.btn(T("discard"), () => discard([f]), "sm quiet", "undo"), U.btn(T("stage"), () => stage([f]), "sm primary", "plus")];
       if (!untracked) {
         t.hunkActions = (file, h) => [
           { label: T("discardHunk"), icon: "undo", danger: true, run: async () => (await U.ask(T("discardHunkQ", { name: f.path }), { ok: T("discardOk"), danger: true })) && op(null, () => hunk("work", true)(file, h)) },
@@ -1144,6 +1502,11 @@ const GitScreen = (() => {
       V.sel = first ? { path: first.path, staged: false } : staged[0] ? { path: staged[0].path, staged: true } : null;
     }
     const pick = (stagedSide) => (f) => {
+      // Another file while one is edited: its edits stay as a draft (Files says so, Edit goes on).
+      if (V.chEdit && V.chEdit.path !== f.path) {
+        if (V.fs.drafts?.has(V.chEdit.path)) U.note(T("draftKeptFor", { name: GitDiff.split(V.chEdit.path)[0] }));
+        V.chEdit = null;
+      }
       V.sel = { path: f.path, staged: stagedSide };
       V.st.pane = false;
       showChangesPane();
@@ -1168,6 +1531,8 @@ const GitScreen = (() => {
     c.lists.scrollTop = top;
 
     const f = V.sel && (V.sel.staged ? staged : [...conflicts, ...unstaged]).find((x) => x.path === V.sel.path);
+    if (V.chEdit && f && V.chEdit.path === f.path && editable(f, V.sel?.staged)) return;
+    if (V.chEdit) (V.chEdit = null), showChangesPane();
     c.v.show(f ? fileTarget(f, V.sel.staged) : null, { quiet: true });
   }
 
@@ -1249,12 +1614,14 @@ const GitScreen = (() => {
     return el("span", `rc${head ? " head" : tag ? " tag" : name.includes("/") ? " remote" : ""}`, name);
   }
 
-  function commitRow(c, g, lanes, selected, onPick) {
+  /** A row of a list of commits. `hl`: what a search matched, marked: `{ subject, author, id }`, each lower case. */
+  function commitRow(c, g, lanes, selected, onPick, hl = {}) {
+    const id = c.id.slice(0, 7);
     const row = el(
       "div",
       "cr",
       g ? graphCell(g, lanes) : null,
-      el("div", "cr-b", el("div", "cr-s", ...c.refs.slice(0, 3).map(refChip), c.refs.length > 3 ? el("span", "rc", `+${c.refs.length - 3}`) : null, el("span", "cr-t", c.subject)), el("div", "cr-m", el("span", "", c.author), el("span", "", U.rel(c.time)), el("span", "mono", c.id.slice(0, 7)))),
+      el("div", "cr-b", el("div", "cr-s", ...c.refs.slice(0, 3).map(refChip), c.refs.length > 3 ? el("span", "rc", `+${c.refs.length - 3}`) : null, marked("cr-t", c.subject, hl.subject)), el("div", "cr-m", marked("", c.author, hl.author), el("span", "", U.rel(c.time)), marked("mono", id, hl.id && c.id.startsWith(hl.id) ? hl.id.slice(0, 7) : ""))),
     );
     row.setAttribute("role", "option");
     row.setAttribute("aria-selected", String(selected));
@@ -1265,57 +1632,208 @@ const GitScreen = (() => {
     return row;
   }
 
+  /** The filters of Commits, besides the branch: each a field, all of them together. */
+  const FILTERS = ["search", "author", "file", "since", "until", "id"];
+  /** The words' field looks in the message, a file or folder, or the code: its button's icon for each. */
+  const SCOPE_ICON = { message: "commit", file: "file", code: "hunk" };
+  const filtered = (H) => FILTERS.some((k) => H[k]);
+
   function buildHistory() {
-    const find = el("input", "hs-f");
-    find.type = "search";
-    find.placeholder = T("search");
-    find.setAttribute("aria-label", T("search"));
+    const H = V.hist;
     let typing = 0;
-    find.addEventListener("input", () => {
-      clearTimeout(typing);
-      typing = setTimeout(() => ((V.hist.search = find.value.trim()), loadHistory(true)), 250);
+    const run = () => (clearTimeout(typing), loadHistory(true), drawFilters());
+    // A field of the bar: typed into, it filters after a pause (the code on Enter); Esc clears it.
+    const field = (key, cls, type = "search") => {
+      const f = el("input", `hx-f ${cls}`);
+      f.type = type;
+      f.dataset.key = key;
+      // Which filter it fills is its data-key, read at each key: the words' field fills the
+      // message, the code or the file, as its button says.
+      f.addEventListener(type === "date" ? "change" : "input", () => {
+        const key = f.dataset.key;
+        H[key] = f.value.trim();
+        clearTimeout(typing);
+        if (type === "date") return run();
+        // At once, before the pause that waits for the rest of the word: the search is on its way.
+        if (!(key === "search" && H.scope === "code")) (node.classList.add("busy"), (typing = setTimeout(run, 300)));
+      });
+      f.addEventListener("keydown", (e) => {
+        if (e.key === "Enter") run();
+        if (e.key === "Escape" && f.value) (e.preventDefault(), e.stopPropagation(), (f.value = ""), (H[f.dataset.key] = ""), run());
+      });
+      return f;
+    };
+    // First, which commits: the branch checked out, another branch or tag, or every branch.
+    const branch = el("button", "bp hx-br");
+    branch.type = "button";
+    branch.addEventListener("click", async () => {
+      const all = await branches();
+      const pick = (ref, every) => ((H.ref = ref), (H.all = every), (H.sel = null), (H.detail = null), run(), remember());
+      U.menu(branch, [
+        { label: T("allBranches"), icon: "branch", checked: H.all ? true : undefined, run: () => pick(null, true) },
+        "-",
+        ...branchList({ all, kinds: ["local", "remote", "tag"], checked: (x) => !H.all && (H.ref ? x.name === H.ref : x.current), pick: (x) => pick(x.current ? null : x.name, false) }),
+      ], { wide: true });
     });
-    const seg = el("div", "g-seg");
-    for (const [all, label] of [[false, T("thisBranch")], [true, T("allBranches")]]) {
-      const b = el("button", "", label);
-      b.type = "button";
-      b.dataset.all = String(all);
-      b.addEventListener("click", () => ((V.hist.all = all), loadHistory(true)));
-      seg.append(b);
-    }
+    // The words: in the message, or (its button) a file or folder, or the code a change added or
+    // took away.
+    const find = field("search", "hx-q");
+    const scope = el("button", "hs-sc");
+    scope.type = "button";
+    scope.addEventListener("click", () =>
+      U.menu(scope, ["message", "file", "code"].map((k) => ({ label: T(`scope_${k}`), icon: SCOPE_ICON[k], hint: T(`hint_${k}`), checked: (H.scope || "message") === k ? true : undefined, run: () => {
+        // What is typed goes with the field to the filter it fills now.
+        const was = find.dataset.key;
+        H.scope = k;
+        const now = k === "file" ? "file" : "search";
+        if (was !== now) (H[now] = H[was]), (H[was] = "");
+        drawFilters();
+        find.focus();
+        if (find.value.trim()) run();
+      } })), { wide: true }),
+    );
+    const author = field("author", "hx-a");
+    // Who wrote the commits, suggested as the name is typed (the most commits first): read once
+    // for the repository and the branches looked at, when the field is first used.
+    const people = el("datalist", "");
+    people.id = "hx-authors";
+    author.setAttribute("list", people.id);
+    author.setAttribute("autocomplete", "off");
+    author.addEventListener("focus", async () => {
+      const key = `${repo()}|${H.all ? "all" : "head"}`;
+      if (H.authorsOf === key) return;
+      H.authorsOf = key;
+      const got = await host.git.authors({ repo: repo(), all: !!H.all }).catch(() => ({ authors: [] }));
+      if (H.authorsOf !== key) return;
+      people.replaceChildren(...got.authors.map((a) => {
+        const o = el("option", "", `${a.email} · ${T("commitsN", { n: a.commits })}`);
+        o.value = a.name;
+        return o;
+      }));
+    });
+    const since = field("since", "hx-d", "date");
+    const until = field("until", "hx-d", "date");
+    const id = field("id", "hx-i");
+    const count = el("div", "hs-n");
+    const clear = U.btn(T("clearFilters"), () => {
+      for (const k of FILTERS) H[k] = "";
+      for (const f of [find, author, since, until, id]) f.value = "";
+      run();
+    }, "sm quiet hx-clear", "close");
+    // Ctrl+F in Commits: to the words.
+    document.addEventListener("keydown", (e) => {
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "f" && V.tab === "history" && !V.home) (e.preventDefault(), find.focus(), find.select());
+    });
     const list = el("div", "hs-l");
     list.setAttribute("role", "listbox");
     U.listKeys(list, ".cr");
     const info = el("div", "ci");
     const rv = review();
     const detail = el("div", "hd", info, rv.node);
-    return { node: el("div", "cols", el("aside", "hs", el("div", "hs-h two", find, seg), list), detail), seg, list, info, rv, detail };
+    // The filter bar across the place, as Azure DevOps has it over its commits: the branch first,
+    // then a commit's id (given, it is that commit whatever the rest says: the rest dims and waits),
+    // then the words, the author, a file, the days, all of them together; how many were found; a
+    // moving line under it while git looks.
+    const rest = [
+      el("div", "hs-q", scope, find),
+      el("label", "hx-l", U.ico("blame"), author),
+      el("label", "hx-l hx-dl", el("span", "", T("fromDay")), since),
+      el("label", "hx-l hx-dl", el("span", "", T("toDay")), until),
+    ];
+    const bar = el(
+      "div",
+      "hx-b",
+      branch,
+      el("label", "hx-l hx-il", el("span", "hx-hash", "#"), id),
+      ...rest,
+      el("span", "g-grow"),
+      count,
+      clear,
+      el("div", "hx-run"),
+    );
+    const node = el("div", "cols hx", bar, el("aside", "hs", list), detail, people);
+    function drawFilters() {
+      const k = H.scope || "message";
+      U.put(scope, U.ico(SCOPE_ICON[k]), U.ico("chevron"));
+      find.dataset.key = k === "file" ? "file" : "search";
+      scope.title = `${T("searchIn")}: ${T(`scope_${k}`)}`;
+      find.placeholder = T(`find_${k}`);
+      find.setAttribute("aria-label", T(`find_${k}`));
+      author.placeholder = T("scope_author");
+      author.setAttribute("aria-label", T("find_author"));
+      id.placeholder = T("scope_id");
+      id.setAttribute("aria-label", T("find_id"));
+      since.setAttribute("aria-label", T("fromDay"));
+      until.setAttribute("aria-label", T("toDay"));
+      for (const f of [find, author, since, until, id]) if (f.value !== (H[f.dataset.key] || "")) f.value = H[f.dataset.key] || "";
+      const label = H.all ? T("allBranches") : H.ref || Git.branchOf(S.status);
+      U.put(branch, U.ico("branch"), el("span", "bp-l", label), U.ico("chevron"));
+      branch.title = branch.dataset.label = label;
+      clear.hidden = !filtered(H);
+      byId();
+    }
+    // A commit's id given: the branch and the other filters say nothing then; they dim, kept as
+    // typed, and come back when the id is cleared.
+    function byId() {
+      const on = !!id.value.trim();
+      for (const n of [branch, ...rest]) {
+        n.classList.toggle("off", on);
+        n.title = on ? T("offById") : n === branch ? branch.dataset.label || "" : "";
+        for (const c of n.matches("button,input") ? [n] : n.querySelectorAll("button,input")) c.disabled = on;
+      }
+    }
+    id.addEventListener("input", byId);
+    drawFilters();
+    return { node, list, info, rv, detail, count, find, clear, drawFilters };
   }
 
   async function loadHistory(reset) {
     const H = V.hist;
     if (H.loading && !reset) return;
     H.loading = true;
-    const asked = `${repo()}|${H.all}|${H.search}|${++H.turn}`;
+    const scope = H.scope || "message";
+    const asked = `${repo()}|${H.all}|${H.ref}|${scope}|${FILTERS.map((k) => H[k] || "").join("|")}|${++H.turn}`;
     H.asked = asked;
+    P.history.drawFilters?.();
+    // Searching: the line moves and the list that is there dims, until the answer.
+    if (reset) P.history.node.classList.add("busy");
     // The list that is there stays until the new one came: a reading never blanks it.
     if (!H.commits.length) drawHistory();
     let r = null;
     try {
-      r = await host.git.log({ repo: repo(), all: H.all, search: H.search || undefined, skip: reset ? 0 : H.commits.length, limit: 100 });
+      if (H.id) {
+        // One commit by its id (or a branch, a tag): it, or none.
+        const c = await host.git.show({ repo: repo(), commit: H.id.trim() }).catch(() => null);
+        r = { commits: c ? [{ id: c.id, parents: c.parents, author: c.author, email: c.email, time: c.time, refs: c.refs, subject: c.message.split("\n")[0] }] : [], more: false };
+      } else {
+        const by = {
+          ...(H.search ? (scope === "code" ? { code: H.search } : { search: H.search }) : {}),
+          ...(H.author ? { author: H.author } : {}),
+          // Part of a path, any case: a name, a folder, as typed.
+          ...(H.file ? { file: H.file } : {}),
+          ...(H.since ? { since: H.since } : {}),
+          ...(H.until ? { until: H.until } : {}),
+          ...(H.all ? { all: true } : H.ref ? { ref: H.ref } : {}),
+        };
+        r = await host.git.log({ repo: repo(), ...by, skip: reset ? 0 : H.commits.length, limit: 100 });
+      }
     } catch (e) {
       U.fail(e);
     }
     if (H.asked !== asked) return;
     H.loading = false;
     H.loaded = true;
+    P.history.node.classList.remove("busy");
+    const narrowed = filtered(H);
     if (r) {
       if (reset) Object.assign(H, { commits: [], rows: [], lanes: [] });
       // A search shows commits that are not each other's parents: no graph to draw.
-      if (!H.search) H.rows.push(...graph(r.commits, H.lanes));
+      if (!narrowed) H.rows.push(...graph(r.commits, H.lanes));
       H.commits.push(...r.commits);
       H.more = r.more;
     }
+    // What the filters found, said over the list: none, or how many.
+    P.history.count.textContent = H.id && H.loaded ? (H.commits.length ? T("idFound", { id: H.commits[0].id.slice(0, 7) }) : T("idNone")) : narrowed && H.loaded ? (H.commits.length ? T(H.more ? "foundMore" : H.commits.length === 1 ? "foundOne" : "foundN", { n: H.commits.length }) : T("foundNone")) : "";
     // A commit named by a short id (a branch's tip) is found by its start.
     const hit = H.sel && H.commits.find((c) => c.id === H.sel || c.id.startsWith(H.sel));
     H.sel = hit ? hit.id : H.commits[0]?.id ?? null;
@@ -1326,9 +1844,12 @@ const GitScreen = (() => {
   function drawHistory() {
     const H = V.hist;
     const h = P.history;
-    for (const b of h.seg.children) b.setAttribute("aria-pressed", String(b.dataset.all === String(H.all)));
     const lanes = H.rows.reduce((n, g) => Math.max(n, g.width), 1);
-    const rows = H.commits.map((c, i) => commitRow(c, H.rows[i], lanes, c.id === H.sel, (x) => ((H.sel = x.id), drawHistory(), showCommit(), remember())));
+    const hl = histMarks();
+    // The commit shown below marks what a new search matched too.
+    const hk = JSON.stringify(hl);
+    if (H.detail && H.detail.id === H.sel && h.info.dataset.hl !== hk) (h.info.dataset.hl = hk), commitInfo(h.info, H.detail, commitItems(H.detail), hl);
+    const rows = H.commits.map((c, i) => commitRow(c, H.rows[i], lanes, c.id === H.sel, (x) => ((H.sel = x.id), drawHistory(), showCommit(), remember()), hl));
     if (H.more) rows.push(U.btn(T("loadMore"), () => loadHistory(false), "hs-more"));
     if (!rows.length) rows.push(el("div", "dm", H.loading ? T("loading") : T("noHistory")));
     const top = h.list.scrollTop;
@@ -1336,17 +1857,27 @@ const GitScreen = (() => {
     h.list.scrollTop = top;
   }
 
-  /** The head of a commit's detail: its message, who and when, its id, and what can be done with it. */
-  function commitInfo(box, c, items) {
+  /**
+   * What the filters of Commits matched, to be marked: the words in the message (not code, which
+   * is in the diff), the author's name, the id's start. Git matched them as plain text, any case.
+   */
+  function histMarks() {
+    const H = V.hist;
+    const lo = (v) => (v || "").trim().toLowerCase();
+    return { subject: (H.scope || "message") === "message" ? lo(H.search) : "", author: lo(H.author), id: lo(H.id) };
+  }
+
+  /** The head of a commit's detail: its message, who and when, its id, and what can be done with it. `hl` as commitRow's. */
+  function commitInfo(box, c, items, hl = {}) {
     const [subject, ...rest] = c.message.split("\n");
     const body = rest.join("\n").trim();
     const id = U.btn(c.id.slice(0, 10), () => host.clipboard.write(c.id).then(() => U.note(T("copied")), U.fail), "xs mono", "copy");
     id.title = T("copyId");
     U.put(
       box,
-      el("div", "ci-h", Object.assign(el("h2", "ci-s", subject), { title: subject }), items ? U.iconBtn("dots", T("more"), (e, b) => U.menu(b, items, { right: true })) : null),
-      body ? el("pre", "ci-b", body) : null,
-      el("div", "ci-m", el("b", "", c.author), el("span", "", U.when(c.time)), id, c.parents.length > 1 ? el("span", "rc", T("mergeCommit")) : null, ...c.refs.map(refChip)),
+      el("div", "ci-h", Object.assign(el("h2", "ci-s", ...marks(subject, hl.subject)), { title: subject }), items ? U.iconBtn("dots", T("more"), (e, b) => U.menu(b, items, { right: true })) : null),
+      body ? el("pre", "ci-b", ...marks(body, hl.subject)) : null,
+      el("div", "ci-m", el("b", "", ...marks(c.author, hl.author)), el("span", "", U.when(c.time)), id, c.parents.length > 1 ? el("span", "rc", T("mergeCommit")) : null, ...c.refs.map(refChip)),
     );
   }
 
@@ -1365,7 +1896,8 @@ const GitScreen = (() => {
     }
     if (H.sel !== id || !c) return;
     H.detail = c;
-    commitInfo(h.info, c, commitItems(c));
+    h.info.dataset.hl = JSON.stringify(histMarks());
+    commitInfo(h.info, c, commitItems(c), histMarks());
     h.rv.set(c.files, (f) => changeTarget(`c:${c.id}`, f, { of: "commit", commit: c.id }));
   }
 
@@ -1465,13 +1997,23 @@ const GitScreen = (() => {
     for (const kind of ["local", "remote", "tag"]) {
       const of = hit.filter((x) => x.kind === kind);
       if (!of.length) continue;
-      out.push(el("div", "cs", el("span", "cs-t", T(kind === "tag" ? "tags" : kind)), el("span", "cs-n", String(of.length))));
+      // A group folds and opens on its heading, as Visual Studio's tree does; while a search is
+      // typed every group is open, so nothing found is hidden.
+      const open = !!B.filter || !B.fold.has(kind);
+      const cs = el("button", "cs cs-fold", twisty(open), el("span", "cs-t", T(kind === "tag" ? "tags" : kind)), el("span", "cs-n", String(of.length)));
+      cs.type = "button";
+      cs.dataset.kind = kind;
+      cs.setAttribute("aria-expanded", String(open));
+      cs.disabled = !!B.filter;
+      cs.addEventListener("click", () => foldBranches(kind));
+      out.push(cs);
+      if (!open) continue;
       for (const x of of.slice(0, 300)) {
         const row = el(
           "div",
           "br",
           U.ico(kind === "tag" ? "tag" : kind === "remote" ? "cloud" : "branch"),
-          el("span", "br-n", x.name),
+          marked("br-n", x.name, B.filter),
           x.current ? el("span", "rc head", T("current")) : null,
           x.gone ? el("span", "rc warn", T("gone")) : null,
           x.behind ? el("span", "br-c", `↓${x.behind}`) : null,
@@ -1492,6 +2034,13 @@ const GitScreen = (() => {
     const top = b.list.scrollTop;
     host.ui.keepFocus(b.list, () => b.list.replaceChildren(...out));
     b.list.scrollTop = top;
+  }
+
+  /** Folds or opens one group of the branches' list: local, remote or tag. */
+  function foldBranches(kind) {
+    const f = V.br.fold;
+    f.has(kind) ? f.delete(kind) : f.add(kind);
+    drawBranches();
   }
 
   /** What a branch is compared with when the user named nothing: the branch in front; for that one, its upstream. */
@@ -1518,16 +2067,18 @@ const GitScreen = (() => {
     if (!x.current && cur) acts.push(U.btn(T("mergeInto", { branch: curName }), () => op(null, (id) => host.git.act({ repo: id, do: "merge", ref: x.name }), said(T("mergeCommit"))).then(after), "sm"));
     const items = branchItems(x, false);
     acts.push(U.iconBtn("dots", T("more"), (e, btn) => U.menu(btn, items, { right: true })));
-    b.head.replaceChildren(
-      el("div", "bh-t", U.ico(x.kind === "tag" ? "tag" : x.kind === "remote" ? "cloud" : "branch"), el("h2", "", x.name), x.current ? el("span", "rc head", T("current")) : null, el("span", "g-grow"), ...acts),
-      el("div", "bh-m", el("span", "", x.subject), el("span", "", `${x.author} · ${U.rel(x.time)}`), x.upstream ? el("span", "", `→ ${x.upstream}${x.ahead ? ` ↑${x.ahead}` : ""}${x.behind ? ` ↓${x.behind}` : ""}`) : null),
+    U.put(
+      b.head,
+      // One line: the branch, where it pushes (dim), what can be done. Its latest commit is the
+      // first of History below, so it is not said here too.
+      el("div", "bh-t", U.ico(x.kind === "tag" ? "tag" : x.kind === "remote" ? "cloud" : "branch"), el("h2", "", x.name), x.current ? el("span", "rc head", T("current")) : null, x.upstream ? el("span", "bh-up", `→ ${x.upstream}${x.ahead ? ` ↑${x.ahead}` : ""}${x.behind ? ` ↓${x.behind}` : ""}`) : null, el("span", "g-grow"), ...acts),
     );
     // Looking at a branch is its history first; comparing it is a tab of its own, run only when
     // asked for (a remote's branch against the one checked out can be thousands of files).
-    const view = B.view === "compare" ? "compare" : "history";
+    const view = ["content", "compare"].includes(B.view) ? B.view : "history";
     const tabs = el("nav", "it bt");
     tabs.setAttribute("role", "tablist");
-    for (const [k, label] of [["history", T("fileHistory")], ["compare", T("fileCompare")]]) {
+    for (const [k, label] of [["content", T("fileContent")], ["history", T("fileHistory")], ["compare", T("fileCompare")]]) {
       const bt = el("button", "it-b", label);
       bt.type = "button";
       bt.dataset.bv = k;
@@ -1537,6 +2088,7 @@ const GitScreen = (() => {
       tabs.append(bt);
     }
     if (view === "history") return branchLog(x, tabs);
+    if (view === "content") return branchTree(x, tabs);
     if (!base) return b.body.replaceChildren(tabs, el("div", "dm", T("noUpstream")));
 
     // The comparison's own bar: against which branch, how, and files or commits.
@@ -1597,6 +2149,59 @@ const GitScreen = (() => {
       b.body.replaceChildren(tabs, bar, b.rv.node);
       b.rv.set(cmp.files, (f) => changeTarget(`r:${against}:${head}:${B.mergeBase}`, f, { of: "range", base: against, head, mergeBase: B.mergeBase }));
     }
+  }
+
+  /**
+   * A branch's folders and files, as it has them committed, without checking it out: a folder a
+   * click goes into (the path over them goes back up); a file opens in Files, on this branch.
+   */
+  async function branchTree(x, tabs) {
+    const B = V.br;
+    const b = P.branches;
+    if (B.treeOf !== x.name) (B.treeOf = x.name), (B.path = "");
+    const path = B.path || "";
+    const key = `${repo()}|${x.name}|${x.id}|${path}`;
+    B.treeKey = key;
+    if (!b.body.querySelector(".fd")) b.body.replaceChildren(tabs, el("div", "dm", T("loading")));
+    let got;
+    try {
+      got = await host.git.tree({ repo: repo(), ref: x.name, ...(path ? { path } : {}) });
+    } catch (e) {
+      if (B.treeKey === key) b.body.replaceChildren(tabs, el("div", "dm warn", e?.message || String(e)));
+      return;
+    }
+    if (B.treeKey !== key) return;
+    const go = (to) => ((B.path = to), branchTree(x, tabs));
+    const crumb = el("nav", "dv-t fs-crumb bt-crumb");
+    const parts = path ? path.split("/") : [];
+    const seg = (label, to) => {
+      const s2 = el("button", "fc-seg", label);
+      s2.type = "button";
+      s2.addEventListener("click", () => go(to));
+      return s2;
+    };
+    // The path on the tabs' row, once inside a folder; at the top there is nothing to say.
+    crumb.append(seg(U.ico("repo"), ""));
+    parts.forEach((name, i) => crumb.append(el("span", "fc-sep", "/"), i === parts.length - 1 ? el("b", "fc-here", name) : seg(name, parts.slice(0, i + 1).join("/"))));
+    tabs.querySelector(".bt-crumb")?.remove();
+    if (parts.length) tabs.append(crumb);
+    const rows = got.entries.map((e) => {
+      const to = path ? `${path}/${e.name}` : e.name;
+      const isDir = e.kind === "dir";
+      const row = el("button", `fd-r${isDir ? " dir" : ""}`, U.ico(isDir ? "folder" : e.kind === "link" ? "link" : e.kind === "module" ? "repo" : "file"), el("span", "fd-n", e.name), el("span", "fd-s", isDir ? "" : size(e.size)));
+      row.type = "button";
+      row.title = to;
+      row.addEventListener("click", () => {
+        if (isDir) return go(to);
+        // In Files, on this branch, at this file.
+        browse(x.current ? null : x.name);
+        goFile(to, "content");
+      });
+      return row;
+    });
+    if (!rows.length) rows.push(el("div", "dm", T("emptyTree")));
+    const table = el("div", "dv-b fv bt-tree", el("div", "fd", el("div", "fd-r fd-h", el("span", ""), el("span", "fd-n", T("colName")), el("span", "fd-s", T("statSize"))), ...rows, got.more ? el("div", "cl-more", T("moreEntries")) : null));
+    b.body.replaceChildren(tabs, table);
   }
 
   /** A branch's commits, the latest first; a click shows what one changed below, × or Esc closes it. */
@@ -1699,8 +2304,9 @@ const GitScreen = (() => {
 
   /** The right of Changes: the file's diff, or the stash picked under the lists. */
   function showChangesPane() {
-    const stash = !!V.st.pane && !!(V.st.list || []).some((y) => y.index === V.st.sel);
-    P.changes.v.node.hidden = stash;
+    const stash = !V.chEdit && !!V.st.pane && !!(V.st.list || []).some((y) => y.index === V.st.sel);
+    P.changes.ed.hidden = !V.chEdit;
+    P.changes.v.node.hidden = stash || !!V.chEdit;
     P.stashes.detail.hidden = !stash;
     for (const r of P.changes.lists.querySelectorAll(".fr")) if (stash) r.setAttribute("aria-selected", "false");
   }
@@ -1796,7 +2402,20 @@ const GitScreen = (() => {
   }
 
   /** A file or folder of the repository, wherever it is listed. */
-  function pathItems(path, isDir, inFiles) {
+  /** The text of `path` to the clipboard: as commit or branch `ref` has it, or the working folder's (null). */
+  async function copyContent(path, ref) {
+    try {
+      const got = ref == null ? await host.git.file({ repo: repo(), path, work: true }) : await host.git.file({ repo: repo(), ref, path });
+      if (got.binary || got.text == null) return U.note(T("binaryFile", { size: size(got.size) }), "err");
+      await host.clipboard.write(got.text);
+      U.note(got.cut ? T("copiedPart") : T("copiedContent", { name: GitDiff.split(path)[0] }));
+    } catch (e) {
+      U.fail(e);
+    }
+  }
+
+  /** A file or folder; `ref`: which version Copy file content takes (undefined: none offered, null: the working folder's). */
+  function pathItems(path, isDir, inFiles, ref) {
     const [name] = GitDiff.split(path);
     return [
       !inFiles && { label: T(isDir ? "openFolder" : "openFile"), icon: isDir ? "folder" : "file", run: () => goFile(path, "content", isDir) },
@@ -1806,7 +2425,8 @@ const GitScreen = (() => {
       !isDir && { label: T("fileBlame"), icon: "blame", run: () => goFile(path, "blame") },
       "-",
       copyItem(T("copyPath"), path),
-      copyItem(T("copyName"), name),
+      copyItem(T(isDir ? "copyName" : "copyFileName"), name),
+      !isDir && ref !== undefined && { label: T("copyContent"), icon: "copy", run: () => copyContent(path, ref) },
       { label: T("showFolder"), icon: "folder", run: () => host.git.open({ repo: repo(), path }).catch(U.fail) },
     ];
   }
@@ -1823,22 +2443,72 @@ const GitScreen = (() => {
       f.conflict ? { label: T("markResolved"), icon: "check", run: () => stage([f]) } : staged ? { label: T("unstage"), icon: "minus", run: () => unstage([f]) } : { label: T("stage"), icon: "plus", run: () => stage([f]) },
       !staged && !f.conflict && { label: T(f.x === "?" ? "deleteFile" : "discard"), icon: "undo", danger: true, run: () => discard([f]) },
       "-",
-      ...(gone || f.x === "?" ? [copyItem(T("copyPath"), path), { label: T("showFolder"), icon: "folder", run: () => host.git.open({ repo: repo(), path }).catch(U.fail) }] : pathItems(path, false, false)),
+      // As Visual Studio's Git Changes: its diff (Compare with Unmodified), its editor, Code.
+      { label: T("showDiff"), icon: "compare", run: () => ((V.chEdit = null), (V.sel = { path, staged }), drawChanges()) },
+      editable(f, staged) && { label: T("edit"), icon: "pen", run: () => ((V.chEdit = null), (V.sel = { path, staged }), drawChanges(), openChangeEditor(f, 1)) },
+      !gone && { label: T("openInCode"), icon: "pen", run: () => openWith(path, "code") },
+      "-",
+      { label: T("ignoreFile"), icon: "close", run: () => ignoreFiles([f]) },
+      "-",
+      ...(gone || f.x === "?" ? [copyItem(T("copyPath"), path), { label: T("showFolder"), icon: "folder", run: () => host.git.open({ repo: repo(), path }).catch(U.fail) }] : pathItems(path, false, false, null)),
     ];
+  }
+
+  /** Ignores `files` from now on (.gitignore), those git tracks taken out of it, kept on disk. */
+  async function ignoreFiles(files) {
+    const [one] = files;
+    const tracked = files.some((f) => f.x !== "?" && f.x !== "A");
+    if (!(await U.ask(T(tracked ? "ignoreTrackedQ" : "ignoreQ", { name: one.path }), { ok: T("ignoreOk") }))) return;
+    op(null, (id) => host.git.ignore({ repo: id, paths: files.map((f) => f.path) }), T("ignored", { name: GitDiff.split(one.path)[0] }));
+  }
+
+  /**
+   * A right-click in what a file holds: its text in Files, its blame, a diff anywhere. The line
+   * under the pointer to copy, then what any file has (its path, name and content as that
+   * version has it), and in Files on the branch checked out its editor and Code. Null elsewhere.
+   */
+  function contentItems(t) {
+    const line = t.closest(".fl, .dl, .dl2, .bl");
+    // The text of the line, the side under the pointer in a diff side by side.
+    const code = line && (line.classList.contains("dl2") ? t.closest(".dc") : line.querySelector(".dc"));
+    const copyLine = code ? copyItem(T("copyLine"), code.textContent) : null;
+    // Files: the file picked, its text or its blame.
+    if (t.closest(".cols:not([hidden]) .fv, .cols:not([hidden]) .fb") && P.files.node.contains(t) && V.fs.sel && V.fs.entry?.kind !== "dir") {
+      const path = V.fs.sel;
+      const here = !V.fs.ref || V.fs.ref === S.status?.branch;
+      if (t.closest(".ed")) return null;
+      return [
+        copyLine,
+        copyLine && "-",
+        here && { label: T("edit"), icon: "pen", run: () => startEdit(path) },
+        here && { label: T("openInCode"), icon: "pen", run: () => openWith(path, "code") },
+        here && "-",
+        ...pathItems(path, false, true, V.fs.ref || S.status?.branch || "HEAD"),
+      ];
+    }
+    // A diff: the file of the pane it is in, the version that pane shows.
+    const v = viewers.find((x) => x.node.contains(t) && x.target);
+    if (v && t.closest(".dv-b")) {
+      const f = v.target.file;
+      return [copyLine, copyLine && "-", ...pathItems(f.path, false, false, f.status === "D" ? undefined : v.target.contentRef ?? null)];
+    }
+    return null;
   }
 
   /** What the right-click is on, and its menu; null when it is on nothing of the app's. */
   function contextItems(t) {
     const row = (sel) => t.closest(sel);
     let n;
-    if ((n = row(".fs-l .tr"))) return pathItems(n.dataset.key, n.classList.contains("dir"), true);
-    if ((n = row(".fd-r:not(.fd-h)"))) return pathItems(n.title, n.classList.contains("dir"), true);
+    const inner = contentItems(t);
+    if (inner) return inner;
+    if ((n = row(".fs-l .tr"))) return pathItems(n.dataset.key, n.classList.contains("dir"), true, V.fs.ref || S.status?.branch || "HEAD");
+    if ((n = row(".fd-r:not(.fd-h)"))) return pathItems(n.title, n.classList.contains("dir"), true, V.fs.ref || S.status?.branch || "HEAD");
     if ((n = row(".cl-lists .sb .cr"))) {
       const sv = (V.st.list || []).find((y) => String(y.index) === n.dataset.key);
       return sv ? stashItems(sv) : null;
     }
     if ((n = row(".cl-lists .fr"))) return changeItems(n.dataset.key);
-    if ((n = row(".rv-l .fr"))) return pathItems(n.dataset.key, false, false);
+    if ((n = row(".rv-l .fr"))) return pathItems(n.dataset.key, false, false, n.dataset.ref || null);
     if ((n = row(".br"))) {
       const x = (V.br.list || []).find((y) => y.name === n.dataset.key);
       return x ? branchItems(x, true) : null;
@@ -1905,6 +2575,7 @@ const GitScreen = (() => {
   }
   /** One step back (-1) or forward (1). */
   async function go(step) {
+    if (!(await leaveEdit())) return;
     const i = NAV.at + step;
     if (NAV.busy || i < 0 || i >= NAV.list.length) return;
     NAV.at = i;
@@ -2019,7 +2690,8 @@ const GitScreen = (() => {
     seen = now;
     if (other) {
       // Another repository: nothing of the one before is kept.
-      Object.assign(V.hist, { commits: [], rows: [], lanes: [], more: false, loaded: false, sel: null, detail: null, search: "" });
+      Object.assign(V.hist, { commits: [], rows: [], lanes: [], more: false, loaded: false, sel: null, detail: null, all: false, ref: null, search: "", author: "", file: "", since: "", until: "", id: "" });
+      P.history.drawFilters?.();
       Object.assign(V.br, { list: null, sel: null, base: null });
       Object.assign(V.st, { list: null, sel: null, shown: null, pane: false });
       V.fs.ref = null;
@@ -2047,7 +2719,7 @@ const GitScreen = (() => {
     if (host.visible === false || document.hidden || S.busy) return;
     Git.refresh();
     // A file edited again changes no status, but its diff.
-    if (V.tab === "changes" && P.changes.v.target && P.blank.hidden) P.changes.v.again({ quiet: true });
+    if (V.tab === "changes" && P.changes.v.target && P.blank.hidden && !V.chEdit) P.changes.v.again({ quiet: true });
   }
 
   function mount(node) {
@@ -2075,7 +2747,7 @@ const GitScreen = (() => {
     const repoBtn = el("button", "gh-b");
     repoBtn.type = "button";
     repoBtn.addEventListener("click", (e) => repoMenu(e, repoBtn));
-    const branchBtn = el("button", "gh-b");
+    const branchBtn = el("button", "gh-b gh-br");
     branchBtn.type = "button";
     branchBtn.addEventListener("click", (e) => branchMenu(e, branchBtn));
     // The rail: the places of a repository, as icons down the left edge, named on hover.
@@ -2099,9 +2771,9 @@ const GitScreen = (() => {
     U.mountNotes(notes);
     const stashes = buildStashes();
     const wrap = el("div", "gw");
-    P = { home: homeBtn, back, fwd, files: buildFiles(), repo: repoBtn, branch: branchBtn, sync, rail, wrap, counts, blank: el("div", "gblank"), stashes, changes: buildChanges(stashes), history: buildHistory(), branches: buildBranches() };
+    P = { home: homeBtn, back, fwd, files: buildFiles(), repo: repoBtn, branch: branchBtn, sync, rail, wrap, counts, blank: el("div", "gblank"), stashes, changes: buildChanges(stashes, branchBtn, sync), history: buildHistory(), branches: buildBranches() };
     wrap.append(rail, el("div", "gb", P.blank, ...TABS.map((t) => P[t].node)));
-    root.replaceChildren(el("div", "gs", el("header", "gh", back, fwd, homeBtn, repoBtn, branchBtn, sync), wrap, notes));
+    root.replaceChildren(el("div", "gs", el("header", "gh", homeBtn, repoBtn, back, fwd), wrap, notes));
     Git.on(changed);
     // The host's clock, which stops while nobody sees the screen: every third second.
     let beat = 0;
@@ -2125,15 +2797,31 @@ const GitScreen = (() => {
     home: (on) => openHome(on),
     open: (path) => toggleDir(path),
     pick: (path) => pickTreeFile(path, null),
+    edit: (path) => startEdit(path),
+    editChange: (path, line) => {
+      const f = Git.lists(S.status).unstaged.find((x) => x.path === path);
+      return f && openChangeEditor(f, line);
+    },
     dir: (path) => pickDir(path),
     item: (it) => ((V.fs.it = it), showTreeFile(), remember()),
     homeView: (k) => ((V.homeView = k), draw()),
+    // Filters for the tests: `search(scope, q)` puts q in that field, the others cleared.
+    search: (scope, q) => {
+      for (const k of FILTERS) V.hist[k] = "";
+      if (scope === "message" || scope === "code") (V.hist.scope = scope), (V.hist.search = q);
+      else if (scope === "file") (V.hist.scope = "file"), (V.hist.file = q);
+      else V.hist[scope] = q;
+      return loadHistory(true);
+    },
+    filter: (o) => (Object.assign(V.hist, o), loadHistory(true)),
     // What a right-click on `selector` would offer: the labels, "-" between groups.
     context: (selector, i = 0) => {
       const t = document.querySelectorAll(selector)[i];
       return t ? (contextItems(t) || []).filter(Boolean).map((it) => (it === "-" ? "-" : it.label)) : null;
     },
     browse,
+    fold: foldBranches,
+    findBranch: (q) => ((V.br.filter = q.toLowerCase()), drawBranches()),
     back: () => go(-1),
     forward: () => go(1),
     nav: () => ({ at: NAV.at, n: NAV.list.length }),
