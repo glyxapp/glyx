@@ -38,7 +38,8 @@ export function menuTarget(el, selected = false) {
  * nothing. Those with a menu of their own (a tab, a launcher tile) took it already. `env`:
  * { actionsOf(id) (a widget's actions.js, its menu), widgetSettings(id) (a widget that does not
  * run: its only row), pageOff() (no page menu now: the layout editor), addWidget(), editLayout(),
- * refreshAll(), settings() }.
+ * refreshAll(), settings(), mode() and cycleMode(): the window's mode, changed here too, as its
+ * title bar is out of sight when the window is pinned to the desktop or full screen }.
  */
 export function watchRightClicks(env) {
   document.addEventListener("contextmenu", (e) => {
@@ -54,13 +55,18 @@ export function watchRightClicks(env) {
       if (actions) actions.openMenu(true, { x, y });
       else showMenu([[t("Widget settings"), () => env.widgetSettings(id), "", "gear"]], x, y, el);
     } else if (where === "page" && !env.pageOff()) {
+      const mode = env.mode?.();
       showMenu([
         [t("Add widget…"), env.addWidget, "", "plus"], [t("Edit layout"), env.editLayout, "", "layout"], [t("Refresh all"), env.refreshAll, "", "refresh"],
+        ...(mode && mode !== "tray" ? [[modeName(mode), env.cycleMode, "", mode === "normal" ? "ontop" : "pin"]] : []),
         null, [t("Settings"), env.settings, "", "gear"],
       ], x, y, el);
     }
   });
 }
+
+/** What changing the window's mode `mode` does, said as the step it goes to: on top, pinned to the desktop, back to normal. */
+const modeName = (mode) => ({ top: t("Pin to desktop"), widget: t("Unpin from the desktop") }[mode] || t("Keep on top of other apps"));
 
 /**
  * The rows of the title bar's ⋯, in this order: Edit layout, the window's mode and light or dark;
@@ -77,10 +83,9 @@ export function moreRows(env) {
   const only = skin.schemes[0] === "dark" ? t("{name} has only a dark look", { name: skin.name }) : t("{name} has only a light look", { name: skin.name });
   const row = (name, run, ico, key, extra = {}) => menuItem(name, run, { icon: ico, "data-more": key, ...extra });
   const pinned = mode === "top" || mode === "widget";
-  const modeName = { top: t("Pin to desktop"), widget: t("Unpin from the desktop") }[mode] || t("Keep on top of other apps");
   return [
     ...(editing ? [] : [row(t("Edit layout"), env.editLayout, "layout", "layout")]),
-    ...(editing || mode === "tray" ? [] : [row(modeName, env.cycleMode, pinned ? "pin" : "ontop", "mode")]),
+    ...(editing || mode === "tray" ? [] : [row(modeName(mode), env.cycleMode, pinned ? "pin" : "ontop", "mode")]),
     row(one ? only : dark ? t("Switch to light mode") : t("Switch to dark mode"), env.switchTheme, dark ? "sun" : "moon", "theme", { disabled: one }),
     ...(editing ? [] : [h("div", { class: "am-sep" }), row(t("Settings"), env.settings, "gear", "settings")]),
   ];

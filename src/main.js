@@ -1534,7 +1534,7 @@ watchRightClicks({
   addWidget: () => openAddWidget(dash.pageIndex, settingsEnv),
   editLayout: () => editLayout(),
   refreshAll: () => refreshAllNow(),
-  settings: () => openAppSettings(appSettingsEnv),
+  settings: () => openAppSettings(appSettingsEnv), mode: () => dash.layout.window.mode, cycleMode,
 });
 /**
  * The calls of every plugin page (frame-calls.js): the shell's dialogs, the player, the host;

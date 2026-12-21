@@ -9,6 +9,12 @@ All notable changes to Glyx. The release workflow publishes the section of a ver
 - *Git*: a **Files** tab, now the first, shows a branch's folders and files as they were committed, and the text of the file you pick. Beside the tree, *Branches* picks which branch to read, without checking it out; the one you are on is read first.
 - *Git*: the house button at the start of the bar lists your repositories, with the branch and changes of the one open; click one to open it.
 
+## [Unreleased]
+
+### Dashboard
+
+- Pinned to the desktop, the title bar no longer takes room from your widgets while it is hidden: it lies over the page and comes down when you move the mouse to the window's top edge. Right-click the page's free space to change the window's mode (*Unpin from the desktop*, *Keep on top of other apps*) without looking for the title bar.
+
 ## [1.5.0] - 2026-12-21
 
 ### Dashboard
