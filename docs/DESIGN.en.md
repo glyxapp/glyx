@@ -795,6 +795,43 @@ A Windows 11 computer, 12 CPU threads, release build, 6 built-in widgets, measur
 - **Breakdown in the configuration in use (private):** WebView2 browser 43 MB, shell renderer 40 MB, plugin renderer 32 MB (the plugin iframes share one renderer), GPU 26 MB, glyx.exe 16 MB, network 13 MB, storage 8 MB.
 - **The floor:** the WebView2 runtime alone (browser, GPU, network, storage, crashpad) already costs about 90 MB private. So the original 80 MB goal cannot be met with WebView2. Going lower would mean dropping WebView2, for example moving to a native UI, and giving up the HTML plugin model with it.
 
+#### Per widget, parked cards and the pet (1.5.0, 2026-12-21)
+
+A debug build (its `glyx.exe` is a few MB bigger than a release one; WebView2 is the same), each measurement a Glyx of its own with its own `GLYX_CONFIG_DIR` and WebView2 profile, off screen (`GLYX_OFFSCREEN`), the DevTools port open. Cards are 12×8; private bytes of `glyx.exe` plus every WebView2 process under it, after about 20 seconds. Runs differ by about ±5–10 MB. Widgets that fetch from the network loaded real data; the usage widgets (claude-usage, chatgpt-usage, ai-cost, claude-mode) were left out, as they call the provider's API with the real account.
+
+**Baseline:** an empty page, 135 MB, of which the shell renderer is 41 MB.
+
+**One widget alone on the page (MB above the empty page):**
+
+| Widget | +MB | Notes |
+|---|---|---|
+| tv | 168 | Adds a third renderer (about 105 MB), likely an embedded player on another origin |
+| scene | 142 | Plugin renderer about 120 MB |
+| releases, hackernews, weather, status | 53–55 | |
+| rss, air, on-this-day, free-games, markets, calendar | 44–49 | |
+| about 25 others | 28–43 | todo, clock, git, battery lowest (28–31) |
+| github, gitlab, jira, linear, sentry, home-assistant, monitor, datalink, assistant | 1–5 | Not set up, so they stop at the setup screen with no frame |
+
+Most of those 30–40 MB is the plugin renderer's fixed cost (about 25–30 MB), paid only for the first widget. A widget's JS heap is about 1.5 MB.
+
+**Many widgets on one page:** 14 cards (weather ×2, keys ×2, calendar ×2, todo, system, scene, rss, releases, markets, countdown, bookmarks) take 327 MB (renderers 108 + 91), 192 MB above the empty page, about 10 MB a card on average, where the separate measurements add up to nearly 700 MB. Without scene, 303 MB: among other widgets, scene adds only about 24 MB.
+
+**Parked cards (`parked.js`):** four pages (7, 6, 1 and 0 cards).
+
+| Step | Cards shown | Cards parked | Total |
+|---|---|---|---|
+| Opened on page 1 | 7 | 0 | 249 MB |
+| → page 2 | 6 | 7 | 270 MB |
+| → page 3 | 1 | 13 | 266 MB |
+| → page 4 (empty) | 0 | 14 | 253 MB |
+| → page 1 | 7 | 7 | 257 MB |
+
+A parked card costs about 3 MB, less than a shown one since it is not drawn. Lowering the 24 cards / 15 minutes limit would save a few tens of MB at most, and going back to a page would load it again.
+
+**Pet (cleon.beagle, empty page):** no pet 138 MB; pet shown 212 MB (+74: the `pet.html` window with a renderer of its own, about 41 MB, and the pet's frame in another, about 24 MB); pet `hidden: true` 135 MB (+0, no window and no frame). A shown pet costs about as much as 7 ordinary widgets.
+
+**Takeaway:** past the WebView2 floor and the two renderers, each widget or parked card adds a few MB. What costs a lot is what brings another renderer or window: a shown pet, tv, and to a lesser degree scene.
+
 ---
 
 ## 15. Decisions and rejected options

@@ -795,6 +795,43 @@ Máy Windows 11, 12 luồng CPU, bản release, 6 widget built-in, đo sau khi a
 - **Phân bổ ở cấu hình đang dùng (private):** WebView2 browser 43 MB, renderer của shell 40 MB, renderer của plugin 32 MB (các iframe plugin dùng chung một renderer), GPU 26 MB, glyx.exe 16 MB, network 13 MB, storage 8 MB.
 - **Mức sàn:** chỉ riêng runtime WebView2 (browser, GPU, network, storage, crashpad) đã tốn khoảng 90 MB private. Mục tiêu 80 MB ban đầu vì thế không đạt được với WebView2. Muốn xuống thấp hơn nữa thì phải bỏ WebView2, chẳng hạn chuyển sang UI native, và chấp nhận bỏ luôn mô hình plugin HTML.
 
+#### Đo theo widget, thẻ parked và pet (1.5.0, 2026-12-21)
+
+Bản debug (`glyx.exe` lớn hơn bản release vài MB, phần WebView2 thì như nhau), mỗi lần đo là một Glyx riêng với `GLYX_CONFIG_DIR` và profile WebView2 riêng, chạy ngoài màn hình (`GLYX_OFFSCREEN`), cổng DevTools mở. Thẻ cỡ 12×8, đo private bytes của `glyx.exe` cộng mọi tiến trình WebView2 con sau khoảng 20 giây. Các con số lệch nhau khoảng ±5–10 MB giữa các lần chạy. Widget lấy dữ liệu từ mạng tải dữ liệu thật; widget usage (claude-usage, chatgpt-usage, ai-cost, claude-mode) không đo vì chúng gọi API của nhà cung cấp bằng tài khoản thật.
+
+**Mức nền:** trang trống 135 MB, trong đó renderer của shell 41 MB.
+
+**Một widget, một mình trên trang (MB thêm so với trang trống):**
+
+| Widget | +MB | Ghi chú |
+|---|---|---|
+| tv | 168 | Thêm một renderer thứ ba (khoảng 105 MB), có lẽ do trình phát nhúng ở origin khác |
+| scene | 142 | Renderer của plugin khoảng 120 MB |
+| releases, hackernews, weather, status | 53–55 | |
+| rss, air, on-this-day, free-games, markets, calendar | 44–49 | |
+| khoảng 25 widget còn lại | 28–43 | todo, clock, git, battery thấp nhất (28–31) |
+| github, gitlab, jira, linear, sentry, home-assistant, monitor, datalink, assistant | 1–5 | Chưa cấu hình nên dừng ở màn hình setup, chưa có frame |
+
+Phần lớn khoảng 30–40 MB ấy là chi phí cố định của renderer plugin (khoảng 25–30 MB), chỉ phải trả cho widget đầu tiên. JS heap của một widget chỉ khoảng 1,5 MB.
+
+**Nhiều widget chung một trang:** 14 thẻ (weather ×2, keys ×2, calendar ×2, todo, system, scene, rss, releases, markets, countdown, bookmarks) tốn 327 MB (renderer 108 + 91), tức thêm 192 MB so với trang trống, trung bình khoảng 10 MB mỗi thẻ, trong khi cộng các số đo riêng lẻ thì gần 700 MB. Bỏ scene thì còn 303 MB: đi cùng các widget khác, scene chỉ thêm khoảng 24 MB.
+
+**Thẻ parked (`parked.js`):** bốn trang (7, 6, 1 và 0 thẻ).
+
+| Bước | Thẻ hiện | Thẻ parked | Tổng |
+|---|---|---|---|
+| Mở ở trang 1 | 7 | 0 | 249 MB |
+| → trang 2 | 6 | 7 | 270 MB |
+| → trang 3 | 1 | 13 | 266 MB |
+| → trang 4 (trống) | 0 | 14 | 253 MB |
+| → trang 1 | 7 | 7 | 257 MB |
+
+Một thẻ parked tốn khoảng 3 MB, ít hơn thẻ đang hiện vì không phải vẽ. Giảm giới hạn 24 thẻ / 15 phút chỉ tiết kiệm được vài chục MB, mà quay lại trang cũ thì phải tải lại.
+
+**Pet (cleon.beagle, trang trống):** không có pet 138 MB; pet hiện 212 MB (+74: cửa sổ `pet.html` có renderer riêng khoảng 41 MB, frame của pet một renderer khoảng 24 MB); pet `hidden: true` 135 MB (+0, không có cửa sổ cũng không có frame). Một pet đang hiện tốn ngang khoảng 7 widget thường.
+
+**Kết luận:** sau mức sàn của WebView2 và hai renderer, mỗi widget hay mỗi thẻ parked chỉ thêm vài MB. Những thứ tốn nhiều là những thứ tạo thêm renderer hay cửa sổ: pet đang hiện, tv, và ở mức thấp hơn là scene.
+
 ---
 
 ## 15. Các quyết định và phương án đã loại
