@@ -345,6 +345,7 @@ const GitT = host.strings({
   colState: { en: "Branch and changes", vi: "Nhánh và thay đổi" },
   colLast: { en: "Latest commit", vi: "Commit cuối" },
   statBranches: { en: "branches", vi: "nhánh" },
+  statRemotes: { en: "remote", vi: "remote" },
   statTags: { en: "tags", vi: "tag" },
   statCommits: { en: "commits", vi: "commit" },
   statFiles: { en: "files", vi: "tệp" },

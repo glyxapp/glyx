@@ -1374,6 +1374,8 @@ const GitScreen = (() => {
       if (grid) {
         const stats = ok ? [
           stat("branch", sum.branches, "statBranches"),
+          // The branches on its remotes: six figures, two rows of three.
+          stat("cloud", sum.remotes, "statRemotes"),
           stat("tag", sum.tags, "statTags"),
           stat("commit", sum.commits, "statCommits"),
           stat("file", sum.files, "statFiles"),
@@ -1760,6 +1762,89 @@ const GitScreen = (() => {
    * `run`, a pause after a key, fetches the history again with them. Made once and kept by `st`,
    * so what is typed and the focus stay while the list is drawn anew.
    */
+  /**
+   * Who wrote the commits, suggested under `input` as it is typed, in the app's own box (not the
+   * webview's list): the name, its email and commits under it, the most commits first; ↑ ↓ move,
+   * Enter or a click takes one (an input event follows, as if typed), Esc closes. `scope()`: the
+   * arguments of git.authors, read once for each.
+   */
+  function suggestAuthors(input, scope = () => ({})) {
+    input.setAttribute("autocomplete", "off");
+    input.setAttribute("aria-autocomplete", "list");
+    const cache = new Map();
+    let box = null;
+    let hit = [];
+    let at = -1;
+    let taking = false;
+    // Whether the field has the focus, by its own events (a window without the focus has none to read).
+    let on = false;
+    const load = async () => {
+      const args = scope();
+      const key = `${repo()}|${JSON.stringify(args)}`;
+      if (!cache.has(key)) cache.set(key, host.git.authors({ repo: repo(), ...args }).then((r) => r.authors || [], () => []));
+      return cache.get(key);
+    };
+    const close = () => {
+      box?.remove();
+      box = null;
+      at = -1;
+      input.setAttribute("aria-expanded", "false");
+    };
+    const take = (a) => {
+      taking = true;
+      input.value = a.name;
+      close();
+      input.dispatchEvent(new Event("input"));
+      taking = false;
+    };
+    const draw = () => {
+      if (!hit.length || !on) return close();
+      if (!box) {
+        box = el("div", "g-menu sg");
+        box.setAttribute("role", "listbox");
+        // Inside the screen, so its icons and marks are drawn as the screen's are.
+        (root || document.body).append(box);
+        input.setAttribute("aria-expanded", "true");
+      }
+      const r = (input.closest(".hx-l") || input).getBoundingClientRect();
+      Object.assign(box.style, { position: "fixed", left: `${Math.round(r.left)}px`, top: `${Math.round(r.bottom + 4)}px`, minWidth: `${Math.round(Math.max(r.width, 260))}px` });
+      const q = input.value.trim().toLowerCase();
+      box.replaceChildren(...hit.map((a, i) => {
+        const b = el("button", `g-mi sg-i${i === at ? " on" : ""}`, U.ico("user"), el("span", "sg-t", marked("sg-n", a.name, q), el("span", "sg-e", `${a.email} · ${T("commitsN", { n: a.commits })}`)));
+        b.type = "button";
+        b.setAttribute("role", "option");
+        b.setAttribute("aria-selected", String(i === at));
+        // Before the field loses the focus.
+        b.addEventListener("mousedown", (e) => (e.preventDefault(), take(a)));
+        return b;
+      }));
+    };
+    const show = async () => {
+      if (taking) return;
+      const all = await load();
+      const q = input.value.trim().toLowerCase();
+      hit = all.filter((a) => !q || a.name.toLowerCase().includes(q) || a.email.toLowerCase().includes(q)).slice(0, 8);
+      // The name typed in full is taken: nothing left to suggest.
+      if (hit.length === 1 && hit[0].name.toLowerCase() === q) hit = [];
+      at = Math.min(at, hit.length - 1);
+      draw();
+    };
+    input.addEventListener("focus", () => ((on = true), show()));
+    // A press anywhere else closes it, as the field may keep the focus in a window without it.
+    document.addEventListener("pointerdown", (e) => box && !box.contains(e.target) && e.target !== input && ((on = false), close()), true);
+    input.addEventListener("input", show);
+    input.addEventListener("blur", () => ((on = false), setTimeout(() => !on && close(), 120)));
+    input.addEventListener("keydown", (e) => {
+      if (!box) return;
+      if (e.key === "ArrowDown" || e.key === "ArrowUp") {
+        e.preventDefault();
+        at = (at + (e.key === "ArrowDown" ? 1 : -1) + hit.length) % hit.length;
+        draw();
+      } else if (e.key === "Enter" && at >= 0) (e.preventDefault(), e.stopPropagation(), take(hit[at]));
+      else if (e.key === "Escape") (e.preventDefault(), e.stopImmediatePropagation(), close());
+    });
+  }
+
   function histBar(st, run) {
     if (st.hbar) return st.hbar;
     let wait = 0;
@@ -1780,22 +1865,9 @@ const GitScreen = (() => {
     };
     const q = field("fb-q", T("searchMessages"));
     const a = field("fb-a", T("scope_author"));
-    const who = el("datalist");
-    who.id = `fb-who-${Math.random().toString(36).slice(2, 8)}`;
-    a.setAttribute("list", who.id);
-    a.addEventListener("focus", () => {
-      if (who.childElementCount) return;
-      host.git.authors({ repo: repo() }).then((r) => {
-        for (const x of r.authors || []) {
-          const o = el("option");
-          o.value = x.name;
-          o.label = `${x.email} · ${T("commitsN", { n: x.commits })}`;
-          who.append(o);
-        }
-      }, () => {});
-    });
+    suggestAuthors(a);
     const count = el("span", "fb-n");
-    const bar = el("div", "fh-hd hb", el("label", "hx-l fb-ql", U.ico("search"), q), el("label", "hx-l fb-al", U.ico("user"), a, who), count, histSwitch());
+    const bar = el("div", "fh-hd hb", el("label", "hx-l fb-ql", U.ico("search"), q), el("label", "hx-l fb-al", U.ico("user"), a), count, histSwitch());
     st.hbar = bar;
     bar.say = (list, more) => {
       const on = !!(st.hq || st.ha);
@@ -1946,22 +2018,7 @@ const GitScreen = (() => {
     const author = field("author", "hx-a");
     // Who wrote the commits, suggested as the name is typed (the most commits first): read once
     // for the repository and the branches looked at, when the field is first used.
-    const people = el("datalist", "");
-    people.id = "hx-authors";
-    author.setAttribute("list", people.id);
-    author.setAttribute("autocomplete", "off");
-    author.addEventListener("focus", async () => {
-      const key = `${repo()}|${H.all ? "all" : "head"}`;
-      if (H.authorsOf === key) return;
-      H.authorsOf = key;
-      const got = await host.git.authors({ repo: repo(), all: !!H.all }).catch(() => ({ authors: [] }));
-      if (H.authorsOf !== key) return;
-      people.replaceChildren(...got.authors.map((a) => {
-        const o = el("option", "", `${a.email} · ${T("commitsN", { n: a.commits })}`);
-        o.value = a.name;
-        return o;
-      }));
-    });
+    suggestAuthors(author, () => ({ all: !!H.all }));
     const since = field("since", "hx-d", "date");
     const until = field("until", "hx-d", "date");
     const id = field("id", "hx-i");
@@ -2002,7 +2059,7 @@ const GitScreen = (() => {
       clear,
       el("div", "hx-run"),
     );
-    const node = el("div", "cols hx", bar, el("aside", "hs", list), detail, people);
+    const node = el("div", "cols hx", bar, el("aside", "hs", list), detail);
     function drawFilters() {
       const k = H.scope || "message";
       U.put(scope, U.ico(SCOPE_ICON[k]), U.ico("chevron"));

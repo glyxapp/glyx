@@ -232,7 +232,7 @@ html[data-scheme=light] :is(.gs,.gm,.ga){color-scheme:light}
 .gm-find{display:block;width:calc(100% - 8px);margin:4px}
 .gm-list{max-height:320px;overflow:auto}
 /* What a search matched: in a name (the Branches list, the branch menus) and in Commits (screen.js marked). */
-:where(.gs,.gm) mark.hit{padding:0;border-radius:2px;background:color-mix(in srgb,var(--accent) 32%,transparent);color:inherit;font-weight:600}
+:where(.gs,.gm,.sg) mark.hit{padding:0;border-radius:2px;background:color-mix(in srgb,var(--accent) 32%,transparent);color:inherit;font-weight:600}
 .gm-e{padding:8px 10px 4px}
 .gm-none{padding:10px;font-size:12.5px;color:var(--dim)}
 dialog.ga{width:min(440px,calc(100vw - 40px));padding:18px 18px 16px;border:1px solid var(--border);border-radius:12px;background:var(--surface-2);color:var(--text);box-shadow:0 16px 48px rgb(0 0 0 / .35);font:13.5px/1.5 var(--font)}
@@ -749,3 +749,12 @@ dialog.ga::backdrop{background:rgb(0 0 0 / .42)}
 /* A branch's history with its graph: the graph at the row's left, the text after it. */
 .fh-l .cr>svg.cg{flex:none;align-self:stretch}
 .fh-l .cr:has(>svg.cg){padding-left:0}
+
+/* Who wrote the commits, suggested under the field in the app's own box. */
+.sg{z-index:60;max-height:340px;overflow:auto;padding:4px}
+.sg .sg-i{display:flex;align-items:center;gap:10px;width:100%;min-height:44px;padding:6px 10px;text-align:left}
+.gs .sg .sg-i>svg{flex:none;width:14px;height:14px;color:var(--faint)}
+.sg-t{display:flex;flex-direction:column;gap:2px;min-width:0}
+.sg-n{font-size:13px;font-weight:600;color:var(--text);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.sg-e{font-size:11.5px;color:var(--faint);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.sg .sg-i.on,.sg .sg-i:hover{background:var(--hover)}
