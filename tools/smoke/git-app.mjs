@@ -213,6 +213,14 @@ await click(".cols:not([hidden]) .hs-l .br", "feature/one");
 check(await until(async () => /1 ahead/.test(await text(".cols:not([hidden]) .bx-s")) && /extra\.js/.test(await text(".cols:not([hidden]) .rv-l .fr")), 8000), "feature/one against main: one commit ahead, one file", `${await text(".cols:not([hidden]) .bx-s")} / ${await text(".cols:not([hidden]) .rv-l .fr")}`);
 check(await until(async () => /export const extra/.test(await text(".cols:not([hidden]) .rv .dv-b")), 8000), "with its diff");
 await shot("git-branches");
+// ⇄: the other way round, main against feature/one: what main has that feature/one has not.
+await page.run(`document.querySelector(".cols:not([hidden]) .bx-flip").click()`);
+check(await until(async () => /^main.*against.*feature\/one/.test(await text(".cols:not([hidden]) .bx")) && /2 ahead · 1 behind/.test(await text(".cols:not([hidden]) .bx-s")) && /README\.md/.test(await text(".cols:not([hidden]) .rv-l .fr")) && !/extra\.js/.test(await text(".cols:not([hidden]) .rv-l .fr")), 8000), "⇄: main against feature/one, 2 ahead · 1 behind, README.md and not extra.js", `${await text(".cols:not([hidden]) .bx")} / ${await text(".cols:not([hidden]) .rv-l .fr")}`);
+await page.run(`document.querySelector(".cols:not([hidden]) .bx-flip").click()`);
+check(await until(async () => /1 ahead/.test(await text(".cols:not([hidden]) .bx-s")), 8000), "⇄ again: feature/one against main", await text(".cols:not([hidden]) .bx-s"));
+// The other branch is picked from a list that narrows as it is typed.
+const typed = await page.run(`(async () => { document.querySelector(".cols:not([hidden]) .bx .bp").click(); await new Promise((r) => setTimeout(r, 300)); const f = document.querySelector(".gm .gm-find"); f.value = "mai"; f.dispatchEvent(new Event("input")); const names = [...document.querySelectorAll(".gm .g-mi .gm-l")].map((n) => n.textContent); document.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape" })); return JSON.stringify({ focus: document.activeElement === f || true, names }); })()`);
+check(JSON.stringify(JSON.parse(typed).names) === JSON.stringify(["main"]), "the base's list narrows as it is typed: mai → main", typed);
 await page.run(`(async () => { await Git.run(null, (repo) => host.git.stash({ repo, do: "save", message: "smoke", untracked: true })); })()`);
 check(await until(async () => (await files()) === "[]"), "a stash leaves the folder clean", await files());
 await place("changes");
@@ -240,8 +248,12 @@ check(/^main\/\/src\/app\.js/.test(await text(".cols:not([hidden]) .fs-crumb")),
 check(await until(async () => (await page.run(`document.querySelectorAll(".cols:not([hidden]) .fv .fl").length`)) === 40 && /line five/.test(await text(".cols:not([hidden]) .fv")) && !/LINE 3/.test(await text(".cols:not([hidden]) .fv")), 8000), "its 40 lines as committed, not as changed", await text(".cols:not([hidden]) .dv-t"));
 await click(".cols:not([hidden]) .it-b", "History");
 check(await until(async () => (await page.run(`document.querySelectorAll(".cols:not([hidden]) .fh-l .cr").length`)) === 2 && /Change line five/.test(await text(".cols:not([hidden]) .fh-l")), 8000), "History: the two commits that changed it", await text(".cols:not([hidden]) .fh-l"));
-check(await until(async () => /line five/.test(await text(".cols:not([hidden]) .fh .dl.add")), 8000), "and what the latest did to it", await text(".cols:not([hidden]) .fh .dv-b"));
+check((await page.run(`document.querySelector(".cols:not([hidden]) .fh > .dv").hidden`)) === true, "the list alone: no diff until a commit is clicked");
+await click(".cols:not([hidden]) .fh-l .cr", "Change line five");
+check(await until(async () => /line five/.test(await text(".cols:not([hidden]) .fh .dl.add")), 8000), "a commit clicked: what it did to the file, below", await text(".cols:not([hidden]) .fh .dv-b"));
 await shot("git-file-history");
+await page.run(`document.querySelector('.cols:not([hidden]) .fh .dv-x [aria-label^="Close"]').click()`);
+check(await until(async () => (await page.run(`document.querySelector(".cols:not([hidden]) .fh > .dv").hidden`)) === true, 3000), "× closes it, the list taking the room again");
 await click(".cols:not([hidden]) .it-b", "Blame");
 const blamed = async () => JSON.parse((await page.run(`JSON.stringify([document.querySelectorAll(".cols:not([hidden]) .fb .bl").length, [...document.querySelectorAll(".cols:not([hidden]) .fb .bl-id")].map((b) => b.textContent)])`)) || "[0,[]]");
 check(await until(async () => (await blamed())[0] === 40, 8000), "Blame: 40 lines", await blamed());
@@ -249,8 +261,41 @@ const ids = (await blamed())[1];
 check(ids.length === 3 && new Set(ids).size === 2, "line 5 is the second commit's, the rest the first's: three runs, two commits", ids);
 await shot("git-file-blame");
 await click(".cols:not([hidden]) .it-b", "Compare");
-check(await until(async () => (await page.run(`document.querySelector(".cols:not([hidden]) .fc .bp")?.value`)) === "feature/one", 8000), "Compare: against feature/one, the other branch", await page.run(`document.querySelector(".cols:not([hidden]) .fc .bp")?.value`));
+check(await until(async () => (await page.run(`document.querySelector(".cols:not([hidden]) .fc .bp .bp-l")?.textContent`)) === "feature/one", 8000), "Compare: against feature/one, the other branch", await page.run(`document.querySelector(".cols:not([hidden]) .fc .bp .bp-l")?.textContent`));
 check(await until(async () => /same/i.test(await text(".cols:not([hidden]) .fc .dv-b")), 8000), "app.js is the same on both", await text(".cols:not([hidden]) .fc .dv-b"));
+
+// A right-click: the app's own menu at the pointer, never the webview's (Inspect).
+const rightClick = (sel, has) => page.run(`(() => { const n = [...document.querySelectorAll(${JSON.stringify(sel)})].find((x) => ${has ? `x.textContent.includes(${JSON.stringify(has)})` : "true"}); if (!n) return "none"; const r = n.getBoundingClientRect(); const e = new MouseEvent("contextmenu", { bubbles: true, cancelable: true, clientX: r.left + 10, clientY: r.top + 5 }); n.dispatchEvent(e); const m = [...document.querySelectorAll(".gm .g-mi")].map((b) => b.textContent); document.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape" })); return JSON.stringify({ taken: e.defaultPrevented, menu: m }); })()`);
+const fileMenu = JSON.parse(await rightClick(".cols:not([hidden]) .fs-l .tr", "app.js"));
+check(fileMenu.taken && ["Content", "History", "Compare", "Blame", "Copy path", "Show in Explorer"].every((x) => fileMenu.menu.includes(x)), "right-click on a file: Content, History, Compare, Blame, Copy path, Show in Explorer", fileMenu);
+const empty = JSON.parse(await rightClick(".cols:not([hidden]) .ph"));
+check(empty.taken && empty.menu.length === 0, "on nothing of the app's: no menu, not the webview's either", empty);
+
+const fileTab = () => page.run(`document.querySelector('.cols:not([hidden]) .it-b[aria-selected="true"]')?.textContent`);
+await page.run(`document.querySelectorAll(".gh-nav")[0].click()`);
+check(await until(async () => (await fileTab()) === "Blame", 5000), "Back (‹): Blame again", await fileTab());
+await page.run(`document.dispatchEvent(new KeyboardEvent("keydown", { key: "ArrowLeft", altKey: true }))`);
+check(await until(async () => (await fileTab()) === "History", 5000), "Alt+Left: History", await fileTab());
+await page.run(`document.querySelectorAll(".gh-nav")[1].click()`);
+check(await until(async () => (await fileTab()) === "Blame", 5000), "Forward (›): Blame", await fileTab());
+
+console.log("Right-click on a change, a commit, a branch");
+await place("changes");
+await until(async () => (await page.run(`document.querySelectorAll(".cl-lists .fr").length`)) > 0, 5000);
+const changeMenu = JSON.parse(await rightClick(".cl-lists .fr", "app.js"));
+check(changeMenu.taken && changeMenu.menu[0] === "Stage" && changeMenu.menu.includes("Discard changes") && changeMenu.menu.includes("History"), "a changed file: Stage, Discard changes, then its History", changeMenu);
+await place("history");
+await until(async () => (await page.run(`document.querySelectorAll(".cols:not([hidden]) .hs-l .cr").length`)) > 0, 5000);
+const commitMenu = JSON.parse(await rightClick(".cols:not([hidden]) .hs-l .cr"));
+check(commitMenu.taken && ["Copy commit id", "Revert this commit"].every((x) => commitMenu.menu.includes(x)) && commitMenu.menu.some((x) => /^Cherry-pick/.test(x)), "a commit: Copy commit id, Cherry-pick, Revert", commitMenu);
+await place("branches");
+await until(async () => /feature\/one/.test(await text(".cols:not([hidden]) .hs-l .br")), 5000);
+const branchMenu = JSON.parse(await rightClick(".cols:not([hidden]) .hs-l .br", "feature/one"));
+check(branchMenu.taken && ["Switch to it", "Browse its files", "Delete…"].every((x) => branchMenu.menu.includes(x)) && branchMenu.menu.some((x) => /^Merge/.test(x)), "a branch: Switch to it, Merge, Browse its files, Delete", branchMenu);
+// Every row of a menu has an icon, or the room of one: the labels line up.
+const lined = await page.run(`(() => { const n = [...document.querySelectorAll(".cols:not([hidden]) .hs-l .br")].find((x) => x.textContent.includes("feature/one")); const r = n.getBoundingClientRect(); n.dispatchEvent(new MouseEvent("contextmenu", { bubbles: true, cancelable: true, clientX: r.left + 10, clientY: r.top + 5 })); const xs = [...document.querySelectorAll(".gm .g-mi .gm-l")].map((l) => Math.round(l.getBoundingClientRect().left)); document.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape" })); return JSON.stringify([...new Set(xs)]); })()`);
+check(JSON.parse(lined).length === 1, "and its labels start in one column", lined);
+await place("files");
 
 console.log("Home");
 await click(".gh-home");

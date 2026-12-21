@@ -10,7 +10,7 @@ Yêu cầu xuyên suốt: **nhẹ và không bao giờ làm thay người dùng 
 
 ## 1. Thẻ, Home và thanh icon
 
-Màn hình của một repository gồm một thanh trên (Home, repository, nhánh, fetch, pull, push), một **thanh icon** dọc mép trái (Tệp, Nhánh, Commit ở trên; Thay đổi, có số đếm, nằm riêng ở đáy, nơi commit), rồi danh sách của mục đó và thứ đang chọn trong danh sách. Xem một thứ và làm gì với nó được tách riêng: Lịch sử, So sánh, Blame là cách xem tệp đang chọn chứ không phải một nơi; so sánh nhánh là việc làm từ một nhánh; stash đi cùng Thay đổi. Giống cách Azure DevOps và GitHub làm.
+Màn hình của một repository gồm một thanh trên (Home, repository, nhánh, fetch, pull, push), một **thanh icon** dọc mép trái (Tệp, Nhánh, Commit; rồi sau một vạch ngắn là Thay đổi, có số đếm, nơi commit), rồi danh sách của mục đó và thứ đang chọn trong danh sách. ‹ và › ở đầu thanh, trước ngôi nhà, để lùi và tiến qua những chỗ đã xem (repository, Home, mục trên thanh icon, thư mục hoặc tệp đang chọn và tab của nó, commit, nhánh; tối đa 100 bước, `screen.js` `NAV`), cũng như Alt+← / Alt+→ và hai nút bên hông chuột; đi tới chỗ mới sau khi lùi thì các bước phía trước bị bỏ. Chuột phải (hoặc phím menu, Shift+F10) mở menu riêng của app cho thứ đang trỏ tới: tệp hoặc thư mục, tệp đã sửa, commit, nhánh hoặc tag, stash, repository trên Home, cùng các việc như menu ⋯ của nó (`screen.js` `contextItems`); có Sao chép đầu tiên khi đang chọn chữ; chỗ khác không có menu, và không bao giờ hiện menu của webview (Inspect), trừ trong ô nhập. Xem một thứ và làm gì với nó được tách riêng: Lịch sử, So sánh, Blame là cách xem tệp đang chọn chứ không phải một nơi; so sánh nhánh là việc làm từ một nhánh; stash đi cùng Thay đổi. Giống cách Azure DevOps và GitHub làm.
 
 | Mặt | Trả lời | Đọc khi nào |
 |---|---|---|
@@ -36,7 +36,7 @@ Bên trái là cây thư mục của nhánh đang xem, theo nội dung đã comm
 Chọn một thư mục (trong cây hoặc trên đường dẫn; chưa chọn gì thì là thư mục gốc) thì bên phải liệt kê thư mục và tệp bên trong, bấm để đi vào, kèm Lịch sử của thư mục. Chọn một tệp thì có bốn tab:
 
 - **Nội dung**: các dòng có đánh số (`git.file`, `git cat-file blob`: không filter, không textconv); tệp nhị phân thì báo là nhị phân; tối đa 2 MB.
-- **Lịch sử**: các commit đã sửa tệp trên nhánh đang xem (`git.log` có `paths`), và commit đang chọn đã làm gì với tệp (`git.diff` `of: commit` có `paths`); menu ⋯ mở cả commit ở mục Commit.
+- **Lịch sử**: các commit đã sửa tệp trên nhánh đang xem (`git.log` có `paths`), mặc định chỉ có danh sách; bấm một commit thì bên dưới hiện commit đó đã làm gì với tệp (`git.diff` `of: commit` có `paths`), kèm *Mở commit* (ở mục Commit) và × để đóng (hoặc Esc, hoặc bấm lại commit đó).
 - **So sánh**: tệp trên nhánh đang xem so với chính tệp đó trên một nhánh khác, chọn ở phía trên (`git.diff` `of: range` có `paths`).
 - **Blame**: dòng nào ai viết, khi nào, trong commit nào (`git.blame`, `git blame --porcelain --no-textconv`, tối đa 20.000 dòng); một loạt dòng của cùng một commit chỉ ghi tên commit một lần, vạch màu bên cạnh càng ấm là commit càng mới; bấm mã commit để mở nó ở mục Commit.
 
@@ -55,7 +55,7 @@ Bỏ thay đổi và xoá tệp mới thì không hoàn tác được, nên app 
 
 **Commit**: danh sách commit với đồ thị (mỗi nhánh một làn, `screen.js` `graph`), tìm trong nội dung commit, *Nhánh này* hoặc *Mọi nhánh*, tải thêm từng 100 commit. Chọn một commit: nội dung, tác giả, mã (bấm để sao chép), các tệp nó đổi và diff từng tệp; menu ⋯: tạo nhánh từ đây, chuyển tới commit này, cherry-pick, revert, reset (*giữ thay đổi* hoặc *bỏ hết*, hỏi hai lần).
 
-**Nhánh**: nhánh trên máy, trên remote, và tag. Chọn một nhánh để so sánh với nhánh đang dùng (hoặc nhánh khác, chọn ở *Gốc so sánh*): hơn và kém bao nhiêu commit, các tệp thay đổi với diff, hoặc danh sách commit. *Từ lúc tách nhánh* chỉ tính những gì nhánh đó đã làm (`base...head`, như một pull request); *Đầu nhánh so với đầu nhánh* so thẳng hai bên. Từ đây: chuyển sang, merge, rebase, đổi tên, xoá, tạo nhánh mới. Menu nhánh trên thanh có *So sánh dev với…*, mở mục Nhánh ở nhánh đang dùng để chọn nhánh gốc so sánh.
+**Nhánh**: nhánh trên máy, trên remote, và tag. Chọn một nhánh để so sánh với nhánh đang dùng (hoặc nhánh khác, chọn ở *Gốc so sánh*): hơn và kém bao nhiêu commit, các tệp thay đổi với diff, hoặc danh sách commit. *Chỉ thay đổi của nhánh* chỉ tính những gì nhánh đó đã làm từ lúc hai nhánh tách nhau (`base...head`, như một pull request); *Toàn bộ khác biệt* so thẳng hai nhánh như hiện tại (`base head`), gồm cả những gì nhánh gốc đã đổi trong lúc đó. Từ đây: chuyển sang, merge, rebase, đổi tên, xoá, tạo nhánh mới. Nhánh để so được chọn từ một danh sách lọc được khi gõ (trên máy, trên remote, tag; Enter lấy mục đầu), và nút ⇄ bên cạnh đảo chiều so sánh (`B.flip`): nhánh kia so với nhánh này, các tệp, commit và *hơn · kém* theo chiều đó, được lưu cả khi lùi/tiến. Tab *So sánh* của một tệp cũng có danh sách và nút ⇄ như vậy. Menu nhánh trên thanh có *So sánh dev với…*, mở mục Nhánh ở nhánh đang dùng để chọn nhánh gốc so sánh.
 
 ## 2. Vì sao chỉ app đi kèm Glyx mới chạy được git
 

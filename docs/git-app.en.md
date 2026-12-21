@@ -10,7 +10,7 @@ The requirement throughout: **light, and never doing for the user what they did 
 
 ## 1. The card, Home and the rail
 
-A repository's screen is a bar (Home, the repository, the branch, fetch, pull, push), a **rail** of icons down the left edge (Files, Branches, Commits at the top; Changes, with its count, alone at the bottom, where a commit is made), then the place's list and what is picked in it. Looking at something and what can be done to it stay apart: History, Compare and Blame are ways to look at the file picked, not places; comparing branches is done from a branch; stashes belong with Changes. As Azure DevOps and GitHub do.
+A repository's screen is a bar (Home, the repository, the branch, fetch, pull, push), a **rail** of icons down the left edge (Files, Branches, Commits; then, past a short line, Changes with its count, where a commit is made), then the place's list and what is picked in it. ‹ and › first in the bar, before the house, go back and forward through where the user has been (the repository, Home, the place on the rail, the folder or file picked and its tab, the commit, the branch; 100 steps, `screen.js` `NAV`), as do Alt+← / Alt+→ and the mouse's back and forward buttons; going somewhere new after going back drops what was ahead. A right-click (or the menu key, Shift+F10) opens the app's own menu for what is under it: a file or folder, a changed file, a commit, a branch or tag, a stash, a repository on Home, the same actions as its ⋯ (`screen.js` `contextItems`); Copy first when text is selected; nothing on the rest, and never the webview's menu (Inspect), but in a field. Looking at something and what can be done to it stay apart: History, Compare and Blame are ways to look at the file picked, not places; comparing branches is done from a branch; stashes belong with Changes. As Azure DevOps and GitHub do.
 
 | Face | Answers | Read when |
 |---|---|---|
@@ -36,7 +36,7 @@ On the left, the tree of the branch read, as committed (`git.tree`, `git ls-tree
 A folder picked (in the tree or the path; the top one when nothing is) lists its folders and files on the right, a click going into one, with its History. A file picked has four tabs:
 
 - **Content**: its lines numbered (`git.file`, `git cat-file blob`: no filter, no textconv), a binary file said as such, 2 MB at most.
-- **History**: the commits that changed it on the branch read (`git.log` with `paths`), and what the one picked did to it (`git.diff` `of: commit` with `paths`); its ⋯ opens the commit whole in Commits.
+- **History**: the commits that changed it on the branch read (`git.log` with `paths`), the list alone; a commit clicked shows below what it did to it (`git.diff` `of: commit` with `paths`), with *Open the commit* (in Commits) and × to close it (Esc, or the same commit clicked again).
 - **Compare**: the file on the branch read against the same file on another branch, picked above (`git.diff` `of: range` with `paths`).
 - **Blame**: who wrote each line, when and in which commit (`git.blame`, `git blame --porcelain --no-textconv`, 20,000 lines at most); a run of lines of one commit names it once, a bar beside them warmer the newer the commit; the commit's id opens it in Commits.
 
@@ -55,7 +55,7 @@ Discarding changes and deleting a new file cannot be undone, so the app asks fir
 
 **Commits**: the list of commits with its graph (a lane for each line of work, `screen.js` `graph`), a search of commit messages, *This branch* or *All branches*, 100 more commits at a time. Pick a commit: its message, author, id (click to copy), the files it changed and each one's diff; the ⋯ menu: new branch from here, check out this commit, cherry-pick, revert, reset (*keep changes* or *discard everything*, asked twice).
 
-**Branches**: the branches here, on the remotes, and the tags. Pick a branch to compare it with the one in front (or another, picked at *Base*): how many commits ahead and behind, the files changed with their diffs, or the list of commits. *Since they parted* counts only what that branch did (`base...head`, as a pull request); *Tip against tip* compares the two as they are. From here: switch to it, merge, rebase, rename, delete, new branch. The branch menu of the bar has *Compare dev with…*, which opens Branches at the branch checked out, its base to pick.
+**Branches**: the branches here, on the remotes, and the tags. Pick a branch to compare it with the one in front (or another, picked at *Base*): how many commits ahead and behind, the files changed with their diffs, or the list of commits. *Changes on this branch* counts only what that branch did since the two parted (`base...head`, as a pull request); *All differences* compares the two as they are now (`base head`), what the base changed meanwhile included. From here: switch to it, merge, rebase, rename, delete, new branch. The other branch is picked from a list that narrows as it is typed (here, on the remotes, tags; Enter takes the first), and ⇄ beside it turns the comparison round (`B.flip`): the other branch against this one, its files, commits and *ahead · behind* that way, kept by back and forward. A file's *Compare* has the same list and ⇄. The branch menu of the bar has *Compare dev with…*, which opens Branches at the branch checked out, its base to pick.
 
 ## 2. Why only the app that comes with Glyx can run git
 

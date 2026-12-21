@@ -40,6 +40,16 @@ const GitUi = (() => {
     disk: "M4 6c0-1.7 3.6-3 8-3s8 1.3 8 3-3.6 3-8 3-8-1.3-8-3zM4 6v12c0 1.7 3.6 3 8 3s8-1.3 8-3V6M4 12c0 1.7 3.6 3 8 3s8-1.3 8-3",
     file: "M7 3h7l5 5v13H7zM14 3v5h5",
     right: "M9 6l6 6-6 6",
+    left: "M15 6l-6 6 6 6",
+    merge: "M7 4v16M7 8c0 5 10 3 10 9v3M7 4a2 2 0 1 0 0-.01",
+    rebase: "M6 4v16M18 4v6c0 3-3 4-6 4H6M15 7l3-3 3 3",
+    swap: "M4 8h14l-4-4M20 16H6l4 4",
+    trash: "M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13",
+    pen: "M4 20h4L19 9l-4-4L4 16zM13 7l4 4",
+    reset: "M4 12a8 8 0 1 0 2.3-5.7L4 8.6M4 4v4.6h4.6",
+    cherry: "M8 16a3 3 0 1 0 0 .01M16 18a3 3 0 1 0 0 .01M8 13c1-5 4-8 9-9M16 15c-1-4-1-8 1-11",
+    blame: "M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM5 20c1-4 4-6 7-6s6 2 7 6",
+    hunk: "M5 5h14v14H5zM9 12h6",
     link: "M10 14a4 4 0 0 0 5.66 0l3-3a4 4 0 0 0-5.66-5.66l-1 1M14 10a4 4 0 0 0-5.66 0l-3 3a4 4 0 0 0 5.66 5.66l1-1",
   };
 
@@ -96,12 +106,14 @@ const GitUi = (() => {
     closeMenu();
     const node = el("div", `g-menu gm${wide ? " wide" : ""}`);
     node.setAttribute("role", "menu");
+    // Every row keeps the room of an icon once one has one: the labels stay in one column.
+    const iconed = items.some((it) => it && it !== "-" && !it.nodeType && (it.icon || it.checked != null));
     for (const it of items) {
       if (!it) continue;
       if (it === "-") node.append(el("hr"));
       else if (it.nodeType) node.append(it);
       else {
-        const b = el("button", `g-mi${it.danger ? " danger" : ""}`, it.checked ? ico("check") : it.icon ? ico(it.icon) : it.checked === false ? el("span", "gm-gap") : null, el("span", "gm-l", it.label), it.hint ? el("span", "gm-h", it.hint) : null);
+        const b = el("button", `g-mi${it.danger ? " danger" : ""}`, it.checked ? ico("check") : it.icon ? ico(it.icon) : iconed ? el("span", "gm-gap") : null, el("span", "gm-l", it.label), it.hint ? el("span", "gm-h", it.hint) : null);
         b.type = "button";
         b.setAttribute("role", "menuitem");
         b.disabled = !!it.disabled;

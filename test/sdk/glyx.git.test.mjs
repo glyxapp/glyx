@@ -284,3 +284,39 @@ test("a stash is dropped by its number only while it names the stash read, and a
   const box = p.run(`(() => { const b = document.createElement("div"); GitUi.diff(b, GitDiff.parse(${JSON.stringify(["diff --git a/old.js b/new.js", "similarity index 90%", "rename from old.js", "rename to new.js", "--- a/old.js", "+++ b/new.js", "@@ -1,2 +1,2 @@", " a", "-b", "+c", ""].join("\n"))}), { hunkActions: () => [{ label: "Stage hunk", run() {} }] }); return b.querySelectorAll(".dh-a").length; })()`);
   assert.equal(box, 0);
 });
+
+test("back and forward go where the user was: a file, a folder, Home, another place", async () => {
+  const p = await mockHost(DIR, { mode: "panel", locale: "en-US" });
+  await p.settle();
+  const where = () => json(p, '({ tab: GitScreen.state.tab, home: GitScreen.state.home, sel: GitScreen.state.fs.sel, it: GitScreen.state.fs.it })');
+  const crumb = () => p.run('document.querySelector(".fs-crumb").textContent');
+  // Nothing to go back to at first.
+  assert.equal(p.run('document.querySelector(".gh-nav").disabled'), true);
+  await wait(p, 'await GitScreen.act.dir("src")');
+  p.run('GitScreen.act.pick("src/main.js")');
+  await p.settle();
+  await wait(p, 'await GitScreen.act.item("history")');
+  p.run('GitScreen.act.tab("changes")');
+  await p.settle();
+  p.run('GitScreen.act.home(true)');
+  await p.settle();
+  assert.deepEqual(where(), { tab: "changes", home: true, sel: "src/main.js", it: "history" });
+
+  await wait(p, 'await GitScreen.act.back()');
+  assert.deepEqual(where(), { tab: "changes", home: false, sel: "src/main.js", it: "history" });
+  await wait(p, 'await GitScreen.act.back()');
+  assert.equal(where().tab, "files");
+  assert.match(p.run('document.querySelector(".fh-l").textContent'), /commits changed main\.js/);
+  await wait(p, 'await GitScreen.act.back()');
+  assert.deepEqual(where(), { tab: "files", home: false, sel: "src/main.js", it: "content" });
+  await wait(p, 'await GitScreen.act.back()');
+  assert.equal(where().sel, "src");
+  assert.match(crumb(), /^dev\/\/src$/);
+  // Forward again, then somewhere new: what was ahead is dropped.
+  await wait(p, 'await GitScreen.act.forward()');
+  assert.equal(where().sel, "src/main.js");
+  await wait(p, 'await GitScreen.act.dir("docs")');
+  const nav = json(p, "GitScreen.act.nav()");
+  assert.equal(nav.at, nav.n - 1);
+  assert.equal(p.run('document.querySelectorAll(".gh-nav")[1].disabled'), true);
+});
