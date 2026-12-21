@@ -267,6 +267,7 @@ test("a static is for what the process has one of, and each is named here", () =
     "overlay/mod.rs": { GLOBAL: "the one overlay thread", LOCAL: "that thread's windows" },
     "overlay/pills.rs": { ON_CHANGE: "the overlay's one listener" },
     "overlay/fade.rs": { FADED_PILL: "the one pill that thread has faded" },
+    "motion.rs": { WINDOWS: "what Windows said of its animation effects, one setting for the session", TOLD: "what every webview of the process was told of it" },
     "packs.rs": { S: "downloads running and folder sizes, by pack and by path", L: "the list built into the exe" },
     "plugin_updates.rs": { FOUND: "what the catalogs listed at the last check, one list for the app" },
     "prefs.rs": { UNREADABLE: "prefs files that could not be read, by path", WRITING: "one write of a prefs file at a time" },

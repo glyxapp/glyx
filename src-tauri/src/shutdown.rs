@@ -15,6 +15,9 @@
 //! - **The computer goes to sleep.** What the host holds is saved: a battery that runs out in
 //!   sleep, or a wake that never comes, loses nothing written before.
 //!
+//! The same window hears Windows change a setting, or the session move between this screen and
+//! Remote Desktop: motion.rs reads Windows' Animation effects again then.
+//!
 //! Not heard: the process killed, the power cut. Those are what writing the user's own data at
 //! once is for (docs/widget-data.md §5.3.8).
 
@@ -55,10 +58,11 @@ mod win {
     use windows::core::w;
     use windows::Win32::Foundation::{HWND, LPARAM, LRESULT, WPARAM};
     use windows::Win32::System::LibraryLoader::GetModuleHandleW;
+    use windows::Win32::System::RemoteDesktop::{WTSRegisterSessionNotification, NOTIFY_FOR_THIS_SESSION};
     use windows::Win32::System::Shutdown::{ShutdownBlockReasonCreate, ShutdownBlockReasonDestroy};
     use windows::Win32::UI::WindowsAndMessaging::{
         CreateWindowExW, DefWindowProcW, DispatchMessageW, GetMessageW, RegisterClassW, TranslateMessage, MSG, PBT_APMSUSPEND, WINDOW_EX_STYLE, WM_ENDSESSION, WM_POWERBROADCAST,
-        WM_QUERYENDSESSION, WNDCLASSW, WS_EX_TOOLWINDOW, WS_POPUP,
+        WM_QUERYENDSESSION, WM_SETTINGCHANGE, WM_WTSSESSION_CHANGE, WNDCLASSW, WS_EX_TOOLWINDOW, WS_POPUP,
     };
 
     /// The app, for the window procedure, which Windows calls with nothing of ours.
@@ -92,6 +96,14 @@ mod win {
                 }
                 LRESULT(0)
             }
+            WM_SETTINGCHANGE => {
+                crate::motion::check(app);
+                LRESULT(0)
+            }
+            WM_WTSSESSION_CHANGE => {
+                crate::motion::session_changed(app);
+                LRESULT(0)
+            }
             WM_POWERBROADCAST if w.0 as u32 == PBT_APMSUSPEND => {
                 super::save(app);
                 LRESULT(1)
@@ -115,10 +127,13 @@ mod win {
                 RegisterClassW(&class);
                 // A top-level window, never shown: a message-only one is not asked about the
                 // session. A tool window, so it is in no taskbar and no Alt+Tab.
-                let made = CreateWindowExW(WINDOW_EX_STYLE(WS_EX_TOOLWINDOW.0), w!("GlyxSessionEnd"), w!("Glyx"), WS_POPUP, 0, 0, 0, 0, None, None, Some(module.into()), None);
-                if made.is_err() {
+                let Ok(hwnd) = CreateWindowExW(WINDOW_EX_STYLE(WS_EX_TOOLWINDOW.0), w!("GlyxSessionEnd"), w!("Glyx"), WS_POPUP, 0, 0, 0, 0, None, None, Some(module.into()), None) else {
                     log::warn!("cannot hear Windows shutting down: what pages hold then is not saved");
                     return;
+                };
+                // The session moving to or from Remote Desktop (motion.rs).
+                if let Err(e) = WTSRegisterSessionNotification(hwnd, NOTIFY_FOR_THIS_SESSION) {
+                    log::warn!("cannot hear the session move to or from Remote Desktop: {e}");
                 }
                 let mut msg = MSG::default();
                 while GetMessageW(&mut msg, None, 0, 0).as_bool() {

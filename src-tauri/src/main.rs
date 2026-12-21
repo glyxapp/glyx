@@ -27,6 +27,7 @@ mod locations;
 mod menu_icons;
 mod mirror;
 mod overlay;
+mod motion;
 mod packs;
 mod perm;
 mod pet_window;
@@ -111,6 +112,8 @@ fn main() {
         svc::ai_usage::statusline::run_statusline();
         return;
     }
+    // Windows' Animation effects as WebView2 reads them on its start (motion.rs).
+    motion::start();
     let mut builder = tauri::Builder::default();
     // A dev build with its own config folder (GLYX_CONFIG_DIR) runs beside the normal one,
     // e.g. to capture the gallery previews; see state::AppState::init.

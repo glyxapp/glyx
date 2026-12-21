@@ -12,7 +12,10 @@ use tauri::plugin::{Builder, TauriPlugin};
 use tauri::Runtime;
 
 pub fn plugin<R: Runtime>() -> TauriPlugin<R> {
-    Builder::new("webview-menu").on_webview_ready(|wv| harden(&wv)).build()
+    Builder::new("webview-menu").on_webview_ready(|wv| {
+        harden(&wv);
+        crate::motion::watch(&wv);
+    }).build()
 }
 
 /// Whether the webview's own menu keeps item `name` (WebView2's names): what edits text, and
