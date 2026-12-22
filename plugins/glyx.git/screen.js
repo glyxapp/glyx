@@ -85,7 +85,7 @@ const GitScreen = (() => {
    * is not waited for, and the panes say Reading… themselves. The bar over them is never covered:
    * it names the new repository at once, its line running.
    */
-  const HOLD = { node: null, turn: 0, timer: 0, painted: false };
+  const HOLD = { node: null, turn: 0, timer: 0, way: null };
   const HOLD_MAX = 900;
   function hold(max = HOLD_MAX) {
     const turn = ++HOLD.turn;
@@ -96,11 +96,20 @@ const GitScreen = (() => {
     if (HOLD.node) return done;
     // One still fading: what is under it is the look to keep now.
     for (const n of [...P.body.children]) if (n.classList.contains("g-hold")) n.remove();
-    const picture = (HOLD.node = still(P.body));
-    HOLD.painted = false;
-    requestAnimationFrame(() => requestAnimationFrame(() => HOLD.node === picture && (HOLD.painted = true)));
+    HOLD.node = still(P.body);
+    HOLD.way = null;
     drawRun();
     return done;
+  }
+  /**
+   * Which way the new look comes in once it is whole: from `x`, `y` pixels away, so what is
+   * further down the rail comes from below, what is deeper from the right, and Back from the
+   * left. `part`: what of the panes comes in, when it is not all of them; `also`: what moves with
+   * it. Back and forward have a way of their own, whatever they pass through.
+   */
+  function toward(x, y, part = null, also = null) {
+    if (!HOLD.node || HOLD.way?.nav) return;
+    HOLD.way = NAV.busy ? { x: 18 * NAV.step, y: 0, nav: true } : { x, y, part, also };
   }
   function lift() {
     const n = HOLD.node;
@@ -109,10 +118,22 @@ const GitScreen = (() => {
     HOLD.node = null;
     drawRun();
     drawHead();
-    // Ready before the picture was ever seen: nothing to fade.
-    if (!HOLD.painted || matchMedia("(prefers-reduced-motion: reduce)").matches) return n.remove();
+    const way = HOLD.way;
+    if (GitMove.off()) return n.remove();
+    // The one before goes the other way, a little, as it fades; not when only a part of it changes.
+    if (way && !way.part) (n.style.setProperty("--ox", `${way.x * -0.5}px`), n.style.setProperty("--oy", `${way.y * -0.5}px`));
     n.classList.add("out");
-    setTimeout(() => n.remove(), 180);
+    setTimeout(() => n.remove(), 110);
+    if (!way) return;
+    way.also?.();
+    // The one before is nearly gone when the new one comes: two texts one over the other cannot
+    // be read, and look like a smear.
+    const come = { from: 0, delay: 60, ms: 220 };
+    if (way.part) return GitMove.enter(way.part, { ...way, ...come });
+    const pane = [...P.body.children].find((c) => c !== n && !c.hidden && !c.classList.contains("g-hold"));
+    // The list first, what is picked in it a moment after.
+    const parts = pane?.classList.contains("cols") ? [...pane.children].filter((c) => !c.hidden) : [pane];
+    parts.forEach((c, i) => GitMove.enter(c, { ...way, ...come, delay: come.delay + i * 25 }));
   }
   /** Runs `fn`, which draws and may read, with what is on screen kept until it is done. */
   function steady(fn, max) {
@@ -322,6 +343,7 @@ const GitScreen = (() => {
         if (!exact && t.hunkActions) box.prepend(el("div", "dm warn", T("notUtf8")));
       }
       box.scrollTop = top;
+      if (!same && !HOLD.node) GitMove.enter(box, { from: 0.4, ms: 140 });
     }
     // The last drawing asked for, for who waits until the diff is there.
     let drawing = null;
@@ -439,14 +461,21 @@ const GitScreen = (() => {
       sync.push(fetch, pull, push, more);
     }
     P.sync.replaceChildren(...sync);
+    const railAt = P.rail.querySelector(".gr-b[aria-current=page]");
+    const railMark = railAt && railAt.dataset.tab !== V.tab ? GitMove.markOf(P.rail, ".gr-b[aria-current=page]") : null;
     for (const b of P.rail.querySelectorAll(".gr-b")) {
       const on = b.dataset.tab === V.tab;
       b.setAttribute("aria-current", on ? "page" : "false");
     }
+    if (railMark) GitMove.glide(P.rail, ".gr-b[aria-current=page]", railMark);
     // While another repository is read the rail stays as it was: it neither goes and comes back
     // nor drops its count between the two.
     if (HOLD.node && !st) return;
-    P.counts.changes.textContent = st?.files?.length ? String(st.files.length + (st.more || 0)) : "";
+    const count = st?.files?.length ? String(st.files.length + (st.more || 0)) : "";
+    if (P.counts.changes.textContent !== count) {
+      P.counts.changes.textContent = count;
+      if (count && !HOLD.node) GitMove.pop(P.counts.changes);
+    }
     const railed = !!r && !!st && !V.home;
     P.rail.hidden = !railed;
     P.wrap.classList.toggle("norail", !railed);
@@ -763,8 +792,12 @@ const GitScreen = (() => {
   const ITABS = ["content", "history", "compare", "blame"];
   /** The file picked, seen as `k` (ITABS): what is there stays until that is read. */
   function showItem(k) {
+    const way = Math.sign(ITABS.indexOf(k) - ITABS.indexOf(V.fs.it || "content"));
     steady(() => {
       V.fs.it = k;
+      const p = P.files;
+      const from = GitMove.markOf(p.itabs, ".it-b[aria-selected=true]");
+      toward(16 * way, 0, { content: p.box, history: p.hist.node, compare: p.cmp.node, blame: p.blame }[k], () => GitMove.glide(p.itabs, ".it-b[aria-selected=true]", from, true));
       return showTreeFile();
     }, 400);
     remember();
@@ -833,9 +866,13 @@ const GitScreen = (() => {
     p.ref.title = T("browsingHint");
     p.ref.classList.toggle("same", !F.ref || F.ref === cur);
     const out = treeRows();
-    const top = p.list.scrollTop;
-    host.ui.keepFocus(p.list, () => p.list.replaceChildren(...out));
-    p.list.scrollTop = top;
+    const put = () => {
+      const top = p.list.scrollTop;
+      host.ui.keepFocus(p.list, () => p.list.replaceChildren(...out));
+      p.list.scrollTop = top;
+    };
+    // Under a picture nobody sees it move.
+    HOLD.node ? put() : GitMove.rows(p.list, ".tr", put);
   }
 
   function treeRows() {
@@ -893,16 +930,27 @@ const GitScreen = (() => {
     return s;
   }
 
+  /** The arrow of folder `path` in the tree. */
+  const arrowOf = (path) => [...P.files.list.querySelectorAll(".tr")].find((r) => r.dataset.key === path)?.querySelector(".tr-tw");
   async function toggleDir(path) {
     const F = V.fs;
+    const arrow = () => arrowOf(path);
     if (F.open.has(path)) {
       F.open.delete(path);
-      return drawFiles();
+      drawFiles();
+      return GitMove.turn(arrow(), false);
     }
     F.open.add(path);
-    drawFiles();
-    if (await readDir(path)) drawFiles();
+    const t0 = Date.now();
+    // Its arrow turns at once; its rows come in one drawing when it is read soon enough.
+    arrow()?.classList?.add("open");
+    const got = readDir(path);
+    await soon(got);
+    if (!F.dirs.has(path)) drawFiles();
+    if (await got) (drawFiles(), GitMove.turn(arrow(), true, Date.now() - t0));
   }
+  /** Done when `p` is, or after `ms`. */
+  const soon = (p, ms = 150) => Promise.race([p, new Promise((r) => setTimeout(r, ms))]);
 
   /** Picks folder `path` ("" the top): opens it and its parents in the tree, and lists it on the right. */
   async function pickDir(path) {
@@ -912,10 +960,16 @@ const GitScreen = (() => {
     if (F.it !== "history") F.it = "content";
     const parts = path ? path.split("/") : [];
     for (let i = 1; i <= parts.length; i++) F.open.add(parts.slice(0, i).join("/"));
-    drawFiles();
+    // The row is picked and its arrow turns at once; the rows of the folder come in one drawing
+    // when it is read soon enough.
+    if (markPicked(P.files.list, ".tr", path)) arrowOf(path)?.classList?.add("open");
+    else drawFiles();
     showTreeFile();
     remember();
-    if ((await inLanes(parts.map((_, i) => parts.slice(0, i + 1).join("/")), (p) => readDir(p))).some((got) => !got)) return;
+    const all = inLanes(parts.map((_, i) => parts.slice(0, i + 1).join("/")), (p) => readDir(p));
+    await soon(all);
+    if (F.sel === path && parts.length && !F.dirs.has(path)) drawFiles();
+    if ((await all).some((got) => !got)) return;
     drawFiles();
     return showTreeFile();
   }
@@ -933,6 +987,7 @@ const GitScreen = (() => {
     const F = V.fs;
     if (ref === F.ref) return void drawFiles();
     return steady(() => {
+      toward(0, 10);
       F.ref = ref;
       resetFiles(true);
       remember();
@@ -976,10 +1031,13 @@ const GitScreen = (() => {
     // A folder has its content and its history; Compare and Blame are a file's.
     let it = ITABS.includes(F.it) ? F.it : "content";
     if (isDir && (it === "compare" || it === "blame")) it = "content";
-    for (const b of p.itabs.children) {
+    const tabAt = GitMove.markOf(p.itabs, ".it-b[aria-selected=true]");
+    for (const b of p.itabs.querySelectorAll(".it-b")) {
       b.setAttribute("aria-selected", String(b.dataset.it === it));
       b.hidden = isDir && (b.dataset.it === "compare" || b.dataset.it === "blame");
     }
+    // Under a picture it glides once that lifts (showItem).
+    if (!HOLD.node) GitMove.glide(p.itabs, ".it-b[aria-selected=true]", tabAt, true);
     p.itabs.hidden = F.entry?.kind === "module";
     p.box.hidden = it !== "content";
     p.hist.node.hidden = it !== "history";
@@ -1033,6 +1091,7 @@ const GitScreen = (() => {
     p.box.style.setProperty("--nw", nw);
     p.box.replaceChildren(...notes, ...rows, ...tail);
     p.box.scrollTop = 0;
+    if (!HOLD.node) GitMove.enter(p.box, { from: 0.4, ms: 140 });
   }
 
   /** The header over what is picked: the branch read, then the path, each folder in it a link. */
@@ -1090,8 +1149,13 @@ const GitScreen = (() => {
     });
     if (!rows.length) rows.push(el("div", "dm", T("emptyTree")));
     p.box.style.removeProperty("--nw");
+    const deep = path ? path.split("/").length : 0;
+    const step = Math.sign(deep - (F.deep ?? deep));
+    F.deep = deep;
     p.box.replaceChildren(el("div", "fd", el("div", "fd-r fd-h", el("span", ""), el("span", "fd-n", T("colName")), el("span", "fd-s", T("statSize"))), ...rows, got.more ? el("div", "cl-more", T("moreEntries")) : null));
     p.box.scrollTop = 0;
+    // Into a folder from the right, out of it from the left; under a picture the pane comes in whole.
+    if (!HOLD.node) GitMove.enter(p.box.firstChild, { x: 14 * step, from: 0.2, ms: 200 });
   }
 
   // ---- Editing a file of the working folder ----
@@ -1551,16 +1615,23 @@ const GitScreen = (() => {
   function openHome(on) {
     // Home needs nothing of a repository still being read.
     if (on) lift();
-    V.home = on;
-    if (on) loadSummaries();
-    draw();
-    openTab();
+    const show = () => {
+      toward(on ? -18 : 18, 0);
+      V.home = on;
+      if (on) loadSummaries();
+      draw();
+      if (on) GitMove.cascade(P.blank.querySelectorAll(".hm-c,.hm-r:not(.hm-hr)"));
+      return openTab();
+    };
+    steady(show, 400);
     remember();
   }
 
   /** A number and what it counts, as a card shows it: `12 nhánh`. */
   const stat = (icon, n, key) => (n == null ? null : el("span", "hm-st", U.ico(icon), el("b", "", host.format?.number ? host.format.number(n, { digits: 0 }) : String(n)), T(key, { n })));
 
+  /** When each repository's card first had its figures. */
+  const counted = new Map();
   function drawHome() {
     const grid = V.homeView !== "list";
     const fmt = (n) => (n == null ? "" : host.format?.number ? host.format.number(n, { digits: 0 }) : String(n));
@@ -1610,7 +1681,16 @@ const GitScreen = (() => {
         // When it last changed, at the end of the branch's row; the commit's message on hover only.
         const last = sum?.last ? el("span", "hm-lw", U.ico("clock"), U.rel(sum.last.time)) : null;
         if (last) last.title = `${sum.last.subject}\n${sum.last.author} · ${U.when(sum.last.time)}`;
-        row = el("div", `hm-c${r.missing ? " gone" : ""}`, el("div", "hm-n", letter, name, more), el("div", "hm-pl", ...pills, last), stats.length ? el("div", "hm-sts", ...stats) : null);
+        // Six bars while they are read: the card keeps their room, and does not grow when they come.
+        const figures = stats.length ? el("div", "hm-sts", ...stats) : !sum && !r.missing ? el("div", "hm-sts none", ...Array.from({ length: 6 }, () => el("span", "hm-st"))) : null;
+        // They fade in the first time only; a card drawn again meanwhile (another repository's
+        // came) goes on from there.
+        if (stats.length) {
+          if (!counted.has(r.id)) counted.set(r.id, Date.now());
+          const past = Date.now() - counted.get(r.id);
+          if (past < 260) (figures.className += " fresh"), figures.style.setProperty("animation-delay", `-${past}ms`);
+        }
+        row = el("div", `hm-c${r.missing ? " gone" : ""}`, el("div", "hm-n", letter, name, more), el("div", "hm-pl", ...pills, last), figures);
       } else {
         // A table: each number in its own column, right-aligned, under its heading.
         const num = (n) => el("span", "hm-num", fmt(n));
@@ -1624,9 +1704,9 @@ const GitScreen = (() => {
       row.dataset.repo = r.id;
       const open = () => {
         if (r.missing) return;
+        if (r.id === S.repo) return openHome(false);
         V.home = false;
-        if (r.id === S.repo) (draw(), openTab(), remember());
-        else Git.select(r.id);
+        Git.select(r.id);
       };
       row.addEventListener("click", (e) => !e.target.closest("button") && open());
       row.addEventListener("keydown", (e) => (e.key === "Enter" || e.key === " ") && e.target === row && (e.preventDefault(), open()));
@@ -1860,9 +1940,13 @@ const GitScreen = (() => {
     ];
     if (st?.more) out.push(el("div", "cl-more", T("moreFiles", { n: st.more })));
     if (!out.length) out.push(el("div", "g-empty small", el("div", "g-empty-icon", U.ico("check")), el("h2", "", T("clean")), el("p", "", T("cleanHint"))));
-    const top = c.lists.scrollTop;
-    host.ui.keepFocus(c.lists, () => c.lists.replaceChildren(...out, c.box));
-    c.lists.scrollTop = top;
+    const put = () => {
+      const top = c.lists.scrollTop;
+      host.ui.keepFocus(c.lists, () => c.lists.replaceChildren(...out, c.box));
+      c.lists.scrollTop = top;
+    };
+    // Known by its path: from one list to the other it is the same file.
+    HOLD.node ? put() : GitMove.rows(c.lists, ".fr", put, { key: (n) => (n.dataset.key || "").slice(2) });
 
     const f = V.sel && (V.sel.staged ? staged : [...conflicts, ...unstaged]).find((x) => x.path === V.sel.path);
     if (V.chEdit && f && V.chEdit.path === f.path && editable(f, V.sel?.staged)) return;
@@ -2178,11 +2262,13 @@ const GitScreen = (() => {
     const all = [...list.querySelectorAll(rows)];
     const now = all.find((r) => r.dataset.key === key);
     if (!now) return false;
+    const from = GitMove.markOf(list, `${rows}[aria-selected=true]`);
     for (const r of all) {
       const on = r === now;
       if ((r.getAttribute("aria-selected") === "true") !== on) r.setAttribute("aria-selected", String(on));
       if (r.tabIndex !== (on ? 0 : -1)) r.tabIndex = on ? 0 : -1;
     }
+    GitMove.glide(list, `${rows}[aria-selected=true]`, from);
     return true;
   }
 
@@ -2419,8 +2505,11 @@ const GitScreen = (() => {
     if (H.more) rows.push(U.btn(T("loadMore"), () => loadHistory(false), "hs-more"));
     if (!rows.length) rows.push(el("div", "dm", H.loading ? T("loading") : T("noHistory")));
     const top = h.list.scrollTop;
+    const bare = !h.list.querySelector(".cr");
     host.ui.keepFocus(h.list, () => h.list.replaceChildren(...rows));
     h.list.scrollTop = top;
+    // They came after the place was opened: in, one after the other.
+    if (bare && !HOLD.node) GitMove.cascade(h.list.querySelectorAll(".cr"), { step: 10, max: 20 });
   }
 
   /**
@@ -2700,6 +2789,12 @@ const GitScreen = (() => {
     }
     // Drawn again while it is read: done when that is.
     if (!B.stats) return void (await B.statsWait?.catch(() => {}));
+    tableRows();
+  }
+  /** The table as it was read: its tabs, then its folders and branches. */
+  function tableRows() {
+    const B = V.br;
+    const b = P.branches;
     const fmt = (n) => (host.format?.number ? host.format.number(n, { digits: 0 }) : String(n));
     const all = B.stats.branches || [];
     const base = B.stats.base;
@@ -2716,7 +2811,14 @@ const GitScreen = (() => {
       t.setAttribute("role", "tab");
       t.setAttribute("aria-selected", String(k === tab));
       t.dataset.tt = k;
-      t.addEventListener("click", () => ((B.tt = k), drawTable()));
+      t.addEventListener("click", () => {
+        const from = GitMove.markOf(b.ttabs, ".it-b[aria-selected=true]");
+        const way = Math.sign(Object.keys(tabs).indexOf(k) - Object.keys(tabs).indexOf(tab));
+        B.tt = k;
+        tableRows();
+        GitMove.glide(b.ttabs, ".it-b[aria-selected=true]", from, true);
+        GitMove.enter(b.tbody, { x: 14 * way, from: 0.2, ms: 200 });
+      });
       return t;
     }));
     const q = B.tq || "";
@@ -2750,8 +2852,10 @@ const GitScreen = (() => {
         const fold = () => {
           B.tfold ??= new Set();
           B.tfold.has(p) ? B.tfold.delete(p) : B.tfold.add(p);
-          drawTable();
-          b.tbody.querySelector(`.btr-d[data-key="${CSS.escape(p)}"]`)?.focus();
+          GitMove.rows(b.tbody, ".btr[data-key]", tableRows);
+          const now = b.tbody.querySelector(`.btr-d[data-key="${CSS.escape(p)}"]`);
+          now?.focus();
+          GitMove.turn(now?.querySelector(".tr-tw"), !B.tfold.has(p));
         };
         r.addEventListener("click", fold);
         r.addEventListener("keydown", (e) => (e.key === "Enter" || e.key === " " || (e.key === "ArrowLeft" && open) || (e.key === "ArrowRight" && !open)) && (e.preventDefault(), fold()));
@@ -2904,7 +3008,13 @@ const GitScreen = (() => {
   }
 
   /** The branch picked, or the table of every branch, what is there kept until it is read. */
-  const showBranch = () => steady(drawBranch);
+  const showBranch = (way, also) => steady(() => {
+    // Into a branch from the table, back out to it, or from one of its tabs to another.
+    const page = P.branches.node.classList.contains("bpage");
+    if (way) toward(16 * way, 0, P.branches.body, also);
+    else if (V.br.list && page !== !!V.br.sel) toward(page ? -18 : 18, 0);
+    return drawBranch();
+  });
   async function drawBranch() {
     const B = V.br;
     const b = P.branches;
@@ -2960,7 +3070,16 @@ const GitScreen = (() => {
       bt.dataset.bv = k;
       bt.setAttribute("role", "tab");
       bt.setAttribute("aria-selected", String(k === view));
-      bt.addEventListener("click", () => ((B.view = k), showBranch(), remember()));
+      bt.addEventListener("click", () => {
+        const from = GitMove.markOf(tabs, ".it-b[aria-selected=true]");
+        const order = ["content", "history", "compare"];
+        B.view = k;
+        showBranch(Math.sign(order.indexOf(k) - order.indexOf(view)), () => {
+          const now = b.body.querySelector(".it.bt");
+          if (now) GitMove.glide(now, ".it-b[aria-selected=true]", from, true);
+        });
+        remember();
+      });
       tabs.append(bt);
     }
     // A comparison still being read is no longer waited for: its answer drew over the History
@@ -3501,6 +3620,7 @@ const GitScreen = (() => {
     NAV.at = i;
     drawNav();
     NAV.busy = true;
+    NAV.step = step;
     try {
       await restore(NAV.list[i]);
     } finally {
@@ -3514,7 +3634,7 @@ const GitScreen = (() => {
       await Git.select(s.repo);
     }
     // The picture waits for all of it; going back again does not wait for what is still read.
-    await new Promise((ok, no) => steady(() => putBack(s).then((rest) => (ok(), Promise.all(rest.of)), no)));
+    await new Promise((ok, no) => steady(() => (toward(0, 0), putBack(s)).then((rest) => (ok(), Promise.all(rest.of)), no)));
   }
   /** Puts place `s` back; `{ of }`: what is still being read for it. */
   async function putBack(s) {
@@ -3527,7 +3647,9 @@ const GitScreen = (() => {
     F.it = s.it;
     const parts = s.sel ? s.sel.split("/") : [];
     for (let k = 1; k < parts.length + (s.dir ? 1 : 0); k++) F.open.add(parts.slice(0, k).join("/"));
-    if (V.hist.sel !== s.hsel) Object.assign(V.hist, { sel: s.hsel, detail: null });
+    // Left before its commits were read, Commits had none picked yet: the latest, as then.
+    const hsel = s.hsel ?? V.hist.commits[0]?.id ?? null;
+    if (V.hist.sel !== hsel) Object.assign(V.hist, { sel: hsel, detail: null });
     V.br.sel = s.bsel;
     V.br.base = s.bbase ?? null;
     V.br.flip = !!s.bflip;
@@ -3594,7 +3716,9 @@ const GitScreen = (() => {
   }
 
   function setTab(tab) {
+    const way = V.home ? 0 : Math.sign(TABS.indexOf(tab) - TABS.indexOf(V.tab));
     steady(() => {
+      if (way) toward(0, 16 * way);
       V.tab = tab;
       host.storage.set("tab", tab).catch(() => {});
       draw();
@@ -3634,7 +3758,7 @@ const GitScreen = (() => {
     const moved = now !== seen;
     const other = seen.split("|")[0] !== String(S.repo);
     // One repository to another: the first one's look stays until the second is read.
-    if (other && seen && !st) hold();
+    if (other && seen && !st) (hold(), toward(0, 14));
     seen = now;
     if (other) {
       // Another repository: nothing of the one before is kept, nor an answer still to come of it.

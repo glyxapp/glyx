@@ -12,6 +12,9 @@ All notable changes to Glyx. The release workflow publishes the section of a ver
 ### Git
 
 - Going to another repository, branch or place is one change now. The window went blank, the icons on the left went away and came back, and each list said *Reading…* before it filled. Now what was there stays until the new one is read, then fades into it. When git takes a moment it dims, and a line runs under the bar.
+- What you do moves: a new place comes in from the side it is on, the highlight glides to the row, the icon or the tab you pick, a folder's rows unfold and fold, a file you stage goes to its new list, and menus, questions and notices open softly. Nothing waits for it, and none of it runs with Windows' *Animation effects* off.
+- *Home*'s cards keep the room of their figures while they are read, and no longer grow when they come.
+- Back to *Commits* shows the latest commit again when you had picked none. It showed the list alone.
 - The app asks git for less, and for several things at once: what a commit holds, a file, the counts of the *Branches* table and of a card of *Home* are read in about half the time.
 - Picking a commit or a file in a long list no longer hitches: the list was drawn again at each pick.
 - *Changes* reads the diff again only when a file changed, not every three seconds.

@@ -143,6 +143,8 @@ const GitUi = (() => {
     node.style.left = `${left}px`;
     node.style.top = `${top}px`;
     node.style.maxHeight = `${Math.max(160, vh - top - 8)}px`;
+    // It grows out of its button (screen.css g-pop).
+    node.style.transformOrigin = `${Math.max(0, Math.min(w, r.left + r.width / 2 - left))}px ${top < r.top ? "100%" : "0"}`;
     anchor.setAttribute("aria-expanded", "true");
     const away = (e) => !node.contains(e.target) && e.target !== anchor && !anchor.contains(e.target) && closeMenu();
     const keys = (e) => {
@@ -221,7 +223,7 @@ const GitUi = (() => {
   function note(text, kind = "ok") {
     if (!noteBox) return;
     clearTimeout(noteTimer);
-    if (!text) return noteBox.replaceChildren();
+    if (!text) return GitMove.leave(noteBox.firstElementChild, { y: 6 });
     const close = iconBtn("close", T("cancel"), () => note(""));
     noteBox.replaceChildren(el("div", `gn ${kind}`, kind === "err" ? ico("warn") : ico("check"), el("pre", "gn-t", text), close));
     host.ui?.announce?.(text, { assertive: kind === "err" });

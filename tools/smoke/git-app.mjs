@@ -233,8 +233,10 @@ check(!!(await page.run(`document.querySelector(".cols:not([hidden]).hx > .hx-b 
 const byDays = JSON.parse(await page.run(`(async () => { GitScreen.act.filter({ until: "2000-01-01" }); await new Promise((r) => setTimeout(r, 1500)); const none = GitScreen.state.hist.commits.length; GitScreen.act.filter({ until: "", since: "2000-01-01", author: "smoke" }); await new Promise((r) => setTimeout(r, 1500)); return JSON.stringify([none, GitScreen.state.hist.commits.length]); })()`));
 check(byDays[0] === 0 && byDays[1] === 4, "days and an author together: none before 2000, Smoke's 4 since", byDays);
 await page.run(`GitScreen.act.filter({ since: "", author: "" })`);
+// Waits for the answer, not for a time: a computer at work takes seconds over a git.
+const UNTIL = "const until = async (t) => { for (let i = 0; i < 80 && !t(); i++) await new Promise((r) => setTimeout(r, 100)); };";
 // A commit's id typed: the branch and the other filters dim and wait; cleared, they come back.
-const byIdState = await page.run(`(async () => { const f = document.querySelector(".cols:not([hidden]) .hx-i"); f.value = GitScreen.state.hist.commits[2].id.slice(0, 7); f.dispatchEvent(new Event("input")); const off = [...document.querySelectorAll(".cols:not([hidden]) .hx-b > .off")].length; await new Promise((r) => setTimeout(r, 1500)); const one = [GitScreen.state.hist.commits.length, document.querySelector(".hs-n").textContent]; f.value = ""; f.dispatchEvent(new Event("input")); await new Promise((r) => setTimeout(r, 1500)); return JSON.stringify({ off, one, back: [...document.querySelectorAll(".cols:not([hidden]) .hx-b > .off")].length, all: GitScreen.state.hist.commits.length }); })()`);
+const byIdState = await page.run(`(async () => { ${UNTIL} const f = document.querySelector(".cols:not([hidden]) .hx-i"); f.value = GitScreen.state.hist.commits[2].id.slice(0, 7); f.dispatchEvent(new Event("input")); const off = [...document.querySelectorAll(".cols:not([hidden]) .hx-b > .off")].length; await until(() => GitScreen.state.hist.commits.length === 1); const one = [GitScreen.state.hist.commits.length, document.querySelector(".hs-n").textContent]; f.value = ""; f.dispatchEvent(new Event("input")); await until(() => GitScreen.state.hist.commits.length === 4); return JSON.stringify({ off, one, back: [...document.querySelectorAll(".cols:not([hidden]) .hx-b > .off")].length, all: GitScreen.state.hist.commits.length }); })()`);
 const bi = JSON.parse(byIdState);
 check(bi.off === 5 && bi.one[0] === 1 && /^Commit [0-9a-f]{7}$/.test(bi.one[1]) && bi.back === 0 && bi.all === 4, "an id typed: the five other filters dim, that commit alone; cleared, all back", bi);
 // The author is suggested as typed; a file is one of what the words look in.
@@ -506,7 +508,7 @@ check(own.oid === headNow && own.branch === branchNow && own.files === before.sp
 const timed = JSON.parse(await page.run(`(async () => { const t = async (f) => { const a = performance.now(); const r = await f(); return [Math.round(performance.now() - a), r]; }; const repo = Git.state.repo; const [status] = await t(() => host.git.status({ repo })); const f = Git.state.status.files.find((x) => x.y === "M"); const [diff, d] = f ? await t(() => host.git.diff({ repo, of: "work", paths: [f.path] })) : [0, { text: "" }]; const [log, l] = await t(() => host.git.log({ repo, limit: 100 })); const [branches, b] = await t(() => host.git.branches({ repo })); return JSON.stringify({ status, diff, diffChars: d.text.length, log, commits: l.commits.length, branches, refs: b.branches.length }); })()`));
 check(timed.commits === count && timed.refs > 1, `status ${timed.status} ms, a diff ${timed.diff} ms, ${count} commits ${timed.log} ms, ${timed.refs} branches and tags ${timed.branches} ms`, timed);
 await place("changes");
-check(await until(async () => (await page.run(`document.querySelectorAll(".cl-lists .fr").length`)) === own.files && (await page.run(`document.querySelectorAll(".cols:not([hidden]) .dv-b .dl").length`)) > 0 && !/LINE 36/.test(await text(".cols:not([hidden]) .dv-b")), 10000), "the Changes tab lists them and shows a diff of this repository's");
+check(await until(async () => (await page.run(`document.querySelectorAll(".cl-lists .fr").length`)) === own.files && (own.files === 0 || (await page.run(`document.querySelectorAll(".cols:not([hidden]) .dv-b .dl").length`)) > 0) && !/LINE 36/.test(await text(".cols:not([hidden]) .dv-b")), 10000), "the Changes tab lists them and shows a diff of this repository's");
 await shot("git-own-changes");
 await place("history");
 check(await until(async () => (await page.run(`document.querySelectorAll(".cols:not([hidden]) .hs-l .cr").length`)) === count && (await text(".cols:not([hidden]) .ci-s")).length > 0 && !/From the Git app/.test(await text(".cols:not([hidden]) .ci-s")), 15000), `the History tab shows ${count} commits and the latest one's detail`);
@@ -552,6 +554,22 @@ for (const tab of ["files", "branches", "history", "changes"]) {
   })()`));
   check(went.repo && went.left === 0 && (went.blank == null || went.blank >= 880), `${tab}: to the other repository in one change, ${went.shown} ms (${went.frames} frames, the picture made in ${went.drawn} ms)`, went);
 }
+// The mark of what is selected glides and leaves nothing behind; with Windows' animations off nothing moves.
+const moves = () => page.run(`(async () => {
+  GitScreen.act.tab("history");
+  for (let i = 0; i < 80 && document.querySelectorAll(".hs-l .cr").length < 4; i++) await new Promise((r) => setTimeout(r, 100));
+  await new Promise((r) => setTimeout(r, 700));
+  const rows = [...document.querySelectorAll(".hs-l .cr")];
+  rows[rows[2].getAttribute("aria-selected") === "true" ? 0 : 2].click();
+  const during = document.querySelectorAll(".hs-l > .g-glide").length;
+  await new Promise((r) => setTimeout(r, 700));
+  return JSON.stringify({ off: matchMedia("(prefers-reduced-motion: reduce)").matches, during, left: document.querySelectorAll(".g-glide,.g-gliding").length });
+})()`).then((r) => JSON.parse(r));
+const moved = await moves();
+check(!moved.off && moved.during === 1 && moved.left === 0, "a commit picked: the highlight glides to it, and nothing of it is left", moved);
+await page.call("Emulation.setEmulatedMedia", { features: [{ name: "prefers-reduced-motion", value: "reduce" }] });
+const stilled = await moves();
+check(stilled.off && stilled.during === 0 && stilled.left === 0, "with animations off, nothing moves", stilled);
 check(statusNow() === before && execFileSync("git", ["rev-parse", "HEAD"], { cwd: ROOT }).toString().trim() === headNow, "nothing in this repository was changed");
 
 const errors = [...shell.errors.map((e) => `shell: ${e}`), ...page.errors.map((e) => `screen: ${e}`), ...card.errors.map((e) => `card: ${e}`)]
