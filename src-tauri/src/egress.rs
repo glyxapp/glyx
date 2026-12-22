@@ -17,6 +17,13 @@
 //! The proxy tunnels (CONNECT) and reads nothing of what goes through: TLS is between the WebView
 //! and the site, as before. It serves the WebView only; the host's own requests (`svc/net.rs`,
 //! the updater, sync) never come here.
+//!
+//! The WebView no longer reads Windows' proxy settings (it is told of this proxy alone), so this
+//! proxy reads them (`upstream.rs`) and opens a tunnel it let through by way of the proxy they
+//! name, when they name one (`tunnel_through`): on a network that lets only its proxy out, what pages
+//! show from the web still loads.
+
+mod upstream;
 
 use std::collections::HashMap;
 use std::net::{Ipv4Addr, SocketAddr};
@@ -37,6 +44,12 @@ const MAX_ASKED: usize = 4096;
 /// How long the WebView has to say where it wants to go.
 const HEAD_TIMEOUT: Duration = Duration::from_secs(10);
 const MAX_HEAD: usize = 8 * 1024;
+/// The most of an answer's head taken from the proxy Windows names (`tunnel_through`), and of what it
+/// says with a refusal; and how many times the WebView may ask it again on one connection (a
+/// sign-in to a proxy takes two or three).
+const MAX_UPSTREAM_HEAD: usize = 64 * 1024;
+const MAX_UPSTREAM_BODY: usize = 1024 * 1024;
+const UPSTREAM_ROUNDS: usize = 6;
 const LOOKUP_TIMEOUT: Duration = Duration::from_secs(8);
 const CONNECT_TIMEOUT: Duration = Duration::from_secs(15);
 /// The next address of a host is tried this long after the one before, if that one has not
@@ -55,6 +68,8 @@ pub struct Egress {
     /// Dev builds started with `GLYX_EGRESS_TRACE`: what was asked for, opened and refused goes
     /// to the log.
     tracing: AtomicBool,
+    /// The proxy Windows is set to use, which a tunnel goes through when there is one.
+    upstream: upstream::Upstream,
 }
 
 impl Egress {
@@ -64,6 +79,11 @@ impl Egress {
     /// in them stays the same. None: any free port (a copy on its own profile, tools/smoke).
     pub fn start(self: &Arc<Self>, kept: Option<PathBuf>) {
         self.tracing.store(cfg!(debug_assertions) && std::env::var_os("GLYX_EGRESS_TRACE").is_some(), Ordering::Relaxed);
+        // Dev builds started with `GLYX_EGRESS_UPSTREAM=host:port` (or `direct`): that proxy in
+        // place of the one Windows names, for tools/smoke/egress.mjs.
+        if let Some(way) = std::env::var("GLYX_EGRESS_UPSTREAM").ok().filter(|_| cfg!(debug_assertions)) {
+            self.upstream.fix((way != "direct").then_some(way));
+        }
         let listener = match bind(kept.as_deref()) {
             Ok(l) => l,
             Err(e) => {
@@ -88,6 +108,10 @@ impl Egress {
         }
         let gate = self.clone();
         tauri::async_runtime::spawn(async move {
+            // Whether this network has a setup script is asked now, not when the first picture
+            // waits for the answer (seconds, on a network that has none).
+            let ahead = gate.clone();
+            tokio::spawn(async move { ahead.upstream.of("glyx.org:443").await });
             let listener = match TcpListener::from_std(listener) {
                 Ok(l) => l,
                 Err(e) => return log::error!("the WebView's proxy cannot listen: {e}"),
@@ -138,7 +162,7 @@ impl Egress {
 
     async fn serve(self: Arc<Self>, mut client: TcpStream) {
         let _ = client.set_nodelay(true);
-        let target = match tokio::time::timeout(HEAD_TIMEOUT, read_connect(&mut client)).await {
+        let (target, head) = match tokio::time::timeout(HEAD_TIMEOUT, read_connect(&mut client)).await {
             Ok(Some(t)) => t,
             // Not a CONNECT (a plain http:// request among them: no page of ours may make one).
             _ => return refuse(&mut client, "403 Forbidden").await,
@@ -146,6 +170,11 @@ impl Egress {
         if !self.may_reach(&target) {
             self.trace(format_args!("refused {target}"));
             return refuse(&mut client, "403 Forbidden").await;
+        }
+        // Asked only now: a setup script may look the host's name up to choose.
+        if let Some(proxy) = self.upstream.of(&target).await {
+            self.trace(format_args!("opened {target} through {proxy}"));
+            return tunnel_through(client, head, &target, &proxy).await;
         }
         self.trace(format_args!("opened {target}"));
         let mut site = match tokio::time::timeout(CONNECT_TIMEOUT, connect(&target)).await {
@@ -205,21 +234,84 @@ fn target_of(url: &str) -> Option<String> {
     Some(format!("{}:{}", url.host_str()?.to_ascii_lowercase(), url.port_or_known_default()?))
 }
 
-/// Reads the head of a proxy request and gives the target of its CONNECT ("host:port").
-async fn read_connect(client: &mut TcpStream) -> Option<String> {
+/// Reads from `from` up to the empty line that ends a head (`most` bytes at most): the head with
+/// that line, and what was read past it.
+async fn read_head(from: &mut TcpStream, most: usize) -> Option<(Vec<u8>, Vec<u8>)> {
     let mut head = Vec::with_capacity(512);
     let mut buf = [0u8; 512];
-    while !head.windows(4).any(|w| w == b"\r\n\r\n") {
-        let n = client.read(&mut buf).await.ok()?;
-        if n == 0 || head.len() + n > MAX_HEAD {
+    loop {
+        if let Some(end) = head.windows(4).position(|w| w == b"\r\n\r\n") {
+            let rest = head.split_off(end + 4);
+            return Some((head, rest));
+        }
+        let n = from.read(&mut buf).await.ok()?;
+        if n == 0 || head.len() + n > most {
             return None;
         }
         head.extend_from_slice(&buf[..n]);
     }
+}
+
+/// Reads the head of a proxy request: the target of its CONNECT ("host:port"), and the head as
+/// it came, for the proxy it may be passed on to.
+async fn read_connect(client: &mut TcpStream) -> Option<(String, Vec<u8>)> {
+    let (head, _) = read_head(client, MAX_HEAD).await?;
     let line = std::str::from_utf8(&head).ok()?.lines().next()?;
     let mut parts = line.split(' ');
     let (method, target, version) = (parts.next()?, parts.next()?, parts.next()?);
-    (method == "CONNECT" && version.starts_with("HTTP/1.") && parts.next().is_none() && split_target(target).is_some()).then(|| target.to_owned())
+    let target = (method == "CONNECT" && version.starts_with("HTTP/1.") && parts.next().is_none() && split_target(target).is_some()).then(|| target.to_owned())?;
+    Some((target, head))
+}
+
+/// Opens the tunnel to `target` by way of `proxy` ("host:port"), the one Windows names: the
+/// WebView's CONNECT goes to it as it came, and its answer back as it comes. A proxy that asks
+/// who is there (407) is answered by the WebView itself, on the same connection where the proxy
+/// keeps it (NTLM and Negotiate sign in to a connection): each further request on it is read
+/// here first and goes on only if it is a CONNECT to the same `target`, so the way through the
+/// gate is never one to another host.
+async fn tunnel_through(mut client: TcpStream, mut head: Vec<u8>, target: &str, proxy: &str) {
+    let mut up = match tokio::time::timeout(CONNECT_TIMEOUT, connect(proxy)).await {
+        Ok(Ok(s)) => s,
+        _ => return refuse(&mut client, "502 Bad Gateway").await,
+    };
+    for _ in 0..UPSTREAM_ROUNDS {
+        if up.write_all(&head).await.is_err() {
+            return refuse(&mut client, "502 Bad Gateway").await;
+        }
+        let Ok(Some((answer, mut body))) = tokio::time::timeout(CONNECT_TIMEOUT, read_head(&mut up, MAX_UPSTREAM_HEAD)).await else {
+            return refuse(&mut client, "502 Bad Gateway").await;
+        };
+        let text = String::from_utf8_lossy(&answer).to_ascii_lowercase();
+        let opened = text.split(' ').nth(1).is_some_and(|code| code.starts_with('2'));
+        if client.write_all(&answer).await.is_err() || client.write_all(&body).await.is_err() {
+            return;
+        }
+        if opened {
+            let _ = tokio::io::copy_bidirectional(&mut client, &mut up).await;
+            return;
+        }
+        // Not opened. What the proxy says with it goes to the WebView; then, where the proxy
+        // keeps the connection and says how long its answer is, the WebView may ask again.
+        let header = |name: &str| text.lines().skip(1).find_map(|l| l.split_once(':').filter(|(n, _)| n.trim() == name).map(|(_, v)| v.trim().to_owned()));
+        let closes = ["connection", "proxy-connection"].iter().any(|h| header(h).is_some_and(|v| v.contains("close")));
+        let Some(length) = header("content-length").and_then(|v| v.parse::<usize>().ok()).filter(|n| !closes && *n <= MAX_UPSTREAM_BODY) else {
+            let _ = tokio::io::copy(&mut up, &mut client).await;
+            let _ = client.shutdown().await;
+            return;
+        };
+        let mut left = length.saturating_sub(body.len());
+        body.resize(4096, 0);
+        while left > 0 {
+            match up.read(&mut body[..left.min(4096)]).await {
+                Ok(n) if n > 0 && client.write_all(&body[..n]).await.is_ok() => left -= n,
+                _ => return,
+            }
+        }
+        match tokio::time::timeout(HEAD_TIMEOUT, read_connect(&mut client)).await {
+            Ok(Some((again, next))) if again.eq_ignore_ascii_case(target) => head = next,
+            _ => return,
+        }
+    }
 }
 
 /// The host (an IPv6 address without its brackets) and port of "host:port".
@@ -418,6 +510,94 @@ mod tests {
         let gone = TcpListener::bind((Ipv4Addr::LOCALHOST, 0)).await.unwrap().local_addr().unwrap().port();
         gate.asked(&format!("https://127.0.0.1:{gone}/"));
         assert!(through(port, &format!("CONNECT 127.0.0.1:{gone} HTTP/1.1\r\n\r\n"), b"").await.0.contains(" 502 "));
+    }
+
+    #[tokio::test]
+    async fn a_tunnel_goes_through_the_proxy_windows_names_and_never_to_another_host() {
+        // A site that says back what it hears.
+        let site = TcpListener::bind((Ipv4Addr::LOCALHOST, 0)).await.unwrap();
+        let target = format!("127.0.0.1:{}", site.local_addr().unwrap().port());
+        tokio::spawn(async move {
+            while let Ok((mut s, _)) = site.accept().await {
+                tokio::spawn(async move {
+                    let (mut r, mut w) = s.split();
+                    let _ = tokio::io::copy(&mut r, &mut w).await;
+                });
+            }
+        });
+        // The network's proxy: asks who is there (407, the connection kept), tunnels once told,
+        // and notes every host it was asked for.
+        let corp = TcpListener::bind((Ipv4Addr::LOCALHOST, 0)).await.unwrap();
+        let corp_port = corp.local_addr().unwrap().port();
+        let heard = Arc::new(Mutex::new(Vec::<String>::new()));
+        let notes = heard.clone();
+        tokio::spawn(async move {
+            while let Ok((mut c, _)) = corp.accept().await {
+                let notes = notes.clone();
+                tokio::spawn(async move {
+                    while let Some((head, _)) = read_head(&mut c, MAX_HEAD).await {
+                        let text = String::from_utf8_lossy(&head).into_owned();
+                        let to = text.split(' ').nth(1).unwrap_or_default().to_owned();
+                        notes.lock().unwrap().push(to.clone());
+                        if !text.to_ascii_lowercase().contains("proxy-authorization: ") {
+                            let _ = c.write_all(b"HTTP/1.1 407 Proxy Authentication Required\r\nProxy-Authenticate: Basic realm=\"corp\"\r\nContent-Length: 5\r\n\r\nlogin").await;
+                            continue;
+                        }
+                        let Ok(mut s) = TcpStream::connect(to.as_str()).await else { return };
+                        let _ = c.write_all(b"HTTP/1.1 200 Connection established\r\n\r\n").await;
+                        let _ = tokio::io::copy_bidirectional(&mut c, &mut s).await;
+                        return;
+                    }
+                });
+            }
+        });
+        let gate = Arc::new(Egress::default());
+        gate.upstream.fix(Some(format!("127.0.0.1:{corp_port}")));
+        let listener = TcpListener::bind((Ipv4Addr::LOCALHOST, 0)).await.unwrap();
+        let port = listener.local_addr().unwrap().port();
+        let serving = gate.clone();
+        tokio::spawn(async move {
+            while let Ok((c, _)) = listener.accept().await {
+                tokio::spawn(serving.clone().serve(c));
+            }
+        });
+        let connect = |to: &str, with: &str| format!("CONNECT {to} HTTP/1.1\r\nHost: {to}\r\n{with}\r\n");
+        // Nothing asked for it: refused here, and the network's proxy hears nothing of it.
+        assert!(through(port, &connect(&target, ""), b"").await.0.contains(" 403 "));
+        assert!(heard.lock().unwrap().is_empty());
+        gate.asked(&format!("https://{target}/x"));
+        // Asked for: the proxy's question comes back as it is, with what it says under it.
+        let mut c = TcpStream::connect((Ipv4Addr::LOCALHOST, port)).await.unwrap();
+        c.write_all(connect(&target, "").as_bytes()).await.unwrap();
+        let (answer, mut said) = read_head(&mut c, MAX_HEAD).await.unwrap();
+        assert!(String::from_utf8_lossy(&answer).starts_with("HTTP/1.1 407 ") && String::from_utf8_lossy(&answer).contains("Proxy-Authenticate: Basic"));
+        let had = said.len();
+        said.resize(5, 0);
+        c.read_exact(&mut said[had..]).await.unwrap();
+        assert_eq!(said, b"login");
+        // The answer to it, on the same connection: the tunnel opens and carries both ways.
+        c.write_all(connect(&target, "Proxy-Authorization: Basic eDp5\r\n").as_bytes()).await.unwrap();
+        let (answer, _) = read_head(&mut c, MAX_HEAD).await.unwrap();
+        assert!(String::from_utf8_lossy(&answer).starts_with("HTTP/1.1 200 "));
+        c.write_all(b"hello").await.unwrap();
+        let mut back = [0u8; 5];
+        c.read_exact(&mut back).await.unwrap();
+        assert_eq!(&back, b"hello");
+        assert_eq!(*heard.lock().unwrap(), [target.clone(), target.clone()]);
+        // On a connection the proxy kept after its question, a CONNECT to another host goes
+        // nowhere, asked for by a page or not: only the gate's own way leads out.
+        let other = "127.0.0.1:9";
+        gate.asked(&format!("https://{other}/"));
+        let mut c = TcpStream::connect((Ipv4Addr::LOCALHOST, port)).await.unwrap();
+        c.write_all(connect(&target, "").as_bytes()).await.unwrap();
+        let (_, mut said) = read_head(&mut c, MAX_HEAD).await.unwrap();
+        let had = said.len();
+        said.resize(5, 0);
+        c.read_exact(&mut said[had..]).await.unwrap();
+        c.write_all(connect(other, "Proxy-Authorization: Basic eDp5\r\n").as_bytes()).await.unwrap();
+        let mut end = [0u8; 16];
+        assert_eq!(c.read(&mut end).await.unwrap_or(0), 0, "the connection is closed");
+        assert!(!heard.lock().unwrap().iter().any(|h| h == other));
     }
 
     #[test]

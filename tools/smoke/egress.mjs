@@ -14,6 +14,10 @@
 //
 // --online adds what needs the internet: a YouTube video plays in the shell's frame.
 //
+// --upstream sends the proxy's tunnels through a proxy of the network's (one made here, given with
+// GLYX_EGRESS_UPSTREAM in place of the one Windows names): the pictures come through it, and it is
+// never asked for a host no page asked for.
+//
 // To see the checks fail, take a measure away: --without proxy (the WebView goes out itself) or
 // --without holdback (the browser prerenders again).
 //
@@ -30,6 +34,7 @@ import path from "node:path";
 const ROOT = path.resolve(import.meta.dirname, "../..");
 const flags = process.argv.slice(2);
 const without = flags.includes("--without") ? flags[flags.indexOf("--without") + 1] : null;
+const upstream = flags.includes("--upstream");
 const exe = flags.find((a, i) => !a.startsWith("--") && flags[i - 1] !== "--without") || path.join(ROOT, "src-tauri/target/debug/glyx.exe");
 if (!fs.existsSync(exe)) {
   console.error("Build first: cargo build (in src-tauri)");
@@ -94,6 +99,26 @@ stranger.port = await listening(net.createServer((sock) => {
 }));
 const whatCame = () => stranger.came.map((c) => (/^[A-Z]+ \S+ HTTP/.test(c.sent) ? c.sent.split("\r\n")[0] : c.sent ? "the start of TLS" : "nothing sent")).join(" | ");
 
+// The network's proxy (--upstream): tunnels to whatever it is asked for, and notes it.
+const corp = { heard: [] };
+if (upstream) {
+  corp.port = await listening(net.createServer((sock) => {
+    sock.on("error", () => {});
+    sock.once("data", (d) => {
+      const to = /^CONNECT (\S+) HTTP\/1\.[01]\r\n/.exec(d.toString("latin1"))?.[1];
+      if (!to) return sock.destroy();
+      corp.heard.push(to);
+      const at = to.lastIndexOf(":");
+      const site = net.connect(Number(to.slice(at + 1)), to.slice(0, at), () => {
+        sock.write("HTTP/1.1 200 Connection established\r\n\r\n");
+        sock.pipe(site);
+        site.pipe(sock);
+      });
+      site.on("error", () => sock.destroy());
+    });
+  }));
+}
+
 const work = fs.mkdtempSync(path.join(os.tmpdir(), "glyx-egress-"));
 const configDir = path.join(work, "config");
 // A widget that may show pictures from any website, as a feed reader does, beside one that
@@ -120,6 +145,7 @@ const app = spawn(exe, [], {
     GLYX_CONFIG_DIR: configDir,
     WEBVIEW2_USER_DATA_FOLDER: path.join(work, "webview"),
     GLYX_OFFSCREEN: process.env.GLYX_ONSCREEN ? "" : "1",
+    ...(upstream ? { GLYX_EGRESS_UPSTREAM: `127.0.0.1:${corp.port}` } : {}),
     WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS: [
       `--remote-debugging-port=${debugPort}`,
       "--disable-backgrounding-occluded-windows",
@@ -226,6 +252,12 @@ stranger.came.length = 0;
 await clock.run(hint("preconnect", `https://127.0.0.1:${stranger.port}/again`));
 await sleep(2500);
 check(stranger.came.length === 0, "and a host nobody asked for is still out of reach", whatCame());
+
+if (upstream) {
+  console.log("Through the network's proxy (--upstream)");
+  check(corp.heard.includes(`127.0.0.1:${first.port}`) && corp.heard.includes(`localhost:${second.port}`), "the pictures came through it", corp.heard.join(" "));
+  check(!corp.heard.some((h) => h.endsWith(`:${stranger.port}`)), "and it was never asked for a host no page asked for", corp.heard.join(" "));
+}
 
 if (flags.includes("--online")) {
   console.log("The internet (--online)");
