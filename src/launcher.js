@@ -5,7 +5,7 @@
 // needs setup says so; one with only a screen (no widget) cannot run yet: it is listed, and says
 // so. Clicking a page's tab, the button again, or Esc goes back to the page.
 
-import { h, icon } from "./dom.js";
+import { h, icon, underTitleBar } from "./dom.js";
 import { showMenu, closeMenu } from "./context-menu.js";
 import { appArt } from "./app-icons.js";
 import { text } from "./text.js";
@@ -83,7 +83,7 @@ export async function openLauncher(env) {
   // A page's tab, or an open app's, takes the place of the grid.
   for (const id of ["tabs", "appTabs"]) document.getElementById(id)?.addEventListener("click", close, true);
   win.append(box);
-  box.style.top = `${document.querySelector(".titlebar").getBoundingClientRect().bottom - win.getBoundingClientRect().top}px`;
+  box.style.top = underTitleBar();
   win.classList.add("apps-open");
   button?.setAttribute("aria-pressed", "true");
   view = { close };

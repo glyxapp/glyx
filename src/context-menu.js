@@ -88,7 +88,7 @@ export function moreRows(env) {
     ...(editing ? [] : [row(t("Edit layout"), env.editLayout, "layout", "layout")]),
     ...(editing || mode === "tray" ? [] : [row(modeName(mode), env.cycleMode, pinned ? "pin" : "ontop", "mode")]),
     ...(editing || mode === "tray" || !env.toggleAutoHide ? [] : [row(t("Hide the title bar"), env.toggleAutoHide, null, "autohide",
-      { role: "menuitemcheckbox", "aria-checked": String(!!env.autoHide()), title: t("It comes down when the mouse is at the window's top edge") })]),
+      { role: "menuitemcheckbox", "aria-checked": String(!!env.autoHide()), title: t("It comes down when the mouse is at the window's top edge (Shift+F11 hides or shows it)") })]),
     row(one ? only : dark ? t("Switch to light mode") : t("Switch to dark mode"), env.switchTheme, dark ? "sun" : "moon", "theme", { disabled: one }),
     ...(editing ? [] : [h("div", { class: "am-sep" }), row(t("Settings"), env.settings, "gear", "settings")]),
   ];

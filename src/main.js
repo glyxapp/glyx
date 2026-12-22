@@ -35,6 +35,7 @@ import { watchErrors } from "./error-report.js";
 import { invoke, listen, notify, appWindow, LOCALE, TIME_ZONE } from "./host.js";
 import { t } from "./i18n.js";
 import { toggleFocus, refocus, toggleFocusOnTop, enterFocus, leaveFocus, inFocus, watchFocusDrag } from "./focus.js";
+import { toggleFullscreen, watchTitleBar } from "./title-bar.js";
 import { renderTabs, setPageSkin, renamePage, tabOf } from "./tabs.js";
 import { dragToResize, dragToMove, savePlaces } from "./card-drag.js";
 import { cardBars, waitBars } from "./card-bars.js";
@@ -1704,16 +1705,6 @@ const pet = petHost({
 
 $("#btnRefresh").onclick = () => refreshAllNow();
 $("#btnMin").onclick = () => invoke("window_action", { action: "minimize" });
-/** The whole window over the screen, or back; the button shows which way it goes. */
-async function toggleFullscreen() {
-  if (dash.focusId) await leaveFocus();
-  const on = (await invoke("window_action", { action: "fullscreen" })) === "on";
-  document.body.classList.toggle("fullscreen", on);
-  const b = $("#btnFull");
-  b.title = on ? t("Exit full screen (F11)") : t("Full screen (F11)");
-  b.querySelector("use").setAttribute("href", on ? "#shrink" : "#expand");
-}
-$("#btnFull").onclick = toggleFullscreen;
 $("#btnClose").onclick = () => invoke("window_action", { action: "hide" });
 /** Saves app-level keys of glyx.yml (e.g. `/window/mode`) without opening Settings. */
 function saveApp(path, value) {
@@ -1747,9 +1738,8 @@ function switchTheme() {
 // The title bar's ⋯ (context-menu.js): Edit layout, the window's mode, light or dark, Settings.
 watchMoreButton($("#btnMore"), {
   editing: isEditing, mode: () => dash.layout.window.mode, skin: () => skinOf(root.dataset.skin), dark: () => root.dataset.theme === "dark",
-  settings: () => openAppSettings(appSettingsEnv), editLayout, cycleMode, switchTheme, autoHide: () => !!dash.layout.window.autoHideTitle,
-  // The title bar hidden in every mode, as in full screen (shell.css), or shown: kept in glyx.yml.
-  toggleAutoHide: () => ((dash.layout.window.autoHideTitle = !dash.layout.window.autoHideTitle), applyTheme(), saveApp("/window/autoHideTitle", dash.layout.window.autoHideTitle)),
+  settings: () => openAppSettings(appSettingsEnv), editLayout, cycleMode, switchTheme,
+  ...watchTitleBar({ save: (on) => saveApp("/window/autoHideTitle", on) }),
 });
 // Esc leaves full screen (its title bar hidden there) when nothing was open to take the key, noted
 // as it came in: a menu, dialog, drawer, screen or panel closes on it before it bubbles there.
@@ -1761,10 +1751,6 @@ document.addEventListener("keydown", (e) => {
   if (e.key === "Escape" && inFocus() && !e.defaultPrevented && !escOver) leaveFocus();
   else if (e.key === "Escape" && document.body.matches(".fullscreen:not(.editing)") && !escOver && !e.defaultPrevented
     && !e.target.matches?.("input, textarea, select, [contenteditable]")) toggleFullscreen();
-  if (e.key === "F11") {
-    e.preventDefault();
-    toggleFullscreen();
-  }
   // F2 renames the page shown, as in a file list; Edit layout has its own (layout-edit.js).
   if (e.key === "F2" && !dash.renaming && !document.body.classList.contains("editing") && !document.querySelector(".scrim, .appset, .gal, .lab")
     && !e.target.matches?.("input, textarea, select, [contenteditable]") && tabOf(dash.pageIndex) && !$("#tabs").hidden) {

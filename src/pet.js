@@ -14,7 +14,7 @@
 // host tests them here, so it never learns where the pointer is until it is on the pet. The
 // page says when the pointer leaves it.
 
-import { h } from "./dom.js";
+import { h, underTitleBar } from "./dom.js";
 import { shareStore } from "./share.js";
 import { frameOf, windowSeen } from "./frame-registry.js";
 import { frameSession } from "./frame-session.js";
@@ -245,7 +245,7 @@ function stageSurface(card, s, onFrame) {
   addEventListener("resize", onResize);
   // Over the dashboard and its cards, under the title bar, panels and dialogs.
   win.append(stage);
-  stage.style.top = `${document.querySelector(".titlebar").getBoundingClientRect().bottom - win.getBoundingClientRect().top}px`;
+  stage.style.top = underTitleBar();
   const at = {
     win: () => frame.contentWindow,
     post: (wire) => frame.contentWindow?.postMessage(wire, "*"),

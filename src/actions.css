@@ -53,7 +53,7 @@
 
 /* A mini app's screen over the dashboard (screen.js, surface "page"): the whole window under the title bar,
    with no header of its own (its tab says what it is). */
-.wscreen{position:absolute;z-index:41;left:0;right:0;bottom:0;top:44px;display:flex;flex-direction:column;background:var(--card,var(--surface));border-top:1px solid var(--border);animation:gal-in .14s ease-out}
+.wscreen{position:absolute;z-index:40;left:0;right:0;bottom:0;top:44px;display:flex;flex-direction:column;background:var(--card,var(--surface));border-top:1px solid var(--border);animation:gal-in .14s ease-out}
 .wscreen .wp-err{flex:none;margin:8px 12px 0}
 .wscreen iframe{flex:1;min-height:0;width:100%;border:0;background:transparent;color-scheme:normal}
 .wscreen[hidden]{display:none}

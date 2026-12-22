@@ -7,7 +7,7 @@
 // The page reads what the user allowed with host.assistant.shared()
 // and saves its own options with host.assistant.save(), answered here for "@assistant".
 
-import { h } from "./dom.js";
+import { h, underTitleBar } from "./dom.js";
 import { frameSession } from "./frame-session.js";
 import { windowSeen } from "./frame-registry.js";
 import { inTurn } from "./frames.js";
@@ -166,7 +166,7 @@ function start(c) {
     });
   };
   win.append(drawer);
-  drawer.style.top = `${document.querySelector(".titlebar").getBoundingClientRect().bottom - win.getBoundingClientRect().top}px`;
+  drawer.style.top = underTitleBar();
   return s;
 }
 

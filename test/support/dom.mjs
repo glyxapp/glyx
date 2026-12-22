@@ -112,6 +112,8 @@ export function fakeDom({ width = 1000, height = 700, layout = null } = {}) {
     get textContent() { return this.childNodes.map((c) => (c instanceof Node ? c.textContent : String(c))).join(""); }
     set textContent(v) { this.replaceChildren(...(v === "" ? [] : [String(v)])); }
     get offsetWidth() { return this.getBoundingClientRect().width; }
+    /** As laid out: `layout` may draw it elsewhere (a transform). */
+    get offsetTop() { return this.box.top; }
     get offsetHeight() { return this.getBoundingClientRect().height; }
     getBoundingClientRect() {
       const { left, top, width, height } = { ...this.box, ...layout?.(this) };

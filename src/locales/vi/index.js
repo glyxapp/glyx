@@ -65,6 +65,7 @@ import tabMenu from "./tab-menu.js";
 import tableCsv from "./table-csv.js";
 import tableEditor from "./table-editor.js";
 import tabs from "./tabs.js";
+import titleBar from "./title-bar.js";
 import themes from "./themes.js";
 import traySettings from "./tray-settings.js";
 import transparencySettings from "./transparency-settings.js";
@@ -137,7 +138,7 @@ export default Object.assign(
   tabMenu,
   tableCsv,
   tableEditor,
-  tabs,
+  tabs, titleBar,
   themes,
   traySettings,
   transparencySettings,

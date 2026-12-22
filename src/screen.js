@@ -21,7 +21,7 @@
 // A screen nobody sees (a page one behind the dashboard or another app, a window minimized) is
 // told so (context.visible false): the SDK stops refreshing and ticking it until it shows again.
 
-import { h } from "./dom.js";
+import { h, underTitleBar } from "./dom.js";
 import { ask } from "./dialog.js";
 import { showMenu } from "./context-menu.js";
 import { appCfg, screenFate } from "./apps.js";
@@ -312,7 +312,7 @@ function pageTransport(s, app, onFrame, close, env) {
   const win = document.getElementById("win");
   // Under the title bar, which sits lower (and floats) in widget mode: placed each time it shows
   // and when the window changes size, as the title bar may have moved since.
-  const place = () => (box.style.top = `${document.querySelector(".titlebar").getBoundingClientRect().bottom - win.getBoundingClientRect().top}px`);
+  const place = () => (box.style.top = underTitleBar());
   const onMessage = (e) => e.source === frame.contentWindow && onFrame(e.data);
   const onResize = () => {
     if (box.hidden) return;

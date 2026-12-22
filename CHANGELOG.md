@@ -4,6 +4,13 @@ All notable changes to Glyx. The release workflow publishes the section of a ver
 
 ## [Unreleased]
 
+### Dashboard
+
+- **Shift+F11** hides the title bar or shows it again, as *Hide the title bar* in the ⋯ menu does. Move the mouse to the window's top edge to bring it down.
+- F11 works while you are in a mini app or a widget too. The key went to the app's page, and nothing happened.
+- With the title bar hidden, by F11 or *Hide the title bar*, a mini app fills the whole window. An empty strip stayed where the title bar was. The Mini apps grid, the Gallery and Widget lab fill it too.
+- Leaving full screen with a mini app open no longer leaves the title bar covered by the app.
+
 ### Settings
 
 - *Sync* and *Backup* are two pages now. Sync keeps your computers the same: what you delete on one goes on the others. Backup keeps older copies to restore, and needs no other computer. *Widget data* keeps the map, each widget's data and *Clean up*.

@@ -80,6 +80,17 @@ export function trapFocus(box) {
   });
 }
 
+/**
+ * Where what lies under the title bar starts, for its `top`: the bar's bottom as laid out, not as
+ * drawn. Hidden (full screen, Hide the title bar) it is slid up out of the window, and a screen
+ * placed by where it was drawn covered it once it was back. While it is hidden shell.css puts
+ * them at the top edge.
+ */
+export function underTitleBar() {
+  const bar = document.querySelector(".titlebar");
+  return `${bar.offsetTop + bar.offsetHeight}px`;
+}
+
 /** An icon from the sprite in index.html. */
 export function icon(name) {
   const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");

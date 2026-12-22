@@ -138,7 +138,7 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
 .sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
 .winctl{display:flex;margin-left:4px;padding-left:6px;border-left:1px solid var(--border)}
 .winctl .close:hover{background:#e5484d;color:#fff}
-/* Full screen (main.js toggleFullscreen): square edges, no frame line, and the title bar out of
+/* Full screen (title-bar.js toggleFullscreen): square edges, no frame line, and the title bar out of
    the way. It lies over the page, slid up, and comes down while the mouse is at the screen's top
    edge (.fs-edge, a strip a few pixels high) or over it, while the keyboard's focus is in it, and while
    one of its menus is open; F11 and Esc leave full screen. Its background is the window's unless
@@ -155,6 +155,12 @@ body.fullscreen .window{border-radius:0;border-color:transparent}
 :where(body.fullscreen,body.title-auto:not(.mode-widget)) .titlebar{background:var(--bg-solid);box-shadow:0 6px 18px rgb(0 0 0 / .18)}
 :is(body.fullscreen,body.title-auto:not(.mode-tray)) :is(.fs-edge:hover + .titlebar,.titlebar:hover,.titlebar:has(:focus-visible,[aria-expanded="true"])){opacity:1;transform:none;transition-delay:0s}
 @media (prefers-reduced-motion:reduce){:is(body.fullscreen,body.title-auto:not(.mode-tray)) .titlebar{transition:opacity .1s linear .25s}}
+/* What starts under the title bar takes its room too while it is hidden (!important: their top is
+   set on them, dom.js underTitleBar), and the bar comes down over them: over the Gallery and Widget
+   lab (z 15), the Mini apps grid and an app's screen (z 35, 40), under their dialogs (z 42). */
+:is(body.fullscreen,body.title-auto:not(.mode-tray)) :is(.wscreen,.lnv,.gal,.lab,.wp-scrim){top:0!important;border-top:0}
+:is(body.fullscreen,body.title-auto:not(.mode-tray)) .window:has(>:is(.gal,.lab))>:is(.fs-edge,.titlebar){z-index:16}
+:is(body.fullscreen,body.title-auto:not(.mode-tray)) .window:is(.screen-open,.apps-open)>:is(.fs-edge,.titlebar){z-index:41}
 
 .banner{display:flex;align-items:flex-start;gap:8px;margin:12px 14px 0;padding:10px 6px 10px 12px;border-radius:8px;background:var(--err-soft);color:var(--err);font-size:13px;white-space:pre-wrap;user-select:text}
 #toast>span{flex:1;min-width:0;overflow-wrap:anywhere}

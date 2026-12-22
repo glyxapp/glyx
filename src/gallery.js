@@ -4,7 +4,7 @@
 // download, checks and confirmation dialog (import-ui.js showImport). The gallery's widgets are in
 // Add widget (settings.js pickWidget), with the installed ones, which reads the catalog here.
 
-import { h, icon } from "./dom.js";
+import { h, icon, underTitleBar } from "./dom.js";
 import { ask } from "./dialog.js";
 import { facetSpan, TAG_GLYPH } from "./facet.js";
 import { t } from "./i18n.js";
@@ -496,7 +496,7 @@ export async function openGallery(tab = "templates", { query = "", tag = null } 
   view = { show, draw, reload: () => load() };
   root.append(panel);
   // Under the title bar, which sits lower (and floats) in widget mode.
-  panel.style.top = `${document.querySelector(".titlebar").getBoundingClientRect().bottom - root.getBoundingClientRect().top}px`;
+  panel.style.top = underTitleBar();
   draw();
   search.focus();
   await load();
