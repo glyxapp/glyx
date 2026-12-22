@@ -946,8 +946,9 @@ fn package_instance(
 
 /// A widget narrower than this would not fit its own title bar.
 const MIN_WIDTH: u32 = 120;
-/// Grid limits (docs/grid.md, src/grid.js): a widget is 2 to 60 rows tall and at least 3 of
-/// the 24 cells wide (a mini, docs/widget-sizes.md); the plugin's own `size.min` narrows it.
+/// Grid limits (docs/grid.md, src/grid.js): a widget is 2 to 60 rows tall and 3 (a mini,
+/// docs/widget-sizes.md) to 24 cells wide, on a page of 36 or 48 too; the plugin's own `size.min`
+/// narrows it.
 const MIN_ROWS: u32 = 2;
 const MAX_ROWS: u32 = 60;
 const MIN_COLS: u32 = 3;
@@ -957,11 +958,12 @@ const MIN_COLS: u32 = 3;
 const MAX_Y: u32 = 10_000;
 
 /// The place of a widget placed again (`use`, docs/profiles.md §6.3) as `build_instances` reads a
-/// widget's: values out of range are left out (the dashboard places it), x kept on the page.
-pub fn own_place(w: &WidgetCfg) -> serde_json::Value {
+/// widget's: values out of range are left out (the dashboard places it), x kept on the page,
+/// `grid` cells across.
+pub fn own_place(w: &WidgetCfg, grid: u32) -> serde_json::Value {
     let rows = w.rows.filter(|r| (MIN_ROWS..=MAX_ROWS).contains(r));
     let cols = w.cols.filter(|c| (MIN_COLS..=24).contains(c));
-    let x = w.x.map(|x| x.min(24 - cols.unwrap_or(MIN_COLS)));
+    let x = w.x.map(|x| x.min(grid - cols.unwrap_or(MIN_COLS)));
     serde_json::json!({ "x": x, "y": w.y.map(|y| y.min(MAX_Y)), "cols": cols, "rows": rows, "fixed": rows.is_some(), "pinned": w.fixed, "width": null, "stack": null })
 }
 
@@ -977,7 +979,8 @@ fn build_instances(
     let mut instances = HashMap::new();
     let mut blocked = HashMap::new();
     let mut warnings = Vec::new();
-    for (w, id) in widgets_with_ids(cfg, ids) {
+    let placed = cfg.pages.iter().zip(ids).flat_map(|(page, ids)| page.widgets.iter().zip(ids).map(|(w, id)| (w, id, page.grid)));
+    for (w, id, grid) in placed {
         // A widget turned off runs nothing: no iframe, no refresh, no permissions in use. One
         // placed again runs as the widget it shows (docs/profiles.md §6.3).
         if w.hidden || w.uses.is_some() {
@@ -1043,7 +1046,7 @@ fn build_instances(
         };
         // A widget past the right edge is moved left onto the page.
         let x = w.x.map(|x| {
-            let room = 24 - cols.unwrap_or(MIN_COLS);
+            let room = grid - cols.unwrap_or(MIN_COLS);
             if x > room {
                 report.warnings.push(format!("x {x} puts it past the page's right edge, {room} is used"));
             }
@@ -1507,7 +1510,7 @@ pages: [{ name: x, widgets: [{ plugin: glyx.system }, { plugin: glyx.claude-usag
         assert_eq!((instances.len(), blocked.len()), (1, 0));
         assert_eq!(instances["c"].cols, Some(6));
         // Its own place, read as a widget's is: rows out of range left out, x kept on the page.
-        let place = own_place(&c.pages[1].widgets[0]);
+        let place = own_place(&c.pages[1].widgets[0], c.pages[1].grid);
         assert_eq!((place["x"].clone(), place["cols"].clone(), place["rows"].clone()), (serde_json::json!(16), serde_json::json!(8), Value::Null));
     }
 
@@ -1519,7 +1522,7 @@ pages: [{ name: x, widgets: [{ plugin: glyx.system }, { plugin: glyx.claude-usag
         let (instances, _, _) = build_instances(&c, &ids, &plugins, &|_, _, _| None);
         // The dashboard closes gaps a row at a time: billions of rows froze the window.
         assert_eq!((instances["c"].y, instances["d"].y), (Some(MAX_Y), Some(7)));
-        assert_eq!(own_place(&c.pages[1].widgets[0])["y"], serde_json::json!(MAX_Y));
+        assert_eq!(own_place(&c.pages[1].widgets[0], 24)["y"], serde_json::json!(MAX_Y));
     }
 
     #[test]
@@ -1630,6 +1633,11 @@ pages: [{ name: x, widgets: [{ plugin: glyx.system }, { plugin: glyx.claude-usag
         let clock = &instances["clock-1"];
         assert_eq!((clock.x, clock.y, clock.cols, clock.pinned), (Some(18), Some(3), Some(6), true));
         assert_eq!(warnings, ["clock-1 (glyx.clock): x 20 puts it past the page's right edge, 18 is used"]);
+        // A page of 48 cells has room for it, and for one further right.
+        let c = cfg("pages: [{ name: x, grid: 48, widgets: [{ plugin: glyx.clock, id: near, x: 40, cols: 6 }, { plugin: glyx.clock, id: far, x: 47, cols: 6 }] }]");
+        let (instances, _, warnings) = build_instances(&c, &assign_ids(&c), &plugins, &|_, _, _| None);
+        assert_eq!((instances["near"].x, instances["far"].x, warnings.len()), (Some(40), Some(42), 1));
+        assert_eq!(own_place(&c.pages[0].widgets[1], 48)["x"], serde_json::json!(42));
     }
 
     #[test]

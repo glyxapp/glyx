@@ -29,7 +29,7 @@ const { listen } = window.__TAURI__.event;
 /** Methods that reach outside the widget, failed or slowed down by the lab's Data switch. */
 const OUTSIDE = new Set(["fetch", "system", "keys", "aiUsage"]);
 const SLOW_MS = 2500;
-// 960: the narrowest window before a page stacks (main.js MIN_COLUMN_PX: a 6-cell card is 220 px
+// 960: the narrowest window before a page stacks (page-grid.js MIN_COLUMN_PX: a 6-cell card is 220 px
 // there), where most of what spills out was found (docs/responsive.md §1).
 const WIDTHS = [960, 1282, 1920];
 const TEXT = [["small", "S"], ["medium", "M"], ["large", "L"]];

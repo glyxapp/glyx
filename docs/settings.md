@@ -146,7 +146,7 @@ Mỗi widget có hai nhóm field, tách bạch:
   id: tech-news               # định danh ổn định (§3.3)
   title: Tech news            # mặc định: manifest.name
   refresh: 15m                # mặc định: manifest.refresh.default; luôn >= manifest.refresh.min
-  x: 6                        # ô bắt đầu trên lưới 24 ô của trang (0–23); không ghi = chỗ đầu tiên vừa (§3.6)
+  x: 6                        # ô bắt đầu trên lưới 24 ô của trang (0–23; tới 35 hoặc 47 khi trang có `grid`); không ghi = chỗ đầu tiên vừa (§3.6)
   y: 0                        # hàng; không ghi = được xếp theo thứ tự danh sách vào chỗ cao nhất còn vừa
   cols: 12                    # rộng, số ô trên 24 (3–24, không hẹp hơn `size.min` của plugin); không ghi = cỡ mặc định của plugin
   rows: 8                     # cao, số hàng của lưới (2–60); không ghi = co theo nội dung (§3.6)
@@ -190,6 +190,7 @@ Các field thuộc nhóm host (không nằm trong `config`), nên plugin nào c�
 pages:
   - name: Home
     mode: fit                 # dynamic (mặc định, cao tuỳ widget, có cuộn) | fit (đúng một màn hình)
+    grid: 48                  # số cột của lưới: 24 (mặc định) | 36 | 48, cho màn hình lớn (docs/grid.md §7)
     theme: { skin: neon }     # mới: skin của trang này thay cho skin của app (chuột phải vào tab)
     widgets:                  # theo thứ tự đọc
       - plugin: glyx.clock
@@ -208,10 +209,10 @@ pages:
 ```
 
 **Lưới tự do** ([ui/free-grid-layout.md](ui/free-grid-layout.md)).
-- Mỗi trang là một lưới 24 ô ngang, hàng 29 px trở lên, giữ tỉ lệ với ô (docs/grid.md §2.3), gap 14 px; widget là `x`, `y`, `cols`, `rows` trên lưới đó. Không còn cột trang, `span` hay `alignBottoms`.
+- Mỗi trang là một lưới 24 ô ngang (hoặc 36, 48: `grid` của trang, docs/grid.md §7), hàng 29 px trở lên, giữ tỉ lệ với ô (docs/grid.md §2.3), gap 14 px; widget là `x`, `y`, `cols`, `rows` trên lưới đó. Không còn cột trang, `span` hay `alignBottoms`.
 - Widget không bao giờ chồng nhau: widget ghi chỗ đè lên widget trước đó thì bị đẩy xuống, và widget trôi lên khi phía trên còn trống. Widget thiếu `y` được đặt, theo thứ tự danh sách, vào chỗ cao nhất vừa với nó (từ `x` của nó nếu có). Nhờ vậy file viết tay hay widget import không cần toạ độ.
-- `x + cols` quá 24 thì widget được dời sang trái, kèm cảnh báo.
-- Cửa sổ hẹp tới mức widget 6 ô còn dưới 220 px thì mọi widget xếp chồng theo thứ tự đọc.
+- `x + cols` quá số cột của trang thì widget được dời sang trái, kèm cảnh báo.
+- Cửa sổ hẹp tới mức widget 6 ô còn dưới 220 px thì mọi widget xếp chồng theo thứ tự đọc; trang 36 hay 48 cột thì trước đó tạm hiện theo 24 cột.
 - Bấm logo Glyx trên thanh tiêu đề (`title-bar.js watchLogo`) để về trang đầu của profile đang xem, cuộn lên đầu trang. Mini app hay lưới Mini apps đang hiện lùi ra sau (app vẫn mở ở tab của nó), Gallery và Widget lab đóng lại. Không có tác dụng khi đang sửa layout. Giữ và kéo logo vẫn dời cửa sổ.
 - Thanh tiêu đề ở cửa sổ hẹp (tới 360 px, bề rộng nhỏ nhất): dưới 600 px *Refresh all* (F5) và *Full screen* (F11) rời thanh, logo mất chữ; dưới 440 px logo ẩn và tên profile bị cắt ngắn; dưới 400 px *Minimize* ẩn (thanh tác vụ làm việc đó). *Close* luôn nằm trong cửa sổ. Khi đang ở một mini app, tab của nó giữ chỗ và được cuộn vào tầm nhìn; tab của các trang nhường chỗ, và dưới 440 px nút profile chỉ hiện ở dashboard.
 - Trang `fit`: Smart layout tự xếp lại (không ghi file) khi mở trang, khi đổi cỡ cửa sổ và khi nội dung đổi, để trang luôn đúng một màn hình.
@@ -615,6 +616,7 @@ Nút *Edit layout* trên thanh tiêu đề bật chế độ sắp xếp ngay tr
   - Kéo **cạnh phải** hay **cạnh dưới** thẻ để đặt `cols` / `rows` (trong `min`–`max` của widget; độ rộng và chiều cao hút về cỡ gần nhất mà widget có bố cục; widget không khai báo cỡ thì độ rộng về 6, 8, 12, 16, 18, 24 ô, chiều cao về bậc 2, 4, 8, 16; Alt để kéo tự do): thẻ thành *Fixed*. Mép đi theo chuột, khung nét đứt kèm nhãn cỡ chỉ chỗ thả ra sẽ hút về. Double-click mép để về *Auto*.
   - Nhãn *Auto* / *Fixed* trên mỗi thẻ: bấm để đổi.
   - Esc huỷ thao tác kéo đang dở. Bàn phím: Alt+mũi tên dời thẻ một ô hoặc một hàng.
+- **Lưới** đặt số cột của trang đang sửa (`grid`: 24, 36 hoặc 48); menu ghi thẻ 6×4 rộng bao nhiêu px ở mỗi lưới, lưới mà cửa sổ này quá hẹp thì mờ. Nhiều cột hơn: thẻ nhỏ lại, không thẻ nào đổi chỗ. Ít cột hơn mà không còn chỗ: trang được xếp lại, giữ cỡ thẻ (docs/grid.md §7).
 - **Dynamic / Fit screen** đặt `mode` của trang đang sửa. Fit screen có vạch "end of screen" và chạy Smart layout ngay.
 - **✦ Smart layout** xếp cả trang cho kín màn hình bằng các bậc cỡ ([widget-sizes.md](widget-sizes.md) §3.1; `smart-layout.js tierLayout`), mọi widget, kể cả Fixed (cỡ Fixed cũ không được giữ). Widget được medium (6×8, 12×4 hoặc 24×2) càng nhiều càng tốt, widget quan trọng hơn được trước (`size.priority`: clock, calendar, timer là 3; mặc định 2; tin, markets, todo… là 1; bằng nhau thì theo thứ tự đọc); còn lại là small (6×4, 12×2). Widget không có shape medium nào nhưng có shape lớn hơn (TV: 6×4, 12×8, 12×16) thì lấy shape nhỏ nhất trong số đó thay cho medium (TV 12×8), nếu trang còn chỗ. Small hết mà vẫn không vừa thì widget ít quan trọng nhất xuống tiny rồi mini, mỗi lần một bậc, widget lớn nhất trước; trang Dynamic thì không xuống dưới small mà dài thêm một màn hình (tối đa bốn). Widget chỉ lấy các shape mà plugin có bố cục. Sau đó các widget giãn vào chỗ còn trống như ⇕ Fit: trước hết lên một shape lớn hơn mà plugin có, rồi giãn tiếp nhưng chỉ trong lớp rộng × lớp cao của một shape plugin có (widget-sizes.md §3.3; widget không khai báo shapes thì giãn tự do); phần không lấp được để trống, chứ không kéo TV 6×4 thành một cột 6×16. Sau đó mọi widget là Auto. Chuyển trang sang Fit screen cũng chạy Smart layout như vậy. Xong thì báo số hàng, widget nào bị cắt nội dung, số mục ẩn và phần trăm chỗ trống. Undo được như mọi thay đổi.
 - **Undo / Redo** (Ctrl+Z, Ctrl+Y) cho mọi thay đổi trong phiên sửa.

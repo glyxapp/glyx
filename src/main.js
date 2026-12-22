@@ -2,8 +2,9 @@
 // Plugins never talk to Tauri directly; every message is mapped to an instance id here
 // from `event.source`, and Rust checks permissions for that instance (DESIGN.md §2).
 
-import { CELLS, GAP, ROW, MIN_COLS, effectiveRows, fitRow, pxToRows, rowsFor, widgetCells, widthClass } from "./grid.js";
+import { CELLS, COLS, GAP, ROW, SHOWN, MIN_COLS, cellPx, effectiveRows, fitRow, pxToRows, rowsFor, widgetCells, widthClass } from "./grid.js";
 import { smartLayout, placeAll, rowsOf, measuredProfile, fillWidth } from "./smart-layout.js";
+import { usePageGrid, shownPlaces, profileNow } from "./page-grid.js";
 import { text } from "./text.js";
 import { mountActions } from "./actions.js";
 import { openPanel, themePanel as themePanelOnly, reloadPanelOf as reloadPanelOnly, contextPanel as contextPanelOnly } from "./panel.js";
@@ -261,9 +262,6 @@ function fixedRows(look) {
   if (!look.fixed) return null;
   return typeof look.rows === "number" ? look.rows : pxToRows(look.height);
 }
-
-/** A widget of 6 cells narrower than this (px) cannot show much; the page stacks instead. */
-const MIN_COLUMN_PX = 220;
 
 /** The card's height when it holds all of its content: title bar, error (`top`: where its page starts) and the plugin's page. */
 function naturalHeight(w, top = w.iframe.offsetTop) {
@@ -682,12 +680,12 @@ let ends = { page: -1, rows: null };
 let fitBefore = null;
 
 /**
- * Places the page on its grid of 24 cells (docs/settings.md §3.2, docs/ui/free-grid-layout.md):
+ * Places the page on its grid of 24, 36 or 48 cells (docs/settings.md §3.2, docs/ui/free-grid-layout.md):
  * each widget where glyx.yml puts it, as wide as its `cols` and as tall as its rows (fixed, or
  * what its content needs), moved down rather than overlap and up rather than hang under a gap;
  * one without a row goes where it fits. A page that fits the screen uses Smart layout's places.
- * When a widget of 6 cells would be narrower than a usable card, everything stacks instead, in
- * reading order.
+ * When a widget of 6 cells would be narrower than a usable card, a page of more cells is shown on
+ * 24, and one of 24 stacks everything, in reading order (page-grid.js).
  */
 const lookAt = (p) => {
   const w = widgetOf(p.el);
@@ -709,16 +707,15 @@ function ownPlaces() {
 }
 
 function relayout() {
-  // Focused, the small window is not the page: the cards keep their places until it is left.
-  if (!masonry || dash.focusId) return;
+  // Focused, the small window is not the page: the cards keep their places until it is left. While the
+  // layout is edited the dashboard is hidden, and the grid is the editor's.
+  if (!masonry || dash.focusId || isEditing()) return;
   const dashEl = $("#dash");
   const page = dash.layout.pages[dash.pageIndex];
   if (!page) return;
-  const inner = dashEl.clientWidth - 2 * GAP;
-  const cellPx = (inner - (CELLS - 1) * GAP) / CELLS;
-  const single = document.body.classList.contains("mode-tray") || 6 * cellPx + 5 * GAP < MIN_COLUMN_PX;
-  dashEl.style.setProperty("--grid-cells", String(single ? 1 : CELLS));
-  dashEl.classList.toggle("can-move", !single);
+  const single = usePageGrid(page, dashEl.clientWidth, document.body.classList.contains("mode-tray"));
+  dashEl.style.setProperty("--grid-cells", String(single ? 1 : SHOWN));
+  dashEl.classList.toggle("can-move", !single && SHOWN === COLS);
   // Rows keep to the cells (grid.js fitRow): with new rows, every widget works out its rows again,
   // and a page that fits the screen is laid out again.
   if (fitRow(dashEl.clientWidth, dashEl.clientHeight, single)) {
@@ -742,9 +739,10 @@ function relayout() {
   }
   let bottom = 0;
   lastPlaces.clear();
+  const drawn = shownPlaces(at, dashEl, single);
   for (const p of placed) {
-    const r = at.get(p.cfg.id);
-    if (!single) lastPlaces.set(p.cfg.id, r);
+    const r = drawn.get(p.cfg.id);
+    if (!single) lastPlaces.set(p.cfg.id, at.get(p.cfg.id)); // on the page's own cells: what a save writes
     bottom = Math.max(bottom, r.y + r.h);
     for (const el of stackByEl.get(p.el)?.els || [p.el]) {
       el.style.gridColumn = `${r.x + 1} / span ${r.w}`;
@@ -796,11 +794,11 @@ async function contentOf(cfgs) {
     // editor with one height for every width: it made widgets narrow and their content was cut.)
     if (m?.key !== key) {
       const profile = w?.el.offsetParent ? await measureWidget(cfg.id, widths) : null;
-      if (profile) measured.set(cfg.id, (m = { key, profile }));
+      if (profile) measured.set(cfg.id, (m = { key, profile, cell, row: ROW }));
       else if (!m || w?.el.offsetParent) m = { key, profile: null };
     }
     const now = w?.fit ?? (Number(document.querySelector(`.widget[data-id="${CSS.escape(cfg.id)}"]`)?.dataset.rows) || cfg.rows || 4);
-    const profile = measuredProfile(m.profile, now);
+    const profile = m.profile ? profileNow(measuredProfile(m.profile, now), m, cell) : measuredProfile(null, now);
     const prefW = cfg.defaultSize?.[0] ?? widgetCells(cfg) ?? 6;
     out.set(cfg.id, { p: cfg.priority ?? 2, minW: min, maxW: max, prefW, fillW: m.profile ? fillWidth(profile, widths) : Math.max(prefW, 12), shapes: cfg.shapes || [], profile });  }));
   return out;
@@ -822,14 +820,14 @@ async function smartPage({ size = null, change = !!size, from = null } = {}) {
     const look = widgetOf(p.el) ? lookOf(widgetOf(p.el)) : p.cfg;
     return { id: p.cfg.id, x: at.x, y: at.y, w: mine ? size.cols : at.w, h: mine ? size.rows : at.h, fixed: mine || !!look.pinned, ...info.get(p.cfg.id) };
   });
-  return smartLayout(items, { rows: page.mode === "fit" ? screenRows() : 0, change, changed: size?.id ?? null });
+  return smartLayout(items, { rows: page.mode === "fit" && SHOWN === COLS ? screenRows() : 0, change, changed: size?.id ?? null });
 }
 
 /** Lays a page that fits the screen out again (not saved), e.g. when the window changes size. */
 async function fitPage() {
   const pi = dash.pageIndex;
-  if (dash.draftPlaces?.page === pi || dash.focusId) return;
-  if (dash.layout.pages[pi]?.mode !== "fit" || $("#dash").style.getPropertyValue("--grid-cells") === "1") {
+  if (dash.draftPlaces?.page === pi || dash.focusId || isEditing()) return;
+  if (dash.layout.pages[pi]?.mode !== "fit" || !$("#dash").classList.contains("can-move")) {
     dash.fitPlaces = null;
     return;
   }
@@ -1353,7 +1351,7 @@ const settingsEnv = {
   // live preview of the plugin.
   freeRows,
   // While the layout is edited the dashboard is hidden (0 px wide) and the editor's page shows.
-  cellPx: () => (($("#edash") || $("#dash")).clientWidth - 2 * GAP - (CELLS - 1) * GAP) / CELLS,
+  cellPx: () => cellPx(($("#edash") || $("#dash")).clientWidth),
   lab: { vars: (theme, fontSize) => labVars(theme, fontSize), locale: LOCALE, timeZone: TIME_ZONE },
   /** Asks a widget to refresh now, e.g. so it sends its label to a pill it was just given. */
   refreshWidget: (id) => refresh(id, "manual"),
@@ -1557,9 +1555,9 @@ function itemEnv(w, send = (msg) => post(w, msg)) {
   };
 }
 
-/** Rows left on the page's screen (16 rows) below its last widget, for Add widget's size step. */
+/** Rows left on the page's screen (16 rows) below its last widget, for Add widget's size step; null when not known, or on more cells, where there is room beside too. */
 function freeRows(pi) {
-  if (ends.page !== pi || ends.rows == null) return null;
+  if (ends.page !== pi || ends.rows == null || COLS > CELLS) return null;
   return 16 - (ends.rows % 16);
 }
 

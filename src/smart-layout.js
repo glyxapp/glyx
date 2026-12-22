@@ -12,12 +12,13 @@
 //      widgets at the width they were made for.
 //   5. Widgets stay near where they were. After one widget is resized this comes right after 2:
 //      the rest of the page moves as little as it can.
-// The page is cut into columns whose widths add up to 24; each column is a stack of rows, a row
+// The page is cut into columns whose widths add up to 24 (on a page of 36 or 48 cells, up to
+// them: what the widgets do not need is left free at the right); each column is a stack of rows, a row
 // holding one widget or two side by side; widgets keep their reading order. For a page height H
 // the best cut is found exactly by dynamic programming, so every column ends on row H: no holes,
 // the bottoms line up. Each level weighs 10 000× the next, so the sum compares level by level.
 
-import { CELLS, heightClass, widthClass } from "./grid.js";
+import { CELLS, COLS, heightClass, widthClass } from "./grid.js";
 
 /** What dropping a part loses, by its keep (glyx-sdk.js data-keep): a footer little, a chart more. */
 const PART_LOSS = (keep) => 0.15 * keep;
@@ -135,8 +136,12 @@ const hRange = (it) => {
   return [Math.min(...hs), Math.max(...hs)];
 };
 
-/** The best cut of the page (or a band `cells` wide) into columns for height H, or null when nothing fits. */
-function slice(items, H, stay, cells = CELLS) {
+/**
+ * The best cut of the page (or a band `cells` wide) into columns for height H, or null when nothing
+ * fits. `loose`: the columns may leave cells free at the right, which cost as a column's foot
+ * does. A page of 48 cells has more of them than a few widgets fill at their widest.
+ */
+function slice(items, H, stay, cells, loose = false) {
   const n = items.length, col = new Map();
   const stayRows = (it, y, h) => stay * (Math.abs(y - it.was.y) + Math.abs(h - it.was.h));
   function colDP(s, c) {
@@ -212,9 +217,14 @@ function slice(items, H, stay, cells = CELLS) {
       }
     }
   }
-  if (best[n][cells] === Infinity) return null;
+  let total = best[n][cells], right = cells;
+  if (loose) for (let x = 1; x < cells; x++) {
+    const v = best[n][x] + T_ROOM * (cells - x) * H;
+    if (v < total) (total = v), (right = x);
+  }
+  if (total === Infinity) return null;
   const out = [];
-  for (let e = n, x = cells; e > 0; ) {
+  for (let e = n, x = right; e > 0; ) {
     const { s, x: x0, c } = back[e][x];
     const { how, end } = colDP(s, c);
     for (let k = e - s, r = end[e - s]; k > 0; ) {
@@ -231,7 +241,7 @@ function slice(items, H, stay, cells = CELLS) {
     e = s;
     x = x0;
   }
-  return { out, cost: best[n][cells], H };
+  return { out, cost: total, H };
 }
 
 /** `list` cut along x (`across` false) or y where no widget crosses the line: the groups in order. */
@@ -286,9 +296,12 @@ export const rowsOf = (items) => (items.length ? Math.max(...items.map((it) => i
  *     or right of it, in its band. When that cannot make room, the widgets under it stay pushed
  *     down and the page is taller than the screen (the shell then asks whether it may scroll);
  *     the page is no longer laid out again as a whole, which moved widgets across it.
+ *     On a dynamic page of more than 24 cells too, whatever its height: cells it has free between
+ *     widgets are left so, where cutting it into columns would close them.
+ *   cols: the page's cells across.
  * Yields to the event loop between page heights (a dynamic page tries a few dozen).
  */
-export async function smartLayout(items, { rows = 0, change = false, changed = null } = {}) {
+export async function smartLayout(items, { rows = 0, change = false, changed = null, cols = COLS } = {}) {
   if (!items.length) return [];
   // Profiles are asked for again and again: kept per width.
   const order = readingOrder(items).map((it) => {
@@ -299,13 +312,14 @@ export async function smartLayout(items, { rows = 0, change = false, changed = n
   if (change) for (const it of order) if (!it.fix) it.base = wcost(it, it.w, it.h);
   // Moving a widget: after a resize, a row or a cell costs more than any room it saves (level 3);
   // otherwise it only tells apart layouts equal on everything else.
-  const stay = change ? T_ROOM * CELLS : T_TIDY / 2;
-  const me = changed != null && rows ? order.find((it) => it.id === changed) : null;
+  const stay = change ? T_ROOM * cols : T_TIDY / 2;
+  const dense = cols > CELLS;
+  const me = changed != null && (rows || dense) ? order.find((it) => it.id === changed) : null;
   if (me) {
-    const settled = placeAll([...settleAround(order, me).values()]);
+    const settled = placeAll([...settleAround(order, me).values()], cols);
     const at = new Map(settled.map((r) => [r.id, r]));
     const done = () => items.map((it) => at.get(it.id));
-    if (rowsOf(settled) <= rows) return done();
+    if (!rows || rowsOf(settled) <= rows) return done();
     // Resizing a widget never resizes the ones before it on the page: those wholly above it or
     // wholly left of it keep their size, so a card made taller at the bottom right does not
     // shrink the clock at the top left. They may still move, as fixed widgets do.
@@ -322,11 +336,11 @@ export async function smartLayout(items, { rows = 0, change = false, changed = n
     const inBand = new Set(band.map((r) => r.id));
     const sub = readingOrder(order.filter((it) => inBand.has(it.id)).map((it) => ({ ...it, ...at.get(it.id) })))
       .map((it) => ({ ...it, x: it.x - x0, was: { ...it.was, x: it.was.x - x0 } }));
-    const r = slice(sub, rows, stay, cells);
+    const r = slice(sub, rows, stay, cells, dense);
     if (r) for (const p of r.out) at.set(p.id, { ...p, x: p.x + x0 });
     return done();
   }
-  const rowCost = (H) => T_ROOM * (CELLS / 2) * H;
+  const rowCost = (H) => T_ROOM * (cols / 2) * H;
   let heights;
   if (rows) heights = [[rows, 0]];
   else if (change) {
@@ -337,13 +351,15 @@ export async function smartLayout(items, { rows = 0, change = false, changed = n
     // Around what the content needs at the least: a row of page costs half a row of empty cells,
     // so the shortest page wins unless it wastes more.
     const area = order.reduce((n, it) => n + (it.fix ? it.fix[0] * it.fix[1] : it.minW * it.profile(it.minW).full), 0);
-    const h0 = Math.ceil(area / CELLS);
+    const h0 = Math.ceil(area / cols);
+    // Few widgets beside each other on many cells: at least as tall as the tallest needs.
+    const tall = dense ? Math.max(...order.map((it) => (it.fix ? it.fix[1] : Math.ceil(it.profile(it.prefW).full)))) : 0;
     heights = [];
-    for (let H = Math.max(2, Math.floor(h0 * 0.6)); H <= Math.ceil(h0 * 1.3) + 2; H++) heights.push([H, rowCost(H)]);
+    for (let H = Math.max(2, Math.floor(h0 * 0.6)); H <= Math.max(tall, Math.ceil(h0 * 1.3)) + 2; H++) heights.push([H, rowCost(H)]);
   }
   let best = null;
   for (const [H, extra] of heights) {
-    const r = slice(order, H, stay);
+    const r = slice(order, H, stay, cols, dense);
     if (r && (!best || r.cost + extra < best.cost + best.extra)) best = { ...r, extra };
     if (heights.length > 1) await new Promise((done) => setTimeout(done));
   }
@@ -366,7 +382,7 @@ const MEDIUM_AREA = 48;
  * Returns { places: [{ id, x, y, w, h }] in the order of `items`, rows }, or null when nothing
  * fits. fillGaps then grows the widgets into what is left.
  */
-export async function tierLayout(items, { rows, screens = 1, floor = TIER_SHAPES.length - 1 } = {}) {
+export async function tierLayout(items, { rows, screens = 1, floor = TIER_SHAPES.length - 1, cols = COLS } = {}) {
   if (!items.length) return { places: [], rows };
   const order = readingOrder(items).map((it, i) => {
     const memo = new Map();
@@ -417,9 +433,9 @@ export async function tierLayout(items, { rows, screens = 1, floor = TIER_SHAPES
     let fallback = null;
     for (const plan of plans()) {
       const area = auto.reduce((a, it) => a + Math.min(...it.ladder[plan.get(it)].shapes.map(([w, h]) => w * h)), fixedArea);
-      if (area > H * CELLS) continue;
+      if (area > H * cols) continue;
       for (const it of auto) it.allowed = it.ladder[plan.get(it)].shapes;
-      const r = slice(order, H, stay);
+      const r = slice(order, H, stay, cols, cols > CELLS);
       await new Promise((done) => setTimeout(done));
       if (!r) continue;
       const places = items.map((it) => r.out.find((o) => o.id === it.id));
@@ -445,7 +461,7 @@ export function report(items, placed) {
     hidden += (f.of ? f.of - f.shown : 0) + f.dropped.length;
     empty += p.w * f.empty;
   }
-  return { rows, cut, hidden, empty: rows ? empty / (rows * CELLS) : 0 };
+  return { rows, cut, hidden, empty: rows ? empty / (rows * COLS) : 0 };
 }
 
 /**
@@ -491,7 +507,7 @@ const overlaps = (a, b) => a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h
  */
 export function fillGaps(places, rows, limits = []) {
   const out = places.map((p) => ({ ...p }));
-  const free = (r, self) => r.x + r.w <= CELLS && r.y + r.h <= rows && !out.some((o) => o !== self && overlaps(r, o));
+  const free = (r, self) => r.x + r.w <= COLS && r.y + r.h <= rows && !out.some((o) => o !== self && overlaps(r, o));
   const order = out.map((r, i) => [r, limits[i] || {}]).sort(([a], [b]) => a.y - b.y || a.x - b.x);
   for (let pass = 0; pass < 2; pass++) {
     for (const [r, lim] of order) {
@@ -536,8 +552,8 @@ export function settleAround(items, still) {
   return out;
 }
 
-/** Where a moved widget's left edge snaps: ¼ ⅓ ½ ⅔ ¾ of the page, and the other widgets' edges. */
-const LINES = [0, 6, 8, 12, 16, 18];
+/** Where a moved widget's left edge snaps, beside the other widgets' edges: every 6 cells, and ¼ ⅓ ½ ⅔ ¾ of the page. */
+const linesOf = (cols) => [...Array.from({ length: cols / 6 }, (_, i) => i * 6), ...[1 / 4, 1 / 3, 1 / 2, 2 / 3, 3 / 4].map((f) => Math.round(cols * f))];
 
 /**
  * The cell a widget `w` cells wide lands on when dragged to `raw` cells from the left: a line
@@ -548,17 +564,17 @@ export function snapLeft(raw, w, others, free = false) {
   let x = Math.round(raw);
   let at = null;
   if (!free) {
-    const lines = new Set([...LINES, CELLS - w]);
+    const lines = new Set([...linesOf(COLS), COLS - w]);
     for (const o of others) lines.add(o.x).add(o.x + o.w).add(o.x + o.w - w);
     let best = 1.6;
     for (const l of lines) {
-      if (l < 0 || l + w > CELLS) continue;
+      if (l < 0 || l + w > COLS) continue;
       const d = Math.abs(l - raw);
       if (d < best) (best = d), (x = l);
     }
     if (best < 1.6) at = x;
   }
-  return { x: Math.max(0, Math.min(CELLS - w, x)), at };
+  return { x: Math.max(0, Math.min(COLS - w, x)), at };
 }
 
 /**
@@ -566,9 +582,10 @@ export function snapLeft(raw, w, others, free = false) {
  * it, moved down below a widget it would overlap and up when there is room above, so nothing
  * hangs under an empty space. One without a row (`y`), in list order, goes to the highest place
  * over its cells (from its `x`, else the first that fits). items: [{ id, x, y, w, h }], with x
- * and y null when not set; returns [{ id, x, y, w, h }] in the same order.
+ * and y null when not set; returns [{ id, x, y, w, h }] in the same order. `cols`: the page's
+ * cells across.
  */
-export function placeAll(items) {
+export function placeAll(items, cols = COLS) {
   const placed = [];
   const free = (r) => !placed.some((p) => overlaps(r, p));
   const out = new Map();
@@ -578,16 +595,16 @@ export function placeAll(items) {
   };
   const withRow = items.filter((it) => it.y != null).sort((a, b) => a.y - b.y || (a.x ?? 0) - (b.x ?? 0));
   for (const it of withRow) {
-    const w = Math.min(CELLS, it.w);
-    const r = { id: it.id, x: Math.max(0, Math.min(CELLS - w, it.x ?? 0)), y: Math.max(0, it.y), w, h: it.h };
+    const w = Math.min(cols, it.w);
+    const r = { id: it.id, x: Math.max(0, Math.min(cols - w, it.x ?? 0)), y: Math.max(0, it.y), w, h: it.h };
     while (r.y > 0 && free({ ...r, y: r.y - 1 })) r.y--;
     let hit;
     while ((hit = placed.find((p) => overlaps(r, p)))) r.y = hit.y + hit.h;
     put(r);
   }
   for (const it of items.filter((i) => i.y == null)) {
-    const w = Math.min(CELLS, it.w);
-    const xs = it.x != null ? [Math.max(0, Math.min(CELLS - w, it.x))] : Array.from({ length: CELLS - w + 1 }, (_, x) => x);
+    const w = Math.min(cols, it.w);
+    const xs = it.x != null ? [Math.max(0, Math.min(cols - w, it.x))] : Array.from({ length: cols - w + 1 }, (_, x) => x);
     let best = null;
     for (const x of xs) {
       let y = 0;

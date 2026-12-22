@@ -138,7 +138,7 @@ pub fn layout_get(state: State<'_, AppState>) -> Value {
                     }
                     // One placed again has its own place, and says which page has the widget.
                     if let (Some(o), Some(Some((home, ..)))) = (card.as_object_mut(), shown) {
-                        if let Some(own) = crate::state::own_place(place_cfg).as_object() {
+                        if let Some(own) = crate::state::own_place(place_cfg, page.grid).as_object() {
                             o.extend(own.clone());
                         }
                         o.insert("use".into(), json!(home));
@@ -146,7 +146,7 @@ pub fn layout_get(state: State<'_, AppState>) -> Value {
                     card
                 })
                 .collect();
-            json!({ "name": page.name, "profile": page.profile, "mode": page.mode, "theme": page.theme, "sync": page.sync, "widgets": widgets })
+            json!({ "name": page.name, "profile": page.profile, "mode": page.mode, "grid": page.grid, "theme": page.theme, "sync": page.sync, "widgets": widgets })
         })
         .collect();
     json!({

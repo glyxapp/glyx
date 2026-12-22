@@ -1,6 +1,6 @@
 # Lưới ô cho dashboard
 
-> **Cập nhật:** trang không còn cột. Mỗi trang là một lưới 24 ô tự do, widget có `x`, `y`, `cols`, `rows` và Auto/Fixed; ✦ Smart layout xếp theo nội dung. Xem [ui/free-grid-layout.md](ui/free-grid-layout.md) và docs/settings.md §3.6. Phần dưới (số cột, chiều cao hàng, cỡ cửa sổ, quy tắc không cuộn) vẫn đúng; phần nói về cột trang, `span`, masonry và *Even bottoms* là lịch sử.
+> **Cập nhật:** trang không còn cột. Mỗi trang là một lưới 24 ô tự do (36 hoặc 48 nếu trang chọn, §7), widget có `x`, `y`, `cols`, `rows` và Auto/Fixed; ✦ Smart layout xếp theo nội dung. Xem [ui/free-grid-layout.md](ui/free-grid-layout.md) và docs/settings.md §3.6. Phần dưới (số cột, chiều cao hàng, cỡ cửa sổ, quy tắc không cuộn) vẫn đúng; phần nói về cột trang, `span`, masonry và *Even bottoms* là lịch sử.
 
 Mockup: [docs/ui/grid.html](ui/grid.html), mở bằng launch `ui-mockup` (http://localhost:5180/grid.html), có công tắc 8/12/16/24 cột, hàng 72/29 px, và hai bố cục để so; bấm *Hiện lưới* để thấy ô. Phép tính ở 2.1–2.2: `node docs/ui/grid-calc.mjs`.
 
@@ -186,7 +186,7 @@ Hai bố cục trong mockup, cùng 16 hàng cho màn hình đầu và 8 hàng b�
 ## 6. Đã làm
 
 - **Config** (`config.rs`, `state.rs`): cột trang có `size` là số ô 1–24, hoặc `small` / `medium` / `large` (6 / 8 / 10), `full`; số px cũ (160–1600) được đọc như số ô nó chiếm ở cửa sổ 1282 px. Widget có `rows` (2–60) thay cho `height` và `cols` (5–24) thay cho `width`; `height` / `width` px cũ vẫn đọc được (`grid.js pxToRows`, `pxToCells`), và mọi chỗ ghi (kéo, Edit layout, Settings) ghi `rows` / `cols` rồi bỏ field cũ.
-- **Xếp** (`main.js relayout`): CSS grid 24 cột, hàng 29 px. Mỗi widget đặt ở `x`, `y` của nó trong `glyx.yml` (không có thì vào chỗ đầu tiên vừa), rộng `cols`, cao `rows` hay theo nội dung, dời xuống thay vì chồng lên nhau (`ownPlaces`, `src/smart-layout.js` `placeAll`); trang *Fit screen* dùng chỗ của Smart layout. Mọi mép nằm trên đường lưới. Widget 6 ô hẹp hơn 220 px (`MIN_COLUMN_PX`) thì cả trang xếp chồng theo thứ tự đọc. (Bản trước: `pack()` của `masonry.js` theo cột trang, *Even bottoms*, hàng widget hẹp; đã bỏ.)
+- **Xếp** (`main.js relayout`): CSS grid 24 cột, hàng 29 px. Mỗi widget đặt ở `x`, `y` của nó trong `glyx.yml` (không có thì vào chỗ đầu tiên vừa), rộng `cols`, cao `rows` hay theo nội dung, dời xuống thay vì chồng lên nhau (`ownPlaces`, `src/smart-layout.js` `placeAll`); trang *Fit screen* dùng chỗ của Smart layout. Mọi mép nằm trên đường lưới. Widget 6 ô hẹp hơn 220 px (`page-grid.js MIN_COLUMN_PX`) thì cả trang xếp chồng theo thứ tự đọc. (Bản trước: `pack()` của `masonry.js` theo cột trang, *Even bottoms*, hàng widget hẹp; đã bỏ.)
 - **SDK:** `host.size` (`{ cols, rows, fixed }`), `host.onSize`, `html[data-size]`, `--cols`, `--rows`; `data-fit` và `host.fit()` (4.1).
 - **Manifest:** `size.min`, `size.max`, `size.adaptive`, `size.default`, `variants.<tên>.size` (4.1, 4.2).
 - **Plugin:** RSS chia trang theo khung; danh sách của Markets, Hacker News, Releases, Todo, Bookmarks, Monitor, múi giờ của Clock, dòng Today của Claude/ChatGPT usage dùng `data-fit`.
@@ -200,3 +200,24 @@ Hai bố cục trong mockup, cùng 16 hàng cho màn hình đầu và 8 hàng b�
 App release, WebView2 mở cổng DevTools (`WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS=--remote-debugging-port=…`), đo DOM của dashboard và của từng iframe, chụp màn hình qua DevTools, đổi kích thước cửa sổ thật 1294, 1500, 1000, 700, 520 px rồi về lại. Ở mọi cỡ: không widget nào tràn hay bị cắt, không thanh cuộn; 700 và 520 px xếp chồng. Slides: ‹ ›, bấm vạch, tự chuyển sau 8 giây đều đúng.
 
 Còn lại: bố cục riêng theo kích thước (4.3) cho từng plugin. Widget đặt cạnh nhau trên một hàng (System + Services) cao bằng nhau, nên widget ngắn hơn có khoảng trống giữa danh sách và footer.
+
+## 7. Lưới 36 và 48 cột
+
+Trên màn hình lớn, 24 cột làm thẻ to ra chứ không thêm chỗ: ở QHD một thẻ 6×4 rộng 623 px, gấp đôi cỡ nó được vẽ cho. Mỗi trang vì vậy chọn được số cột của mình (`grid: 36` hoặc `48` trong `glyx.yml`, không ghi là 24): nút *Lưới* trong Edit layout, cạnh Dynamic / Fit screen. Mockup: [ui/grid-density.html](ui/grid-density.html).
+
+Cỡ một thẻ 6×4 và số hàng vừa màn hình, cửa sổ phóng to ở 100 %:
+
+| Màn hình | 24 cột | 36 cột | 48 cột |
+|---|---|---|---|
+| FHD (1920) | 463 × 229, 16 hàng | **304 × 158**, 22 hàng | 224 × 158, 22 hàng, khá chật |
+| QHD (2560) | 623 × 319, 16 hàng | 410 × 208, 24 hàng | **304 × 158**, 31 hàng |
+| 4K (3840) | 943 × 499, 16 hàng | 624 × 328, 24 hàng | 464 × 242, 32 hàng |
+
+- **Thẻ nhỏ lại, chỗ giữ nguyên.** Đổi sang nhiều cột hơn thì mọi widget giữ `x`, `y`, `cols`, `rows`; chỗ trống mở ra bên phải và bên dưới. Widget vẫn rộng tối đa 24 ô, nên plugin không phải đổi gì: cỡ của nó tính bằng px như trước (SDK chọn bố cục theo px).
+- **Về ít cột hơn:** nếu có widget không còn chỗ thì trang được xếp lại theo thứ tự đọc, giữ nguyên cỡ (`page-grid.js reflow`). Một bước Undo.
+- **Hàng vẫn từ 29 px.** 48 cột ở QHD vì vậy được 31 hàng chứ không phải 32. Thấp hơn nữa thì thẻ 4 hàng xuống dưới ngưỡng 156 px của SDK và chuyển sang bố cục một dòng.
+- **Cửa sổ hẹp.** Khi thẻ 6 ô của lưới đó hẹp hơn 220 px (48 cột: dưới 1886 px), trang tạm hiện theo 24 cột, có một dòng báo. Không kéo dời được và không gì được ghi: chỗ trong `glyx.yml` vẫn là của lưới 48 (`grid.js COLS` là lưới của trang, `SHOWN` là số cột đang vẽ). Trang *Fit screen* lúc đó cuộn như trang Dynamic.
+- **✦ Smart layout** dùng hết số cột của trang, và được để trống cột bên phải khi ít widget. Đổi cỡ một widget trên trang Dynamic 36 hay 48 cột chỉ đẩy các widget vướng nó.
+- **Bản Glyx cũ** (đồng bộ, hoặc mở lại file bằng bản cũ) không biết `grid`: nó giữ nguyên field, kéo các widget quá ô 24 vào trong lúc chạy, và chỉ ghi chỗ mới khi người dùng tự kéo hay sửa trang đó.
+
+Kiểm tra: `test/shell/page-grid.test.mjs`, và `node tools/smoke/grid.mjs` trên app thật.

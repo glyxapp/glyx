@@ -7,6 +7,7 @@ All notable changes to Glyx. The release workflow publishes the section of a ver
 ### Dashboard
 
 - Click the Glyx logo in the title bar to go back to the first page of the profile shown, also from a mini app, which stays open in its tab.
+- A page can have a grid of 36 or 48 columns instead of 24, for large screens: *Grid* in Edit layout. The cards get smaller where they are, and room opens for more; in a window too narrow for it the page is shown on 24 columns for the time being, its own layout kept.
 
 ## [1.6.0] - 2026-12-22
 

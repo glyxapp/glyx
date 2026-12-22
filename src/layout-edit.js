@@ -1,4 +1,4 @@
-// Edit layout (docs/settings.md §7.5): arrange a page's widgets on its grid of 24 cells, then
+// Edit layout (docs/settings.md §7.5): arrange a page's widgets on its grid of 24, 36 or 48 cells, then
 // save once. While editing, widgets are drawn as light cards without their iframes, so dragging
 // is smooth and no plugin reloads until the new layout is saved.
 //
@@ -15,8 +15,10 @@
 // list (or ↥) leaves it.
 
 import { pickWidget } from "./settings.js";
-import { CELLS, NEAT_COLS, ROW, TIER_ROWS, fitRow, rowsFor, rowsPx, sizeLimits, snapCols, snapRows, tierLabel, widgetCells, widgetRows } from "./grid.js";
+import { CELLS, COLS, NEAT_COLS, ROW, TIER_ROWS, setGrid, fitRow, rowsFor, rowsPx, sizeLimits, snapCols, snapRows, tierLabel, widgetCells, widgetRows } from "./grid.js";
 import { smartLayout, tierLayout, placeAll, report, settleAround, snapLeft, fillGaps, fitOf as contentFit } from "./smart-layout.js";
+import { gridChoices, gridOf, reflow } from "./page-grid.js";
+import { menuItem, popMenu } from "./context-menu.js";
 import { read, commit, PLACE_KEYS } from "./config.js";
 import { ask } from "./dialog.js";
 import { h } from "./dom.js";
@@ -199,13 +201,15 @@ function editor(s, env) {
       b.onclick = () => setMode(v);
       return b;
     }));
+  // The page's cells across (page-grid.js): the button says how many, its menu what each comes to.
+  const btnGrid = h("button", { class: "btn small eb-grid", title: t("How many columns this page's grid has"), "aria-haspopup": "menu", onclick: () => pickGrid() });
   const btnSmart = h("button", { class: "btn small", title: t("Fill the screen with widgets at tier sizes: as many as fit are medium (the most important first), the rest small, then they grow into the space left. Fixed sizes are not kept"), onclick: () => smart() }, t("✦ Smart layout"));
   const btnFit = h("button", { class: "btn small", onclick: () => fitAll(),
     title: t("Fill one screen: every widget is laid out from its content, then grows into the empty space around it, so the page has no gaps and does not scroll (Fixed sizes are not kept; the widgets are left Auto)") }, t("⇕ Fit"));
   const bar = h("div", { class: "editbar" },
     h("span", { class: "eb-hint", title: t("Drag a card to move it, its right or bottom edge to size it (its size is then Fixed). Drop it on the middle of another card to stack them (they take turns in one place), or on a tab to move it to that page.") },
       t("Drag to move, edges to resize. Drop on a card to stack, on a tab to change page.")),
-    modes, btnSmart, btnFit, btnUndo, btnRedo,
+    modes, btnGrid, btnSmart, btnFit, btnUndo, btnRedo,
     h("button", { class: "btn", onclick: () => cancel() }, t("Cancel")),
     h("button", { class: "btn primary", onclick: () => save() }, t("Done")),
   );
@@ -321,7 +325,7 @@ function editor(s, env) {
   /** Places the page's cards as the dashboard does: no overlaps, nothing under a gap. */
   function arrangePage(page) {
     const items = itemsOf(page);
-    const at = placeAll(items);
+    const at = placeAll(items, gridOf(page));
     items.forEach((it, i) => putPlace(it.card, at[i]));
   }
 
@@ -334,11 +338,14 @@ function editor(s, env) {
     renderTabs();
     const page = pages[current];
     for (const b of modes.children) b.setAttribute("aria-checked", String((page.mode || "dynamic") === b.dataset.mode));
-    dash.style.setProperty("--tracks", `repeat(${CELLS},minmax(0,1fr))`);
+    // Always its own cells here, also in a window the dashboard shows it on fewer in.
+    setGrid(gridOf(page));
+    btnGrid.textContent = t("Grid: {n}", { n: COLS });
+    dash.style.setProperty("--tracks", `repeat(${COLS},minmax(0,1fr))`);
     cards = new Map();
     for (const c of cardsOf(page)) cards.set(c.w, card(c.w, c.members));
     addEl = h("button", { class: "col-add show e-add", onclick: () => addWidget() }, t("+ Add widget"));
-    const lanes = h("div", { class: "e-cells", "aria-hidden": "true" }, ...Array.from({ length: CELLS }, () => h("i")));
+    const lanes = h("div", { class: "e-cells", "aria-hidden": "true" }, ...Array.from({ length: COLS }, () => h("i")));
     dash.replaceChildren(lanes, ...cards.values(), addEl);
     place();
     if (focusId) dash.querySelector(`.ghost[data-id="${CSS.escape(focusId)}"]`)?.focus();
@@ -352,7 +359,7 @@ function editor(s, env) {
     // Rows as tall as on the dashboard, for this window (grid.js fitRow).
     fitRow(dash.clientWidth, dash.clientHeight);
     const inner = dash.clientWidth - 2 * GAP;
-    const cell = (inner - (CELLS - 1) * GAP) / CELLS;
+    const cell = (inner - (COLS - 1) * GAP) / COLS;
     geo = { cell, step: cell + GAP, left: GAP, top: GAP };
     let bottom = 0;
     for (const c of cardsOf(page)) {
@@ -365,11 +372,12 @@ function editor(s, env) {
     Object.assign(addEl.style, { left: `${geo.left}px`, top: `${geo.top + bottom * (ROW + GAP)}px`, width: `${inner}px`, height: `${ROW}px` });
     const lanes = dash.querySelector(".e-cells");
     if (lanes) Object.assign(lanes.style, { left: `${geo.left}px`, top: `${geo.top}px`, width: `${inner}px`, height: `${Math.max(1, bottom + 1) * (ROW + GAP)}px` });
-    // A line where a screen ends: the page's end when it fits the screen, else every 16 rows.
+    // A line where a screen ends: the page's end when it fits the screen, else every 16 rows (on
+    // more cells, every screen of this window: they have no band of 16 the sizes are drawn on).
     dash.querySelectorAll(".e-line").forEach((l) => l.remove());
     const fit = page.mode === "fit";
-    const screen = fit ? env.screenRows?.() || 16 : 16;
-    const lines = fit ? [screen] : Array.from({ length: Math.floor(Math.max(0, bottom - 1) / 16) }, (_, k) => (k + 1) * 16);
+    const screen = fit || COLS > CELLS ? env.screenRows?.() || 16 : 16;
+    const lines = fit ? [screen] : Array.from({ length: Math.floor(Math.max(0, bottom - 1) / screen) }, (_, k) => (k + 1) * screen);
     for (const r of lines) dash.append(h("div", { class: `e-line${fit ? " fit" : ""}`, style: `top:${geo.top + r * (ROW + GAP) - GAP / 2}px` }, h("span", {}, fit ? t("end of screen") : t("{n} rows", { n: r }))));
   }
 
@@ -435,7 +443,7 @@ function editor(s, env) {
       : h("div", { class: "ghost-body" }, size, info, plugin ? h("span", { class: "g-plugin" }, plugin) : null, w.hidden ? turnOn(w) : null);
     const showInfo = () => {
       const dims = [cellsOf(w), cardRows(page, w)];
-      // The size it has on the grid and its tier (docs/widget-sizes.md), in cells of 24.
+      // The size it has on the grid and its tier (docs/widget-sizes.md), in cells.
       size.textContent = `${dims.join("×")} ${tierLabel(...dims)}`;
       info.textContent = [stacked ? t("{n} widgets take turns here", { n: members.length }) : widgetRows(w) ? t("{n} rows", { n: widgetRows(w) }) : t("fits content"),
         stacked ? "" : t("{min} to {max}", { min: lim.min.join("×"), max: lim.max.join("×") })].filter(Boolean).join(" · ");
@@ -550,7 +558,7 @@ function editor(s, env) {
         const raw = Math.round((x - (w.x ?? 0) * geo.step + GAP) / geo.step);
         // The widths the widget has a layout for, else ¼ ⅓ ½ … of the page within a cell.
         const near = snapCols(raw, lim, NEAT_COLS.find((n) => Math.abs(n - raw) <= 1) ?? raw);
-        const n = Math.max(lim.min[0], Math.min(lim.max[0], CELLS - (w.x ?? 0), e.altKey ? raw : near));
+        const n = Math.max(lim.min[0], Math.min(lim.max[0], COLS - (w.x ?? 0), e.altKey ? raw : near));
         const landing = () => showSnap(n * geo.cell + (n - 1) * GAP, parseFloat(el.style.height), n, cardRows(page, w));
         if (n === cellsOf(w) && w.fixed) return landing(), follow();
         for (const m of members) {
@@ -589,7 +597,7 @@ function editor(s, env) {
       const d = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }[e.key];
       if (!d) return;
       e.preventDefault();
-      const x = Math.max(0, Math.min(CELLS - cellsOf(w), (w.x ?? 0) + d[0]));
+      const x = Math.max(0, Math.min(COLS - cellsOf(w), (w.x ?? 0) + d[0]));
       const y = Math.max(0, (w.y ?? 0) + d[1]);
       change(() => moveTo(members, x, y), id);
     };
@@ -774,7 +782,46 @@ function editor(s, env) {
     else if (e.clientY < b.top + 30 && e.clientY > b.top) dash.scrollTop -= 14;
   }
 
-  // ---- Page: mode and Smart layout.
+  // ---- Page: grid, mode and Smart layout.
+
+  /** The menu of the grids the page may have, each with how large a card is on it in this window. */
+  function pickGrid() {
+    const page = pages[current];
+    const now = gridOf(page);
+    const rows = gridChoices(dash.clientWidth, dash.clientHeight).map(({ grid, name, say, ok }) => {
+      const b = menuItem("", () => setCells(grid), { role: "menuitemradio", "aria-checked": String(grid === now) });
+      b.disabled = !ok && grid !== now;
+      b.append(h("span", { class: "eg-text" }, h("b", {}, name), h("small", {}, say)));
+      return b;
+    });
+    btnGrid.setAttribute("aria-expanded", "true");
+    popMenu([h("div", { class: "am-head" }, t("Grid of this page")), ...rows,
+      h("p", { class: "eg-note" }, t("More columns make the cards smaller and leave room for more widgets. Places and text size stay as they are."))],
+    { anchor: btnGrid, cls: "grid-menu", first: "[aria-checked=true]", returnTo: btnGrid, onClose: () => btnGrid.removeAttribute("aria-expanded") });
+  }
+
+  /**
+   * Gives the page `grid` cells across. Every card keeps its size in cells and rows, so on more
+   * cells they are smaller, where they were, with room at the right and below. On fewer, when one
+   * no longer has room where it is, the page is laid out anew in reading order, at the same sizes.
+   */
+  function setCells(grid) {
+    const page = pages[current];
+    if (gridOf(page) === grid) return;
+    const items = itemsOf(page);
+    const over = items.some((it) => (it.x ?? 0) + it.w > grid);
+    change(() => {
+      if (grid === CELLS) delete page.grid;
+      else page.grid = grid;
+      // An Auto card's rows are written as they are now: a narrower card needs more for the same
+      // content, and would push the ones under it down.
+      for (const it of items) for (const m of it.card.members) if (!widgetRows(m)) m.rows = it.h;
+      if (over) reflow(items.map((it) => ({ id: it.id, x: it.x ?? 0, y: it.y ?? 0, w: it.w, h: it.h })), grid).forEach((r, i) => putPlace(items[i].card, r));
+    });
+    if (over) env.notify(t("The page was laid out again to fit {n} columns; the cards keep their sizes. Undo (Ctrl+Z) puts it back.", { n: grid }));
+    // A page that fits the screen is laid out to fit it: fewer cells across are fewer rows too.
+    if (page.mode === "fit" && Math.max(0, ...itemsOf(page).map((it) => it.y + it.h)) > (env.screenRows?.() || 16)) smart();
+  }
 
   function setMode(mode) {
     const page = pages[current];

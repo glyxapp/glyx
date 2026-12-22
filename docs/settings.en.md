@@ -146,7 +146,7 @@ Each widget has two separate groups of fields:
   id: tech-news               # stable identifier (§3.3)
   title: Tech news            # default: manifest.name
   refresh: 15m                # default: manifest.refresh.default; always >= manifest.refresh.min
-  x: 6                        # starting cell on the page's 24-cell grid (0–23); absent = first place that fits (§3.6)
+  x: 6                        # starting cell on the page's 24-cell grid (0–23; up to 35 or 47 when the page has a `grid`); absent = first place that fits (§3.6)
   y: 0                        # row; absent = placed in list order into the highest place that fits
   cols: 12                    # width, cells out of 24 (3–24, not narrower than the plugin's `size.min`); absent = the plugin's default size
   rows: 8                     # height, grid rows (2–60); absent = shrinks to content (§3.6)
@@ -190,6 +190,7 @@ These fields belong to the host group (not in `config`), so every plugin has the
 pages:
   - name: Home
     mode: fit                 # dynamic (default, height per widgets, scrolls) | fit (exactly one screen)
+    grid: 48                  # columns of the grid: 24 (default) | 36 | 48, for large screens (docs/grid.md §7)
     theme: { skin: neon }     # new: this page's skin instead of the app's (right click the tab)
     widgets:                  # in reading order
       - plugin: glyx.clock
@@ -208,10 +209,10 @@ pages:
 ```
 
 **Free grid** ([ui/free-grid-layout.md](ui/free-grid-layout.en.md)).
-- Each page is a grid 24 cells across, rows of 29 px or more, kept in proportion to the cells (docs/grid.md §2.3), gap 14 px; a widget is `x`, `y`, `cols`, `rows` on that grid. There are no more page columns, `span` or `alignBottoms`.
+- Each page is a grid 24 cells across (or 36, 48: the page's `grid`, docs/grid.md §7), rows of 29 px or more, kept in proportion to the cells (docs/grid.md §2.3), gap 14 px; a widget is `x`, `y`, `cols`, `rows` on that grid. There are no more page columns, `span` or `alignBottoms`.
 - Widgets never overlap: a widget whose written place overlaps an earlier widget is pushed down, and widgets float up when there is space above. Widgets without `y` are placed, in list order, in the highest place that fits them (from their `x` if given). So hand-written files and imported widgets need no coordinates.
-- If `x + cols` exceeds 24, the widget is moved left, with a warning.
-- When the window is so narrow that a 6-cell widget is under 220 px, all widgets are stacked in reading order.
+- If `x + cols` exceeds the page's columns, the widget is moved left, with a warning.
+- When the window is so narrow that a 6-cell widget is under 220 px, all widgets are stacked in reading order; a page of 36 or 48 columns is first shown on 24 for the time being.
 - Click the Glyx logo in the title bar (`title-bar.js watchLogo`) to go to the first page of the profile shown, scrolled to its top. A mini app or the Mini apps grid shown steps behind (the app stays open in its tab), the Gallery and Widget lab close. It does nothing while the layout is edited. Held and dragged, the logo still moves the window.
 - The title bar in a narrow window (down to 360 px, the least width): under 600 px *Refresh all* (F5) and *Full screen* (F11) leave it and the logo loses its name; under 440 px the logo goes and the profile's name is cut short; under 400 px *Minimize* goes (the taskbar does it). *Close* always stays in the window. Over a mini app its tab keeps its room and is scrolled into sight; the pages' tabs give way, and under 440 px the profile's button waits on the dashboard.
 - A `fit` page: Smart layout rearranges it (without writing the file) when the page opens, when the window is resized and when content changes, so the page is always exactly one screen.
@@ -615,6 +616,7 @@ The *Edit layout* button in the title bar turns on arranging mode right on the d
   - Drag the **right edge** or **bottom edge** of a card to set `cols` / `rows` (within the widget's `min`–`max`; width and height snap to the nearest size for which the widget has a layout; a widget that declares no sizes snaps widths to 6, 8, 12, 16, 18, 24 cells and heights to the tiers 2, 4, 8, 16; Alt to drag freely): the card becomes *Fixed*. The edge follows the mouse, and a dashed frame with a size label shows where releasing will snap. Double-click the edge to return to *Auto*.
   - The *Auto* / *Fixed* label on each card: click to toggle.
   - Esc cancels a drag in progress. Keyboard: Alt+arrow moves a card by one cell or one row.
+- **Grid** sets the columns of the page being edited (`grid`: 24, 36 or 48); its menu says how many px a 6×4 card is on each, and dims the ones this window is too narrow for. More columns: the cards get smaller and none moves. Fewer, with no room left: the page is laid out again, the cards keeping their sizes (docs/grid.md §7).
 - **Dynamic / Fit screen** sets the `mode` of the page being edited. Fit screen has an "end of screen" line and runs Smart layout at once.
 - **✦ Smart layout** arranges the whole page to fill the screen with the size tiers ([widget-sizes.md](widget-sizes.en.md) §3.1; `smart-layout.js tierLayout`), every widget, Fixed ones included (old Fixed sizes are not kept). As many widgets as possible get medium (6×8, 12×4 or 24×2), more important widgets first (`size.priority`: clock, calendar, timer are 3; default 2; news, markets, todo… are 1; ties go by reading order); the rest get small (6×4, 12×2). A widget with no medium shape but larger shapes (TV: 6×4, 12×8, 12×16) takes the smallest of those instead of medium (TV 12×8), if the page has room. If everything at small still does not fit, the least important widget goes down to tiny then mini, one tier at a time, largest widget first; a Dynamic page does not go below small but grows by one screen (four at most). Widgets take only shapes for which the plugin has a layout. Then the widgets stretch into the remaining space as with ⇕ Fit: first up to a larger shape the plugin has, then further but only within the width class × height class of a shape the plugin has (widget-sizes.md §3.3; widgets that declare no shapes stretch freely); what cannot be filled stays empty, rather than stretching a 6×4 TV into a 6×16 column. After that every widget is Auto. Switching a page to Fit screen runs Smart layout the same way. When done it reports the number of rows, which widgets have content cut off, the number of hidden items and the percentage of empty space. It can be undone like any change.
 - **Undo / Redo** (Ctrl+Z, Ctrl+Y) for every change in the editing session.

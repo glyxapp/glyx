@@ -6,7 +6,7 @@ Glyx runs in windows from 360 px (tauri.conf.json `minWidth`) to a 4K screen, a 
 
 Measured on 2026-12-10 (411 cards, every `shapes`, windows 1920, 1282, 1100, 960, 760, 420 px):
 
-- **Windows of 960–1100 px**: a 6-cell card has only 220–255 px, a 3-cell card 102–120 px, and the page does not stack yet (`MIN_COLUMN_PX` 220 in main.js). Most faults are here, so the Widget lab has a 960 width.
+- **Windows of 960–1100 px**: a 6-cell card has only 220–255 px, a 3-cell card 102–120 px, and the page does not stack yet (`MIN_COLUMN_PX` 220 in page-grid.js). Most faults are here, so the Widget lab has a 960 width.
 - **A grid of `repeat(auto-fill, minmax(250px, 1fr))`**: in a frame narrower than 250 px the column stays 250 px and runs out to the right (Status). Write `minmax(min(250px, 100%), 1fr)`.
 - **`nowrap` text in a flex row without `min-width:0`**: the row cannot shrink, the text pushes out (Keys mini, Weather's chart key).
 - **A fixed card a little shorter than its content** (Vocabulary's quiz at 6×4, Countdown, Air): the content is cut at the bottom because no part may go.

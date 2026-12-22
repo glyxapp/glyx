@@ -39,6 +39,7 @@ import layoutEdit from "./layout-edit.js";
 import main from "./main.js";
 import assistant from "./assistant.js";
 import momentsSettings from "./moments-settings.js";
+import pageGrid from "./page-grid.js";
 import pager from "./pager.js";
 import profileMenu from "./profile-menu.js";
 import profiles from "./profiles.js";
@@ -113,6 +114,7 @@ export default Object.assign(
   main,
   assistant,
   momentsSettings,
+  pageGrid,
   pager,
   profileMenu,
   profiles,

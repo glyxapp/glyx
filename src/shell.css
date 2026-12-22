@@ -186,6 +186,8 @@ body.fullscreen .window{border-radius:0;border-color:transparent}
 .update-bar.warn{background:color-mix(in srgb,var(--warn) 13%,transparent);color:var(--warn)}
 .update-bar .spacer{flex:1;min-width:0}
 .update-bar .btn{flex:none}
+/* A page shown on fewer cells than it has (page-grid.js): the dashboard's, not said over the editor or a mini app. */
+body.editing #gridNote,.window:is(.screen-open,.apps-open) #gridNote{display:none}
 
 .dash{flex:1;overflow:auto;display:grid;gap:14px;padding:14px;align-items:start}
 .col{display:flex;flex-direction:column;gap:14px;min-width:0}
@@ -614,7 +616,7 @@ body.moving-widget iframe{pointer-events:none}
 .w-slot.snap.fit .w-slot-size{background:var(--ok)}
 
 /* Pages with widgets wider than one column: columns are invisible rulers, widgets are placed in JS. */
-/* The grid (docs/grid.md, grid.js): 24 cells across, rows of 29 px or more (fitRow), 14 px gaps.
+/* The grid (docs/grid.md, grid.js): 24 cells across (or 36, 48), rows of 29 px or more (fitRow), 14 px gaps.
    relayout() gives every widget its cells and rows; a fixed widget's iframe fills its rows and
    scrolls inside. */
 .dash.masonry:not(.edit-dash){grid-template-columns:repeat(var(--grid-cells,24),minmax(0,1fr))!important;grid-auto-rows:var(--row,29px);gap:14px;align-items:stretch}
@@ -903,9 +905,9 @@ body.editing :is(#btnSearch,#btnAssistant,#btnApps,#appTabs,#btnAdd,#btnRefresh,
 .e-line span{position:absolute;right:0;top:-10px;width:44px;text-align:center;padding:1px 0;border-radius:5px;background:var(--accent);color:var(--on-accent);font-size:11px;font-weight:600;letter-spacing:.03em}
 .e-line.fit{border-top-color:color-mix(in srgb,var(--warn) 75%,transparent)}
 .e-line.fit span{width:auto;padding:1px 7px;background:var(--warn);color:#1b1b1b}
-/* Free grid (docs/ui/free-grid-layout.md): the 24 cells behind the cards, where a dragged card
+/* Free grid (docs/ui/free-grid-layout.md): the cells behind the cards, where a dragged card
    lands, and the line its left edge snapped to. */
-.e-cells{position:absolute;z-index:0;display:grid;grid-template-columns:repeat(24,minmax(0,1fr));gap:var(--gap,14px);pointer-events:none}
+.e-cells{position:absolute;z-index:0;display:grid;grid-template-columns:var(--tracks);gap:var(--gap,14px);pointer-events:none}
 .e-cells i{border-radius:4px;background:color-mix(in srgb,var(--accent) 4%,transparent);outline:1px dashed color-mix(in srgb,var(--accent) 14%,transparent)}
 .e-slot{position:absolute;z-index:1;border:2px dashed var(--accent);border-radius:var(--r);background:var(--accent-soft);pointer-events:none}
 .e-guide{position:absolute;top:0;bottom:0;width:2px;z-index:4;background:var(--accent);opacity:.8;pointer-events:none}
@@ -913,6 +915,13 @@ body.editing :is(#btnSearch,#btnAssistant,#btnApps,#appTabs,#btnAdd,#btnRefresh,
 .g-pin:hover{color:var(--text);border-color:var(--dim)}
 .g-pin.on{border-color:var(--accent);color:var(--accent)}
 .editbar .eb-mode button{padding:4px 10px;font-size:12px}
+/* The grids to pick from (layout-edit.js pickGrid): each named, with how large a card is on it. */
+.act-menu.grid-menu{max-width:330px}
+.grid-menu .eg-text{display:flex;flex-direction:column;gap:1px;min-width:0}
+.grid-menu .eg-text b{font-weight:600}
+.grid-menu .eg-text small{font-size:11.5px;color:var(--dim)}
+.grid-menu .am-item:disabled small{color:inherit}
+.grid-menu .eg-note{margin:4px 0 0;padding:8px 10px 6px;border-top:1px solid var(--border);font-size:11.5px;line-height:1.4;color:var(--dim)}
 /* Said once when a dropped card took a smaller height to end on the screen line (fitScreen). */
 @keyframes e-note{0%,85%{opacity:1}100%{opacity:0}}
 .etab-x:hover{background:var(--err-soft);color:var(--err)}

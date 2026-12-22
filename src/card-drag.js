@@ -4,7 +4,7 @@
 // Out of main.js: the places and stacks are dash-state.js's, and laying the page out, a card's
 // look and Smart layout are asked of the dashboard (`board`).
 
-import { CELLS, GAP, NEAT_COLS, ROW, effectiveRows, rowsPx, snapCols, snapRows, tierLabel } from "./grid.js";
+import { COLS, GAP, NEAT_COLS, ROW, SHOWN, cellPx, effectiveRows, rowsPx, snapCols, snapRows, tierLabel } from "./grid.js";
 import { placeAll, rowsOf, settleAround, snapLeft } from "./smart-layout.js";
 import { h } from "./dom.js";
 import { edit } from "./config.js";
@@ -16,6 +16,8 @@ import { dash, board, isEditing, lookOf, limitsOf, screenRows } from "./dash-sta
 const settingsJs = lazy(() => import("./settings.js"));
 const saveWidget = (...a) => settingsJs().then((m) => m.saveWidget(...a));
 const $ = (sel) => document.querySelector(sel);
+/** Whether page `pi` is laid out to fit the screen now: not while a narrow window shows it on fewer cells (page-grid.js). */
+const fitsScreen = (pi) => dash.layout.pages[pi]?.mode === "fit" && SHOWN === COLS;
 /** What a write to glyx.yml needs of its caller (config.js): the host, and where an error is said. */
 const ENV = { invoke, notify };
 
@@ -105,16 +107,16 @@ export function dragToResize(w, grip) {
     // the card and the widgets around it are shown where Smart layout puts them for each height.
     // Auto there is not the content's height but what Smart layout gives, so a drag never means
     // Auto (double-click does): released at its content's height, it stayed as it was.
-    const onFit = dash.layout.pages[pi]?.mode === "fit";
+    const onFit = fitsScreen(pi);
     const before = [...dash.lastPlaces.values()].map((r) => ({ ...r }));
     const startCols = dash.lastPlaces.get(w.id)?.w ?? (Number(w.el.dataset.cells) || 6);
     const left = dash.lastPlaces.get(w.id)?.x ?? 0;
     const dashEl = $("#dash");
-    // One track (the tray, a narrow window) has no widths to give.
+    // One track (the tray, a narrow window), or fewer cells than the page has, has no widths to give.
     const across = dashEl.classList.contains("can-move");
-    const step = (dashEl.clientWidth - 2 * GAP - (CELLS - 1) * GAP) / CELLS + GAP;
+    const step = cellPx(dashEl.clientWidth) + GAP;
     const colsPx = (c) => c * step - GAP;
-    const [minCols, maxCols] = [Math.max(3, lim.min[0]), Math.min(lim.max[0], CELLS - left)];
+    const [minCols, maxCols] = [Math.max(3, lim.min[0]), Math.min(lim.max[0], COLS - left)];
     let cols = startCols;
     let rows = startRows;
     let fit = false;
@@ -312,7 +314,7 @@ export function dragToMove(w) {
     let busy = false;
     const at = (ev) => {
       const box = dashEl.getBoundingClientRect();
-      const step = (dashEl.clientWidth - 2 * GAP - (CELLS - 1) * GAP) / CELLS + GAP;
+      const step = cellPx(dashEl.clientWidth) + GAP;
       const { x } = snapLeft((ev.clientX - grab.x - box.left - GAP + dashEl.scrollLeft) / step, from.w, others, ev.altKey);
       return { x, y: Math.max(0, Math.round((ev.clientY - grab.y - box.top - GAP + dashEl.scrollTop) / (ROW + GAP))) };
     };
@@ -404,7 +406,7 @@ export function dragToMove(w) {
 async function placesAfterMove(id, to, base) {
   const settled = placeAll([...settleAround([...base.values()], { ...base.get(id), ...to }).values()]);
   // A page that fits the screen keeps it there when the page still fits (fitPage).
-  if (dash.layout.pages[dash.pageIndex]?.mode !== "fit" || rowsOf(settled) <= screenRows()) return settled;
+  if (!fitsScreen(dash.pageIndex) || rowsOf(settled) <= screenRows()) return settled;
   // Before, a fit page took the drop as a place in reading order, after the widget there when
   // moved down: a 3×2 dropped on System went under it instead of pushing it down.
   return board.smartPage({ from: new Map(settled.map((r) => [r.id, r])), change: true });
@@ -449,7 +451,7 @@ async function keepPlaces(pi, places, before, text, extra = {}, undoExtra = {}, 
  * place), when that runs past the screen of a page that fits it; null when it does not.
  */
 function overflowing(pi, id, place, base) {
-  if (dash.layout.pages[pi]?.mode !== "fit") return null;
+  if (!fitsScreen(pi)) return null;
   const settled = placeAll([...settleAround([...base.values()], { ...base.get(id), ...place }).values()]);
   return rowsOf(settled) > screenRows() ? settled : null;
 }

@@ -1,11 +1,23 @@
 // The dashboard grid (docs/grid.md, docs/ui/free-grid-layout.md): 24 cells that share the
-// window width, rows of 29 px or more (fitRow), 14 px gaps. A widget is a number of cells wide
+// window width (36 or 48 on a page that asks for more), rows of 29 px or more (fitRow), 14 px gaps. A widget is a number of cells wide
 // and rows tall, at a place on its page's grid. Shared by the dashboard (main.js), the layout
 // editor and Smart layout.
 
 import { t } from "./i18n.js";
 
+/** Cells across a page unless it says otherwise; the most a widget is wide, on any page. */
 export const CELLS = 24;
+/** The grids a page may have (`grid` in glyx.yml, config.rs PAGE_GRIDS). */
+export const GRIDS = [CELLS, 36, 48];
+/** Cells across the page on show (the dashboard's, or the editor's while it is open): what its places count in. */
+export let COLS = CELLS;
+/** Cells across as it is drawn: COLS, or 24 while the window is too narrow for more (page-grid.js). */
+export let SHOWN = CELLS;
+/** Sets COLS, and SHOWN when other. */
+export function setGrid(cols, shown = cols) {
+  COLS = cols;
+  SHOWN = shown;
+}
 /** Height of a row in a 1282 px window, the window the sizes are drawn for; never less. */
 const BASE_ROW = 29;
 /** Height of a row now: set by fitRow for the dashboard's size. */
@@ -20,9 +32,11 @@ export const TIER_ROWS = [2, 4, 8, 16];
 export const TIERS = ["mini", "tiny", "small", "medium", "large", "huge", "gigantic"];
 export const MIN_ROWS = 2;
 export const MAX_ROWS = 60;
+/** Width of a cell on a dashboard `width` px wide (its padding included), `cells` across. */
+export const cellPx = (width, cells = SHOWN) => (width - 2 * GAP - (cells - 1) * GAP) / cells;
 /** Width of one cell plus a gap in a 1282 px window, for sizes written in px before the grid. */
-const STEP_1282 = (1282 - 2 * GAP - (CELLS - 1) * GAP) / CELLS + GAP;
-/** Rows of one screen: the 24 x 16 band the size tiers are drawn on (docs/widget-sizes.md §3). */
+const STEP_1282 = cellPx(1282, CELLS) + GAP;
+/** Rows of one screen: the 24 x 16 band the size tiers are drawn on (docs/widget-sizes.md §3); as many more as the page has cells. */
 const SCREEN_ROWS = 16;
 /**
  * How much taller than the cells' proportion a row may grow so 16 rows reach the window's foot.
@@ -41,20 +55,22 @@ const STRETCH = 1.2;
 export function fitRow(width, height, single = false) {
   // A hidden dashboard (while the layout is edited) keeps the rows it had.
   if (!single && !(width > 0 && height > 0)) return false;
-  let row = BASE_ROW;
-  if (!single) {
-    const step = (width - 2 * GAP - (CELLS - 1) * GAP) / CELLS + GAP;
-    const screen = (height - 2 * GAP + GAP) / SCREEN_ROWS;
-    const locked = (step * (BASE_ROW + GAP)) / STEP_1282 - GAP;
-    const fill = screen - GAP;
-    // A window a little taller than that proportion: the rows take the rest of its height, so 16
-    // rows end at its foot rather than over an empty band (1280 x 791: 31.75 px for 29, 7% taller).
-    // Much taller, the shapes would stretch: the rows keep to the cells and the band stays.
-    row = Math.max(BASE_ROW, Math.floor((fill <= locked * STRETCH ? fill : locked) * 4) / 4);
-  }
+  const row = single ? BASE_ROW : rowPx(width, height);
   if (row === ROW) return false;
   ROW = row;
   return true;
+}
+
+/** The height fitRow gives a row of a dashboard `width` x `height` px, `cells` across. */
+export function rowPx(width, height, cells = SHOWN) {
+  const step = cellPx(width, cells) + GAP;
+  const screen = (height - 2 * GAP + GAP) / ((SCREEN_ROWS * cells) / CELLS);
+  const locked = (step * (BASE_ROW + GAP)) / STEP_1282 - GAP;
+  const fill = screen - GAP;
+  // A window a little taller than that proportion: the rows take the rest of its height, so 16
+  // rows end at its foot rather than over an empty band (1280 x 791: 31.75 px for 29, 7% taller).
+  // Much taller, the shapes would stretch: the rows keep to the cells and the band stays.
+  return Math.max(BASE_ROW, Math.floor((fill <= locked * STRETCH ? fill : locked) * 4) / 4);
 }
 
 /** Height in px of `rows` rows, gaps included. */

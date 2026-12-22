@@ -1,6 +1,6 @@
 # A cell grid for the dashboard
 
-> **Update:** pages no longer have columns. Each page is a free 24-cell grid; a widget has `x`, `y`, `cols`, `rows` and Auto/Fixed; ✦ Smart layout arranges by content. See [ui/free-grid-layout.en.md](ui/free-grid-layout.en.md) and docs/settings.md §3.6. The part below (number of columns, row height, window size, the no-scroll rule) still holds; the parts about page columns, `span`, masonry and *Even bottoms* are history.
+> **Update:** pages no longer have columns. Each page is a free 24-cell grid (36 or 48 when the page asks, §7); a widget has `x`, `y`, `cols`, `rows` and Auto/Fixed; ✦ Smart layout arranges by content. See [ui/free-grid-layout.en.md](ui/free-grid-layout.en.md) and docs/settings.md §3.6. The part below (number of columns, row height, window size, the no-scroll rule) still holds; the parts about page columns, `span`, masonry and *Even bottoms* are history.
 
 Mockup: [docs/ui/grid.html](ui/grid.html), opened with the `ui-mockup` launch (http://localhost:5180/grid.html), with switches for 8/12/16/24 columns, 72/29 px rows, and two layouts to compare; press *Hiện lưới* (Show grid) to see the cells. The arithmetic in 2.1–2.2: `node docs/ui/grid-calc.mjs`.
 
@@ -186,7 +186,7 @@ Two layouts in the mockup, both with 16 rows for the first screen and 8 rows bel
 ## 6. Done
 
 - **Config** (`config.rs`, `state.rs`): a page column has `size` as a cell count 1–24, or `small` / `medium` / `large` (6 / 8 / 10), `full`; an old px number (160–1600) is read as the cells it takes at a 1282 px window. A widget has `rows` (2–60) in place of `height` and `cols` (5–24) in place of `width`; old px `height` / `width` can still be read (`grid.js pxToRows`, `pxToCells`), and every place that writes (dragging, Edit layout, Settings) writes `rows` / `cols` and drops the old field.
-- **Layout** (`main.js relayout`): a 24-column CSS grid, 29 px rows. Each widget is placed at its `x`, `y` in `glyx.yml` (without them, in the first place that fits), `cols` wide, `rows` high or by content, moved down instead of overlapping (`ownPlaces`, `src/smart-layout.js` `placeAll`); a *Fit screen* page uses Smart layout's places. Every edge sits on a grid line. When a 6-cell widget is narrower than 220 px (`MIN_COLUMN_PX`), the whole page stacks in reading order. (The previous version: `masonry.js`'s `pack()` by page columns, *Even bottoms*, rows of narrow widgets; dropped.)
+- **Layout** (`main.js relayout`): a 24-column CSS grid, 29 px rows. Each widget is placed at its `x`, `y` in `glyx.yml` (without them, in the first place that fits), `cols` wide, `rows` high or by content, moved down instead of overlapping (`ownPlaces`, `src/smart-layout.js` `placeAll`); a *Fit screen* page uses Smart layout's places. Every edge sits on a grid line. When a 6-cell widget is narrower than 220 px (`page-grid.js MIN_COLUMN_PX`), the whole page stacks in reading order. (The previous version: `masonry.js`'s `pack()` by page columns, *Even bottoms*, rows of narrow widgets; dropped.)
 - **SDK:** `host.size` (`{ cols, rows, fixed }`), `host.onSize`, `html[data-size]`, `--cols`, `--rows`; `data-fit` and `host.fit()` (4.1).
 - **Manifest:** `size.min`, `size.max`, `size.adaptive`, `size.default`, `variants.<name>.size` (4.1, 4.2).
 - **Plugins:** RSS pages by the frame; the lists of Markets, Hacker News, Releases, Todo, Bookmarks, Monitor, Clock's time zones, and the Today line of Claude/ChatGPT usage use `data-fit`.
@@ -200,3 +200,24 @@ Two layouts in the mockup, both with 16 rows for the first screen and 8 rows bel
 Release app, WebView2 with the DevTools port open (`WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS=--remote-debugging-port=…`), measuring the DOM of the dashboard and of each iframe, screenshots through DevTools, resizing the real window to 1294, 1500, 1000, 700, 520 px and back. At every size: no widget overflows or is cut off, no scrollbars; 700 and 520 px stack. Slides: ‹ ›, clicking a tick, and advancing after 8 seconds all work.
 
 Remaining: per-size layouts (4.3) for each plugin. Widgets side by side on one row (System + Services) are the same height, so the shorter one has empty space between its list and footer.
+
+## 7. Grids of 36 and 48 columns
+
+On a large screen, 24 columns make the cards larger rather than add room: at QHD a 6×4 card is 623 px wide, twice the size it is drawn for. So each page has its own number of columns (`grid: 36` or `48` in `glyx.yml`; absent is 24): the *Grid* button in Edit layout, beside Dynamic / Fit screen. Mockup: [ui/grid-density.html](ui/grid-density.html).
+
+The size of a 6×4 card and the rows that fit the screen, in a maximised window at 100 %:
+
+| Screen | 24 columns | 36 columns | 48 columns |
+|---|---|---|---|
+| FHD (1920) | 463 × 229, 16 rows | **304 × 158**, 22 rows | 224 × 158, 22 rows, rather tight |
+| QHD (2560) | 623 × 319, 16 rows | 410 × 208, 24 rows | **304 × 158**, 31 rows |
+| 4K (3840) | 943 × 499, 16 rows | 624 × 328, 24 rows | 464 × 242, 32 rows |
+
+- **The cards get smaller, their places stay.** Going to more columns, every widget keeps its `x`, `y`, `cols` and `rows`; room opens at the right and below. A widget is still at most 24 cells wide, so plugins need no change: their size in px is what it was (the SDK picks a layout by px).
+- **Back to fewer columns:** when a widget no longer has room, the page is laid out again in reading order at the same sizes (`page-grid.js reflow`). One Undo step.
+- **Rows are still 29 px or more.** So 48 columns at QHD have 31 rows, not 32. Any lower and a 4-row card falls under the SDK's 156 px and changes to its one-line layout.
+- **A narrow window.** When a 6-cell card of that grid is narrower than 220 px (48 columns: under 1886 px), the page is shown on 24 columns for the time being, with a line that says so. Cards cannot be moved then and nothing is written: the places in `glyx.yml` are still those of the 48 (`grid.js COLS` is the page's grid, `SHOWN` the columns drawn). A *Fit screen* page scrolls then, as a Dynamic one.
+- **✦ Smart layout** uses all of the page's columns, and may leave some free at the right when there are few widgets. Resizing a widget on a Dynamic page of 36 or 48 columns only pushes the widgets in its way.
+- **An older Glyx** (over sync, or opening the file again) does not know `grid`: it keeps the field, brings widgets past cell 24 inside while it runs, and writes new places only when the user drags or edits that page there.
+
+Checks: `test/shell/page-grid.test.mjs`, and `node tools/smoke/grid.mjs` on the real app.

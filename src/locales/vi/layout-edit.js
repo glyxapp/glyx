@@ -24,6 +24,13 @@ export default {
     "Kéo một thẻ để di chuyển, kéo cạnh phải hoặc cạnh dưới để đổi kích thước (kích thước khi đó là Cố định). Thả vào giữa một thẻ khác để xếp chồng (chúng thay phiên nhau ở một chỗ), "
     + "hoặc thả lên một tab để chuyển sang trang đó.",
   "Drag to move, edges to resize. Drop on a card to stack, on a tab to change page.": "Kéo để di chuyển, kéo cạnh để đổi cỡ. Thả lên thẻ để xếp chồng, lên tab để đổi trang.",
+  "How many columns this page's grid has": "Số cột của lưới trang này",
+  "Grid: {n}": "Lưới: {n}",
+  "Grid of this page": "Lưới của trang này",
+  "More columns make the cards smaller and leave room for more widgets. Places and text size stay as they are.":
+    "Nhiều cột hơn thì thẻ nhỏ lại, chừa chỗ để thêm widget. Vị trí và cỡ chữ không đổi.",
+  "The page was laid out again to fit {n} columns; the cards keep their sizes. Undo (Ctrl+Z) puts it back.":
+    "Trang đã được xếp lại cho vừa {n} cột, các thẻ giữ nguyên cỡ. Hoàn tác (Ctrl+Z) để quay lại.",
   "Cancel": "Huỷ",
   "Done": "Xong",
   "end of screen": "hết màn hình",

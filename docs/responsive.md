@@ -6,7 +6,7 @@ Glyx chạy trong cửa sổ từ 360 px (tauri.conf.json `minWidth`) tới màn
 
 Đo ngày 2026-12-10 (411 thẻ, mọi `shapes`, cửa sổ 1920, 1282, 1100, 960, 760, 420 px):
 
-- **Cửa sổ 960–1100 px**: thẻ 6 ô chỉ còn 220–255 px, thẻ 3 ô 102–120 px, vẫn chưa xếp một cột (`MIN_COLUMN_PX` 220 ở main.js). Đa số lỗi nằm ở đây, nên Widget lab có cỡ 960.
+- **Cửa sổ 960–1100 px**: thẻ 6 ô chỉ còn 220–255 px, thẻ 3 ô 102–120 px, vẫn chưa xếp một cột (`MIN_COLUMN_PX` 220 ở page-grid.js). Đa số lỗi nằm ở đây, nên Widget lab có cỡ 960.
 - **Lưới `repeat(auto-fill, minmax(250px, 1fr))`**: khung hẹp hơn 250 px thì cột vẫn 250 px và tràn ra phải (Status). Viết `minmax(min(250px, 100%), 1fr)`.
 - **Chữ `nowrap` trong hàng flex không có `min-width:0`**: hàng không co được, chữ đẩy ra ngoài (Keys mini, khoá biểu đồ của Weather).
 - **Thẻ cố định thấp hơn nội dung một chút** (quiz Vocabulary 6×4, Countdown, Air): nội dung bị cắt ở đáy vì không có phần nào được phép bỏ.

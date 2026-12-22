@@ -551,7 +551,11 @@ pub struct Page {
     /// to fit it (docs/ui/free-grid-layout.md).
     #[serde(default = "default_page_mode", skip_serializing_if = "is_default_page_mode")]
     pub mode: String,
-    /// The page's widgets on its grid of 24 cells across, in reading order.
+    /// Cells the page's grid has across: 24, or 36 or 48 for more, smaller cards on a large
+    /// screen (docs/grid.md §7).
+    #[serde(default = "default_grid", skip_serializing_if = "is_default_grid")]
+    pub grid: u32,
+    /// The page's widgets on its grid, in reading order.
     #[serde(default)]
     pub widgets: Vec<WidgetCfg>,
     /// The page's own look (docs/themes.md §6): a skin in place of the app's while it is shown.
@@ -589,6 +593,18 @@ fn is_default_page_mode(mode: &str) -> bool {
 }
 
 pub const PAGE_MODES: [&str; 2] = ["dynamic", "fit"];
+
+/// The grids a page may have, in cells across (src/grid.js GRIDS). Each parts into halves, thirds
+/// and quarters.
+pub const PAGE_GRIDS: [u32; 3] = [CELLS, 36, 48];
+
+fn default_grid() -> u32 {
+    CELLS
+}
+
+fn is_default_grid(grid: &u32) -> bool {
+    *grid == CELLS
+}
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct WidgetCfg {
@@ -809,6 +825,7 @@ pub fn parse(text: &str) -> Result<Config, String> {
 
 /// Column sizes written before the free grid: `small` (6), `medium` (8), `large` (10).
 const NAMED_COLUMNS: [(&str, u32); 3] = [("small", 6), ("medium", 8), ("large", 10)];
+/// Cells a page has across unless it says otherwise (`grid`), and the most a widget is wide.
 const CELLS: u32 = 24;
 const MIN_COLUMN: u32 = 5;
 
@@ -1110,6 +1127,9 @@ pub fn validate(cfg: &Config) -> Result<(), String> {
         if !PAGE_MODES.contains(&page.mode.as_str()) {
             return Err(format!("pages[{pi}].mode must be dynamic or fit (got \"{}\")", page.mode));
         }
+        if !PAGE_GRIDS.contains(&page.grid) {
+            return Err(format!("pages[{pi}].grid must be 24, 36 or 48 (got {})", page.grid));
+        }
         if let Some(s) = page.theme.skin.as_deref().filter(|s| !is_skin_id(s)) {
             let ids: Vec<&str> = SKINS.iter().map(|(id, _)| *id).collect();
             return Err(format!("pages[{pi}].theme.skin must be one of {} (got \"{s}\")", ids.join(", ")));
@@ -1233,6 +1253,12 @@ fn defaults_for_unknown(cfg: &mut Config) -> Vec<(String, String)> {
     }
     for (i, page) in cfg.pages.iter_mut().enumerate() {
         fix(&format!("pages[{i}].mode"), &mut page.mode, &|v| PAGE_MODES.contains(&v), "dynamic", &mut warn);
+        // The next wider one, which has room for the places written; else the widest.
+        if !PAGE_GRIDS.contains(&page.grid) {
+            let used = PAGE_GRIDS.into_iter().find(|g| *g >= page.grid).unwrap_or(48);
+            warn(&format!("pages[{i}].grid"), &page.grid.to_string(), &format!("{used} cells"));
+            page.grid = used;
+        }
         if let Some(s) = page.theme.skin.take_if(|s| !is_skin_id(s)) {
             warn(&format!("pages[{i}].theme.skin"), &s, "the app's skin");
         }
@@ -1592,20 +1618,29 @@ mod tests {
     }
 
     #[test]
+    fn a_page_has_24_cells_across_unless_it_says_so() {
+        let cfg = parse("pages: [{ name: A }, { name: B, grid: 48 }]").unwrap();
+        assert_eq!((cfg.pages[0].grid, cfg.pages[1].grid, cfg.warnings.len()), (24, 48, 0));
+        // Only another grid is written.
+        let out = serde_json::to_value(&cfg).unwrap();
+        assert_eq!((out["pages"][0].get("grid"), &out["pages"][1]["grid"]), (None, &serde_json::json!(48)));
+    }
+
+    #[test]
     fn unknown_values_are_warnings_not_errors() {
         let cfg = parse(
             "theme: { preset: dusk, skin: blue, motion: slow }\n\
              window: { mode: island, backdrop: glass }\n\
              label: { overlay: { corner: middle, detail: tiny }, pills: [{ source: clock, detail: huge }] }\n\
-             pages: [{ name: A, mode: wall }]",
+             pages: [{ name: A, mode: wall, grid: 30 }]",
         )
         .unwrap();
         assert_eq!((cfg.theme.preset.as_str(), cfg.theme.skin.as_str(), cfg.theme.motion.as_str()), ("dark", DEFAULT_SKIN, "full"));
         assert_eq!((cfg.window.mode.as_str(), cfg.window.backdrop.as_str()), ("normal", "auto"));
         assert_eq!((cfg.label.overlay.corner.as_str(), cfg.label.overlay.detail()), ("bottom-right", "full"));
         assert_eq!(cfg.label.pills[0].detail(&cfg.label.overlay), "full");
-        assert_eq!(cfg.pages[0].mode, "dynamic");
-        assert_eq!(cfg.warnings.len(), 9, "{:?}", cfg.warnings);
+        assert_eq!((cfg.pages[0].mode.as_str(), cfg.pages[0].grid), ("dynamic", 36));
+        assert_eq!(cfg.warnings.len(), 10, "{:?}", cfg.warnings);
         // What no version accepts is still an error.
         assert!(parse("window: { opacity: 3 }").is_err());
         assert!(parse("pages: [{ name: A, widgets: [{ plugin: a, id: x }, { plugin: b, id: x }] }]").is_err());

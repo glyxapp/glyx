@@ -1,0 +1,329 @@
+<!doctype html>
+<html lang="vi" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Glyx: mật độ lưới 24 / 36 / 48 cột</title>
+<style>
+/* Mockup: how many cells a page has across (24, 36 or 48), for windows on 2K and 4K screens.
+   Cells and rows are worked out as in src/grid.js (fitRow), with 16 rows a screen per 24 cells;
+   a card's layout follows its px, at the thresholds of sdk/glyx-sdk.js (W_STEPS, H_STEPS).
+   Decided: choosing more cells keeps every card's place and its cells, so cards get smaller and
+   the room opens on the right and below (not: cards keep their px and take more cells).
+   Every number on the page is computed for the chosen window; all widget data is made up. */
+:root{
+  --font:"Segoe UI Variable Text","Segoe UI",system-ui,-apple-system,sans-serif;
+  --bg-solid:#10131b; --surface:#171b25; --surface-2:#1e2330; --hover:#242a39;
+  --border:#283041; --text:#dde2ee; --dim:#99a1b4; --faint:#828ca2;
+  --accent:#7aa2f7; --accent-soft:rgba(122,162,247,.14); --on-accent:#0c1020;
+  --ok:#7fd18b; --warn:#e7c06a; --down:#f2777a;
+}
+*{box-sizing:border-box}
+html{color-scheme:dark;overflow-y:scroll}
+html,body{margin:0}
+body{background:#0a0c12;color:var(--text);font:13.5px/1.45 var(--font)}
+button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
+button:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
+h2{font-size:15px;font-weight:600;margin:0}
+
+/* The mockup's own controls. */
+.ctl{position:sticky;top:0;z-index:20;display:flex;flex-wrap:wrap;gap:8px 20px;align-items:center;padding:10px 20px;background:#0a0c12;border-bottom:1px solid var(--border)}
+.ctl label{display:flex;align-items:center;gap:8px;color:var(--faint);font-size:12.5px}
+.seg{display:inline-flex;padding:2px;border-radius:8px;background:var(--surface-2);border:1px solid var(--border)}
+.seg button{padding:4px 11px;border-radius:6px;font-size:12.5px;color:var(--dim);white-space:nowrap}
+.seg button:hover{color:var(--text)}
+.seg button[aria-checked="true"]{background:var(--accent-soft);color:var(--accent);font-weight:600}
+.seg button:disabled{opacity:.4;cursor:default}
+
+.main{display:grid;grid-template-columns:minmax(0,1fr) 330px;gap:20px;padding:20px;align-items:start}
+@media (max-width:980px){.main{grid-template-columns:minmax(0,1fr)}}
+.view{min-width:0;border-radius:12px}
+.view.real{overflow:auto;max-height:calc(100vh - 100px);border:1px solid var(--border)}
+.under{display:flex;flex-wrap:wrap;gap:4px 18px;margin-top:10px;color:var(--dim);font-size:12.5px}
+.under b{color:var(--text);font-weight:600;font-variant-numeric:tabular-nums}
+
+/* The Glyx window, at its own px and scaled down as a whole. */
+.scaled{position:relative;overflow:hidden}
+.window{position:absolute;left:0;top:0;transform-origin:0 0;background:var(--bg-solid);border-radius:12px;overflow:hidden;display:flex;flex-direction:column;outline:1px solid var(--border)}
+.titlebar{height:45px;flex:none;display:flex;align-items:center;gap:4px;padding:0 14px;font-size:13px}
+.titlebar b{font-weight:650;margin-right:12px}
+.tab{padding:5px 12px;border-radius:7px;color:var(--dim)}
+.tab.on{background:var(--surface-2);color:var(--text)}
+.dash{position:relative;flex:1;overflow:auto;scrollbar-width:thin;scrollbar-color:var(--border) transparent}
+.page{position:relative}
+.cells{position:absolute;inset:0;display:none;pointer-events:none}
+.cells i{position:absolute;top:14px;bottom:0;border-radius:4px;background:rgba(122,162,247,.05);outline:1px dashed rgba(122,162,247,.2)}
+.show-cells .cells{display:block}
+.eos{position:absolute;left:0;right:0;border-top:1px dashed var(--warn);z-index:3;pointer-events:none}
+.eos span{position:absolute;right:14px;bottom:0;padding:1px 7px;border-radius:5px 5px 0 0;background:var(--warn);color:#1b1b1b;font-size:11px;font-weight:600}
+.room{position:absolute;display:grid;place-items:center;border:1px dashed var(--border);border-radius:10px;color:var(--faint);text-align:center}
+.notice{display:flex;align-items:center;gap:10px;margin:0 14px;padding:7px 8px 7px 14px;border-radius:9px;background:var(--accent-soft);font-size:12.5px;flex:none}
+.notice span{flex:1}
+
+/* Widgets. */
+.w{position:absolute;display:flex;flex-direction:column;background:var(--surface);border:1px solid var(--border);border-radius:10px;overflow:hidden}
+.w>header{height:30px;flex:none;display:flex;align-items:center;padding:4px 14px 0;font-size:12px;font-weight:600;color:var(--dim)}
+.w>div{flex:1;min-height:0;padding:4px 14px 12px;overflow:hidden}
+.w .big{font-weight:300;line-height:1.05;font-variant-numeric:tabular-nums;letter-spacing:-.01em}
+.w .sub{font-size:12px;color:var(--faint)}
+.row{display:flex;align-items:center;gap:10px;height:30px;min-width:0;border-top:1px solid rgba(138,147,168,.12)}
+.row:first-child{border-top:0}
+.row span{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.row em{font-style:normal;font-size:12px;color:var(--faint);white-space:nowrap;font-variant-numeric:tabular-nums}
+.row .up{color:var(--ok)} .row .dn{color:var(--down)}
+.cols{display:grid;grid-template-columns:repeat(var(--n),minmax(0,1fr));column-gap:28px;height:100%}
+.mt{margin-bottom:9px}
+.mt p{display:flex;justify-content:space-between;margin:0 0 4px;font-size:12.5px}
+.mt p em{font-style:normal;color:var(--faint);font-size:12px}
+.bar{height:6px;border-radius:3px;background:var(--surface-2);overflow:hidden}
+.bar i{display:block;height:100%;border-radius:3px;background:var(--accent)}
+.flex{display:flex;gap:18px;align-items:center;height:100%}
+.flex>*{min-width:0}
+.pill{padding:4px 12px;border-radius:7px;background:var(--surface-2);font-size:12.5px;display:inline-block}
+.pill.p{background:var(--accent);color:var(--on-accent);font-weight:600}
+.fc{display:flex;gap:6px;justify-content:space-between;text-align:center;font-size:12.5px}
+.fc div{flex:1}
+.bars{display:flex;align-items:flex-end;gap:5px;height:100%}
+.bars i{flex:1;border-radius:3px 3px 0 0;background:var(--accent);opacity:.8}
+.cal{display:grid;grid-template-columns:repeat(7,1fr);height:100%;text-align:center;font-size:12.5px;align-items:center;justify-items:center}
+.cal small{color:var(--faint);font-size:11px}
+.cal b{width:26px;height:26px;display:grid;place-items:center;border-radius:50%;background:var(--accent);color:var(--on-accent)}
+
+/* The setting itself, at its real size. */
+.side{position:sticky;top:74px;display:flex;flex-direction:column;gap:14px}
+.where{color:var(--dim);font-size:12.5px;margin:3px 0 0}
+.pop{padding:12px;border-radius:12px;background:var(--surface);border:1px solid var(--border);box-shadow:0 16px 40px rgba(0,0,0,.4)}
+.pop h3{margin:0 2px 8px;font-size:13px;font-weight:600}
+.opt{display:grid;grid-template-columns:44px minmax(0,1fr);gap:12px;align-items:center;width:100%;padding:8px;border-radius:8px;text-align:left}
+.opt:hover:not(:disabled){background:var(--hover)}
+.opt[aria-checked="true"]{background:var(--accent-soft)}
+.opt[aria-checked="true"] strong{color:var(--accent)}
+.opt:disabled{cursor:default}
+.opt:disabled>*{opacity:.5}
+.opt[aria-checked="true"]:disabled>*{opacity:.85}
+.opt strong{font-weight:600}
+.opt small{display:block;color:var(--dim);font-size:12px;line-height:1.4}
+.opt svg{display:block;width:44px;height:30px}
+.pop .note{margin:8px 2px 0;font-size:12px;color:var(--dim);line-height:1.45}
+.btn{padding:5px 12px;border-radius:7px;border:1px solid var(--border);background:var(--surface-2);font-size:12.5px;white-space:nowrap}
+.btn:hover{background:var(--hover)}
+.pop .btn{margin-top:10px}
+
+.cmp{padding:8px 20px 40px}
+.cmp>p{margin:3px 0 14px;color:var(--dim);max-width:75ch}
+.cards{display:flex;gap:24px;overflow-x:auto;padding-bottom:12px;align-items:flex-start}
+.cards figure{margin:0;flex:none}
+.cards figcaption{margin-bottom:8px;font-size:12.5px;color:var(--dim)}
+.cards figcaption b{color:var(--text);font-weight:600}
+.cards .w{position:relative}
+</style>
+</head>
+<body>
+<div class="ctl">
+  <label>Cửa sổ <span class="seg" id="cScreen"></span></label>
+  <label>Sau khi đổi lưới <span class="seg" id="cFill"></span></label>
+  <label>Xem <span class="seg" id="cZoom"></span></label>
+  <label><span class="seg" id="cCells"></span></label>
+</div>
+<div class="main">
+  <div>
+    <div class="view" id="view"></div>
+    <div class="under" id="under"></div>
+  </div>
+  <aside class="side">
+    <div><h2>Tùy chọn trong Glyx</h2><p class="where">Mở từ nút Lưới trên thanh Sửa bố cục, cạnh Linh hoạt / Vừa màn hình. Bấm thử ở đây.</p></div>
+    <div class="pop" id="pop"></div>
+  </aside>
+</div>
+<section class="cmp">
+  <h2>Cùng một thẻ 6×4, đúng cỡ thật</h2>
+  <p id="cmpText"></p>
+  <div class="cards" id="cards"></div>
+</section>
+<script>
+const GAP = 14, BASE_ROW = 29, STRETCH = 1.2, BAR = 45, STEP_1282 = (1282 - 28 - 23 * 14) / 24 + 14;
+/** Below this a 6-cell card is too narrow: main.js MIN_COLUMN_PX, where a 24-cell page stacks. */
+const MIN_COLUMN_PX = 220;
+const SCREENS = [["laptop", "Laptop", 1282, 822], ["fhd", "FHD 100%", 1920, 1032], ["2k", "2K, 4K 150%", 2560, 1392], ["uw", "Ultrawide", 3440, 1392], ["4k", "4K 100%", 3840, 2112]];
+const DENS = [[24, "Chuẩn"], [36, "Dày"], [48, "Rất dày"]];
+const FILLS = [["keep", "Vừa đổi"], ["full", "Đã thêm widget"]];
+
+const [hs, hd, hf] = location.hash.slice(1).split("-");
+const st = {
+  screen: SCREENS.some((s) => s[0] === hs) ? hs : "2k",
+  d: DENS.some((x) => x[0] === +hd) ? +hd : 24,
+  fill: FILLS.some((x) => x[0] === hf) ? hf : "keep",
+  zoom: "fit", cells: "off",
+};
+const $ = (id) => document.getElementById(id);
+const win = () => { const s = SCREENS.find((x) => x[0] === st.screen); return { name: s[1], w: s[2], h: s[3] }; };
+
+/** Cell and row of a grid `d` cells across in a dashboard w x h (grid.js fitRow, for any d). */
+function geometry(d, w, h) {
+  const cell = (w - 2 * GAP - (d - 1) * GAP) / d, step = cell + GAP;
+  const locked = (step * (BASE_ROW + GAP)) / STEP_1282 - GAP, fill = (h - GAP) / ((16 * d) / 24) - GAP;
+  const row = Math.max(BASE_ROW, Math.floor((fill <= locked * STRETCH ? fill : locked) * 4) / 4);
+  return { d, cell, row, across: (n) => n * cell + (n - 1) * GAP, down: (n) => n * row + (n - 1) * GAP, rows: Math.floor((h - GAP) / (row + GAP)) };
+}
+const geoOf = (d) => { const s = win(); return geometry(d, s.w, s.h - BAR); };
+const fits = (d) => d === 24 || geoOf(d).across(6) >= MIN_COLUMN_PX;
+
+// ---- Widgets: [name, kind, data]. Content follows the card's px, as the SDK's classes do.
+const list = (...rows) => rows.map((r) => r.split("|"));
+const W = {
+  clock: ["Đồng hồ", "clock"], timer: ["Hẹn giờ", "timer"], lunar: ["Lịch âm", "lunar"],
+  news: ["Tin công nghệ", "list", list("Bản cập nhật trình duyệt giảm một nửa bộ nhớ dùng khi mở nhiều tab|12 phút", "Pin thể rắn đầu tiên cho xe máy điện vào thử nghiệm|25 phút", "Thư viện đồ họa mã nguồn mở ra phiên bản 3.0|40 phút", "Màn hình 4K cỡ nhỏ giảm giá mạnh dịp cuối năm|1 giờ", "Trung tâm dữ liệu dùng nước biển để làm mát|1 giờ", "Bàn phím cơ không dây mới đạt ba tháng một lần sạc|2 giờ", "Chuẩn sạc chung cho laptop bắt đầu có hiệu lực|2 giờ", "Trợ lý lập trình chạy hoàn toàn trên máy cá nhân|3 giờ", "Bộ định tuyến gia đình được hỗ trợ cập nhật mười năm|3 giờ", "Camera giao thông mới đọc biển số trong đêm mưa|4 giờ", "Ổ SSD 8 TB lần đầu xuống dưới mười triệu đồng|5 giờ", "Ngôn ngữ lập trình mới tập trung vào an toàn bộ nhớ|5 giờ", "Máy in 3D gia đình in được hai chất liệu cùng lúc|6 giờ", "Trình soạn thảo mã thêm chế độ đọc cho file lớn|7 giờ", "Vệ tinh quan sát Trái Đất gửi về ảnh đầu tiên|8 giờ", "Ứng dụng bản đồ hiển thị trạm sạc còn trống|8 giờ", "Kính thực tế tăng cường nhẹ dưới 60 gram|9 giờ", "Hệ điều hành cho đồng hồ có chế độ tiết kiệm pin mới|10 giờ")],
+  claude: ["Claude usage", "meters", [["5 giờ", 42, "đặt lại sau 2 giờ 10"], ["7 ngày", 67, "thứ Năm"]]],
+  gpt: ["ChatGPT usage", "meters", [["5 giờ", 18, "đặt lại sau 3 giờ 45"], ["7 ngày", 31, "thứ Bảy"]]],
+  system: ["Hệ thống", "meters", [["CPU", 23, "4,1 GHz"], ["Bộ nhớ", 58, "18,6 / 32 GB"], ["Ổ C", 71, "còn 276 GB"]]],
+  services: ["Dịch vụ", "list", list("Trang chủ|38 ms", "API|52 ms", "Kho ảnh|61 ms", "Máy đồng bộ|44 ms", "Email|120 ms", "Trang tài liệu|40 ms", "Sao lưu|85 ms", "CI|210 ms")],
+  weather: ["Thời tiết", "weather"],
+  markets: ["Thị trường", "quotes", list("VN-Index|1.284,6|+0,42%", "Vàng SJC|84,2|-0,15%", "USD/VND|25.410|+0,03%", "Bitcoin|97.350|+1,80%", "Dầu Brent|73,1|-0,64%", "S&P 500|5.970|+0,21%", "Nikkei|39.160|-0,33%", "EUR/VND|26.480|+0,11%", "Bạc|29,6|+0,52%", "HNX|229,4|-0,08%", "Đồng|4,11|+0,27%", "Ethereum|3.390|+2,10%")],
+  week: ["Lịch tuần này", "list", list("Họp nhóm đầu tuần|T2 09:00", "Đánh giá bản thiết kế lưới|T2 14:00", "Khám răng|T3 08:30", "Phỏng vấn ứng viên|T3 15:00", "Phát hành bản thử|T4 10:00", "Ăn trưa với Minh|T5 12:00", "Tổng kết tuần|T6 16:30", "Sinh nhật mẹ|CN", "Đăng kiểm xe|T2 08:00", "Nộp báo cáo quý|T3 17:00")],
+  todo: ["Việc cần làm", "todo", list("Trả lời email khách hàng|", "Sửa lỗi canh hàng ở tab|", "Đặt vé tàu Tết|", "Viết ghi chú phát hành|", "Gia hạn tên miền|", "Mua quà sinh nhật|", "Đọc lại hợp đồng|", "Dọn ổ D|", "Gọi thợ sửa máy giặt|", "Cập nhật ảnh chụp|")],
+  marks: ["Dấu trang", "list", list("Kho mã nguồn|", "Bảng công việc|", "Tài liệu nội bộ|", "Bảng lương|", "Theo dõi máy chủ|", "Từ điển|", "Bản đồ|", "Ngân hàng|", "Lớp học|", "Thư viện ảnh|")],
+  hn: ["Hacker News", "list", list("Show HN: A tiny spreadsheet in 5 KB|412", "Why our build got ten times faster|388", "The case for boring databases|301", "Ask HN: What do you self-host?|276", "Reading a floppy disk with a logic analyzer|244", "Fonts that survive low resolution|198", "A visual guide to B-trees|187", "Writing a debugger from scratch|163", "How elevators are scheduled|150", "Notes on running a small mail server|131", "An old game engine, explained|127", "Rewriting cron, carefully|118", "Maps without tiles|102", "What a CPU does while idle|97")],
+  notes: ["Ghi chú", "notes"],
+  tokens: ["Token 14 ngày", "bars", [30, 42, 25, 61, 70, 38, 12, 45, 66, 80, 52, 74, 90, 48]],
+  rel: ["Bản phát hành", "list", list("node|v24.3.0", "rust|1.93.1", "tauri|2.11.0", "sqlite|3.52", "ffmpeg|8.1", "git|2.53", "python|3.14.2", "go|1.26", "deno|2.7", "zig|0.16")],
+  prs: ["Pull request", "list", list("Giữ vị trí cuộn khi đổi trang|2 duyệt", "Lưới 36 và 48 cột|chờ bạn", "Sửa đồng hồ lệch một giây|đã gộp", "Bớt vẽ lại khi đổi giao diện|CI chạy", "Dịch trang Cài đặt|1 góp ý", "Nâng phiên bản thư viện mạng|chờ bạn", "Thêm kiểm thử kéo thả|nháp", "Nén ảnh xem trước|đã gộp", "Đổi tên biến khó hiểu|2 duyệt", "Tài liệu cho người viết plugin|nháp")],
+  zones: ["Giờ thế giới", "list", list("London|08:24", "New York|03:24", "Tokyo|17:24", "Sydney|19:24", "Berlin|09:24", "Dubai|12:24")],
+  air: ["Không khí", "stat", ["86", "AQI, trung bình", "PM2.5 28 µg/m³"]],
+  count: ["Đếm ngược", "stat", ["57 ngày", "Tết Nguyên đán", "17 tháng 2, 2026"]],
+  net: ["Mạng", "stat", ["184 Mb/s", "tải xuống", "lên 42 Mb/s, trễ 9 ms"]],
+  vn: ["Tin Việt Nam", "list", list("Tuyến metro số 2 bắt đầu đào hầm đoạn trung tâm|8 phút", "Miền Bắc đón đợt lạnh mới từ cuối tuần|20 phút", "Cà phê được mùa, giá giữ ở mức cao|35 phút", "Thêm chuyến tàu đêm phục vụ dịp Tết|1 giờ", "Trường học thử nghiệm sách giáo khoa điện tử|1 giờ", "Cầu mới qua sông Hồng hợp long sớm một tháng|2 giờ", "Lễ hội hoa ở Đà Lạt kéo dài thêm ba ngày|3 giờ", "Ngư dân miền Trung trúng mùa cá ngừ|4 giờ", "Đường sách mở cửa buổi tối|5 giờ", "Bảo tàng số hóa mười nghìn hiện vật|6 giờ")],
+  vocab: ["Từ vựng", "word"],
+  games: ["Bóng đá", "list", list("Hà Nội – Nam Định|2–1", "Bình Dương – Huế|0–0", "HAGL – Thanh Hóa|19:15", "Viettel – Đà Nẵng|T7 18:00", "Hải Phòng – Vinh|T7 19:15", "Quảng Nam – CAHN|CN 17:00", "Nam Định – Huế|T4 18:00", "Hà Nội – HAGL|T5 19:15")],
+  keys: ["Phím đã gõ hôm nay", "bars", [4, 9, 32, 58, 71, 40, 22, 63, 84, 77, 51, 28, 12, 18, 35, 20]],
+  month: ["Tháng 12", "month"],
+  servers: ["Máy chủ", "meters", [["web-01", 34, "CPU"], ["db-01", 62, "CPU"], ["build-01", 88, "CPU"], ["sync-01", 12, "CPU"], ["cache-01", 27, "CPU"], ["mail-01", 9, "CPU"]]],
+  jira: ["Việc của nhóm", "list", list("GX-214 Kéo thẻ giữa hai trang|đang làm", "GX-209 Xuất cài đặt|đang làm", "GX-221 Lưới dày|xem lại", "GX-198 Phím tắt|chờ", "GX-230 Ảnh nền|chờ", "GX-187 Tab nổi|xong", "GX-233 Đo pin|chờ", "GX-240 Lỗi nhấp nháy|mới")],
+};
+
+/** The page as it is today on 24 cells: [widget, x, y, cols, rows]. */
+const HOME = [["clock", 0, 0, 6, 4], ["news", 6, 0, 12, 8], ["claude", 18, 0, 6, 4], ["timer", 0, 4, 6, 4], ["gpt", 18, 4, 6, 4], ["lunar", 0, 8, 6, 8], ["system", 6, 8, 6, 4], ["services", 12, 8, 6, 4], ["markets", 18, 8, 6, 8], ["weather", 6, 12, 12, 4]];
+const MORE36 = [["week", 24, 0, 12, 8], ["todo", 24, 8, 6, 8], ["month", 30, 8, 6, 8], ["notes", 0, 16, 6, 8], ["tokens", 6, 16, 12, 8], ["rel", 18, 16, 6, 8], ["hn", 24, 16, 12, 8]];
+const MORE48 = [["prs", 36, 0, 12, 8], ["zones", 36, 8, 6, 4], ["air", 42, 8, 6, 4], ["count", 36, 12, 6, 4], ["net", 42, 12, 6, 4], ["vn", 36, 16, 12, 8], ["vocab", 0, 24, 6, 8], ["keys", 6, 24, 12, 8], ["games", 18, 24, 6, 8], ["jira", 24, 24, 12, 8], ["servers", 36, 24, 6, 8], ["marks", 42, 24, 6, 8]];
+
+/** The page saved for `d` cells, by what the user did after choosing it. */
+function saved(d) {
+  if (d === 24) return HOME;
+  if (st.fill === "keep") return HOME;
+  return d === 36 ? [...HOME, ...MORE36] : [...HOME, ...MORE36, ...MORE48];
+}
+/** A page of more cells shown on 24: reading order, each card at the first free place it fits. */
+function onto24(page) {
+  const out = [], hit = (a) => out.some((b) => a[1] < b[1] + b[3] && b[1] < a[1] + a[3] && a[2] < b[2] + b[4] && b[2] < a[2] + a[4]);
+  for (const [id, , , w, h] of page) {
+    search: for (let y = 0; ; y++) for (let x = 0; x + w <= 24; x += 2) if (!hit([id, x, y, w, h])) { out.push([id, x, y, w, h]); break search; }
+  }
+  return out;
+}
+
+function draw(kind, data, w, h) {
+  const iw = w - 30, ih = h - 48, wide = w >= 488, full = w >= 910, line = h < 156, tall = h >= 328;
+  const rows = (items, html, rh = 30) => {
+    const n = full ? 2 : 1, per = Math.max(1, Math.floor(ih / rh)), shown = items.slice(0, per * n);
+    return `<div class="cols" style="--n:${n}">${Array.from({ length: n }, (_, i) => `<div>${shown.slice(i * per, (i + 1) * per).map(html).join("")}</div>`).join("")}</div>`;
+  };
+  switch (kind) {
+    case "list": return rows(data, ([a, b]) => `<div class="row"><span>${a}</span><em>${b || ""}</em></div>`);
+    case "todo": return rows(data, ([a]) => `<div class="row"><input type="checkbox" tabindex="-1" aria-label="${a}" style="margin:0"><span>${a}</span></div>`);
+    case "quotes": return rows(data, ([a, b, c]) => `<div class="row"><span>${a}</span><em style="color:var(--text)">${b}</em><em class="${c[0] === "+" ? "up" : "dn"}" style="width:52px;text-align:right">${c}</em></div>`);
+    case "meters": {
+      const m = data.slice(0, Math.max(1, Math.floor((ih + 9) / 36))).map(([a, p, n]) => `<div class="mt"><p><span>${a} · ${p}%</span><em>${n}</em></p><div class="bar"><i style="width:${p}%"></i></div></div>`).join("");
+      if (!(w >= 488 && h >= 200) || data[0][0] !== "5 giờ") return m;
+      const extra = [["Hôm nay", "1,8 triệu token"], ["Hôm qua", "2,4 triệu token"], ["Tuần này", "9,7 triệu token"], ["Tuần trước", "12,1 triệu token"], ["Phiên dài nhất", "3 giờ 20 phút"], ["Dự kiến chạm giới hạn", "không, với tốc độ này"]].slice(0, Math.floor((ih - 72) / 30));
+      return m + extra.map(([a, b]) => `<div class="row" style="border-top:1px solid rgba(138,147,168,.12)"><span>${a}</span><em>${b}</em></div>`).join("");
+    }
+    case "clock": {
+      const fs = Math.min(84, ih * .5, iw * .3), z = wide ? `<div style="flex:1">${W.zones[2].slice(0, Math.min(6, Math.floor(ih / 30))).map(([a, b]) => `<div class="row"><span>${a}</span><em>${b}</em></div>`).join("")}</div>` : "";
+      return `<div class="flex" style="gap:40px"><div style="flex:1"><div class="big" style="font-size:${fs}px">15:24</div><div style="margin-top:6px">Thứ Hai, 22 tháng 12</div><div class="sub">Tuần 52</div></div>${z}</div>`;
+    }
+    case "timer": {
+      const r = Math.min(ih, iw * .4, 210);
+      return `<div class="flex"><svg width="${r}" height="${r}" viewBox="0 0 100 100" style="flex:none"><circle cx="50" cy="50" r="45" fill="none" stroke="var(--surface-2)" stroke-width="6"/><circle cx="50" cy="50" r="45" fill="none" stroke="var(--accent)" stroke-width="6" stroke-linecap="round" stroke-dasharray="180 283" transform="rotate(-90 50 50)"/><text x="50" y="57" text-anchor="middle" fill="var(--text)" font-size="21">16:02</text></svg><div><div style="font-weight:600">Tập trung</div><div class="sub" style="margin-bottom:8px">Vòng 2 / 4</div><span class="pill p">Tạm dừng</span></div></div>`;
+    }
+    case "lunar": {
+      const facts = [["Ngày", "Quý Dậu"], ["Tháng", "Mậu Tý"], ["Năm", "Ất Tỵ"], ["Tết Nguyên đán", "57 ngày"], ["Rằm tháng Chạp", "42 ngày"], ["Giỗ Tổ", "125 ngày"], ["Hôm nay", "Đông chí"], ["Giờ tốt", "Dần, Mão"]];
+      return `<div class="big" style="font-size:${Math.min(96, ih * .27)}px">3 / 11</div><div style="margin:4px 0 10px">Âm lịch, năm Ất Tỵ</div>` + facts.slice(0, Math.max(0, Math.floor((ih - Math.min(96, ih * .27) - 40) / 30))).map(([a, b]) => `<div class="row"><span>${a}</span><em>${b}</em></div>`).join("");
+    }
+    case "weather": {
+      const hrs = [["16h", 21], ["17h", 20], ["18h", 19], ["19h", 18], ["20h", 18], ["21h", 17], ["22h", 17], ["23h", 16], ["0h", 16], ["1h", 15]].slice(0, Math.max(3, Math.min(10, Math.floor((iw - 170) / 58))));
+      const days = [["T3", "22 / 15"], ["T4", "21 / 14"], ["T5", "19 / 13"], ["T6", "20 / 13"], ["T7", "23 / 15"], ["CN", "24 / 16"], ["T2", "24 / 17"]];
+      return `<div class="flex" style="gap:28px"><div style="flex:none;width:140px"><div class="big" style="font-size:${Math.min(76, ih * .45)}px">21°</div><div>Nhiều mây</div><div class="sub">Hà Nội</div></div><div style="flex:1"><div class="fc">${hrs.map(([a, b]) => `<div><span class="sub">${a}</span><br>${b}°</div>`).join("")}</div>${ih >= 150 ? `<div class="fc" style="margin-top:22px">${days.map(([a, b]) => `<div><span class="sub">${a}</span><br>${b}</div>`).join("")}</div>` : ""}</div></div>`;
+    }
+    case "bars": return `<div class="bars">${data.map((v) => `<i style="height:${v}%"></i>`).join("")}</div>`;
+    case "stat": return `<div class="big" style="font-size:${Math.min(64, ih * .42)}px">${data[0]}</div><div style="margin-top:5px">${data[1]}</div><div class="sub">${data[2]}</div>`;
+    case "word": return `<div style="font-size:26px;font-weight:600">steady</div><div class="sub">/ˈstedi/ · tính từ</div><p style="margin:12px 0 6px">đều đặn, vững, không thay đổi nhiều</p><p style="margin:0;color:var(--dim)">She keeps a steady pace all morning.</p><p style="margin:14px 0 0"><span class="pill">Chưa nhớ</span> <span class="pill p">Đã nhớ</span></p>`;
+    case "notes": return `<p style="margin:0 0 8px">Màn hình mới: thử lưới 48 cột trước khi mua thêm tay đỡ.</p><p style="margin:0 0 8px;color:var(--dim)">Hỏi lại kích thước bàn, cạnh sâu 70 cm.</p><p style="margin:0;color:var(--dim)">Mang dây DisplayPort về nhà.</p>`;
+    case "month": return `<div class="cal">${["T2", "T3", "T4", "T5", "T6", "T7", "CN"].map((d) => `<small>${d}</small>`).join("")}${Array.from({ length: 31 }, (_, i) => (i + 1 === 22 ? "<b>22</b>" : `<span>${i + 1}</span>`)).join("")}</div>`;
+  }
+  return "";
+}
+const card = (id, w, h, at = "") => `<article class="w" style="${at}width:${w}px;height:${h}px"><header>${W[id][0]}</header><div>${draw(W[id][1], W[id][2], w, h)}</div></article>`;
+const px = (n) => Math.round(n).toLocaleString("vi-VN");
+
+function seg(el, items, key, off = () => false) {
+  el.setAttribute("role", "radiogroup");
+  el.innerHTML = items.map(([v, label]) => `<button role="radio" data-v="${v}" aria-checked="${st[key] === v}" ${off(v) ? "disabled" : ""}>${label}</button>`).join("");
+  el.onclick = (e) => { const b = e.target.closest("button"); if (b && !b.disabled) { st[key] = b.dataset.v; render(); } };
+}
+
+function render() {
+  history.replaceState(null, "", `#${st.screen}-${st.d}-${st.fill}`);
+  const s = win(), shown = fits(st.d) ? st.d : 24, back = shown !== st.d;
+  seg($("cScreen"), SCREENS, "screen");
+  seg($("cFill"), FILLS, "fill", () => st.d === 24);
+  seg($("cZoom"), [["fit", "Vừa khung"], ["real", "Cỡ thật"]], "zoom");
+  seg($("cCells"), [["off", "Ẩn lưới"], ["on", "Hiện lưới"]], "cells");
+
+  // The window.
+  const dashH = s.h - BAR - (back ? 40 : 0), g = geometry(shown, s.w, dashH);
+  const page = back ? onto24(saved(st.d)) : saved(st.d);
+  const last = Math.max(...page.map((p) => p[2] + p[4])), right = Math.max(...page.map((p) => p[1] + p[3]));
+  const X = (x) => GAP + x * (g.cell + GAP), Y = (y) => GAP + y * (g.row + GAP);
+  let inner = page.map(([id, x, y, w, h]) => card(id, g.across(w), g.down(h), `left:${X(x)}px;top:${Y(y)}px;`)).join("");
+  const free = !back && st.fill === "keep" && st.d > 24;
+  if (free) {
+    const r0 = (16 * shown) / 24;
+    const zone = (x, y, w, h, t) => `<div class="room" style="left:${X(x)}px;top:${Y(y)}px;width:${g.across(w)}px;height:${g.down(h)}px"><span>${t}</span></div>`;
+    inner += zone(right, 0, shown - right, r0, `<span class="btn">+ Thêm widget</span>`) + zone(0, last, right, r0 - last, "Chỗ trống");
+  }
+  const bottom = free ? (16 * shown) / 24 : last, height = Y(bottom);
+  if (height > dashH + 1) inner += `<div class="eos" style="top:${dashH - 1}px"><span>hết màn hình</span></div>`;
+  const cells = Array.from({ length: shown }, (_, i) => `<i style="left:${X(i)}px;width:${g.cell}px"></i>`).join("");
+  const notice = back ? `<div class="notice"><span>Trang này dùng lưới ${st.d} cột. Cửa sổ đang hẹp nên tạm xếp theo 24 cột; bố cục ${st.d} cột vẫn được giữ nguyên.</span></div>` : "";
+  const old = document.querySelector(".dash")?.scrollTop || 0;
+  const view = $("view");
+  view.className = "view" + (st.zoom === "real" ? " real" : "");
+  view.innerHTML = "";
+  const k = st.zoom === "real" ? 1 : Math.min(1, view.clientWidth / s.w);
+  view.innerHTML = `<div class="scaled" style="width:${s.w * k}px;height:${s.h * k}px"><div class="window ${st.cells === "on" ? "show-cells" : ""}" style="width:${s.w}px;height:${s.h}px;transform:scale(${k})"><div class="titlebar"><b>Glyx</b><span class="tab on">Trang chủ</span><span class="tab">Tin tức</span><span class="tab">Máy chủ</span></div>${notice}<div class="dash"><div class="page" style="height:${height}px"><div class="cells">${cells}</div>${inner}</div></div></div></div>`;
+  view.querySelector(".dash").scrollTop = old;
+
+  const on = page.filter((p) => Y(p[2] + p[4]) - GAP <= dashH).length;
+  $("under").innerHTML = [`Cửa sổ <b>${px(s.w)} × ${px(s.h)}</b> px`, `Lưới <b>${shown}</b> cột, thấy trọn <b>${g.rows}</b> hàng`, `Ô <b>${px(g.cell)} × ${px(g.row)}</b> px`, on === page.length ? `Cả <b>${on}</b> widget nằm trong một màn hình` : `<b>${on}</b> trong ${page.length} widget thấy trọn, còn lại phải cuộn`, k < 1 ? `Đang thu nhỏ còn ${Math.round(k * 100)}%` : ""].filter(Boolean).map((t) => `<span>${t}</span>`).join("");
+
+  // The setting.
+  const icon = (d) => { const n = d / 6, m = n * .75; let r = ""; for (let i = 0; i < n; i++) for (let j = 0; j < m; j++) r += `<rect x="${(i * 44) / n + .75}" y="${(j * 30) / m + .75}" width="${44 / n - 1.5}" height="${30 / m - 1.5}" rx="1.5" fill="currentColor" opacity=".55"/>`; return `<svg viewBox="0 0 44 30" aria-hidden="true">${r}</svg>`; };
+  $("pop").innerHTML = `<h3>Lưới của trang này</h3><div role="radiogroup" aria-label="Lưới của trang này">` + DENS.map(([d, name]) => {
+    const o = geoOf(d), ok = fits(d), w6 = o.across(6);
+    const say = !ok ? "Cửa sổ này quá hẹp" : `Thẻ 6×4: ${px(w6)} × ${px(o.down(4))} px${Math.abs(w6 - 303) < 45 ? ", đúng cỡ thiết kế" : w6 < 250 ? ", khá chật" : ""}`;
+    return `<button class="opt" role="radio" data-d="${d}" aria-checked="${st.d === d}" ${ok ? "" : "disabled"}>${icon(d)}<span><strong>${name}, ${d} cột</strong><small>${say}</small></span></button>`;
+  }).join("") + `</div>` + (back
+    ? `<p class="note">Trang được làm trên màn hình lớn hơn và đang tạm hiện theo 24 cột.</p><button class="btn" id="to24">Chuyển hẳn trang sang 24 cột</button>`
+    : `<p class="note">Nhiều cột hơn thì thẻ nhỏ lại, chừa chỗ để thêm widget. Vị trí và cỡ chữ không đổi.</p>`);
+  $("pop").querySelectorAll(".opt").forEach((b) => (b.onclick = () => { st.d = +b.dataset.d; render(); $("pop").querySelector(`[data-d="${st.d}"]`).focus({ preventScroll: true }); }));
+  if (back) $("to24").onclick = () => { st.d = 24; render(); };
+
+  // One card at its real size.
+  $("cmpText").textContent = `Trên cửa sổ ${s.name} (${px(s.w)} px). Trang ở trên thường bị thu nhỏ để vừa trình duyệt; muốn xét chữ và khoảng trống thì nhìn ở đây.`;
+  $("cards").innerHTML = DENS.filter(([d]) => fits(d)).map(([d, name]) => { const o = geoOf(d), w = o.across(6), h = o.down(4); return `<figure><figcaption><b>${name}, ${d} cột</b> · ${px(w)} × ${px(h)} px</figcaption>${card("claude", w, h)}</figure>`; }).join("");
+}
+let raf = 0;
+addEventListener("resize", () => { cancelAnimationFrame(raf); raf = requestAnimationFrame(render); });
+render();
+</script>
+</body>
+</html>
