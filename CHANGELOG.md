@@ -4,6 +4,8 @@ All notable changes to Glyx. The release workflow publishes the section of a ver
 
 ## [Unreleased]
 
+## [1.6.0] - 2026-12-22
+
 ### Dashboard
 
 - **Shift+F11** hides the title bar or shows it again, as *Hide the title bar* in the ⋯ menu does. Move the mouse to the window's top edge to bring it down.
