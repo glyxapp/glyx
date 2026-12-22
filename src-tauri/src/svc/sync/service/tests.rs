@@ -326,6 +326,174 @@ fn a_plugin_put_in_a_space_of_one_computer_stays_off_the_other_until_it_comes_in
 }
 
 #[test]
+fn data_goes_to_the_computers_named_for_it_and_what_stays_here_from_the_start_is_never_sent() {
+    let root = std::env::temp_dir().join(format!("glyx-sync-service-spread-{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&root);
+    let folder = root.join("shared").to_string_lossy().into_owned();
+    let (a, b) = (Pc::new("spread", "a"), Pc::new("spread", "b"));
+    a.write(json!({ "x": 1 }));
+    let on = |devices: Option<Vec<String>>| [Spread { plugin: P.into(), collection: None, devices }];
+    // Kept on the office from the start: home, let in by the group's code, gets none of it.
+    let code = a.service.start_keeping(vec![(P.into(), None)], |s| s.start_folder(&folder, "OFFICE", None)).unwrap();
+    let first = a.service.spaces().unwrap();
+    let alone = first["spaces"][0]["id"].as_str().unwrap().to_string();
+    assert_eq!((first["spaces"][0]["name"].as_str(), first["plugins"][P].as_str()), (Some("OFFICE"), Some(alone.as_str())));
+    a.service.round();
+    b.service.join_folder(&folder, "HOME", "recovery", &code, None).unwrap();
+    b.service.pause(false);
+    b.service.round();
+    assert!(b.notes().is_null(), "{}", b.notes());
+    // Ticked for home too: a space of the two, home has it.
+    let home = b.service.me().unwrap().0;
+    assert_eq!(a.service.spread(&on(Some(vec![home.clone()]))).unwrap(), 1);
+    for _ in 0..3 {
+        a.service.round();
+        b.service.round();
+    }
+    assert_eq!(b.notes(), json!({ "x": 1 }));
+    // On this computer alone again: the space it was in at first, no other one.
+    a.service.spread(&on(Some(vec![]))).unwrap();
+    let now = a.service.spaces().unwrap();
+    assert_eq!((now["spaces"].as_array().unwrap().len(), now["plugins"][P].as_str()), (2, Some(alone.as_str())));
+    // Every computer: Everything. A computer that is not in the group: refused, nothing moved.
+    a.service.spread(&on(None)).unwrap();
+    assert_eq!(a.service.spaces().unwrap()["plugins"][P], "");
+    assert!(a.service.spread(&on(Some(vec!["nobody".into()]))).unwrap_err().contains("no longer in the group"));
+    assert_eq!(a.service.spaces().unwrap()["plugins"][P], "");
+    drop((a, b));
+    let _ = std::fs::remove_dir_all(&root);
+}
+
+/// What the place holds of the note, in the space `pc` has it in, as `keys` of that space (a
+/// computer's, kept from before) read it.
+fn opens(pc: &Pc, keys: &crate::svc::sync::crypto::SpaceKeys) -> bool {
+    let inner = pc.service.inner.lock().unwrap();
+    let e = inner.engine.as_ref().unwrap();
+    let name = e.block_name_for_test(P, "notes").unwrap();
+    let (body, _) = inner.member.as_ref().unwrap().transport().get(&name).unwrap().unwrap();
+    keys.open_as(&name, &body).is_ok()
+}
+
+fn held(pc: &Pc, id: &str) -> crate::svc::sync::crypto::SpaceKeys {
+    pc.service.inner.lock().unwrap().engine.as_ref().unwrap().spaces.held[id].clone()
+}
+
+/// Who is in space `id`, as `pc` is told.
+fn in_space(pc: &Pc, id: &str) -> Vec<String> {
+    let all = pc.service.spaces().unwrap();
+    let space = all["spaces"].as_array().unwrap().iter().find(|s| s["id"] == id).unwrap().clone();
+    let mut names: Vec<String> = space["members"].as_array().unwrap().iter().map(|m| m["name"].as_str().unwrap().to_string()).collect();
+    names.sort();
+    names
+}
+
+/// OFFICE removes HOME, which was in a space with it and in one with LAPTOP alone: each space's
+/// key moves on, by OFFICE at once, by LAPTOP at its next round. What HOME kept opens nothing
+/// written since.
+fn a_removal_moves_the_spaces_keys_on(a: &Pc, b: &Pc, c: &Pc) {
+    let (home, laptop) = (b.service.me().unwrap().0, c.service.me().unwrap().0);
+    let with_office = a.service.space_new("Work", std::slice::from_ref(&home)).unwrap();
+    a.service.assign(P, None, Some(&with_office)).unwrap();
+    let with_laptop = c.service.space_new("Trips", std::slice::from_ref(&home)).unwrap();
+    for _ in 0..3 {
+        [a, b, c].iter().for_each(|pc| _ = pc.service.round());
+    }
+    assert_eq!((in_space(a, &with_office), in_space(c, &with_laptop)), (vec!["HOME".to_string(), "OFFICE".into()], vec!["HOME".to_string(), "LAPTOP".into()]));
+    let (kept, trips) = (held(b, &with_office), held(b, &with_laptop));
+    assert!(opens(a, &kept), "home reads it while it is in the group");
+
+    a.service.device_remove(&home, false).unwrap();
+    assert_eq!(in_space(a, &with_office), ["OFFICE"]);
+    a.write(json!({ "after": 1 }));
+    a.service.round();
+    assert!(!opens(a, &kept), "what is written after the removal opens with what home kept");
+    // OFFICE is not in the other one, and has no key of it to move on.
+    for _ in 0..2 {
+        c.service.round();
+    }
+    assert_eq!(in_space(c, &with_laptop), ["LAPTOP"]);
+    let now = held(c, &with_laptop);
+    assert!(now.latest().unwrap().0 > trips.latest().unwrap().0);
+    // Once, not at every round.
+    for _ in 0..3 {
+        [a, c].iter().for_each(|pc| _ = pc.service.round());
+    }
+    assert_eq!(held(c, &with_laptop).epochs.len(), now.epochs.len());
+    assert_eq!((in_space(a, &with_office), laptop.is_empty()), (vec!["OFFICE".to_string()], false));
+    assert_eq!(a.notes()["after"], 1);
+}
+
+#[test]
+fn a_computer_removed_from_a_folder_reads_nothing_new_of_the_spaces_it_was_in() {
+    let root = std::env::temp_dir().join(format!("glyx-sync-service-gone-{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&root);
+    let folder = root.join("shared").to_string_lossy().into_owned();
+    let (a, b, c) = (Pc::new("gone", "a"), Pc::new("gone", "b"), Pc::new("gone", "c"));
+    a.write(json!({ "x": 1 }));
+    let code = a.service.start_folder(&folder, "OFFICE", None).unwrap();
+    a.service.round();
+    for (pc, name) in [(&b, "HOME"), (&c, "LAPTOP")] {
+        pc.service.join_folder(&folder, name, "recovery", &code, None).unwrap();
+        pc.service.pause(false);
+        pc.service.round();
+    }
+    a_removal_moves_the_spaces_keys_on(&a, &b, &c);
+    drop((a, b, c));
+    let _ = std::fs::remove_dir_all(&root);
+}
+
+#[test]
+fn a_space_that_kept_a_removed_computer_is_put_right_when_glyx_starts() {
+    let root = std::env::temp_dir().join(format!("glyx-sync-service-late-{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&root);
+    let folder = root.join("shared").to_string_lossy().into_owned();
+    let (mut a, b) = (Pc::new("late", "a"), Pc::new("late", "b"));
+    let vault = Arc::new(MemVault::default());
+    let made = |a: &Pc| Service::new(a.storage.clone(), &a.dir.join("data"), &a.dir.join("backup"), Box::new(SameVault(vault.clone())));
+    a.service = made(&a);
+    a.write(json!({ "x": 1 }));
+    let code = a.service.start_folder(&folder, "OFFICE", None).unwrap();
+    a.service.round();
+    b.service.join_folder(&folder, "HOME", "recovery", &code, None).unwrap();
+    b.service.pause(false);
+    b.service.round();
+    let home = b.service.me().unwrap().0;
+    let id = a.service.space_new("Work", std::slice::from_ref(&home)).unwrap();
+    a.service.round();
+    // Removed as Glyx did it before: the group's key moves on, the space's does not.
+    a.service.with_member(|m, e| {
+        m.remove(&home, false)?;
+        a.service.moved_on(m, e)
+    }).unwrap();
+    {
+        let mut inner = a.service.inner.lock().unwrap();
+        a.service.save(&mut inner);
+    }
+    assert_eq!(in_space(&a, &id).len(), 2);
+    a.service = made(&a);
+    a.service.load();
+    a.service.round();
+    assert_eq!(in_space(&a, &id), ["OFFICE"]);
+    drop((a, b));
+    let _ = std::fs::remove_dir_all(&root);
+}
+
+#[test]
+fn a_computer_removed_from_a_server_is_left_out_of_the_spaces_it_was_in() {
+    let host = Host::start("gone", |_| {});
+    let (a, b, c) = (Pc::new("gone-s", "a"), Pc::new("gone-s", "b"), Pc::new("gone-s", "c"));
+    a.write(json!({ "x": 1 }));
+    a.service.start(&host.url, "OFFICE", Some(Login { login: "owner", password: "a long password", new: true, code: None })).unwrap();
+    a.service.round();
+    for (pc, name) in [(&b, "HOME"), (&c, "LAPTOP")] {
+        pc.service.join(&host.url, name, "login", "owner", "a long password", None).unwrap();
+        pc.service.pause(false);
+        pc.service.round();
+    }
+    a_removal_moves_the_spaces_keys_on(&a, &b, &c);
+}
+
+#[test]
 fn the_lan_key_is_said_while_a_round_holds_the_service() {
     let root = std::env::temp_dir().join(format!("glyx-sync-service-lan-{}", std::process::id()));
     let _ = std::fs::remove_dir_all(&root);

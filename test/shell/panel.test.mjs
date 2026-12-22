@@ -54,7 +54,7 @@ test("a refused write from the panel shows on its error line, a full store with 
   assert.equal(err.hidden, false);
   assert.match(err.textContent, /^The storage of Vocab is full \(5 MB\)\./);
   const fix = err.children.find((c) => c.tag === "button");
-  assert.equal(fix.textContent, "Open Settings › Data & backups");
+  assert.equal(fix.textContent, "Open Settings › Widget data");
   fix.onclick();
   assert.deepEqual(opened, ["cleon.vocab"]);
   // Another refusal (read-only data) says the host's sentence, with no button.

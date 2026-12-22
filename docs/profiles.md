@@ -86,7 +86,7 @@ pages:
 ### 6.2 Moments
 
 - `moments` không còn đi trong khối `rest`: máy này không gửi moments của mình và không nhận moments của máy khác.
-- Một máy còn chạy bản cũ vẫn gửi moments; máy mới bỏ qua. Ngược lại, máy cũ nhận khối `rest` không có moments thì xoá moments của nó (bản cũ thay cả phần chung). `glyx.yml` được sao lưu trước mỗi lần thay (*Data & backups › Config backups*), nhưng nên cập nhật Glyx trên mọi máy cùng lúc.
+- Một máy còn chạy bản cũ vẫn gửi moments; máy mới bỏ qua. Ngược lại, máy cũ nhận khối `rest` không có moments thì xoá moments của nó (bản cũ thay cả phần chung). `glyx.yml` được sao lưu trước mỗi lần thay (*Backup › Restore › Config*), nhưng nên cập nhật Glyx trên mọi máy cùng lúc.
 
 ### 6.3 Một widget ở nhiều trang (giai đoạn 2)
 
@@ -130,7 +130,7 @@ Trước khi một máy lần đầu gặp dashboard của các máy khác (nó 
 
 ### 6.6 Dữ liệu của widget đến đâu: không gian, không phải công tắc
 
-Mỗi plugin, và mỗi bộ sưu tập của nó, thuộc một không gian ([sync.md](sync.md) §6.2, §6.3): *Every computer*, không gian của một số máy, hoặc *Only this computer* (không gian chỉ có máy này, lập ở lần đầu chọn). Công tắc từng plugin và từng bộ sưu tập, của riêng mỗi máy, không còn ở *Settings › Sync*: nó không phải ranh giới, và máy vào nhóm sau không biết gì về nó. Công tắc đang tắt vẫn giữ hiệu lực ở máy đó, dòng của nó có *Sync it here again*; chọn không gian cho nó thì dữ liệu được chuyển trước rồi mới bật lại (`sync-spaces.js`).
+Mỗi plugin, và mỗi bộ sưu tập của nó, thuộc một không gian ([sync.md](sync.md) §6.2, §6.3): *Everything*, hoặc không gian của một số máy. Người dùng không thấy không gian: *Settings › Sync › Manage synced data* là một bảng có ô tích cho từng máy (`src/sync-data.js`). Công tắc từng plugin và từng bộ sưu tập, của riêng mỗi máy, không còn ở *Settings › Sync*: nó không phải ranh giới, và máy vào nhóm sau không biết gì về nó. Công tắc đang tắt vẫn giữ hiệu lực ở máy đó, ô của máy đó để trống; tích vào thì nó đồng bộ lại ở đó.
 
 Với profile: profile *Công ty* quyết widget nào hiện, không gian *Công ty* quyết dữ liệu của chúng ở đâu.
 

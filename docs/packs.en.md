@@ -55,7 +55,7 @@ Pictures are shared by all languages (the file name is the emoji code: `flat/1f3
 |---|---|---|
 | **[done]** Choosing *Ngôn ngữ muốn học* (Language to learn) | the widget's options | a value without its pack shows *· 0.3 MB download*; saving the options makes the host download the pack. While downloading, the widget uses the built-in first level; a level not yet there shows "Downloading the word list…", and an error "Couldn't download…, Glyx will try again when online" |
 | **[done]** Choosing *Kiểu hình* (Picture style) (`art: emoji \| flat \| color`, when *Hiện hình* (Show pictures) is on) | the widget's options | `flat`/`color` downloads the matching picture pack; until it is there, the widget shows emoji |
-| **[done]** Any time | Settings › Data & backups › *Downloaded packs* | each pack: size, state, *Download* / *Try again* / *Remove* (only packs no widget uses) |
+| **[done]** Any time | Settings › Widget data › *Downloaded packs* | each pack: size, state, *Download* / *Try again* / *Remove* (only packs no widget uses) |
 | **[proposed]** Adding a Vocab widget for the first time | the add widget dialog | choices of language and pictures with their download sizes |
 
 ### 2.3 Why not choose in the installer

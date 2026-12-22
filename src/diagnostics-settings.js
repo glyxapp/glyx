@@ -138,6 +138,6 @@ async function undo(env, text, args) {
   try {
     await restoreWidget(env, args);
   } catch (e) {
-    env.notify(e?.code === "ID_TAKEN" || e?.code === "CONFLICT" ? t("{error}. Put it back from Settings › Data & backups.", { error: e.message }) : e?.message || String(e));
+    env.notify(e?.code === "ID_TAKEN" || e?.code === "CONFLICT" ? t("{error}. Put it back from Settings › Widget data.", { error: e.message }) : e?.message || String(e));
   }
 }

@@ -12,5 +12,5 @@ export default {
   "Use default": "Dùng mặc định",
   "Cancel": "Huỷ",
   "Undo": "Hoàn tác",
-  "{error}. Put it back from Settings › Data & backups.": "{error}. Hãy khôi phục nó trong Cài đặt › Dữ liệu & sao lưu.",
+  "{error}. Put it back from Settings › Widget data.": "{error}. Hãy khôi phục nó trong Cài đặt › Dữ liệu widget.",
 };

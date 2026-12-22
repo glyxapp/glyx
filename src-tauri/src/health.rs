@@ -1,4 +1,4 @@
-//! Settings › Data & backups, its map (docs/data-safety.md §3): whether what widgets keep is
+//! Settings › Widget data, its map (docs/data-safety.md §3): whether what widgets keep is
 //! saved, what the store set aside because it could not read or merge it, and whether the data
 //! backups can be restored. Nothing here changes any data: it reads and counts.
 

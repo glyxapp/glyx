@@ -69,7 +69,7 @@ fn value_text(decl: &Decl) -> String {
 pub const NEWER_PLUGIN: &str = "This data was made by a newer version of the plugin.";
 /// Why a write of a plugin's data a newer Glyx wrote (`@meta.format` above FORMAT) is refused
 /// (READ_ONLY): this Glyx only reads it, so it never damages what it does not understand.
-pub const NEWER_FORMAT: &str = "This data was saved by a newer version of Glyx, so this version only reads it. Update Glyx, or put back the copy from before the upgrade (Settings › Data & backups).";
+pub const NEWER_FORMAT: &str = "This data was saved by a newer version of Glyx, so this version only reads it. Update Glyx, or put back the copy from before the upgrade (Settings › Widget data).";
 /// How often a file that could not be read is tried again when it is used.
 const RETRY: Duration = if cfg!(test) { Duration::ZERO } else { Duration::from_secs(5) };
 /// A plugin's cache file; when a write takes it past this, the oldest entries go until it is
@@ -317,7 +317,7 @@ pub struct Trashed {
     pub size: usize,
 }
 
-/// What Settings › Data & backups clears of one plugin (docs/widget-data.md §8.7). Each returns
+/// What Settings › Widget data clears of one plugin (docs/widget-data.md §8.7). Each returns
 /// the keys it removed, with the revision each declared one now has.
 pub enum Clean<'a> {
     /// The cache file: `host.cache` and `kind: "cache"` states.
@@ -1013,7 +1013,7 @@ impl Storage {
         out
     }
 
-    /// Empties every plugin's trash (Settings › Data & backups).
+    /// Empties every plugin's trash (Settings › Widget data).
     pub fn empty_trash(&self) -> CallResult<()> {
         self.writable()?;
         let mut plugins = list_plugins(&self.root.join(Doc::Trash.dir()));
@@ -1092,7 +1092,7 @@ impl Storage {
         all
     }
 
-    /// Clears part of a plugin's data (Settings › Data & backups). `@meta` stays, and the
+    /// Clears part of a plugin's data (Settings › Widget data). `@meta` stays, and the
     /// revision of each declared key removed goes up (docs/widget-data.md §4.4.1), so a page
     /// still showing it takes the change. Returns those keys with their new revision.
     pub fn clean<'a>(&self, plugin: &str, what: Clean<'a>) -> CallResult<Vec<(String, Written)>> {

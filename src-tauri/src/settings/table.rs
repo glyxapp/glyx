@@ -1,4 +1,4 @@
-//! Settings › Data & backups › a table opened (docs/data-tables.md §9): its rows to look at, to
+//! Settings › Widget data › a table opened (docs/data-tables.md §9): its rows to look at, to
 //! change, add and delete (checked as `db.put` checks them), and as CSV to save or bring in. A
 //! table of a plugin no longer installed opens too, from the declaration its data kept, to read.
 

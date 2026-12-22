@@ -1,4 +1,4 @@
-// Settings › Data & backups › Sealed data (docs/data-safety.md §4): this computer's recovery key,
+// Settings › Backup › Sealed data (docs/data-safety.md §4): this computer's recovery key,
 // and a backup of the Authenticator's accounts. Both are files sealed with a passphrase the user
 // types into the shell's own dialog here; no widget page sees it (sealed.rs).
 

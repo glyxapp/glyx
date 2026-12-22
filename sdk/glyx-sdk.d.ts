@@ -355,7 +355,7 @@ export interface StateDecl {
    * Not "cache", not with `store: "readable"`: the files of its keys, and its entries in a data
    * backup or an exported file, are sealed with the computer's data key, kept in Windows
    * Credential Manager. Another computer opens them once the user brings the recovery key
-   * (Settings › Data & backups); until then a read gives the default and a write is refused.
+   * (Settings › Widget data); until then a read gives the default and a write is refused.
    */
   sealed?: boolean;
   /**

@@ -1,4 +1,4 @@
-// A data table opened from Settings › Data & backups (src/table-editor.js).
+// A data table opened from Settings › Widget data (src/table-editor.js).
 export default {
   "Search": "Tìm kiếm",
   "Search the rows": "Tìm trong các hàng",

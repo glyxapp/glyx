@@ -276,6 +276,7 @@ fn main() {
             sync_cmd::sync_space_members,
             sync_cmd::sync_space_rename,
             sync_cmd::sync_assign,
+            sync_cmd::sync_spread,
             sync_cmd::sync_collections,
             sync_cmd::sync_collection,
             sync_cmd::sync_outside,

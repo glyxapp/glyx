@@ -1,4 +1,4 @@
-// Settings › Data & backups, its top (docs/data-safety.md §3): where your things are and how they
+// Settings › Widget data, its top (docs/data-safety.md §3): where your things are and how they
 // are backed up, drawn as a map. glyx.yml and its backups; widget data, its backups and their second
 // copy; sync and the copies at the sync place: a box each, with a dot for how it is. What is wrong is
 // said over the map, with what mends it; a box opens its folder, its list or its page under the map.

@@ -79,10 +79,11 @@ pub fn sync_status(state: tauri::State<'_, AppState>) -> Value {
 /// `password`, under that account (`signup`: it is made first). Returns the recovery key.
 /// With `folder` instead: a group kept in that folder, with no server; returns the group's code.
 /// `second`: the second step's code, when the server asked for one (an account that has it on).
+/// `here`: what stays on this computer alone, from the start ([plugin, collection or null]).
 #[tauri::command]
 #[allow(clippy::too_many_arguments)]
-pub async fn sync_start(app: AppHandle, server: Option<String>, folder: Option<String>, name: Option<String>, login: Option<String>, password: Option<String>, signup: Option<bool>, second: Option<String>, place: Option<Value>) -> CallResult<String> {
-    on(app, move |s| {
+pub async fn sync_start(app: AppHandle, server: Option<String>, folder: Option<String>, name: Option<String>, login: Option<String>, password: Option<String>, signup: Option<bool>, second: Option<String>, place: Option<Value>, here: Option<Vec<(String, Option<String>)>>) -> CallResult<String> {
+    on(app, move |s| s.start_keeping(here.unwrap_or_default(), |s| {
         if place.is_some() || folder.as_ref().is_some_and(|f| !f.trim().is_empty()) {
             return s.start_folder(folder.as_deref().unwrap_or(""), &name_or_host(name), place.as_ref());
         }
@@ -92,7 +93,7 @@ pub async fn sync_start(app: AppHandle, server: Option<String>, folder: Option<S
             _ => None,
         };
         s.start(&server, &name_or_host(name), account)
-    })
+    }))
     .await
 }
 
@@ -363,6 +364,15 @@ pub async fn sync_space_rename(app: AppHandle, id: String, name: String, gone: O
 pub async fn sync_assign(app: AppHandle, plugin: String, collection: Option<String>, space: Option<String>) -> CallResult<usize> {
     tauri::async_runtime::spawn_blocking(|| here_in_person("move data to another space")).await.or_internal()??;
     on(app, move |s| s.assign(&plugin, collection.as_deref(), space.as_deref())).await
+}
+
+/// Which computers have what (Settings › Sync › Manage synced data): each of `items`, a plugin or
+/// a collection of it, on this computer and `devices`, or with none said on every computer. All
+/// the changes of the page at once, after Windows Hello once. How many keys moved.
+#[tauri::command]
+pub async fn sync_spread(app: AppHandle, items: Vec<crate::svc::sync::service::Spread>) -> CallResult<usize> {
+    tauri::async_runtime::spawn_blocking(|| here_in_person("change which computers have what")).await.or_internal()??;
+    on(app, move |s| s.spread(&items)).await
 }
 
 /// What this computer holds of spaces it is not in, by space.

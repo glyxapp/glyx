@@ -1,13 +1,14 @@
-// Settings › Data & backups › Backups (docs/data-safety.md §2): the backups in one group, a tab for
-// each kind, as a table a page at a time (pager.js). Your data: the user's own data as it was, restored on
-// its own and merged into what is there; glyx.yml stays as it is. Config: the copies of glyx.yml, a
-// Restore that replaces it and offers the data that went with it (data-settings.js). At the sync
-// place (docs/sync.md §4.2): the group's computers' sealed copies, restored as a data backup.
+// Settings › Backup (docs/data-safety.md §2): how the backups stand, the places they are kept, and
+// Restore: a tab for each kind, as a table a page at a time (pager.js). Data: the user's own data
+// as it was, restored on its own and merged into what is there; glyx.yml stays as it is. Config: the copies of glyx.yml, a
+// Restore that replaces it and offers the data that went with it (data-settings.js). Off this
+// computer (docs/sync.md §4.2): the group's computers' sealed copies, restored as a data backup.
 
 import { ask } from "./dialog.js";
 import { h } from "./dom.js";
 import { hostText, t } from "./i18n.js";
 import { firstPage, paged } from "./pager.js";
+import { headed, stateTag, statePanel, withIcon } from "./settings-parts.js";
 
 // The tab shown: kept while Settings draws the page again (each tab's page is pager.js's).
 let tab = "data";
@@ -18,12 +19,66 @@ export function showTab(name) {
   firstPage(`backups:${name}`);
 }
 
+/** The day and time of a data backup named `<stamp>.<computer>` or by its stamp, which is in UTC; null for none. */
+function stampDate(name) {
+  const m = /^(\d{4})(\d{2})(\d{2})-(\d{2})(\d{2})(\d{2})/.exec(name || "");
+  return m ? new Date(Date.UTC(+m[1], m[2] - 1, +m[3], +m[4], +m[5], +m[6])) : null;
+}
+
+/**
+ * How the data backups stand: the newest one, whether they are made on their own (`auto`, its
+ * switch), and Back up now. Filled once the host has answered.
+ */
+export function backupState(env, ui, got, auto) {
+  const now = h("button", { class: "btn small primary", disabled: true }, t("Back up now"));
+  now.onclick = async () => {
+    now.disabled = true;
+    try {
+      if (!(await env.invoke("data_backup_now"))) env.notify(t("Nothing of yours changed since the last data backup."));
+    } catch (e) {
+      env.notify(e?.message || String(e));
+    }
+    ui.rebuild();
+  };
+  const box = h("div", { class: "sp-stands" }, statePanel("off", t("Loading…"), ""));
+  got.health.then((x) => {
+    const b = x.backups, at = stampDate(b.newest);
+    const bad = b.damaged.length ? t("{n} cannot be restored (damaged, or built on one that is).", { n: b.damaged.length }) : "";
+    const title = !b.on ? t("Automatic backups are off") : at ? t("Newest backup: {date}", { date: short(at.getTime()) }) : t("No backups yet.");
+    const desc = !b.on ? t("Your data is only in the data folder.") : at ? t("One is made every day your data changes.") : t("The first is made once you have data of your own.");
+    // With them off, the host makes none by hand either.
+    now.disabled = !b.on;
+    box.replaceChildren(statePanel(!b.on || bad ? "warn" : at ? "ok" : "off", title, [desc, bad].filter(Boolean).join(" "),
+      h("label", { class: "sp-switch" }, auto, h("span", {}, t("Automatic"))), now));
+  }).catch((e) => box.replaceChildren(statePanel("bad", e?.message || String(e), "")));
+  return box;
+}
+
+/** The places the backups are kept: beside glyx.yml, on another disk, off this computer. */
+export function backupPlaces(env, ui, got) {
+  const box = ui.group(t("Where they are kept"), t("Data backups of the last 7 days, 4 weeks and 6 months are kept."), ui.loading());
+  const card = box.querySelector(".as-card");
+  Promise.all([got.health, got.mirror]).then(([x, m]) => {
+    const on = (yes) => stateTag(yes, yes ? t("On") : t("Off"));
+    const sync = x.sync?.member;
+    const here = ui.item(t("This computer"), t("Beside glyx.yml. It helps after a wrong delete, not after a broken disk."), h("div", { class: "as-btns" }, on(x.backups.on),
+      h("button", { class: "btn small", onclick: () => env.invoke("config_folder_open", { kind: "config" }) }, t("Open folder"))));
+    const second = mirrorRow(env, ui, m, t("Another disk"));
+    second.querySelector(".as-btns").prepend(on(!!m.dir && !m.error));
+    const place = sync?.folder ? t("your sync folder") : sync?.server?.replace(/^https?:\/\//, "") || "";
+    const away = ui.item(t("Off this computer"), sync ? t("A sealed copy goes to {place} once a day.", { place }) : t("A sealed copy a day, at the place you sync through. Needs sync on."),
+      h("div", { class: "as-btns" }, on(!!sync && x.backups.on), h("button", { class: "btn small", onclick: () => ui.go("sync") }, t("Open Sync"))));
+    card.replaceChildren(withIcon(here, "pc"), withIcon(second, "disk"), withIcon(away, "cloud"));
+  }).catch((e) => card.replaceChildren(h("div", { class: "as-row as-empty" }, e?.message || String(e))));
+  return box;
+}
+
 /**
  * The second copy (mirror.rs): a folder on another disk or a share that follows the backups.
  * @param {{ invoke: Function, notify(m: string): void }} env
  * @param {{ item: Function, rebuild(): void }} ui
  */
-export function mirrorRow(env, ui, m) {
+export function mirrorRow(env, ui, m, name = t("Second copy")) {
   const mirror = async (dir) => {
     try {
       await env.invoke("data_backup_mirror", { dir });
@@ -43,7 +98,7 @@ export function mirrorRow(env, ui, m) {
     ? `${m.dir}\\Glyx backup. ${last}`
     : `${t("None. The backups are beside glyx.yml: on the same disk as your data, unless the config folder is elsewhere.")} `
       + t("A folder on another disk or a share gets every backup too.");
-  const row = ui.item(t("Second copy"), text, h("div", { class: "as-btns" }, choose, stop));
+  const row = ui.item(name, text, h("div", { class: "as-btns" }, choose, stop));
   row.querySelector(".as-desc")?.classList.toggle("as-warn", !!m.error);
   return row;
 }
@@ -54,17 +109,15 @@ export function mirrorRow(env, ui, m) {
  * @param {{ invoke: Function, notify(m: string): void }} env
  * @param {{ group: Function, item: Function, loading(): Node, rebuild(): void, bytes(n: number): string, madeAt(stamp: string): string,
  *   describeChanges(changes: object[], widgets?: number): string, heldRows(list?: object[]): number, waits(n: number): string,
- *   restoreConfig(name: string): void, switchRow: Node }} ui
+ *   restoreConfig(name: string): void }} ui
  */
 export function dataBackups(env, ui, got) {
-  const box = ui.group(t("Backups"), " ", ui.loading());
+  const box = ui.group(t("Restore"), " ", ui.loading());
   box.id = "as-backups";
   const hint = box.querySelector(".as-hint");
   const card = box.querySelector(".as-card");
-  const tabs = h("div", { class: "f-seg as-tabs", role: "radiogroup", "aria-label": t("Backups") });
-  // Back up now, on the tabs' line while Your data is open.
-  const action = h("div", { class: "as-btns" });
-  hint.before(h("div", { class: "as-tabbar" }, tabs, action));
+  const tabs = h("div", { class: "f-seg as-tabs", role: "radiogroup", "aria-label": t("Restore") });
+  headed(box, tabs);
   // One line each: what the tab holds and what a Restore does. The longer story is the map's.
   const notes = {
     data: t("Your tasks, notes and rows as they were. Restoring one merges it in: nothing made since is lost."),
@@ -74,36 +127,26 @@ export function dataBackups(env, ui, got) {
   // A backup is a row of the table: when, how big, what is special about it, Restore.
   const row = (at, size, note, run) => h("tr", {},
     h("td", {}, at), h("td", { class: "num" }, size), h("td", { class: "as-note" }, note),
-    h("td", { class: "act" }, h("button", { class: "btn small", onclick: run }, t("Restore"))));
+    h("td", { class: "act" }, h("button", { class: "btn small", onclick: run }, t("Restore…"))));
   Promise.all([got.data, got.config, got.away]).then(([items, configs, away]) => {
     away ||= [];
     if (tab === "sync" && !away.length) tab = "data";
-    const now = h("button", { class: "btn small" }, t("Back up now"));
-    now.onclick = async () => {
-      now.disabled = true;
-      try {
-        if (!(await env.invoke("data_backup_now"))) env.notify(t("Nothing of yours changed since the last data backup."));
-      } catch (e) {
-        env.notify(e?.message || String(e));
-      }
-      ui.rebuild();
-    };
     const lists = {
       data: () => {
         const notes = (b) => [b.own ? "" : t("another install or computer"),
           b.held ? t("kept before a change, until {date}", { date: new Date(b.held).toLocaleDateString() }) : "",
           b.ok === false ? t("damaged") : ""].filter(Boolean).join(" · ");
-        return [[], items.map((b) => row(short(b.at * 1000), ui.bytes(b.size), notes(b), () => restore(env, ui, b)))];
+        return items.map((b) => row(short(b.at * 1000), ui.bytes(b.size), notes(b), () => restore(env, ui, b)));
       },
-      config: () => [[ui.switchRow], configs.map((b) => row(short(b.modified * 1000), ui.bytes(b.size), "", () => ui.restoreConfig(b.name)))],
+      config: () => configs.map((b) => row(short(b.modified * 1000), ui.bytes(b.size), "", () => ui.restoreConfig(b.name))),
       sync: () => {
         const snapshot = (s) => (take, dry) => env.invoke("sync_snapshot_restore", { name: s.name, take, dry });
-        return [[], away.map((s) => row(short(s.at), ui.bytes(s.size), s.own ? t("this computer") : s.by || t("another computer"),
-          () => restore(env, ui, { at: s.at / 1000 }, snapshot(s))))];
+        return away.map((s) => row(short(s.at), ui.bytes(s.size), s.own ? t("this computer") : s.by || t("another computer"),
+          () => restore(env, ui, { at: s.at / 1000 }, snapshot(s))));
       },
     };
     const counts = { data: items.length, config: configs.length, sync: away.length };
-    const names = { data: t("Your data"), config: t("Config"), sync: t("At the sync place") };
+    const names = { data: t("Data"), config: t("Config"), sync: t("Off this computer") };
     const draw = () => {
       tabs.replaceChildren(...Object.keys(names).filter((k) => k !== "sync" || away.length).map((k) => {
         const b = h("button", { type: "button", role: "radio", "aria-checked": String(k === tab) }, `${names[k]} · ${counts[k]}`);
@@ -113,14 +156,13 @@ export function dataBackups(env, ui, got) {
         };
         return b;
       }));
-      action.replaceChildren(tab === "data" ? now : "");
       hint.textContent = notes[tab];
-      const [head, rows] = lists[tab]();
-      if (!rows.length) return card.replaceChildren(...head, h("div", { class: "as-row as-empty" }, t("No backups yet.")));
+      const rows = lists[tab]();
+      if (!rows.length) return card.replaceChildren(h("div", { class: "as-row as-empty" }, t("No backups yet.")));
       const table = (nodes) => h("table", { class: "as-table", "aria-label": names[tab] },
         h("thead", {}, h("tr", {}, h("th", {}, t("Made")), h("th", { class: "num" }, t("Size")), h("th", {}, ""), h("th", { class: "act" }, ""))),
         h("tbody", {}, ...nodes));
-      card.replaceChildren(...head, paged(`backups:${tab}`, rows, { frame: table, name: names[tab] }));
+      card.replaceChildren(paged(`backups:${tab}`, rows, { frame: table, name: names[tab] }));
     };
     draw();
   }).catch((e) => card.replaceChildren(h("div", { class: "as-row as-empty" }, e?.message || String(e))));

@@ -133,6 +133,17 @@ export function fakeDom({ width = 1000, height = 700, layout = null } = {}) {
       if (list?.includes(this)) list.splice(list.indexOf(this), 1);
       this.parentNode = null;
     }
+    prepend(...nodes) {
+      this.replaceChildren(...nodes, ...this.childNodes);
+    }
+    /** Puts `node` right before this one in its parent. */
+    before(node) {
+      const up = this.parentNode;
+      if (!up) return;
+      node.remove();
+      up.childNodes.splice(up.childNodes.indexOf(this), 0, node);
+      node.parentNode = up;
+    }
     /** Puts `node` right after this one in its parent. */
     after(node) {
       const up = this.parentNode;

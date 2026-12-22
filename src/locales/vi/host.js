@@ -22,9 +22,9 @@ export default {
     "Cài đặt không được lưu: thư mục cấu hình {path} của bạn hiện không truy cập được. Hãy khởi động lại Glyx khi nó trở lại.",
   "The copy in {path} could not be written to the disk: {e}": "Bản chép trong {path} không ghi được xuống đĩa: {e}",
   ["The data folder {path} is not available, so Glyx runs read-only and keeps nothing widgets save. "
-    + "Retry once it is back, or use the default folder (Settings › Data & backups)."]:
+    + "Retry once it is back, or use the default folder (Settings › Widget data)."]:
     "Thư mục dữ liệu {path} không truy cập được, nên Glyx chạy ở chế độ chỉ đọc và không giữ lại gì widget lưu. "
-    + "Hãy thử lại khi nó trở lại, hoặc dùng thư mục mặc định (Cài đặt › Dữ liệu & sao lưu).",
+    + "Hãy thử lại khi nó trở lại, hoặc dùng thư mục mặc định (Cài đặt › Dữ liệu widget).",
   "Settings are not saved: Glyx cannot read location.json, so it does not know which glyx.yml is yours. {why}":
     "Cài đặt không được lưu: Glyx không đọc được location.json, nên không biết glyx.yml nào là của bạn. {why}",
   "{e}. Glyx shows the default folder {path} read-only until it can be read; fix or remove the file, then restart Glyx.":
@@ -96,22 +96,22 @@ export default {
   // svc/storage/mod.rs
   "This data was made by a newer version of the plugin.": "Dữ liệu này được tạo bởi một phiên bản mới hơn của plugin.",
   ["This data was saved by a newer version of Glyx, so this version only reads it. "
-    + "Update Glyx, or put back the copy from before the upgrade (Settings › Data & backups)."]:
+    + "Update Glyx, or put back the copy from before the upgrade (Settings › Widget data)."]:
     "Dữ liệu này được lưu bởi một phiên bản Glyx mới hơn, nên phiên bản này chỉ đọc nó. "
-    + "Hãy cập nhật Glyx, hoặc lấy lại bản từ trước khi nâng cấp (Cài đặt › Dữ liệu & sao lưu).",
+    + "Hãy cập nhật Glyx, hoặc lấy lại bản từ trước khi nâng cấp (Cài đặt › Dữ liệu widget).",
   "Glyx cannot read this saved data right now ({why}), so it is not changed and nothing in it is lost. Try again in a moment.":
     "Lúc này Glyx không đọc được dữ liệu đã lưu này ({why}), nên nó không bị thay đổi và không mất gì. Hãy thử lại sau giây lát.",
 
   // import/mod.rs
   ["This is a file of Glyx data, which Glyx does not import from a link. "
-    + "Save the file, then open it from Settings › Data & backups › Import…."]:
-    "Đây là file dữ liệu Glyx, mà Glyx không nhập từ một liên kết. Hãy lưu file, rồi mở nó từ Cài đặt › Dữ liệu & sao lưu › Nhập….",
+    + "Save the file, then open it from Settings › Widget data › Import…."]:
+    "Đây là file dữ liệu Glyx, mà Glyx không nhập từ một liên kết. Hãy lưu file, rồi mở nó từ Cài đặt › Dữ liệu widget › Nhập….",
   ["This is a backup of your widget data, made with a config backup. "
-    + "Restore that config backup in Settings › Data & backups › Backups › Config, and choose Config and data."]:
+    + "Restore that config backup in Settings › Backup › Restore › Config, and choose Config and data."]:
     "Đây là bản sao lưu dữ liệu widget của bạn, tạo cùng một bản sao lưu cấu hình. "
-    + "Hãy khôi phục bản sao lưu cấu hình đó ở Cài đặt › Dữ liệu & sao lưu › Bản sao lưu › Cấu hình, và chọn Cấu hình và dữ liệu.",
-  "This is a file of your Glyx data; import it from Settings › Data & backups › Import….":
-    "Đây là file dữ liệu Glyx của bạn; hãy nhập nó từ Cài đặt › Dữ liệu & sao lưu › Nhập….",
+    + "Hãy khôi phục bản sao lưu cấu hình đó ở Cài đặt › Sao lưu › Khôi phục › Cấu hình, và chọn Cấu hình và dữ liệu.",
+  "This is a file of your Glyx data; import it from Settings › Widget data › Import….":
+    "Đây là file dữ liệu Glyx của bạn; hãy nhập nó từ Cài đặt › Dữ liệu widget › Nhập….",
   "This file is in a format Glyx does not know (\"{f}\"). Update Glyx to import it.":
     "File này ở định dạng Glyx không biết (\"{f}\"). Hãy cập nhật Glyx để nhập nó.",
   "This file is in a format Glyx does not know.": "File này ở định dạng Glyx không biết.",

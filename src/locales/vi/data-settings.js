@@ -1,8 +1,6 @@
-// Settings › Data & backups (src/data-settings.js) in Vietnamese, by the English text (src/i18n.js).
+// Settings › Widget data (src/data-settings.js) in Vietnamese, by the English text (src/i18n.js).
 // Most of its words are still in app-settings.js, where the page was before.
 export default {
-  "Your tasks, known words and saved stories go into the backups beside glyx.yml, so Restore can bring them back too.":
-    "Công việc, từ đã thuộc và truyện đã lưu của bạn được đưa vào bản sao lưu cạnh glyx.yml, để Khôi phục cũng mang chúng về được.",
   "Actions for {name}": "Thao tác cho {name}",
   "Data a widget downloads only once you use it, such as the words of a language you learn. None so far.":
     "Dữ liệu mà widget chỉ tải về khi bạn dùng, như từ vựng của ngôn ngữ bạn học. Hiện chưa có gói nào.",
@@ -31,4 +29,12 @@ export default {
   "Pages, images and scripts widgets downloaded. They download again when needed.":
     "Trang, hình ảnh và script mà widget đã tải. Chúng sẽ tải lại khi cần.",
   "{n} lists of yours": "{n} danh sách của bạn",
+  "Each widget's data": "Dữ liệu của từng widget",
+  "Looking for an older copy to restore?": "Cần lấy lại bản cũ?",
+  "Open Backup": "Mở Sao lưu",
+  "It stays beside glyx.yml, which may be synced to other computers, until you delete it (Widget data › Clean up). Without it, Restore cannot bring back this computer's data.":
+    "Bản này nằm cạnh glyx.yml, nơi có thể được đồng bộ sang máy khác, cho tới khi bạn xoá (Dữ liệu widget › Dọn dẹp). Không có nó, Khôi phục không thể mang lại dữ liệu của máy này.",
+  "They stay beside glyx.yml, which may be synced to other computers, until you delete them (Widget data › Clean up). Without them, Restore cannot bring back this computer's data.":
+    "Chúng nằm cạnh glyx.yml, nơi có thể được đồng bộ sang máy khác, cho tới khi bạn xoá (Dữ liệu widget › Dọn dẹp). Không có chúng, Khôi phục không thể mang lại dữ liệu của máy này.",
+  "Want the same data on several computers?": "Muốn dùng chung dữ liệu trên nhiều máy?",
 };

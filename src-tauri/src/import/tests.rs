@@ -366,7 +366,7 @@
         // A bundle never comes by link: its glyx.yml could replace the whole config.
         assert_eq!(link_kind(Kind::Template, bundle), Err(BUNDLE_BY_LINK.to_string()));
         assert_eq!(link_kind(Kind::Widget, bundle), Err(BUNDLE_BY_LINK.to_string()));
-        assert!(BUNDLE_BY_LINK.contains("Settings › Data & backups › Import"));
+        assert!(BUNDLE_BY_LINK.contains("Settings › Widget data › Import"));
         assert!(link_kind(Kind::Template, b"pages: []
 ") == Ok(Kind::Template) && link_kind(Kind::Source, bundle) == Ok(Kind::Source));
         // Nothing else that says what it is goes through as a template: a data backup, a bundle

@@ -7,7 +7,7 @@ import { ACCENTS, labelSources } from "./settings.js";
 import { petPage, assistantPage, petOps, petKeys, petKeysPending } from "./pet-settings.js";
 import { pluginsPage } from "./plugins-settings.js";
 import { permissionsPage, PERMISSION_TABS } from "./access-settings.js";
-import { dataPage } from "./data-settings.js";
+import { dataPage, backupPage } from "./data-settings.js";
 import { syncPage } from "./sync-settings.js";
 import { SKINS, DEFAULT_SKIN, skinOf } from "./themes/index.js";
 import { sortMoments, minuteOf, daysOf } from "./moments.js";
@@ -21,6 +21,7 @@ import { ask, modal } from "./dialog.js";
 import { menuItem, popMenu } from "./context-menu.js";
 import { loadCatalog, resetCatalog } from "./gallery.js";
 import { h, trapFocus } from "./dom.js";
+import { text } from "./text.js";
 import { t } from "./i18n.js";
 import { updateErrorText } from "./status-text.js";
 import { notesView } from "./update-notes.js";
@@ -36,7 +37,7 @@ const OVERLAY = { corner: "bottom-right", opacity: 0.92, hideFullscreen: true, h
 const FROM_NOTES = { show: "full", hide: "compact", hover: "hover" };
 let open = null;
 // The pages where nothing waits for Save: what is changed there is written at once (the footer).
-const AT_ONCE = new Set(["gallery", "plugins", "access", "diagnostics", "data", "sync", "about"]);
+const AT_ONCE = new Set(["gallery", "plugins", "access", "diagnostics", "sync", "backups", "data", "about"]);
 // Pages that are a part of another now: the old id opens the page it is in, at its part or tab, so
 // a link to it (a card, a notice, a widget's drawer) still lands where it meant.
 const MOVED = {
@@ -60,8 +61,8 @@ export async function openAppSettings(env, at = null) {
 }
 
 /**
- * `at`: where to open, { page, plugin }: a page of the list, and on Data & backups the row of a
- * plugin's data, opened and scrolled to (a card's "Open Settings › Data & backups", its store full).
+ * `at`: where to open, { page, plugin }: a page of the list, and on Widget data the row of a
+ * plugin's data, opened and scrolled to (a card's "Open Settings › Widget data", its store full).
  */
 function panel(s, env, at = null) {
   const cfg = s.config || {};
@@ -105,10 +106,16 @@ function panel(s, env, at = null) {
   const pluginUpdateBox = h("div", { class: "as-row as-update as-plugin-updates", hidden: true });
   const unlistenPlugins = env.listen("glyx:plugin-updates", (e) => renderPluginUpdates(e.payload));
   const unlistenConfig = env.listen("glyx:config", () => env.invoke("plugin_updates").then(renderPluginUpdates).catch(() => {}));
-  // What is opened on Data & backups (data-settings.js): plugins, "@trash" and others, kept across build().
+  // What is opened on Widget data and Backup (data-settings.js): plugins, "@trash" and others, kept across build().
   const shownData = new Set();
   // The plugin whose row the list scrolls to once storage_info has answered (show).
   const focusData = { plugin: null };
+  // Settings › Sync, its table of what is on which computer (sync-data.js): what is ticked and not
+  // applied yet, kept while Settings is open.
+  const syncTicks = {};
+  const nameOf = (id) => text(s.plugins?.[id]?.name) || id;
+  const dataCtx = { s, env, group, item, build: () => build(), close: () => close(), cancel: () => cancel(),
+    unsaved: () => ops().length > 0, go: (id) => go(id), shown: shownData, focus: focusData };
   // Settings › Pet and › Assistant (pet-settings.js): each its draft and the keys typed in, until Save.
   const petCtx = { s, env, build: () => build(), group, item, draft: null, secrets: {}, openGallery: (tab) => (cancel(), dispatchEvent(new CustomEvent("glyx:gallery", { detail: { tab } }))) };
   const assistantCtx = { s, env, build: () => build(), group, item, draft: null, secrets: {} };
@@ -129,9 +136,9 @@ function panel(s, env, at = null) {
   let catalogState = {};
 
   const root = document.getElementById("win");
-  // [id, label, page, nav group]: what is yours to set; what you add to Glyx and what it may
-  // do; keeping it well.
-  const PERSONAL = t("Personal"), EXTEND = t("Extend"), MAINTENANCE = t("Maintenance");
+  // [id, label, page, nav group, a line under its name]: what is yours to set; what you add to
+  // Glyx and what it may do; your data, on your computers and kept; keeping Glyx well.
+  const PERSONAL = 0, EXTEND = 1, DATA = 2, MAINTENANCE = 3;
   const sections = [
     ["general", t("General"), general, PERSONAL],
     ["appearance", t("Appearance"), appearance, PERSONAL],
@@ -142,10 +149,12 @@ function panel(s, env, at = null) {
     ["gallery", t("Gallery"), gallery, EXTEND],
     ["plugins", t("Services & commands"), () => pluginsPage(pluginsCtx), EXTEND],
     ["access", t("Permissions"), () => permissionsPage({ s, env, group, item, pick: accessPick, tab: accessTab, go: (id) => go(id) }), EXTEND],
+    ["sync", t("Sync"), () => syncPage({ env, group, item, nameOf, go: (id) => go(id), ticks: syncTicks }), DATA,
+      t("Keeps your data the same on your computers: what you change or delete on one changes on the others.")],
+    ["backups", t("Backup"), () => backupPage(dataCtx), DATA,
+      t("Keeps older copies, to restore after a wrong delete or a broken disk. It works on one computer, with sync off.")],
+    ["data", t("Widget data"), () => dataPage(dataCtx), DATA, t("What widgets keep on this computer, and where it is.")],
     ["diagnostics", t("Diagnostics"), () => diagnosticsPage(diagCtx), MAINTENANCE],
-    ["data", t("Data & backups"), () => dataPage({ s, env, group, item, build: () => build(), close: () => close(), cancel: () => cancel(),
-      unsaved: () => ops().length > 0, go: (id) => go(id), shown: shownData, focus: focusData }), MAINTENANCE],
-    ["sync", t("Sync"), () => syncPage({ env, group, item }), MAINTENANCE],
     ["about", t("About & updates"), about, MAINTENANCE],
   ];
   let page = sections[0][0];
@@ -153,9 +162,9 @@ function panel(s, env, at = null) {
   /** The watches of a search's pages that fill in later (`later`), ended at the next build. */
   const watches = [];
   const content = h("div", { class: "as-content" });
-  const search = h("input", { type: "search", placeholder: t("Search"), "aria-label": t("Search settings"), spellcheck: "false" });
+  const search = h("input", { type: "search", placeholder: t("Search settings"), "aria-label": t("Search settings"), spellcheck: "false" });
   // A moment after the last key: a search draws every page, and those that read their data
-  // (Sync asks its server, Data & backups measures the folders) did so at each letter typed.
+  // (Sync asks its server, Widget data measures the folders) did so at each letter typed.
   let typing = 0;
   search.oninput = () => {
     clearTimeout(typing);
@@ -167,22 +176,24 @@ function panel(s, env, at = null) {
       content.scrollTop = 0;
     }, 180);
   };
-  const navItems = [h("label", { class: "as-search" }, pageIcon("search"), search)];
+  const navItems = [];
+  let part = PERSONAL;
   for (const [id, label, , group] of sections) {
-    if (!navItems.some((n) => n.dataset?.cap === group)) navItems.push(h("div", { class: "as-cap", "data-cap": group }, group));
+    if (group !== part) navItems.push(h("div", { class: "as-sep", role: "separator" }));
+    part = group;
     navItems.push(h("button", { class: "as-link", "data-for": id, onclick: () => go(id) }, pageIcon(id), h("span", {}, label),
-      id === "diagnostics" && issueCount(s) ? h("span", { class: `as-badge${s.issues?.error ? " bad" : ""}` }, String(issueCount(s))) : "",
-      id === "sync" ? h("span", { class: "as-badge as-preview" }, t("Preview")) : ""));
+      id === "diagnostics" && issueCount(s) ? h("span", { class: `as-badge${s.issues?.error ? " bad" : ""}` }, String(issueCount(s))) : ""));
   }
-  // In a narrow window the list folds into one button, left of the search where the list was (shell.css);
+  // In a narrow window the list folds into one button over the page (shell.css);
   // its menu has the same pages and opens down from it.
   const picker = h("button", { type: "button", class: "as-pick", "aria-haspopup": "menu" });
   picker.onclick = () => {
     picker.setAttribute("aria-expanded", "true");
     const items = [];
-    let cap = null;
+    let part = PERSONAL;
     for (const [id, label, , group] of sections) {
-      if (group !== cap) items.push(h("div", { class: "am-head" }, (cap = group)));
+      if (group !== part) items.push(h("div", { class: "am-sep" }));
+      part = group;
       const issues = id === "diagnostics" ? issueCount(s) : 0;
       items.push(menuItem(issues ? `${label} (${issues})` : label, () => go(id), { role: "menuitemradio", "aria-checked": String(id === page) }));
     }
@@ -199,7 +210,8 @@ function panel(s, env, at = null) {
   // A dialog centred over the dimmed dashboard; it fills a small window (tray popup) instead.
   const el = h("div", { class: "appset" }, h("div", { class: "as-dialog", role: "dialog", "aria-modal": "true", "aria-label": t("Settings") },
     h("header", { class: "d-head" }, h("div", {}, h("h2", {}, t("Settings"))),
-      h("button", { class: "ibtn", title: t("Close (Esc)"), "aria-label": t("Close"), onclick: () => cancel() }, "✕")),
+      h("label", { class: "as-search" }, pageIcon("search"), search),
+      h("div", { class: "as-close" }, h("button", { class: "ibtn", title: t("Close (Esc)"), "aria-label": t("Close"), onclick: () => cancel() }, "✕"))),
     h("div", { class: "as-main" }, nav, content),
     h("footer", { class: "d-foot" }, status, h("span", { class: "spacer" }),
       btnCancel, btnSave),
@@ -222,7 +234,7 @@ function panel(s, env, at = null) {
   env.invoke("update_status").then(renderUpdate).catch(() => {});
   env.invoke("plugin_updates").then(renderPluginUpdates).catch(() => {});
 
-  /** Goes to `at.page`; on Data & backups, opens the row of `at.plugin` once the list is read. */
+  /** Goes to `at.page`; on Widget data, opens the row of `at.plugin` once the list is read. */
   function show(at) {
     if (at.page === "access") return go(((accessPick.id = at.plugin ?? accessPick.id), (accessTab.id = "overview"), "access"));
     if (at.plugin) {
@@ -262,8 +274,12 @@ function panel(s, env, at = null) {
       content.replaceChildren(...hits, none);
       say();
     } else {
-      const [, label, fn] = sections.find(([id]) => id === page);
-      content.replaceChildren(h("section", { class: "as-page", id: `as-${page}` }, h("h3", { class: "as-title" }, label), ...fn()));
+      const [, label, fn, , lead] = sections.find(([id]) => id === page);
+      // Sync is new (docs/sync.md §16): said by its name, the rest of it on hover.
+      const badge = page !== "sync" ? "" : h("span", { class: "as-badge as-preview",
+        title: t("Sync is new in this version. Your data stays on each computer and is backed up before sync changes it, but keep your own backups too, and tell us what goes wrong.") }, t("Preview"));
+      content.replaceChildren(h("section", { class: "as-page", id: `as-${page}` }, h("h3", { class: "as-title" }, label, badge),
+        lead ? h("p", { class: "as-lead" }, lead) : "", ...fn()));
     }
     content.scrollTop = top;
   }
@@ -287,7 +303,7 @@ function panel(s, env, at = null) {
   }
 
   /**
-   * A group whose rows come later (Data & backups: Widget data and Clean up show "Loading…" until
+   * A group whose rows come later (Widget data: its list and Clean up show "Loading…" until
    * the folders are measured): kept out of sight and looked through as they come. Looked through
    * at once, it had no row that matched and was dropped, so nothing in it was ever found. A row
    * is kept or removed as in `found`; a list of rows of its own (a pager) is shown whole once
@@ -342,12 +358,12 @@ function panel(s, env, at = null) {
         if (whole || has(...r.querySelectorAll(".as-label, .as-desc"))) shown++;
         else r.remove();
       }
-      // A folded group (Data & backups › Sealed data) opens to show what matched.
+      // A folded group (Backup › Sealed data) opens to show what matched.
       if (shown) (any = true), g.classList.remove("as-shut");
       else if (filling) fills(g, section, say);
       else g.remove();
     }
-    for (const hint of section.querySelectorAll(":scope > :is(.as-hint, .tp-pv, .as-page-tabs)")) hint.remove();
+    for (const hint of section.querySelectorAll(":scope > :is(.as-lead, .as-hint, .tp-pv, .as-page-tabs, .sp-stands, .sp-foot)")) hint.remove();
     // A part's name stays only over a group of it that is left.
     for (const part of section.querySelectorAll(":scope > .as-part")) {
       let n = part.nextElementSibling;
@@ -845,6 +861,7 @@ const ICONS = {
   pet: '<circle cx="8" cy="9" r="1.6"/><circle cx="16" cy="9" r="1.6"/><circle cx="5" cy="14" r="1.6"/><circle cx="19" cy="14" r="1.6"/><path d="M12 13c-2.5 0-4.5 2.6-4.5 4.5 0 1.4 1.2 2 2.4 1.7 1.4-.3 2.8-.3 4.2 0 1.2.3 2.4-.3 2.4-1.7 0-1.9-2-4.5-4.5-4.5z"/>',
   gallery: '<rect x="3.5" y="3.5" width="7" height="7" rx="1.5"/><rect x="13.5" y="3.5" width="7" height="7" rx="1.5"/><rect x="3.5" y="13.5" width="7" height="7" rx="1.5"/><path d="M17 13.5v7M13.5 17h7"/>',
   diagnostics: '<path d="M3 12h4l2.5-6 5 12 2.5-6h4"/>',
+  backups: '<path d="M4 12a8 8 0 1 0 2.4-5.7"/><path d="M4 4v4h4M12 8v4l3 2"/>',
   data: '<ellipse cx="12" cy="6" rx="7" ry="2.8"/><path d="M5 6v12c0 1.5 3.1 2.8 7 2.8s7-1.3 7-2.8V6M5 12c0 1.5 3.1 2.8 7 2.8s7-1.3 7-2.8"/>',
   keys: '<rect x="2" y="6" width="20" height="12" rx="2"/><path d="M6 10h.01M10 10h.01M14 10h.01M18 10h.01M8 14h8"/>',
   media: '<circle cx="12" cy="12" r="9"/><path d="m10 8.5 5 3.5-5 3.5z"/>',

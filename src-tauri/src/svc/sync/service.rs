@@ -124,6 +124,8 @@ struct Inner {
     off_cols: HashSet<(String, String)>,
     /// The spaces this computer is not in whose data the user said to keep here.
     kept_outside: HashSet<String>,
+    /// What the group being started keeps on this computer: (plugin, collection) (`start_keeping`).
+    here_only: Vec<(String, Option<String>)>,
     /// The index as last written to the state file.
     saved_index: Option<Value>,
     /// When this computer last made a round with the server (ms), kept across runs.
@@ -137,6 +139,9 @@ struct Inner {
     /// the server's count of the changes of who is in it when it last looked.
     known: Option<HashSet<String>>,
     seen_members: Option<u64>,
+    /// Who is in the group changed: a space's key may still go to a computer removed from it
+    /// (service/spaces.rs `shed`).
+    shed_due: bool,
 }
 
 /// What Settings shows of the sync, kept apart from `Inner` so asking never waits for a round.
@@ -514,6 +519,19 @@ impl Service {
         let sum = |field: &str| found.iter().filter_map(|p| p.get(field).and_then(Value::as_u64)).sum::<u64>();
         let both_hold = sum("both") > 0 || (sum("add") > 0 && sum("send") > 0);
         self.say_log(if look { "joined" } else { "started" }, "", "", member.name());
+        for (plugin, collection) in std::mem::take(&mut inner.here_only) {
+            let item = spaces::Spread { plugin: plugin.clone(), collection: collection.clone(), devices: Some(Vec::new()) };
+            if let Err(why) = spaces::spread(&mut member, &mut engine, std::slice::from_ref(&item)) {
+                // Not sent for every computer all the same: off here until the user says.
+                log::warn!("sync: {plugin} was to stay on this computer, and its space could not be made: {why}");
+                match collection {
+                    Some(c) => inner.off_cols.insert((plugin, c)),
+                    None => inner.off.insert(plugin),
+                };
+                engine.off.clone_from(&inner.off);
+                engine.off_cols.clone_from(&inner.off_cols);
+            }
+        }
         inner.engine = Some(engine);
         inner.member = Some(member);
         self.note_lan_key(inner);
@@ -728,8 +746,11 @@ impl Service {
         for e in self.with_member(|_, e| Ok(e.take_events())).unwrap_or_default() {
             self.say_log(e.what, &e.plugin, &e.key, &e.by);
         }
+        let mut inner = self.inner.lock().unwrap();
+        // The spaces it was in with this computer have keys of their own.
+        self.shed(&mut inner);
         // What the state file says of the membership changed too (a folder group's floor).
-        self.save(&mut self.inner.lock().unwrap());
+        self.save(&mut inner);
         Ok(())
     }
 
@@ -872,6 +893,7 @@ impl Service {
             log::warn!("sync: this computer could not mark itself a member of the group: {e}");
         }
         inner.seen_members = v.get("members").and_then(Value::as_u64);
+        inner.shed_due = true;
         if rotate || v.get("rotate").and_then(Value::as_bool) == Some(true) {
             match member.rotate() {
                 Ok(()) => {
@@ -1277,6 +1299,9 @@ impl Service {
         }
         if looked {
             self.look(inner);
+            if inner.shed_due {
+                self.shed(inner);
+            }
         }
         if inner.engine.as_ref().map(|e| e.index.to_json()) != inner.saved_index || inner.last_ok.saturating_sub(inner.saved_last) > LAST_EVERY_MS {
             self.save(inner);
@@ -1433,6 +1458,7 @@ impl Service {
 /// The account's second step at sign-in and its email, for Settings (service/account.rs).
 mod account;
 mod spaces;
+pub use spaces::Spread;
 
 #[cfg(test)]
 mod tests;

@@ -6,7 +6,7 @@ Glyx giữ cho những gì bạn tạo trong nó (ghi chú, việc cần làm, d
 
 Mọi thứ Glyx đặt vào thư mục đó đều được niêm (mã hoá) trên máy của bạn trước. Bên giữ thư mục, chẳng hạn Microsoft hay Dropbox, chỉ thấy những file mà nội dung và tên đều không đọc ra được gì, kể cả tên các máy của bạn.
 
-> **Mới ở bản này.** Đồng bộ qua thư mục đã được thử với hai Glyx trên một máy, chưa thử với OneDrive, Dropbox hay ổ mạng giữa hai máy thật. Hãy để *Data & backups* bật, như mặc định.
+> **Mới ở bản này.** Đồng bộ qua thư mục đã được thử với hai Glyx trên một máy, chưa thử với OneDrive, Dropbox hay ổ mạng giữa hai máy thật. Hãy để *Settings › Backup › Automatic* bật, như mặc định.
 
 Giao diện của Glyx bằng tiếng Anh, nên tên các nút và mục dưới đây giữ nguyên như trên màn hình.
 
@@ -29,45 +29,42 @@ Giao diện của Glyx bằng tiếng Anh, nên tên các nút và mục dưới
 | Số liệu mỗi máy tự đếm, như số token AI đã dùng: máy nào giữ số của máy đó, và xem được số của các máy khác | Mật khẩu và API key bạn đã nhập cho widget |
 | Dashboard (`glyx.yml`: các trang, thẻ, giao diện, chế độ cửa sổ) và dữ liệu riêng của từng widget trên đó, chỉ trên những máy bạn bật | Bộ nhớ đệm, bản sao lưu, và dữ liệu widget chỉ giữ cho riêng máy này |
 
-Bạn chọn ở *Settings › Sync › More › What this computer syncs*:
-
-- **theo từng widget:** widget bị tắt ở đó không gửi dữ liệu của nó đi và không nhận dữ liệu của máy khác;
-- **Dashboard:** bật lên thì máy này nhận dashboard mà các máy kia đang dùng chung, còn dashboard cũ của nó được giữ ở *Data & backups › Backups › Config*. Để tắt trên máy nào cần giữ các trang riêng, ví dụ máy ở công ty có trang *Work*.
+Mọi thứ ở cột trái có trên mọi máy, trừ khi bạn chọn khác. *Settings › Sync › Manage synced data* có một cột cho mỗi máy: bỏ tích một máy thì dữ liệu của widget đó không sang máy ấy. Trước khi bắt đầu, **Customize…** làm việc tương tự cho máy này: mục bạn bỏ tích không bao giờ rời máy. Dashboard luôn đồng bộ; trang của mỗi máy là một profile riêng, nên máy ở công ty vẫn giữ trang *Work* của nó.
 
 ## Bắt đầu trên máy đầu tiên
 
 Hãy bắt đầu trên máy có dữ liệu bạn quý nhất. Khi máy khác vào nhóm sau đó, không có gì của máy nào bị lấy đi: dữ liệu hai bên được gộp lại.
 
-1. Mở *Settings › Sync* và chọn **Start a new group**. Ở biểu mẫu bên dưới, đặt **Where** là **A folder**.
+1. Mở *Settings › Sync* và chọn **Your folder**. Bên dưới để nguyên **Start a new group**.
 2. Để **Kept in** là một thư mục, bấm **Choose…** rồi chọn thư mục trống, hoặc gõ đường dẫn đầy đủ của nó.
 3. Bấm **Start syncing**.
 4. Glyx hiện **mã của nhóm** (*your group's code*), gồm sáu cụm chữ và số. **Hãy chép lại, hoặc lưu vào trình quản lý mật khẩu.** Mã chỉ hiện một lần, và không ai cho bạn xem lại được. Muốn đóng cửa sổ, hãy gõ **4 ký tự cuối** của mã (không tính dấu gạch, chữ hoa hay thường đều được) rồi bấm **Continue**.
 
-Từ lúc đó dữ liệu của máy này nằm trong thư mục, đã được niêm. Đầu trang *Settings › Sync* ghi **Up to date** và thư mục đang dùng để đồng bộ. Các máy khác gọi máy này bằng tên Windows của nó; **Rename** cạnh máy này ở mục *Computers* đổi được tên đó.
+Từ lúc đó dữ liệu của máy này nằm trong thư mục, đã được niêm. Đầu trang *Settings › Sync* ghi **Up to date**, và bên dưới là thư mục đang dùng để đồng bộ. Các máy khác gọi máy này bằng tên Windows của nó; **Rename** cạnh máy này ở mục *Computers* đổi được tên đó.
 
 ## Thêm một máy khác
 
 1. Chờ cho thư mục về tới máy đó: OneDrive hay Dropbox đã hiện thư mục cùng các file trong nó, hoặc ổ mạng đã truy cập được.
-2. Mở *Settings › Sync* trên máy đó, chọn **Join a group**, và đặt **Where** là **A folder**.
+2. Mở *Settings › Sync* trên máy đó, chọn **Your folder**, rồi **Join a group**.
 3. Chọn **đúng thư mục đó**, theo đường dẫn của nó trên máy này. Đường dẫn có thể khác máy kia, ví dụ tên người dùng khác trong `C:\Users\…\OneDrive`.
 4. Ở dòng **Code**, gõ **mã của nhóm**. Chữ hoa hay thường, có hay không có dấu gạch, đều được.
 5. Bấm **Join**.
 
-Nếu máy này cũng đã có dữ liệu riêng, Glyx sẽ hiện trước mục **Before this computer joins in**: với mỗi widget, bao nhiêu mục sẽ chuyển về đây, bao nhiêu mục sẽ chuyển sang máy kia, và bao nhiêu mục cả hai cùng có sẽ được gộp. Chưa có gì được gộp cho tới khi bạn bấm **Start syncing**. Bấm **Leave** thì máy giữ nguyên như cũ. Trong cả hai trường hợp, Glyx đều sao lưu dữ liệu của máy này trước khi vào nhóm (*Data & backups*).
+Nếu máy này cũng đã có dữ liệu riêng, Glyx sẽ hiện trước mục **Before this computer joins in**: với mỗi widget, bao nhiêu mục sẽ chuyển về đây, bao nhiêu mục sẽ chuyển sang máy kia, và bao nhiêu mục cả hai cùng có sẽ được gộp. Chưa có gì được gộp cho tới khi bạn bấm **Start syncing**. Bấm **Leave** thì máy giữ nguyên như cũ. Trong cả hai trường hợp, Glyx đều sao lưu dữ liệu của máy này trước khi vào nhóm (*Settings › Backup*).
 
 **Dùng mã mời thay cho mã của nhóm.** Trên một máy đang đồng bộ, *Computers › Add a computer…* tạo một mã ngắn hơn, dùng được trong một ngày, cho một máy. Dùng nó khi bạn không muốn gõ mã của nhóm trên một máy nào đó. Mã mời bị xoá khỏi thư mục khi đã dùng, và mọi mã mời đều mất hiệu lực khi bạn gỡ một máy.
 
 ## Dùng hằng ngày
 
 - **Thay đổi tới trong vài giây** khi dùng thư mục trên ổ mạng. Với OneDrive, Dropbox hay Google Drive thì lâu bằng thời gian dịch vụ đó mang file qua, thường từ vài giây tới một phút.
-- **Mất mạng cũng không sao.** Cứ dùng như thường; thay đổi được giữ trên máy và đi khi thư mục truy cập lại được. Lúc đó đầu trang *Settings › Sync* ghi *The sync folder cannot be reached; changes wait here*, và sơ đồ ở đầu trang *Settings › Data & backups* cũng vậy. Quá 15 phút, một dải dưới thanh tiêu đề cũng báo điều đó.
+- **Mất mạng cũng không sao.** Cứ dùng như thường; thay đổi được giữ trên máy và đi khi thư mục truy cập lại được. Lúc đó đầu trang *Settings › Sync* ghi *The sync folder cannot be reached; changes wait here*, và sơ đồ ở đầu trang *Settings › Widget data* cũng vậy. Quá 15 phút, một dải dưới thanh tiêu đề cũng báo điều đó.
 - **Một dải dưới thanh tiêu đề** báo khi việc đồng bộ cần tới bạn: máy này đã bị gỡ khỏi nhóm, máy thiếu một khoá, có thay đổi đang giữ lại chờ bạn, hoặc thư mục đã không truy cập được một lúc lâu. **Open Sync settings** đưa bạn tới đó; ✕ ẩn dải đi cho tới khi có chuyện khác.
-- **Có máy mới vào nhóm.** Các máy khác báo ở mục **New in your group** cho tới khi bạn bấm **OK**. Nếu không phải bạn thêm máy đó, bấm **Not me: remove it**.
-- **Held for you (đang giữ lại chờ bạn).** Nếu thay đổi từ máy khác sẽ xoá phần lớn một danh sách (một lần lỡ tay trên một máy là thứ lan ra mọi máy nhanh nhất), Glyx không áp dụng mà hỏi bạn: **Let it through** (cho qua) hay **Keep mine** (giữ bản của máy này).
+- **Có máy mới vào nhóm.** Các máy khác báo ở mục **Waiting for you** cho tới khi bạn bấm **OK**. Nếu không phải bạn thêm máy đó, bấm **Not me: remove it**.
+- **Thay đổi đang giữ lại chờ bạn.** Nếu thay đổi từ máy khác sẽ xoá phần lớn một danh sách (một lần lỡ tay trên một máy là thứ lan ra mọi máy nhanh nhất), Glyx không áp dụng mà hỏi bạn: **Let it through** (cho qua) hay **Keep mine** (giữ bản của máy này).
 - **Replaced by a later change (bị thay bởi thay đổi sau).** Khi hai máy cùng sửa một giá trị đơn (một đoạn chữ, một con số) trước khi kịp đồng bộ, thay đổi sau được giữ, còn bản kia được cất 30 ngày ở mục này, bấm **Put it back** để lấy lại. Danh sách, sổ ghi chú và bảng được gộp theo từng mục: mục thêm ở cả hai máy đều được giữ, mục xoá ở một máy thì bị xoá ở cả hai, và khi cả hai cùng sửa một mục thì lần sửa sau của mục đó được giữ.
-- **Check**, ở **More › Activity** cuối trang, so máy này với thư mục, từng mục một, và không thay đổi gì. Kết quả *All … are the same here and there* nghĩa là hai bên giống nhau; nếu không, nó cho biết vòng đồng bộ tới sẽ đưa những gì về khớp nhau.
-- **Activity**, ở **More**, liệt kê những gì đã gửi, đã nhận, đã gộp, theo từng widget, không bao giờ kèm nội dung dữ liệu.
-- **Có dữ liệu chỉ ở vài máy.** Ở mục **More › Spaces**, bấm **New space…**, đặt tên và chọn những máy ở trong đó. Rồi chọn không gian đó cạnh một widget ở *What this computer syncs*, hoặc cạnh một bộ sưu tập của nó (mỗi danh sách của To-do là một bộ). Máy ngoài không gian không tải được, không mở được những gì trong đó, kể cả khi có bản chép cả ổ đĩa, và xoá bản nó đang có. **Who is in it…** thêm máy vào sau: máy đó nhận những gì không gian đang giữ. Máy ngoài không gian thôi nhận, và giữ bản nó đang có tới khi bạn bảo: *Keep here* hay *Delete here…* ở mục *Data of spaces this computer is not in*.
+- **Check**, ở trang mà **Open the log** mở ra, so máy này với thư mục, từng mục một, và không thay đổi gì. Kết quả *All … are the same here and there* nghĩa là hai bên giống nhau; nếu không, nó cho biết vòng đồng bộ tới sẽ đưa những gì về khớp nhau.
+- Nhật ký ở trang đó liệt kê những gì đã gửi, đã nhận, đã gộp, theo từng widget, không bao giờ kèm nội dung dữ liệu.
+- **Có dữ liệu chỉ ở vài máy.** Mở **Manage synced data**, chọn **Customize what syncs** rồi bỏ tích những máy không cần dữ liệu của một widget, hoặc của một phần trong đó (mỗi danh sách của To-do là một phần). **Apply** nói trước điều sắp xảy ra. Máy bị bỏ tích không tải được, không mở được dữ liệu đó nữa, kể cả khi có bản chép của thư mục; nó giữ bản đang có tới khi có người ở máy đó chọn *Keep here* hay *Delete here…*. Tích lại sau này thì máy đó nhận những gì các máy kia đang giữ.
 - **Một trang, hay một option, chỉ ở một máy.** Khi dashboard được chia sẻ, mỗi trang đi riêng, nên hai máy sửa được hai trang khác nhau. Bấm chuột phải vào tab của trang và chọn **Only on this computer** để giữ trang đó ở máy này; dưới phần option của widget, **Only on this computer** giữ một giá trị (ví dụ thành phố) ở máy này, các máy kia giữ giá trị của chúng.
 
 ## Gỡ một máy
@@ -83,6 +80,8 @@ Glyx đổi khoá dùng để niêm dữ liệu, đưa khoá mới cho các máy
 - những gì nó còn ghi vào thư mục sẽ bị các máy khác bỏ qua;
 - mọi mã mời mất hiệu lực.
 
+Dữ liệu bạn chỉ để ở vài máy có khoá riêng. Khoá đó cũng đổi ngay nếu máy đang bấm gỡ có dữ liệu ấy; nếu không, nó đổi ngay khi một trong các máy có dữ liệu ấy đồng bộ.
+
 Những gì máy đó đã có thì vẫn nằm trên nó. Nếu nó vẫn mở được thư mục, nó vẫn đọc được những gì có trong thư mục trước lúc bị gỡ. Để chắc chắn, hãy cắt luôn quyền truy cập thư mục của máy đó (ngừng chia sẻ, hoặc đăng xuất OneDrive trên máy đó).
 
 **Máy bị mất hay bị lấy cắp:** chọn **Remove, and erase it there**. Lần tới máy đó nhìn thấy thư mục, nó quên khoá và xoá những gì nó đã đồng bộ, các bản sao lưu dữ liệu của nó và những gì nó giữ của các máy khác. Nếu nó không bao giờ thấy thư mục nữa thì nó không bao giờ xoá, nên hãy cắt luôn quyền truy cập thư mục của nó.
@@ -93,7 +92,7 @@ Nếu hai máy cùng gỡ hai máy khác một lúc, trước khi thư mục k�
 
 **Cài lại Windows trên cùng một máy?** Khi vào nhóm, Glyx nhận ra đó là cùng một máy và hỏi máy này có thay chỗ mục cũ không: **Take its place** chuyển sang những gì bản cài cũ tự đếm (như số token đã dùng) và gỡ mục cũ. **Ổ mới hay máy mới?** Trên máy đó, bấm **⋯** cạnh mục cũ, rồi **This computer replaces it…**,, việc cũng như vậy.
 
-**Bản sao lưu ở nơi đồng bộ.** Mỗi ngày một lần, mỗi máy còn để vào thư mục một bản niêm của bản sao lưu dữ liệu mới nhất của nó; giữ 7 ngày, 4 tuần và 6 tháng của mỗi máy. Chúng nằm ở *Settings › Data & backups › Backups › At the sync place*, và khôi phục được như các bản khác, từ bất kỳ máy nào trong nhóm.
+**Bản sao lưu ở nơi đồng bộ.** Mỗi ngày một lần, mỗi máy còn để vào thư mục một bản niêm của bản sao lưu dữ liệu mới nhất của nó; giữ 7 ngày, 4 tuần và 6 tháng của mỗi máy. Chúng nằm ở *Settings › Backup › Restore › Off this computer*, và khôi phục được như các bản khác, từ bất kỳ máy nào trong nhóm.
 
 ## Ngừng đồng bộ trên một máy
 

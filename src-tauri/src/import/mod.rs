@@ -183,7 +183,7 @@ fn decode_text(bytes: &[u8]) -> Option<String> {
 /// config without pages). Never the other way: a template behind an `add` link stays a widget,
 /// which it is not, rather than replace the dashboard. A bundle is refused: its glyx.yml could
 /// replace the whole config, its pet and services included, so it comes only from a file
-/// the user opens themselves (Settings › Data & backups › Import…, or dropped on the window).
+/// the user opens themselves (Settings › Widget data › Import…, or dropped on the window).
 fn link_kind(named: Kind, bytes: &[u8]) -> Result<Kind, String> {
     match (named, kind_of("", bytes)) {
         (Kind::Source, _) => Ok(Kind::Source),
@@ -193,15 +193,15 @@ fn link_kind(named: Kind, bytes: &[u8]) -> Result<Kind, String> {
     }
 }
 
-const BUNDLE_BY_LINK: &str = "This is a file of Glyx data, which Glyx does not import from a link. Save the file, then open it from Settings › Data & backups › Import….";
+const BUNDLE_BY_LINK: &str = "This is a file of Glyx data, which Glyx does not import from a link. Save the file, then open it from Settings › Widget data › Import….";
 
 /// A document that says what it is (`format`) and is not a template or a widget is refused
 /// rather than read as one: a config with no pages would replace the dashboard with nothing.
 fn foreign_format(value: &Value) -> Option<String> {
     let f = value.get("format")?;
     Some(match f.as_str() {
-        Some(backup::SNAPSHOT_FORMAT) => "This is a backup of your widget data, made with a config backup. Restore that config backup in Settings › Data & backups › Backups › Config, and choose Config and data.".into(),
-        Some(backup::BUNDLE_FORMAT) => "This is a file of your Glyx data; import it from Settings › Data & backups › Import….".into(),
+        Some(backup::SNAPSHOT_FORMAT) => "This is a backup of your widget data, made with a config backup. Restore that config backup in Settings › Backup › Restore › Config, and choose Config and data.".into(),
+        Some(backup::BUNDLE_FORMAT) => "This is a file of your Glyx data; import it from Settings › Widget data › Import….".into(),
         Some(f) => format!("This file is in a format Glyx does not know (\"{f}\"). Update Glyx to import it."),
         None => "This file is in a format Glyx does not know.".into(),
     })

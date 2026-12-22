@@ -55,7 +55,7 @@ Hình dùng chung cho mọi ngôn ngữ (tên file là mã emoji: `flat/1f34e.sv
 |---|---|---|
 | **[có]** Chọn *Ngôn ngữ muốn học* | tuỳ chọn của widget | giá trị chưa có pack hiện *· 0.3 MB download*; lưu tuỳ chọn thì host tải pack. Trong lúc tải widget dùng cấp đầu có sẵn; cấp chưa có hiện "Đang tải bộ từ…", lỗi thì "Không tải được…, Glyx sẽ thử lại khi có mạng" |
 | **[có]** Chọn *Kiểu hình* (`art: emoji \| flat \| color`, khi bật *Hiện hình*) | tuỳ chọn của widget | `flat`/`color` tải pack hình tương ứng; chưa có thì widget hiện emoji |
-| **[có]** Bất cứ lúc nào | Settings › Data & backups › *Downloaded packs* | từng pack: cỡ, trạng thái, *Download* / *Try again* / *Remove* (chỉ pack không widget nào dùng) |
+| **[có]** Bất cứ lúc nào | Settings › Widget data › *Downloaded packs* | từng pack: cỡ, trạng thái, *Download* / *Try again* / *Remove* (chỉ pack không widget nào dùng) |
 | **[đề xuất]** Thêm widget Vocab lần đầu | hộp thoại thêm widget | ô chọn ngôn ngữ và hình kèm cỡ tải |
 
 ### 2.3 Vì sao không chọn trong trình cài đặt

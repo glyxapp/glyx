@@ -166,7 +166,7 @@ async function uninstallPlugin(pid, name, have) {
   const used = have?.used || 0;
   const widgets = !used ? "" : used === 1 ? t("1 widget on your pages uses it: it stays, marked not installed, until you remove it or install it again.")
     : t("{n} widgets on your pages use it: they stay, marked not installed, until you remove them or install it again.", { n: used });
-  const kept = t("What it stored stays on this computer; Settings › Data & backups › Widget data can clear it.");
+  const kept = t("What it stored stays on this computer; Settings › Widget data can clear it.");
   const sure = await ask([t("Uninstall {name}?", { name }), widgets, kept].filter(Boolean).join(" "), [[t("Uninstall"), "danger", true], [t("Cancel"), "", false]]);
   if (!sure) return false;
   await invoke("plugin_uninstall", { plugin: pid });

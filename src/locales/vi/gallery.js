@@ -16,7 +16,7 @@ export default {
   "{n} widgets on your pages use it: they stay, marked not installed, until you remove them or install it again.":
     "{n} widget trên các trang của bạn đang dùng plugin này: chúng vẫn ở lại, được đánh dấu chưa cài, cho đến khi bạn gỡ chúng hoặc cài lại plugin.",
   "Uninstall {name}?": "Gỡ cài đặt {name}?",
-  "What it stored stays on this computer; Settings › Data & backups › Widget data can clear it.":
+  "What it stored stays on this computer; Settings › Widget data can clear it.":
     "Dữ liệu nó đã lưu vẫn ở trên máy này; Cài đặt › Dữ liệu widget có thể xoá.",
   "Uninstall": "Gỡ cài đặt",
   "Cancel": "Huỷ",

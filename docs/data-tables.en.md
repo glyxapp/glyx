@@ -1,6 +1,6 @@
 # Data tables (table): state with a schema
 
-> Status: **Done** (2026-11-28; §12 records what was done and where it differs from the design, §11 what is left for later) · Adds to [widget-data.en.md](widget-data.en.md) §4.4 (State), §4.7 (Declaring in the manifest), §8.7 (*Settings › Data & backups*), §9.4 (Merge rules on import) and [settings.en.md](settings.en.md) §4–5 (the option schema).
+> Status: **Done** (2026-11-28; §12 records what was done and where it differs from the design, §11 what is left for later) · Adds to [widget-data.en.md](widget-data.en.md) §4.4 (State), §4.7 (Declaring in the manifest), §8.7 (*Settings › Widget data*), §9.4 (Merge rules on import) and [settings.en.md](settings.en.md) §4–5 (the option schema).
 
 A plugin that keeps user data shaped as rows and columns (investment transactions, expenses, a self-made vocabulary book, a journal) has only two places today: the widget's **options** (with a schema and an editor in Settings, but kept in `glyx.yml` and with only `$append`/`$removeAt`), or **state** (safe writes, backups, merging when several computers share it, but free-form JSON: the host checks nothing, Settings cannot view or edit it, and every query has to read the whole value). This document adds a third kind: the **table**, a state where each item is a row with typed, declared fields, the host checks every write, answers queries, and Settings opens it like a spreadsheet.
 
@@ -20,7 +20,7 @@ Writing Portfolio (the investment mini app) showed:
 1. Declare a row's fields in the manifest: type, required, limits, label, in exactly the option schema syntax (settings.md §4), plus a `date` type.
 2. The host checks **every** write to a table; a bad write is rejected entirely (`BAD_ARGS`, naming the row and field), never written in part.
 3. A row-based write API (`insert`, `update`, `put`, `remove`) and query-based reads (`where`, `orderBy`, `limit`, `offset`), in the host and in the SDK (same semantics).
-4. *Settings › Data & backups* opens a table to view, edit, add and delete rows, and export and import CSV, following the schema.
+4. *Settings › Widget data* opens a table to view, edit, add and delete rows, and export and import CSV, following the schema.
 5. Keep everything state already has: revisions, events to every frame, `kind: "user"` backups, export packages, merging when two computers share a folder, `version`/`migrate`, the declaration kept in `@meta.decl` after the plugin is removed.
 6. A table may be larger than a state's 1 MB ceiling.
 
@@ -171,7 +171,7 @@ txns.onChange((value, info) => ...);           // as for state
 - The SDK **checks first** against `fields` (the same rules as the host) so the page can report an error at the input field at once without waiting for the host; the host still checks again.
 - `supports("db")`.
 
-## 9. Settings › Data & backups
+## 9. Settings › Widget data
 
 Each table in *Your data* gets an **Open…** button (next to *Export…*, *Delete…*). It opens a large dialog:
 

@@ -1,6 +1,6 @@
 # Data safety: scheduled backups, checks, sealing and storage formats
 
-> Status: **Done** (2026-11-29; §10 is a round added the same day; §9 records what is not done and why) · Adds to [widget-data.en.md](widget-data.en.md) §5.3.7 (a plugin's folder), §5.3.8 (batched writes), §8.7 (*Settings › Data & backups*), §8.8 (backups and export packages).
+> Status: **Done** (2026-11-29; §10 is a round added the same day; §9 records what is not done and why) · Adds to [widget-data.en.md](widget-data.en.md) §5.3.7 (a plugin's folder), §5.3.8 (batched writes), §8.7 (*Settings › Widget data*), §8.8 (backups and export packages).
 
 The core that writes to disk was already solid: each file is written through `.tmp`, `sync_all`, rename; `kind: "user"` data is written at once; files changed from outside are picked up, not overwritten; save errors are reported. This document covers the gaps left after the review of 2026-11-29: data lost with no copy to go back to, data outside every backup, and no way yet for a state to choose its *shape* on disk.
 
@@ -42,7 +42,7 @@ The hold is in the data folder's index, so a prune with no data folder at hand (
 
 ### 2.4 Restoring data alone (`data_backups`, `data_restore_preview`, `data_restore`)
 
-*Settings › Data & backups › Data backups* lists every snapshot (newest first; another computer's are marked; a copy being held shows until what date; a damaged copy shows *damaged*). **Restore** merges that copy into the current data, leaving `glyx.yml` as it is: it takes nothing out (§9.4 of widget-data.md), and asks first with the number of items it will add; for a single value that differs, the current one is kept, or the *Restore, and take its values* button takes the snapshot's. A widget's data goes back only to a widget with the same id currently on the dashboard. Before merging, the current data is snapshotted (§2.3), so a restore can itself be undone. **Back up now** takes a snapshot at once.
+*Settings › Backup › Restore › Data* lists every snapshot (newest first; another computer's are marked; a copy being held shows until what date; a damaged copy shows *damaged*). **Restore** merges that copy into the current data, leaving `glyx.yml` as it is: it takes nothing out (§9.4 of widget-data.md), and asks first with the number of items it will add; for a single value that differs, the current one is kept, or the *Restore, and take its values* button takes the snapshot's. A widget's data goes back only to a widget with the same id currently on the dashboard. Before merging, the current data is snapshotted (§2.3), so a restore can itself be undone. **Back up now** takes a snapshot at once.
 
 ### 2.5 Checksum (`sum`) and reading back
 
@@ -54,7 +54,7 @@ Each snapshot carries `sum`: the SHA-256 of `data` as written. After writing, th
 
 ## 3. Data health (`health.rs`, `src/data-overview.js`)
 
-The top of *Settings › Data & backups*, *Where your things are*: a map of boxes joined by arrows. glyx.yml → Config backups; Widget data → Data backups → Second copy; Sync → At the sync place. Each box has a dot: fine, needs a look, not working, or off (dashed). Under Data backups, a dot for each of the last 14 days, filled on a day this computer made one. Clicking a box opens under the map what goes with it: the folder (*Open*, *Change…*, *Use default*), the list (*Show the list* opens the tab of the *Backups* group), the second copy's folder, or the *Sync* page.
+The top of *Settings › Widget data*, *Where your things are*: a map of boxes joined by arrows. glyx.yml → Config backups; Widget data → Data backups → Second copy; Sync → At the sync place. Each box has a dot: fine, needs a look, not working, or off (dashed). Under Data backups, a dot for each of the last 14 days, filled on a day this computer made one. Clicking a box opens under the map what goes with it: the folder (*Open*, *Change…*, *Use default*), the list (*Show the list* opens *Settings › Backup* at its tab), the second copy's folder, or the *Sync* page.
 
 Over the map, what is wrong, a row each, with what mends it; when nothing is, one row: *All is well*.
 
@@ -63,7 +63,7 @@ Over the map, what is wrong, a row each, with what mends it; when nothing is, on
 - **Data backups**: turned off, or how many cannot be restored.
 - **Sync**: the server or folder cannot be reached, a change waits, values differed. **Second copy**: the last copy failed.
 
-The *Backups* group under it holds the lists (`src/data-backups.js`), a tab each: *Your data*, *Config*, *At the sync place* (when sync has put any there). Each tab is a table, the newest first, a page at a time (`src/pager.js`): *Rows per page* (5, 10, 20 or 50, one choice for every list, kept on this computer) and ‹ › under it. A shorter last page keeps a full page's height, so what is under it does not move. Widget data, Downloaded packs and Trash are paged the same way.
+*Settings › Backup*, a page of its own since 2026-12-22 (`src/data-backups.js`), says how the backups stand and where they are kept, and its *Restore* group holds the lists, a tab each: *Data*, *Config*, *Off this computer* (when sync has put any there). Each tab is a table, the newest first, a page at a time (`src/pager.js`): *Rows per page* (5, 10, 20 or 50, one choice for every list, kept on this computer) and ‹ › under it. A shorter last page keeps a full page's height, so what is under it does not move. Widget data, Downloaded packs and Trash are paged the same way.
 
 **Check now** (on the first row over the map) reads every plugin's data (a file that can no longer be read shows up today, not on the day a widget needs it), and brings every key to the state format it declares (§5).
 

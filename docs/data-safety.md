@@ -1,6 +1,6 @@
 # An toàn dữ liệu: sao lưu theo lịch, kiểm tra, niêm phong và định dạng lưu
 
-> Trạng thái: **Đã làm** (2026-11-29; §10 là đợt thêm cùng ngày; §9 ghi cái chưa làm và vì sao) · Bổ sung cho [widget-data.md](widget-data.md) §5.3.7 (thư mục của plugin), §5.3.8 (ghi gộp), §8.7 (*Settings › Data & backups*), §8.8 (backup và gói xuất).
+> Trạng thái: **Đã làm** (2026-11-29; §10 là đợt thêm cùng ngày; §9 ghi cái chưa làm và vì sao) · Bổ sung cho [widget-data.md](widget-data.md) §5.3.7 (thư mục của plugin), §5.3.8 (ghi gộp), §8.7 (*Settings › Widget data*), §8.8 (backup và gói xuất).
 
 Phần lõi ghi xuống đĩa đã chắc từ trước: mỗi file ghi qua `.tmp`, `sync_all`, đổi tên; dữ liệu `kind: "user"` ghi ngay; file đổi từ ngoài được nhận chứ không bị ghi đè; lỗi lưu được báo. Tài liệu này là phần còn hở sau đợt rà 2026-11-29: dữ liệu mất mà không có bản nào để quay lại, dữ liệu nằm ngoài mọi backup, và chưa có cách nào để một state chọn *hình* của nó trên đĩa.
 
@@ -42,7 +42,7 @@ Hạn giữ nằm trong chỉ mục của thư mục data, nên một lần dọ
 
 ### 2.4 Khôi phục riêng dữ liệu (`data_backups`, `data_restore_preview`, `data_restore`)
 
-*Settings › Data & backups › Data backups* liệt kê mọi bản chụp (mới nhất trước; của máy khác có ghi chú; bản đang được giữ ghi tới ngày nào; bản hỏng ghi *damaged*). **Restore** gộp bản đó vào dữ liệu đang có, `glyx.yml` giữ nguyên: không lấy gì ra (§9.4 của widget-data.md), hỏi trước kèm số sẽ thêm; giá trị đơn khác nhau thì giữ bản hiện tại, hoặc nút *Restore, and take its values* lấy của bản chụp. Dữ liệu của một widget chỉ về widget cùng id đang có trên dashboard. Trước khi gộp, dữ liệu hiện tại được chụp (§2.3), nên một lần khôi phục cũng khôi phục lại được. **Back up now** chụp ngay.
+*Settings › Backup › Restore › Data* liệt kê mọi bản chụp (mới nhất trước; của máy khác có ghi chú; bản đang được giữ ghi tới ngày nào; bản hỏng ghi *damaged*). **Restore** gộp bản đó vào dữ liệu đang có, `glyx.yml` giữ nguyên: không lấy gì ra (§9.4 của widget-data.md), hỏi trước kèm số sẽ thêm; giá trị đơn khác nhau thì giữ bản hiện tại, hoặc nút *Restore, and take its values* lấy của bản chụp. Dữ liệu của một widget chỉ về widget cùng id đang có trên dashboard. Trước khi gộp, dữ liệu hiện tại được chụp (§2.3), nên một lần khôi phục cũng khôi phục lại được. **Back up now** chụp ngay.
 
 ### 2.5 Tổng kiểm (`sum`) và đọc lại
 
@@ -54,7 +54,7 @@ Mỗi bản chụp mang `sum`: SHA-256 của `data` như được ghi. Sau khi g
 
 ## 3. Data health (`health.rs`, `src/data-overview.js`)
 
-Đầu trang *Settings › Data & backups*, *Where your things are*: một sơ đồ các ô nối bằng mũi tên. glyx.yml → Config backups; Widget data → Data backups → Second copy; Sync → At the sync place. Mỗi ô có một chấm: ổn, cần xem lại, không hoạt động, hoặc tắt (viền nét đứt). Dưới Data backups là một chấm cho mỗi ngày trong 14 ngày qua, tô đậm ngày máy này có tạo bản sao lưu. Bấm vào một ô thì dưới sơ đồ mở ra phần đi kèm: thư mục (*Open*, *Change…*, *Use default*), danh sách (*Show the list* mở đúng tab của nhóm *Backups*), thư mục của bản sao thứ hai, hoặc trang *Sync*.
+Đầu trang *Settings › Widget data*, *Where your things are*: một sơ đồ các ô nối bằng mũi tên. glyx.yml → Config backups; Widget data → Data backups → Second copy; Sync → At the sync place. Mỗi ô có một chấm: ổn, cần xem lại, không hoạt động, hoặc tắt (viền nét đứt). Dưới Data backups là một chấm cho mỗi ngày trong 14 ngày qua, tô đậm ngày máy này có tạo bản sao lưu. Bấm vào một ô thì dưới sơ đồ mở ra phần đi kèm: thư mục (*Open*, *Change…*, *Use default*), danh sách (*Show the list* mở *Settings › Backup* ở đúng tab), thư mục của bản sao thứ hai, hoặc trang *Sync*.
 
 Phía trên sơ đồ là những gì đang có vấn đề, mỗi thứ một dòng, kèm cách sửa; không có gì thì chỉ một dòng: *All is well*.
 
@@ -63,7 +63,7 @@ Phía trên sơ đồ là những gì đang có vấn đề, mỗi thứ một d
 - **Data backups**: đã tắt, hoặc bao nhiêu bản không khôi phục được.
 - **Sync**: không tới được máy chủ hay thư mục, có thay đổi đang chờ, có giá trị lệch nhau. **Second copy**: lần chép gần nhất bị lỗi.
 
-Nhóm *Backups* bên dưới chứa các danh sách (`src/data-backups.js`), mỗi loại một tab: *Your data*, *Config*, *At the sync place* (khi đồng bộ đã để bản nào ở đó). Mỗi tab là một bảng, mới nhất trước, từng trang một (`src/pager.js`): *Rows per page* (5, 10, 20 hoặc 50, một lựa chọn chung cho mọi danh sách, lưu trên máy này) và ‹ › bên dưới. Trang cuối ngắn hơn vẫn giữ chiều cao của một trang đầy, nên phần bên dưới không bị xê dịch. Widget data, Downloaded packs và Trash cũng phân trang như vậy.
+*Settings › Backup*, một trang riêng từ 2026-12-22 (`src/data-backups.js`), nói tình trạng các bản sao lưu và nơi cất chúng; nhóm *Restore* của nó chứa các danh sách, mỗi loại một tab: *Data*, *Config*, *Off this computer* (khi đồng bộ đã để bản nào ở đó). Mỗi tab là một bảng, mới nhất trước, từng trang một (`src/pager.js`): *Rows per page* (5, 10, 20 hoặc 50, một lựa chọn chung cho mọi danh sách, lưu trên máy này) và ‹ › bên dưới. Trang cuối ngắn hơn vẫn giữ chiều cao của một trang đầy, nên phần bên dưới không bị xê dịch. Widget data, Downloaded packs và Trash cũng phân trang như vậy.
 
 **Check now** (ở dòng đầu trên sơ đồ) đọc dữ liệu của mọi plugin (file nào không còn đọc được thì lộ ra hôm nay chứ không phải hôm widget cần tới nó), và đưa mọi khoá về định dạng state của nó khai báo (§5).
 

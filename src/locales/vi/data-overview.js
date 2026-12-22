@@ -1,4 +1,4 @@
-// Settings › Data & backups, its map (src/data-overview.js) in Vietnamese, by the English text (src/i18n.js).
+// Settings › Widget data, its map (src/data-overview.js) in Vietnamese, by the English text (src/i18n.js).
 export default {
   "Where your things are": "Dữ liệu của bạn nằm ở đâu",
   "{n} kept": "Giữ {n} bản",

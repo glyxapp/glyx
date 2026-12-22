@@ -1,6 +1,6 @@
 # Bảng dữ liệu (table): state có schema
 
-> Trạng thái: **Đã làm** (2026-11-28; §12 ghi cái đã làm và chỗ khác thiết kế, §11 cái để sau) · Bổ sung cho [widget-data.md](widget-data.md) §4.4 (State), §4.7 (Khai báo trong manifest), §8.7 (*Settings › Data & backups*), §9.4 (Luật gộp khi nhập) và [settings.md](settings.md) §4–5 (schema của option).
+> Trạng thái: **Đã làm** (2026-11-28; §12 ghi cái đã làm và chỗ khác thiết kế, §11 cái để sau) · Bổ sung cho [widget-data.md](widget-data.md) §4.4 (State), §4.7 (Khai báo trong manifest), §8.7 (*Settings › Widget data*), §9.4 (Luật gộp khi nhập) và [settings.md](settings.md) §4–5 (schema của option).
 
 Một plugin giữ dữ liệu của người dùng có hình hàng và cột (giao dịch đầu tư, khoản chi, sổ từ vựng tự soạn, nhật ký) hôm nay chỉ có hai chỗ: **option** của widget (có schema và trình sửa trong Settings, nhưng nằm trong `glyx.yml` và chỉ có `$append`/`$removeAt`), hoặc **state** (ghi an toàn, có backup, gộp khi nhiều máy dùng chung, nhưng là JSON tự do: host không kiểm gì, Settings không xem hay sửa được, mọi truy vấn phải đọc cả giá trị về). Tài liệu này thêm loại thứ ba: **bảng** (table), là một state mà mỗi mục là một hàng có các trường khai báo kiểu, host kiểm từng lần ghi, trả lời được truy vấn, và Settings mở ra như một bảng tính.
 
@@ -20,7 +20,7 @@ Viết Portfolio (mini app đầu tư) cho thấy:
 1. Khai báo trong manifest các trường của một hàng: kiểu, bắt buộc, giới hạn, nhãn, theo đúng cú pháp schema của option (settings.md §4), thêm kiểu `date`.
 2. Host kiểm **mọi** lần ghi vào bảng; lần ghi sai bị từ chối cả (`BAD_ARGS`, nói hàng và trường nào), không ghi một phần.
 3. API ghi theo hàng (`insert`, `update`, `put`, `remove`) và đọc theo truy vấn (`where`, `orderBy`, `limit`, `offset`), ở host và ở SDK (cùng ngữ nghĩa).
-4. *Settings › Data & backups* mở một bảng ra xem, sửa, thêm, xoá hàng, xuất và nhập CSV, theo schema.
+4. *Settings › Widget data* mở một bảng ra xem, sửa, thêm, xoá hàng, xuất và nhập CSV, theo schema.
 5. Giữ mọi thứ state đã có: revision, sự kiện tới mọi khung, backup `kind: "user"`, gói xuất, gộp khi hai máy dùng chung thư mục, `version`/`migrate`, khai báo giữ trong `@meta.decl` khi plugin đã gỡ.
 6. Một bảng được lớn hơn trần 1 MB của một state.
 
@@ -171,7 +171,7 @@ txns.onChange((value, info) => ...);           // như state
 - SDK **kiểm trước** theo `fields` (cùng luật với host) để trang báo lỗi ngay ở ô nhập mà không phải chờ host; host vẫn kiểm lại.
 - `supports("db")`.
 
-## 9. Settings › Data & backups
+## 9. Settings › Widget data
 
 Mỗi bảng trong *Your data* có thêm nút **Open…** (cạnh *Export…*, *Delete…*). Nó mở một hộp thoại lớn:
 

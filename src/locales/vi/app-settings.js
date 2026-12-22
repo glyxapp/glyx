@@ -3,8 +3,6 @@ export default {
   "glyx.yml has an error, fix it in the file first:\n{error}": "glyx.yml có lỗi, hãy sửa trong tệp trước:\n{error}",
   "Loading…": "Đang tải…",
   "General": "Chung",
-  "Personal": "Cá nhân hoá",
-  "Extend": "Mở rộng",
   "Tray & pills": "Khay & pill",
   "Services & commands": "Dịch vụ & lệnh",
   "Appearance": "Giao diện",
@@ -18,9 +16,6 @@ export default {
   "Gallery": "Thư viện",
   "Get more": "Tìm thêm",
   "Diagnostics": "Chẩn đoán",
-  "Maintenance": "Bảo trì",
-  "Data & backups": "Dữ liệu & sao lưu",
-  "Sync": "Đồng bộ",
   "About & updates": "Giới thiệu & cập nhật",
   "Search": "Tìm kiếm",
   "Settings page: {name}": "Trang cài đặt: {name}",
@@ -58,7 +53,6 @@ export default {
   "Skin default": "Mặc định của skin",
   "Custom color": "Màu tuỳ chọn",
   "Change…": "Đổi…",
-  "Choose…": "Chọn…",
   "Remove": "Gỡ",
   "Accent colors from the wallpaper": "Màu nhấn lấy từ hình nền",
   "Dark": "Tối",
@@ -159,13 +153,8 @@ export default {
   "Config backups": "Bản sao lưu cấu hình",
   "One is made every time Glyx writes glyx.yml. Restoring replaces glyx.yml, and backs up the current file first.":
     "Mỗi lần Glyx ghi glyx.yml sẽ tạo một bản. Khôi phục sẽ thay glyx.yml, sau khi sao lưu tệp hiện tại.",
-  "Back up your data with the config": "Sao lưu dữ liệu của bạn cùng cấu hình",
   "Also delete the 1 data backup this computer already made ({size})?": "Xoá luôn bản sao lưu dữ liệu mà máy này đã tạo ({size})?",
   "Also delete the {n} data backups this computer already made ({size})?": "Xoá luôn {n} bản sao lưu dữ liệu mà máy này đã tạo ({size})?",
-  "It stays in the config folder beside glyx.yml, which may be synced to other computers, until you delete it (Clean up). Without it, Restore cannot bring back this computer's data.":
-    "Bản này nằm trong thư mục cấu hình cạnh glyx.yml, nơi có thể được đồng bộ sang máy khác, cho tới khi bạn xoá (Dọn dẹp). Không có nó, Khôi phục không thể mang lại dữ liệu của máy này.",
-  "They stay in the config folder beside glyx.yml, which may be synced to other computers, until you delete them (Clean up). Without them, Restore cannot bring back this computer's data.":
-    "Chúng nằm trong thư mục cấu hình cạnh glyx.yml, nơi có thể được đồng bộ sang máy khác, cho tới khi bạn xoá (Dọn dẹp). Không có chúng, Khôi phục không thể mang lại dữ liệu của máy này.",
   "Delete": "Xoá",
   "Keep": "Giữ lại",
   "Restore": "Khôi phục",
@@ -394,4 +383,17 @@ export default {
   "Widgets and mini apps are up to date": "Widget và mini app đều là bản mới nhất",
   "Widgets and mini apps": "Widget và mini app",
   "From the gallery's catalogs, last checked {date}.": "Theo các catalog của thư viện, kiểm tra lần cuối {date}.",
+  "Sync": "Đồng bộ",
+  "Keeps your data the same on your computers: what you change or delete on one changes on the others.":
+    "Giữ dữ liệu giống nhau trên các máy của bạn. Sửa hay xoá ở một máy, các máy khác cũng đổi theo.",
+  "Backup": "Sao lưu",
+  "Keeps older copies, to restore after a wrong delete or a broken disk. It works on one computer, with sync off.":
+    "Cất lại bản cũ để khôi phục khi xoá nhầm hay hỏng ổ. Một máy cũng dùng được, không cần bật đồng bộ.",
+  "What widgets keep on this computer, and where it is.": "Những gì widget giữ trên máy này, và nơi chứa chúng.",
+  ["Sync is new in this version. Your data stays on each computer and is backed up before sync changes it, but keep your own backups too, " +
+    "and tell us what goes wrong."]:
+    "Đồng bộ là tính năng mới của bản này. Dữ liệu vẫn nằm trên từng máy và được sao lưu trước khi đồng bộ thay đổi nó, " +
+    "nhưng bạn vẫn nên giữ bản sao lưu của riêng mình, và báo cho chúng tôi khi có gì trục trặc.",
+  "Preview": "Thử nghiệm",
+  "Choose…": "Chọn…",
 };

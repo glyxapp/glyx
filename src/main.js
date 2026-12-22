@@ -342,7 +342,7 @@ function sizeLook(w, look, cells, top) {
 /**
  * The data folder the user chose is missing (docs/widget-data.md §5.4): Glyx reads the default
  * folder and saves nothing until the user picks Retry, the default folder from now on, or
- * read-only for this session, which hides the bar (Settings › Data & backups still
+ * read-only for this session, which hides the bar (Settings › Widget data still
  * offers the other two).
  */
 let dataBarHidden = false;
@@ -994,7 +994,7 @@ const fullText = (w, code, message) => {
     : t("The storage of {name} is full ({why}). What you change now is not kept.", { name: w.cfg.title, why });
 };
 
-/** Settings › Data & backups, at the row of `plugin`, opened. */
+/** Settings › Widget data, at the row of `plugin`, opened. */
 function openDataSettings(plugin) {
   openAppSettings(appSettingsEnv, { page: "data", plugin });
 }
@@ -1024,8 +1024,8 @@ function setStatus(w, status, message, { at = null, stale = false, code = null }
   else if (w.alertReason) w.el.title = w.alertReason;
   else if (stale && at) w.el.title = t("As of {time}", { time: timeOf(at, LOCALE) });
   else w.el.removeAttribute("title");
-  // A full store: the way to make room, the plugin's row in Settings › Data & backups.
-  if (full) w.err.append(" ", h("button", { class: "w-fix", onclick: () => openDataSettings(w.cfg.plugin) }, t("Open Settings › Data & backups")));
+  // A full store: the way to make room, the plugin's row in Settings › Widget data.
+  if (full) w.err.append(" ", h("button", { class: "w-fix", onclick: () => openDataSettings(w.cfg.plugin) }, t("Open Settings › Widget data")));
   // The message is part of the card's height, so the rows it needs change with it.
   if (shown || !w.err.hidden) applyLook(w);
   if (status === "ok") {
@@ -1415,7 +1415,7 @@ const settingsEnv = {
       try {
         await restoreWidget({ invoke, notify }, one);
       } catch (e) {
-        notify(e?.code === "ID_TAKEN" || e?.code === "CONFLICT" ? t("{error}. Put it back from Settings › Data & backups.", { error: e.message }) : e?.message || String(e));
+        notify(e?.code === "ID_TAKEN" || e?.code === "CONFLICT" ? t("{error}. Put it back from Settings › Widget data.", { error: e.message }) : e?.message || String(e));
         return;
       }
     }

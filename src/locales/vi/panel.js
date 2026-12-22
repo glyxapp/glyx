@@ -4,5 +4,5 @@ export default {
   "Close (Esc)": "Đóng (Esc)",
   "Reload": "Tải lại",
   "Error": "Lỗi",
-  "Open Settings › Data & backups": "Mở Cài đặt › Dữ liệu & sao lưu",
+  "Open Settings › Widget data": "Mở Cài đặt › Dữ liệu widget",
 };

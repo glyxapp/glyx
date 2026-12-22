@@ -6,7 +6,7 @@ Glyx can keep what you make in it (notes, tasks, lists, tables, and if you like 
 
 Everything Glyx puts in that folder is sealed on your computer first. Whoever keeps the folder, Microsoft or Dropbox for example, sees only files whose contents and names mean nothing, not even your computers' names.
 
-> **New in this version.** Sync through a folder has been tested with two Glyx on one computer, not yet with OneDrive, Dropbox or a network drive between two real computers. Keep *Data & backups* turned on, as it is by default.
+> **New in this version.** Sync through a folder has been tested with two Glyx on one computer, not yet with OneDrive, Dropbox or a network drive between two real computers. Keep *Settings › Backup › Automatic* turned on, as it is by default.
 
 ## Before you start
 
@@ -27,45 +27,42 @@ Everything Glyx puts in that folder is sealed on your computer first. Whoever ke
 | Numbers each computer counts for itself, such as AI tokens used: each keeps its own and shows the others' | Passwords and API keys you gave widgets |
 | Your dashboard (`glyx.yml`: pages, cards, theme, window mode) and what each widget on it keeps for itself, only on the computers where you turn it on | Caches, backups, and what a widget keeps for this computer only |
 
-You choose under *Settings › Sync › More › What this computer syncs*:
-
-- **per widget:** a widget turned off there neither sends its data nor receives the others';
-- **Dashboard:** turned on, this computer takes the dashboard your other computers share, and its own is kept in *Data & backups › Backups › Config*. Leave it off on a computer that should keep its own pages, an office PC with a *Work* page for example.
+Everything on the left is on every computer unless you say otherwise. *Settings › Sync › Manage synced data* has a column for each computer: untick one to keep a widget's data off it. Before you start, **Customize…** does the same for this computer: what you untick never leaves it. The dashboard always syncs; each computer's pages are a profile of their own, so an office PC keeps its *Work* page.
 
 ## Start on the first computer
 
 Start on the computer that has the data you care about most. Nothing is taken out of another computer when it joins later; the two are merged.
 
-1. Open *Settings › Sync* and choose **Start a new group**. In the form under it, set **Where** to **A folder**.
+1. Open *Settings › Sync* and choose **Your folder**. Leave **Start a new group** chosen under it.
 2. Leave **Kept in** on a folder, click **Choose…** and pick the empty folder, or type its full path.
 3. Click **Start syncing**.
 4. Glyx shows **your group's code**, six groups of letters and digits. **Write it down, or keep it in a password manager.** It is shown only once, and nobody can show it again. To close the window, type the code's **last 4 characters** (dashes do not count, upper or lower case both work) and click **Continue**.
 
-From then on this computer's data is in the folder, sealed. The top of *Settings › Sync* says **Up to date** and which folder it syncs through. Your other computers show this one by its Windows name; **Rename** next to it under *Computers* changes that.
+From then on this computer's data is in the folder, sealed. The top of *Settings › Sync* says **Up to date**, and under it which folder it syncs through. Your other computers show this one by its Windows name; **Rename** next to it under *Computers* changes that.
 
 ## Add another computer
 
 1. Wait until the folder has arrived on that computer: OneDrive or Dropbox shows it with its files, or the network drive is reachable.
-2. Open *Settings › Sync* there, choose **Join a group**, and set **Where** to **A folder**.
+2. Open *Settings › Sync* there, choose **Your folder**, then **Join a group**.
 3. Choose **the same folder** as it is on this computer. Its path may differ, for example another user name in `C:\Users\…\OneDrive`.
 4. In **Code**, type **the group's code**. Upper or lower case, with or without dashes, both work.
 5. Click **Join**.
 
-If this computer has data of its own too, Glyx first shows **Before this computer joins in**: how many entries of each widget come here, how many go there, and how many both hold and will be merged. Nothing is merged until you click **Start syncing**. **Leave** keeps the computer as it is. Either way, Glyx backs up this computer's data before it joins (*Data & backups*).
+If this computer has data of its own too, Glyx first shows **Before this computer joins in**: how many entries of each widget come here, how many go there, and how many both hold and will be merged. Nothing is merged until you click **Start syncing**. **Leave** keeps the computer as it is. Either way, Glyx backs up this computer's data before it joins (*Settings › Backup*).
 
 **An invite code instead of the group's code.** On a computer that syncs, *Computers › Add a computer…* makes a shorter code, good for one day, for one computer. Use it when you would rather not type the group's code on a computer. It is deleted from the folder when used, and every invite stops working when you remove a computer.
 
 ## Day to day
 
 - **Changes arrive within seconds** on a network folder. With OneDrive, Dropbox or Google Drive they take as long as the service takes to carry the files, usually seconds to a minute.
-- **No connection, no problem.** Work as usual; changes wait on the computer and go when the folder is reachable again. The top of *Settings › Sync* then says *The sync folder cannot be reached; changes wait here*, as does the map at the top of *Settings › Data & backups*. After more than 15 minutes, a strip under the title bar says so too.
+- **No connection, no problem.** Work as usual; changes wait on the computer and go when the folder is reachable again. The top of *Settings › Sync* then says *The sync folder cannot be reached; changes wait here*, as does the map at the top of *Settings › Widget data*. After more than 15 minutes, a strip under the title bar says so too.
 - **A strip under the title bar** tells you when sync needs you: this computer was removed from the group, it is missing a key, a change is held for you, or the folder has been out of reach for a while. **Open Sync settings** takes you there; ✕ hides it until something else happens.
-- **A computer joined.** The others say so under **New in your group** until you click **OK**. If it was not you, click **Not me: remove it**.
-- **Held for you.** If a change from another computer would take out most of a list (a mistake on one computer is the quickest thing to copy everywhere), Glyx does not apply it and asks: **Let it through** or **Keep mine**.
+- **A computer joined.** The others say so under **Waiting for you** until you click **OK**. If it was not you, click **Not me: remove it**.
+- **A change held for you.** If a change from another computer would take out most of a list (a mistake on one computer is the quickest thing to copy everywhere), Glyx does not apply it and asks: **Let it through** or **Keep mine**.
 - **Replaced by a later change.** When two computers changed the same single value (a text, a number) before they met, the later change stands, and the other is kept for 30 days under this heading, where **Put it back** restores it. Lists, notebooks and tables are merged entry by entry: entries added on both computers are all kept, an entry deleted on one is deleted on both, and when both changed the same entry, the later change of it stands.
-- **Check**, under **More › Activity** at the end of the page, compares this computer with the folder, entry by entry, and changes nothing. *All … are the same here and there* means they hold the same; otherwise it says what the next round will bring together.
-- **Activity**, under **More**, lists what sync sent, received and merged, by widget, never with the data itself.
-- **Some data on some computers only.** Under **More › Spaces**, click **New space…**, name it and tick which computers are in it. Then pick that space next to a widget under *What this computer syncs*, or next to one of its collections (each To-do list is one). A computer outside the space cannot fetch or open what is in it, even with a copy of its disk, and deletes the copy it had. **Who is in it…** brings a computer in later: it then gets what the space holds. A computer outside the space no longer gets it and keeps the copy it had until you say: *Keep here* or *Delete here…* under *Data of spaces this computer is not in*.
+- **Check**, on the page **Open the log** opens, compares this computer with the folder, entry by entry, and changes nothing. *All … are the same here and there* means they hold the same; otherwise it says what the next round will bring together.
+- The log itself lists what sync sent, received and merged, by widget, never with the data itself.
+- **Some data on some computers only.** Open **Manage synced data**, choose **Customize what syncs** and untick the computers a widget's data is not for, or those of one part of it (each To-do list is one). **Apply** says what will happen first. A computer you untick can no longer fetch or open that data, even with a copy of the folder; it keeps the copy it had until someone there picks *Keep here* or *Delete here…*. Tick it again later and it gets what the others hold.
 - **A page, or an option, on one computer only.** With the dashboard shared, each page goes on its own, so two computers can change two pages. Right-click a page's tab and choose **Only on this computer** to keep it here; under a widget's options, **Only on this computer** keeps a value (a city, say) here while the others keep theirs.
 
 ## Remove a computer
@@ -81,6 +78,8 @@ Glyx changes the key the data is sealed with, gives the new key to the computers
 - anything it still writes into the folder is ignored by the others;
 - every invite code stops working.
 
+Data you put on some computers only has a key of its own. That one changes at once too if this computer has the data, and otherwise as soon as one of the computers that have it syncs.
+
 What it held before stays on it. If it can still open the folder, it can still read what was there before the removal. To be sure, also remove its access to the folder (stop sharing it, or sign that computer out of OneDrive).
 
 **A lost or stolen computer:** choose **Remove, and erase it there**. When that computer next sees the folder, it forgets its keys and erases what it synced, its data backups and what it kept of your other computers. If it never sees the folder again, it never erases, so remove its access to the folder too.
@@ -89,9 +88,9 @@ If Windows Hello is set up on the computer you remove it from, Glyx asks for it 
 
 If two computers remove two others at the same moment, before the folder has synced, Glyx changes the key once more when it notices, so that neither removed computer can read what comes next. It is simpler to remove computers from one computer.
 
-**Windows reinstalled on the same PC?** When it joins, Glyx recognises the PC and asks whether it takes the old entry's place: **Take its place** moves over what the old installation counted for itself (such as tokens used) and removes the old entry. **A new disk or a new PC?** On it, click **⋯** next to the old entry, then **This computer replaces it…**,, which does the same.
+**Windows reinstalled on the same PC?** When it joins, Glyx recognises the PC and asks whether it takes the old entry's place: **Take its place** moves over what the old installation counted for itself (such as tokens used) and removes the old entry. **A new disk or a new PC?** On it, click **⋯** next to the old entry, then **This computer replaces it…**, which does the same.
 
-**Backups at the sync place.** Once a day each computer also puts a sealed copy of its newest data backup in the folder; 7 days, 4 weeks and 6 months of each are kept. They are listed under *Settings › Data & backups › Backups › At the sync place*, and restored like the others, from any computer of the group.
+**Backups at the sync place.** Once a day each computer also puts a sealed copy of its newest data backup in the folder; 7 days, 4 weeks and 6 months of each are kept. They are listed under *Settings › Backup › Restore › Off this computer*, and restored like the others, from any computer of the group.
 
 ## Stop syncing on a computer
 

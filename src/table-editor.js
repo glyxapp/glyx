@@ -1,4 +1,4 @@
-// Settings › Data & backups › a table opened (docs/data-tables.md §9): its rows in columns of its
+// Settings › Widget data › a table opened (docs/data-tables.md §9): its rows in columns of its
 // fields, sorted by a header, filtered by a search; a row changed, added or deleted with a form
 // made from the fields (form.js); the rows saved as CSV or brought in from one. Every write goes
 // through table_write, which checks the rows as db.put does; what it refuses is said in the form.

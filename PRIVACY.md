@@ -9,7 +9,7 @@ Every request below comes from your PC directly, so the service sees your IP add
 | When | Sent to | What is sent |
 |---|---|---|
 | Checking for updates: 30 seconds after start, then at most every 6 hours. Turn it off in Settings › About & updates › *Check automatically* | `github.com` | A request for the latest release |
-| Downloading a Vocabulary language or picture pack: when a Vocabulary widget needs one, or you pick *Download again* in Settings › Data & backups | `github.com` (this version's release) | A request for that pack |
+| Downloading a Vocabulary language or picture pack: when a Vocabulary widget needs one, or you pick *Download again* in Settings › Widget data | `github.com` (this version's release) | A request for that pack |
 | Opening Settings › Gallery | `glyx.org` | A request for the catalog, its signature and its screenshots |
 | *Send feedback* in the tray menu or Settings › About & updates | `glyx.org`, in your browser | The page `glyx.org/feedback/` with your Glyx version and language in the address. A note goes on only when you send it from that page: to a Google Form, anonymous unless you give an email. Screenshots, when you add them, are kept by glyx.org (Cloudflare Workers KV, 180 days) behind a random link only the reader of the feedback has; the form for pictures that Google hosts asks you to sign in |
 | Opening a `glyx://` link or a gallery item | The site in the link | A request for that template, widget or package |
@@ -100,9 +100,9 @@ Glyx turns off Microsoft SmartScreen inside its own window (WebView2), so the ad
 
 ## What Glyx stores
 
-Everything lives in `%APPDATA%\Glyx\` (or the folders you chose in Settings › Data & backups):
+Everything lives in `%APPDATA%\Glyx\` (or the folders you chose in Settings › Widget data):
 
-- `glyx.yml`, your configuration, with `glyx.yml.bak` and dated copies in `backup\`; in `backup\data\`, copies of your own data (tasks, notes, rows) as it was, made each day it changed and before Glyx deletes or merges any of it. A second copy of `backup\` goes to a folder of your choice only when you pick one in Settings › Data & backups
+- `glyx.yml`, your configuration, with `glyx.yml.bak` and dated copies in `backup\`; in `backup\data\`, copies of your own data (tasks, notes, rows) as it was, made each day it changed and before Glyx deletes or merges any of it. A second copy of `backup\` goes to a folder of your choice only when you pick one in Settings › Backup
 - `data\`, what each widget keeps, such as your to-do list
 - `state\`, preferences such as where the overlay pills sit, the typing counts, the token counts read from Claude Code's logs, the Network app's record of outages, and the folders you added to the Git app
 - `claude-status\`, the Claude quota from Claude Code's status line, pruned after 8 days
@@ -114,4 +114,4 @@ Tokens and API keys you enter in a widget's settings go to Windows Credential Ma
 
 Sync is off until you turn it on in Settings › Sync, and goes only to the sync server whose address you type there. What is sent: your own data of the widgets you sync (for some, each computer's own numbers, which your other computers get to read: the tokens per day and past weeks of Claude usage and ChatGPT usage) and, if you choose, glyx.yml, each sealed on this computer with a key the server never has; with them, this computer's name, its public keys, and your login if you use an account (never the password: a key made from it on this computer). The server sees how many blocks there are, their sizes (rounded up to a step, so a line more in a note does not show), when they change, and this computer's address. It keeps the write before each change for a while (30 days unless whoever runs it says otherwise), as sealed as the rest, so a value can be brought back. If you sign in to the server's own page in a browser, the password is turned into a key in that page and only the key is sent; the page loads nothing from elsewhere. Synced through a folder instead (Settings › Sync › Through a folder), nothing goes to a server: Glyx writes the same sealed files into the folder you choose, with each computer's public key and, sealed, its name. Whoever keeps or carries that folder (a file server, OneDrive, Dropbox) sees how many files there are, their sizes and when they change. This computer's sync keys are in Windows Credential Manager (`Glyx/@host/@sync/…`); Leave removes them.
 
-Uninstalling Glyx leaves `%APPDATA%\Glyx\` in place; delete it to remove everything. Settings › Data & backups can also clean up each part.
+Uninstalling Glyx leaves `%APPDATA%\Glyx\` in place; delete it to remove everything. Settings › Widget data can also clean up each part.

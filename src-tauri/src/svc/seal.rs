@@ -135,7 +135,7 @@ pub fn data_key(_create: bool) -> Result<Key, String> {
     TEST_KEY.with(|k| k.borrow().clone()).ok_or_else(|| NO_KEY.to_string())
 }
 
-pub const NO_KEY: &str = "it is sealed, and this computer has no key for it. Bring the recovery key of the computer that sealed it (Settings › Data & backups › Data health)";
+pub const NO_KEY: &str = "it is sealed, and this computer has no key for it. Bring the recovery key of the computer that sealed it (Settings › Backup › Sealed data)";
 
 /// Whether this computer has a data key (something was sealed here, or a recovery key came in).
 pub fn has_data_key() -> bool {

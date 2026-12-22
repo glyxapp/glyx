@@ -86,7 +86,7 @@ pages:
 ### 6.2 Moments
 
 - `moments` no longer goes in the `rest` part: this computer neither sends its moments nor takes another computer's.
-- A computer still on an older version still sends its moments; a new one passes over them. The other way round, an old computer that gets a `rest` part without moments deletes its own (the old version replaces the whole shared part). `glyx.yml` is backed up before each replacement (*Data & backups › Config backups*), but Glyx should be updated on every computer at once.
+- A computer still on an older version still sends its moments; a new one passes over them. The other way round, an old computer that gets a `rest` part without moments deletes its own (the old version replaces the whole shared part). `glyx.yml` is backed up before each replacement (*Backup › Restore › Config*), but Glyx should be updated on every computer at once.
 
 ### 6.3 One widget on several pages (phase 2)
 
@@ -130,7 +130,7 @@ Before a computer first meets the others' dashboard (it has agreed on no part of
 
 ### 6.6 Where a widget's data goes: spaces, not switches
 
-Each plugin, and each of its collections, is in one space ([sync.en.md](sync.en.md) §6.2, §6.3): *Every computer*, a space of some computers, or *Only this computer* (a space of this one alone, made when first picked). The switch per plugin and per collection, each computer's own, is gone from *Settings › Sync*: it was no boundary, and a computer joining later knew nothing of it. One left off still holds there, its row offering *Sync it here again*; picking a space for it moves the data first, then turns it on (`sync-spaces.js`).
+Each plugin, and each of its collections, is in one space ([sync.en.md](sync.en.md) §6.2, §6.3): *Everything*, or a space of some computers. The user sees no spaces: *Settings › Sync › Manage synced data* is a table with a box for each computer (`src/sync-data.js`). The switch per plugin and per collection, each computer's own, is gone from *Settings › Sync*: it was no boundary, and a computer joining later knew nothing of it. One left off still holds there, its box unticked for that computer; ticking it syncs it there again.
 
 With profiles: the *Office* profile says which widgets show, a space *Office* where their data goes.
 

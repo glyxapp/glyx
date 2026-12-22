@@ -107,7 +107,7 @@ fn resolve_in(default: PathBuf) -> Locations {
 /// What a page and Settings are told while the chosen data folder `dir` is missing.
 pub fn missing_message(dir: &Path) -> String {
     format!(
-        "The data folder {} is not available, so Glyx runs read-only and keeps nothing widgets save. Retry once it is back, or use the default folder (Settings › Data & backups).",
+        "The data folder {} is not available, so Glyx runs read-only and keeps nothing widgets save. Retry once it is back, or use the default folder (Settings › Widget data).",
         dir.display()
     )
 }

@@ -131,7 +131,7 @@ export function openPanel(w, route, params, env) {
 
   /**
    * The error line for status `m`: worded by the shell like the card's (env.errorText), and for a
-   * full store the way to make room, which closes the panel for Settings › Data & backups.
+   * full store the way to make room, which closes the panel for Settings › Widget data.
    */
   function showError(m) {
     const error = m.status === "error";
@@ -139,7 +139,7 @@ export function openPanel(w, route, params, env) {
     err.hidden = !error;
     err.textContent = error ? (env.errorText?.(w, m.message && String(m.message), code) ?? String(m.message || t("Error"))) : "";
     if (error && env.openData && (code === "QUOTA_EXCEEDED" || code === "TOO_LARGE")) {
-      err.append(" ", h("button", { class: "w-fix", onclick: () => (close(), env.openData(w)) }, t("Open Settings › Data & backups")));
+      err.append(" ", h("button", { class: "w-fix", onclick: () => (close(), env.openData(w)) }, t("Open Settings › Widget data")));
     }
   }
 

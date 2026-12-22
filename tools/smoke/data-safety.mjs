@@ -203,24 +203,35 @@ check(!back.error && back.ok?.warnings?.length === 0, "it restores", back);
 check(await until(async () => ((await shown()) || []).length === 2, 8000), "and the tasks are on the card again, with no reload", await shown());
 check((await invoke("data_restore_preview", { name: "20200101-000000.zz" })).error !== undefined, "a name that is no backup is refused");
 
-console.log("Settings › Data & backups shows it");
+console.log("Settings › Widget data shows it");
 await shell.run(`document.querySelector("#btnMore")?.click(), document.querySelector('.act-menu [data-more="settings"]')?.click()`);
 await until(async () => (await shell.run(`!!document.querySelector('.as-link[data-for="data"]')`)) === true, 8000);
 await shell.run(`document.querySelector('.as-link[data-for="data"]')?.click()`);
-const labels = () => shell.run(`[...document.querySelectorAll(".appset .as-label, .appset .as-group > h4, .appset .dv-name")].map((n) => n.textContent.trim())`);
-const want = ["Where your things are", "All is well", "glyx.yml", "Data backups", "Second copy", "Backups", "Sealed data", "Recovery key",
-  "Authenticator accounts"];
-check(await until(async () => {
+const labels = () => shell.run(`[...document.querySelectorAll(".appset .as-label, .appset .as-group h4, .appset .dv-name")].map((n) => n.textContent.trim())`);
+const shows = (want) => until(async () => {
   const have = (await labels()) || [];
   return want.every((w) => have.includes(w));
-}, 15000), "its groups and rows are there", await labels());
+}, 15000);
+check(await shows(["Where your things are", "All is well", "glyx.yml", "Data backups", "Second copy", "Each widget's data", "Clean up"]), "its groups and rows are there", await labels());
 const well = await shell.run(`[...document.querySelectorAll(".appset .as-row")].find((r) => r.querySelector(".as-label")?.textContent.trim() === "All is well")?.querySelector(".as-desc")?.textContent`);
 check(/^Every change is on the disk, and the newest data backup was made /.test(well || ""), "the map says every change is on the disk and backed up", well);
 const dots = await shell.run(`Object.fromEntries([...document.querySelectorAll(".appset .dv-node")].map((n) => [n.dataset.k, n.classList[1]]))`);
 check(dots?.data === "ok" && dots?.bk === "ok" && dots?.mir === "ok" && dots?.sync === "off", "its boxes: data and its backups fine, the second copy set, sync off", dots);
 const opened = await shell.run(`(document.querySelector('.appset .dv-node[data-k="data"]').click(), document.querySelector(".appset .dv-detail .as-label")?.textContent.trim())`);
 check(opened === "Data folder", "a box opens its folder under the map", opened);
-const rows = await shell.run(`[...document.querySelectorAll(".appset .as-table tbody tr")].filter((r) => r.querySelector("button")?.textContent.trim() === "Restore").length`);
+console.log("Settings › Backup shows them");
+await shell.run(`document.querySelector('.as-link[data-for="backups"]')?.click()`);
+check(await shows(["Where they are kept", "This computer", "Another disk", "Off this computer", "Restore", "Sealed data", "Recovery key", "Authenticator accounts"]), "its groups and rows are there", await labels());
+const newest = await shell.run(`document.querySelector(".appset .sp-panel-title")?.textContent`);
+check(/^Newest backup: /.test(newest || ""), "it says when the newest backup was made", newest);
+const tags = await shell.run(`[...document.querySelectorAll(".appset .sp-tag")].map((n) => n.textContent)`);
+check(tags?.join() === "On,On,Off", "kept here and on the other disk, not off this computer", tags);
+if (process.env.GLYX_SHOT) {
+  await sleep(400);
+  const png = (await shell.call("Page.captureScreenshot", { format: "png" })).result?.data;
+  if (png) fs.writeFileSync(`${process.env.GLYX_SHOT}-backup.png`, Buffer.from(png, "base64"));
+}
+const rows = await shell.run(`[...document.querySelectorAll(".appset .as-table tbody tr")].filter((r) => r.querySelector("button")?.textContent.trim() === "Restore…").length`);
 check(rows >= 1, "a data backup has a Restore button", rows);
 const key = (await invoke("seal_status")).ok;
 check(key && key.key === false && key.minPass === 8, "nothing is sealed yet: no data key was made", key);

@@ -69,7 +69,7 @@ export function showImport(s) {
         diffList(s.changes));
       const look = s.look?.length ? h("input", { type: "checkbox" }) : null;
       if (look) body.append(h("label", { class: "imp-look" }, look, h("span", {}, t("Also use its look"))), diffList(s.look, "imp-diff imp-look-diff"));
-      body.append(h("p", { class: "d-note" }, t("Your pages and widgets stay as they are. glyx.yml is backed up first; Settings › Data & backups › Backups › Config brings it back.")));
+      body.append(h("p", { class: "d-note" }, t("Your pages and widgets stay as they are. glyx.yml is backed up first; Settings › Backup › Restore › Config brings it back.")));
       done(t("Add pages"), async () => {
         await applyImport({ nonce: s.nonce, page: null, look: !!look?.checked });
         toast(n === 1 ? t("Added {name}.", { name: s.changes[0].text }) : t("Added {n} pages.", { n }));

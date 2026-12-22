@@ -117,7 +117,8 @@ async function connect(port, match, tries = 60) {
         };
         const call = (method, params = {}) => new Promise((res) => {
           const id = ++seq;
-          pending.set(id, res);
+          if (ws.readyState !== WebSocket.OPEN) return res({});
+          pending.set(id, (msg) => (pending.delete(id), res(msg)));
           ws.send(JSON.stringify({ id, method, params }));
         });
         const run = async (expression) => {
@@ -125,7 +126,13 @@ async function connect(port, match, tries = 60) {
           return r?.exceptionDetails ? { error: r.exceptionDetails.exception?.description || r.exceptionDetails.text } : r?.result?.value;
         };
         await call("Runtime.enable");
-        return { ws, run, call, errors };
+        const at = { ws, run, call, errors, gone: false };
+        // A page that goes (a card made again) never answers what it was asked: say so, not wait.
+        ws.onclose = () => {
+          at.gone = true;
+          for (const answer of pending.values()) answer({});
+        };
+        return at;
       }
     } catch {}
     await sleep(1000);
@@ -197,8 +204,16 @@ async function computer(name) {
     }
     return null;
   };
-  await until(async () => Boolean((pc.todo = await page())), 90000);
-  if (!pc.todo) return why("the To-do card's page did not come");
+  let card = null;
+  await until(async () => Boolean((card = await page())), 90000);
+  if (!card) return why("the To-do card's page did not come");
+  // The card may be made again (the dashboard that came with joining): then its new page is asked.
+  pc.todo = {
+    run: async (expression) => {
+      if (card.gone) await until(async () => Boolean((card = (await page()) || card) && !card.gone), 20000);
+      return card.run(expression);
+    },
+  };
   console.log(`       (${name} started in ${((Date.now() - began) / 1000).toFixed(1)} s)`);
   // The Claude usage card: its `days` are each computer's own ("sync": "device").
   if (USAGE) await until(async () => Boolean((pc.usage = await page("glyx.claude-usage", "true"))), 40000);
@@ -226,21 +241,19 @@ async function syncPage(pc, shot, end = false) {
   if (png) fs.writeFileSync(`${process.env.GLYX_SHOT}-${shot}.png`, Buffer.from(png, "base64"));
 }
 
-// ---- Settings › Sync as a person uses it: while off, one way is chosen first, then its fields ----
+// ---- Settings › Sync as a person uses it: while off, the way it works and start or join, then the fields of those ----
 const inPage = (pc, js) => pc.shell.run(`(() => { const all = [...document.querySelectorAll(".appset .sync-page button, .appset .sync-page input")]; ${js} })()`);
 /**
- * On the page of a computer that does not sync: answers where (`way`: server, folder) and whether
- * it starts or joins (`step`), and on a server with what (`using`: account, none, code); true once
- * their form shows, and only after both were asked with no field on show.
+ * On the page of a computer that does not sync: picks the way it works (`way`: server, folder),
+ * whether it starts or joins (`step`), and on a server with what (`using`: account, none, code);
+ * true once their form shows, all three ways and both steps on show.
  */
 async function chooseWay(pc, way, step, using) {
   await syncPage(pc);
   const q = (sel) => pc.shell.run(`!!document.querySelector('.appset .sync-page ${sel}')`);
-  // Start or join first, with nothing to type yet; then where (Glyx's server unless another is
-  // picked) and how, in the short form that follows (sync-settings.js off).
   if (!(await until(async () => (await q(`[data-step="${step}"]`)) === true, 8000))) return false;
   const steps = await pc.shell.run(`document.querySelectorAll(".appset .sync-page [data-step]").length`);
-  const before = await pc.shell.run(`document.querySelectorAll(".appset .sync-page input").length`);
+  const ways = await pc.shell.run(`document.querySelectorAll(".appset .sync-page [data-way]").length`);
   await pc.shell.run(`document.querySelector('.appset .sync-page [data-step="${step}"]').click()`);
   if (!(await until(async () => (await q(`[data-way="${way}"]`)) === true, 8000))) return false;
   await pc.shell.run(`document.querySelector('.appset .sync-page [data-way="${way}"]').click()`);
@@ -248,7 +261,7 @@ async function chooseWay(pc, way, step, using) {
     await until(async () => (await q(`[data-using="${using}"]`)) === true, 8000);
     await pc.shell.run(`document.querySelector('.appset .sync-page [data-using="${using}"]')?.click()`);
   }
-  return steps === 2 && before === 0 && until(async () => (await q("input")) === true, 8000);
+  return steps === 2 && ways === 3 && until(async () => (await q("input")) === true, 8000);
 }
 /** Types into the field of the page named `label` (a switch: turned on or off); false when there is none. */
 const fill = (pc, label, value) => inPage(pc, `const i = all.find((x) => x.tagName === "INPUT" && x.getAttribute("aria-label") === ${JSON.stringify(label)});
@@ -321,7 +334,7 @@ if (process.env.GLYX_SYNC_FOLDER) {
   await office.type("Written at the office");
   await home.type("Was at home already");
   check(await office.has("Written at the office") && await home.has("Was at home already"), "each has a task of its own");
-  check(await chooseWay(office, "folder", "start"), "Settings › Sync, off, asks where and whether to start or join first; then only the folder's form");
+  check(await chooseWay(office, "folder", "start"), "Settings › Sync, off, shows the three ways and whether to start or join; the folder's form with it");
   check(await fill(office, "Folder", shared), "the office types the folder");
   if (process.env.GLYX_SHOT) {
     // A picture of the page while sync is off, the folder's way chosen.
@@ -358,11 +371,11 @@ if (process.env.GLYX_SYNC_FOLDER) {
   check(await until(async () => ((await office.status()).joined || []).some((j) => j.name === "HOME" && j.via === "code"), 30000), "the office says that HOME joined, with the group's code", (await office.status()).joined);
 
   await syncPage(office, "folder");
-  const seen = () => office.shell.run(`[...document.querySelectorAll(".appset .as-label, .appset .as-group > h4, .appset .as-group > p")].map((n) => n.textContent.trim())`);
+  const seen = () => office.shell.run(`[...document.querySelectorAll(".appset .as-label, .appset .as-group h4, .appset .as-group > p")].map((n) => n.textContent.trim())`);
   check(await until(async () => {
     const have = (await seen()) || [];
-    return ["Computers", "OFFICE (this computer)", "HOME", "glyx.todo"].every((w) => have.includes(w)) && have.some((l) => l.startsWith("Through the folder ")) && !have.includes("Password");
-  }, 15000), "Settings shows the folder and both computers, and no password to change", await seen());
+    return ["Computers", "OFFICE (this computer)", "HOME", "Your folder", "Group's code", "Manage synced data"].every((w) => have.includes(w)) && !have.includes("Account");
+  }, 15000), "Settings shows the folder and both computers, and no account", await seen());
   check(office.shell.errors.length === 0, "the shell threw nothing", office.shell.errors.slice(0, 3));
   await office.shell.run(`document.querySelector('.appset button[aria-label="Close"]')?.click()`);
   const noAccount = await office.invoke("sync_password", { old: "anything", recovery: null, password: "a new password" });
@@ -559,26 +572,31 @@ check(await until(async () => (await offline()).every((s) => s === "ok"), 20000)
 console.log("Settings › Sync");
 await syncPage(office, "top");
 if (process.env.GLYX_SHOT) {
-  // The dialog that changes the password, opened and dismissed.
+  // The account's page, and the dialog that changes the password, opened and dismissed.
+  await office.shell.run(`document.querySelector('.appset [data-view="account"]')?.click()`);
+  await sleep(700);
   await office.shell.run(`[...document.querySelectorAll(".appset .sync-page button")].find((b) => b.textContent.trim() === "Change…")?.click()`);
   await sleep(700);
   const png = (await office.shell.call("Page.captureScreenshot", { format: "png" })).result?.data;
   if (png) fs.writeFileSync(`${process.env.GLYX_SHOT}-password.png`, Buffer.from(png, "base64"));
   await office.shell.run(`[...document.querySelectorAll(".pin-form button")].find((b) => b.textContent.trim() === "Cancel")?.click()`);
+  await office.shell.run(`document.querySelector(".appset .sp-back")?.click()`);
   await sleep(300);
 }
-const labels = () => office.shell.run(`[...document.querySelectorAll(".appset .as-label, .appset .as-group > h4")].map((n) => n.textContent.trim())`);
+const labels = () => office.shell.run(`[...document.querySelectorAll(".appset .as-label, .appset .as-group h4")].map((n) => n.textContent.trim())`);
 check(await until(async () => {
   const have = (await labels()) || [];
-  return ["New in your group", "HOME joined", "Computers", "Where each widget's data goes", "OFFICE (this computer)", "HOME", "glyx.todo", "Activity"].every((w) => have.includes(w));
-}, 15000), "lists both computers and what syncs, and says that HOME is new", await labels());
+  return ["Waiting for you", "HOME joined", "The way it works", "Your own server", "Computers", "OFFICE (this computer)", "HOME", "Manage synced data", "Account", "Activity"].every((w) => have.includes(w));
+}, 15000), "says the way it works, lists both computers, and says that HOME is new", await labels());
 const buttons = (await office.shell.run(`[...document.querySelectorAll(".appset .sync-page button")].map((b) => b.textContent.trim())`)) || [];
 // Another computer's Rename, Replace and Remove are under its ⋯ button (sync-settings.js).
-check(["Check", "Earlier versions…", "⋯", "Not me: remove it"].every((b) => buttons.includes(b)), "with a check, earlier versions, and another computer's ⋯ menu", buttons);
+check(["Change it…", "Look…", "⋯", "Not me: remove it"].every((b) => buttons.includes(b)), "with a way to change it, earlier versions, and another computer's ⋯ menu", buttons);
 await office.shell.run(`[...document.querySelectorAll(".appset .sync-page button")].find((b) => b.textContent.trim() === "OK")?.click()`);
-check(await until(async () => !(await came()) && !((await labels()) || []).includes("New in your group"), 10000), "seen, the note of the new computer goes", (await office.status()).joined);
+check(await until(async () => !(await came()) && !((await labels()) || []).includes("HOME joined"), 10000), "seen, the note of the new computer goes", (await office.status()).joined);
 // The versions of the list, in their dialog.
-await office.shell.run(`[...document.querySelectorAll(".appset .sync-page button")].find((b) => b.textContent.trim() === "Earlier versions…")?.click()`);
+await office.shell.run(`[...document.querySelectorAll(".appset .sync-page button")].find((b) => b.textContent.trim() === "Look…")?.click()`);
+await until(async () => (await office.shell.run(`!!document.querySelector(".modal select")`)) === true, 5000);
+await office.shell.run(`(() => { const s = document.querySelector(".modal select"); if (s.value !== "glyx.todo") (s.value = "glyx.todo", s.dispatchEvent(new Event("change"))); })()`);
 const inDialog = () => office.shell.run(`[...document.querySelectorAll(".modal .sync-version-head span")].map((n) => n.textContent.trim())`);
 check(await until(async () => ((await inDialog()) || []).some((l) => /written on (OFFICE|HOME)$/.test(l)), 10000), "the dialog lists them with the computer that wrote each", await inDialog());
 // Look: the old list as rows of its tasks' text, the raw text behind Show raw.
@@ -596,8 +614,11 @@ if (process.env.GLYX_SHOT) {
   if (png) fs.writeFileSync(`${process.env.GLYX_SHOT}-versions.png`, Buffer.from(png, "base64"));
 }
 await office.shell.run(`document.querySelector(".modal .d-head .ibtn")?.click()`);
+// What sync did is a page of its own, with the check.
+await office.shell.run(`document.querySelector('.appset [data-view="activity"]')?.click()`);
+check(await until(async () => (await office.shell.run(`!!document.querySelector(".appset .sync-log-w")`)) === true, 8000), "Activity opens its page");
 const lines = (await office.shell.run(`[...document.querySelectorAll(".appset .sync-log-w")].map((n) => n.textContent.trim())`)) || [];
-check(lines.some((l) => l.startsWith("Sent glyx.todo")) && lines.some((l) => /^(Received|Merged) glyx\.todo .* · HOME$/.test(l)), "and what it sent and what it got from home", lines.slice(0, 8));
+check(lines.some((l) => l.startsWith("Sent To-do")) && lines.some((l) => /^(Received|Merged) To-do .* · HOME$/.test(l)), "and what it sent and what it got from home", lines.slice(0, 8));
 await syncPage(office, "end", true);
 // Nothing lost to a later change here (lists merge); the commands answer all the same.
 const lost = await office.invoke("sync_lost");
@@ -778,15 +799,31 @@ await office.type("Only at the office");
 check(await office.has("Only at the office"), "the office has its own task");
 await sleep(5000);
 check(!(await home.shown()).includes("Only at the office"), "home gets nothing written in the space", await home.shown());
-await syncPage(office, "spaces");
-const labelsNow = await office.shell.run(`[...document.querySelectorAll(".appset .as-label, .appset .as-group > h4")].map((n) => n.textContent.trim())`);
-check(["Spaces", "Everything", "Work"].every((w) => (labelsNow || []).includes(w)), "Settings › Sync lists the space", labelsNow);
-await closeSettings(office);
+console.log("Which computers have what, in Settings › Sync");
+await syncPage(office, "data");
+await until(async () => (await office.shell.run(`!!document.querySelector('.appset [data-view="data"]')`)) === true, 8000);
+await office.shell.run(`document.querySelector('.appset [data-view="data"]').click()`);
 const homeDevice = (await home.status()).member?.device;
-const cameIn = await office.invoke("sync_space_members", { id: space.ok, devices: [homeDevice] });
-check(!cameIn.error && await home.has("Only at the office", 40000), "home comes into the space and gets what it holds", [cameIn, await home.shown()]);
+const boxOf = (key, id) => `document.querySelector('.appset .sync-tick[data-key="${key}"][data-pc="${id}"]')`;
+const ticked = () => office.shell.run(`(() => { const b = ${boxOf("glyx.todo", homeDevice)}; return b && { on: b.checked, off: b.disabled, custom: document.querySelector('[data-mode="custom"]').getAttribute("aria-checked"),
+  cols: [...document.querySelectorAll(".appset .sync-grid thead th.pc")].map((n) => n.lastChild.textContent.trim()) }; })()`);
+check(await until(async () => Boolean(await ticked()), 10000), "the table opens");
+let cells = await ticked();
+check(cells?.on === false && cells.off === false && cells.custom === "true" && cells.cols.join() === "OFFICE,HOME", "a column for each computer, and To-do not on HOME", cells);
+await office.shell.run(`${boxOf("glyx.todo", homeDevice)}.click()`);
+const bar = await office.shell.run(`document.querySelector(".appset .sync-save")?.textContent`);
+check(/To-do goes to HOME\./.test(bar || ""), "ticked, it says what Apply does", bar);
+if (process.env.GLYX_SHOT) {
+  await sleep(400);
+  const png = (await office.shell.call("Page.captureScreenshot", { format: "png" })).result?.data;
+  if (png) fs.writeFileSync(`${process.env.GLYX_SHOT}-data.png`, Buffer.from(png, "base64"));
+}
+await press(office, "Apply");
+check(await home.has("Only at the office", 40000), "applied, home gets it back", await home.shown());
+check(await until(async () => (await office.shell.run(`!document.querySelector(".appset .sync-save")`)) === true, 8000), "and nothing is left to apply");
+await closeSettings(office);
 const listedSpaces = (await office.invoke("sync_spaces")).ok;
-check(listedSpaces?.spaces?.[0]?.members?.length === 2 && listedSpaces?.plugins?.["glyx.todo"] === space.ok, "the space lists both computers, and To-do in it", listedSpaces);
+check(listedSpaces?.plugins?.["glyx.todo"] === "", "on every computer is Everything again, not a space of all of them", listedSpaces);
 
 if (!external) {
   console.log("Quit while the line hangs");

@@ -4,8 +4,19 @@ All notable changes to Glyx. The release workflow publishes the section of a ver
 
 ## [Unreleased]
 
+### Settings
+
+- *Sync* and *Backup* are two pages now. Sync keeps your computers the same: what you delete on one goes on the others. Backup keeps older copies to restore, and needs no other computer. *Widget data* keeps the map, each widget's data and *Clean up*.
+- *Sync*, before it is on, shows its three ways side by side: Glyx's server, your own server, or a folder, each with where your data is kept, whether it needs an account, how fast it is and how a computer is added. Glyx's server is chosen, so *Start syncing* is still one click.
+- *Sync › Manage synced data* is a table with a column for each computer. Untick a computer to keep a widget's data, or one To-do list, off it; *Apply* says what will happen, and Windows Hello asks once for all of it. It takes the place of *Spaces* and of the list for each widget; what you set there still holds.
+- *Customize…* before you start syncing: what you untick stays on this computer and is never sent.
+- *Sync* puts what needs an answer from you at the top, and the account and the log on pages of their own. *Change it…* helps you move to another way.
+- *Backup* says when the newest backup was made and where copies are kept: this computer, another disk, and off this computer through sync.
+- The search of Settings is in the middle of its top bar.
+
 ### Security
 
+- *Sync*: a computer you remove no longer gets what is written later in data you put on some computers only. Only the group's key changed on a removal, not the key of that data, so through a folder it could still open, the removed computer could go on reading it. Computers removed before this update are put right when Glyx starts. Update Glyx on every computer.
 - *Git*: looking at a repository no longer runs the content filters its own config names. A folder from someone else with a `filter` in its `.git/config` had that program run by the status the app reads every few seconds. Staging or checking out a file still runs them, as any git client does, and Git LFS works as before.
 - A key or a private calendar link you typed in a widget's settings could come back to that widget's page: a `webcal://` link in the address an answer came from, a key with capital letters in the message that refuses an address. Both are replaced by their stand-in now.
 - A skin of a package could get a rule of its own past the check that keeps a skin's CSS to its own cards, through a picture's address written with a `)` inside its quotes.

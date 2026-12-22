@@ -1,7 +1,7 @@
 //! A second copy of the backups, somewhere else (docs/data-safety.md §2.4): another disk, a NAS
 //! share, a synced folder. The backups beside glyx.yml are on the disk the data is on, unless
 //! the user moved the config folder; a disk that fails takes both. With a folder chosen in
-//! Settings › Data & backups (`backupMirror` in this computer's prefs), every backup written is
+//! Settings › Backup (`backupMirror` in this computer's prefs), every backup written is
 //! copied to `<folder>\Glyx backup\`, with glyx.yml as it is now, and what Glyx pruned here goes
 //! there too. Only files with the names Glyx gives its own are ever written there, and only the
 //! ones this computer put there are ever deleted: a folder that holds another Glyx's second copy

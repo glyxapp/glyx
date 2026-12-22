@@ -90,7 +90,7 @@ const STR = {
   dlFailed: { en: "Could not download the {lang} words. Glyx will try again when you're online.", vi: "Không tải được bộ từ {lang}. Glyx sẽ thử lại khi có mạng." },
   dlWait: { en: "The words of {level} come with the {lang} pack, which downloads in a moment.", vi: "Từ của {level} có trong gói {lang}, sẽ được tải ngay." },
   // The pack cannot come: these do not wait for it.
-  dlBroken: { en: "The {lang} pack on this computer could not be read. Download it again in Settings › Data & backups › Downloaded packs.", vi: "Không đọc được gói {lang} trên máy này. Hãy tải lại ở Cài đặt › Dữ liệu & sao lưu › Gói dữ liệu đã tải." },
+  dlBroken: { en: "The {lang} pack on this computer could not be read. Download it again in Settings › Widget data › Downloaded packs.", vi: "Không đọc được gói {lang} trên máy này. Hãy tải lại ở Cài đặt › Dữ liệu widget › Gói dữ liệu đã tải." },
   dlNoList: { en: "Could not read the list of downloaded packs. Restart Glyx to try again.", vi: "Không đọc được danh sách gói đã tải. Mở lại Glyx để thử lại." },
   dlNone: { en: "The words of {level} come with the {lang} pack, which this version of Glyx does not offer.", vi: "Từ của {level} có trong gói {lang}, nhưng phiên bản Glyx này không có gói đó." },
   // The study screen (drawStudy).

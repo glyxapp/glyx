@@ -201,6 +201,11 @@ impl Engine {
         self.keys_in(self.space_for(plugin, key, decls).as_deref()).map(|k| k.name(plugin, key))
     }
 
+    #[cfg(test)]
+    pub fn block_name_for_test(&self, plugin: &str, key: &str) -> Option<String> {
+        self.name_for(plugin, key, &self.storage.decls(plugin))
+    }
+
     /// `plain` sealed for block `name` in space `space` (None: Everything, format 1).
     pub(super) fn seal_in(&self, space: Option<&str>, name: &str, plain: &[u8]) -> Option<Vec<u8>> {
         match space {
@@ -431,7 +436,7 @@ impl Engine {
         self.send_list().map_err(failed)?;
         if cut {
             self.reseal_space(&id).map_err(failed)?;
-            self.did("resealed", "", &id, "");
+            self.did("space key", "", "", "");
         }
         Ok(id)
     }

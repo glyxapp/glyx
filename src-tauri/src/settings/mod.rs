@@ -3,7 +3,7 @@
 //! is refused when the file changed on disk since the UI read it.
 //!
 //! `patch` applies the patches to glyx.yml, `backups` keeps and brings back its earlier
-//! versions, and `data` is Settings › Data & backups (folders, sizes, clean-up).
+//! versions, and `data` is Settings › Widget data (folders, sizes, clean-up).
 
 pub mod backups;
 pub mod data;
@@ -462,7 +462,7 @@ pub(crate) fn widget_keys(rt: &crate::state::Runtime) -> Vec<Placed> {
         .collect()
 }
 
-/// Puts a removed widget back (Undo after Remove, or Restore in Settings › Data & backups;
+/// Puts a removed widget back (Undo after Remove, or Restore in Settings › Widget data;
 /// docs/widget-data.md §8.4): its object in glyx.yml, at `at` ({ page, index }) or where it
 /// was, with `id` written in, then what it stored, from the trash. With `asId` it comes back
 /// under that id instead. ID_TAKEN when a widget has the id now; CONFLICT when glyx.yml changed

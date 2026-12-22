@@ -157,12 +157,12 @@ if (shots) {
 }
 
 console.log("Settings");
-// Settings › Data lists the packs.
+// Settings › Widget data lists the packs.
 await shell.run(`document.querySelector("#btnMore")?.click(), document.querySelector('.act-menu [data-more="settings"]')?.click()`);
 await sleep(800);
-await shell.run(`[...document.querySelectorAll("button, a, [role=tab]")].find((b) => b.textContent.trim().startsWith("Data"))?.click()`);
+await shell.run(`document.querySelector('.as-link[data-for="data"]')?.click()`);
 const listed = await until(async () => /Downloaded packs[\s\S]*Japanese[\s\S]*a widget uses it/.test((await shell.run("document.body.innerText")) || ""), 10000);
-check(listed, "Settings › Data lists the packs, the Japanese one in use");
+check(listed, "Settings › Widget data lists the packs, the Japanese one in use");
 if (shots) {
   await shell.run(`[...document.querySelectorAll(".as-group, section, fieldset")].find((g) => /Downloaded packs/.test(g.textContent))?.scrollIntoView(); [...document.querySelectorAll("*")].find((n) => n.childElementCount === 0 && n.textContent.trim() === "Downloaded packs")?.scrollIntoView()`);
   await sleep(500);

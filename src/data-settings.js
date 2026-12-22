@@ -1,17 +1,18 @@
-// Settings › Data & backups (docs/settings.md §7.2, docs/data-safety.md): where your things are and
-// how they are backed up, drawn as a map (data-overview.js); the backups in one group, a tab each
-// (data-backups.js); what widgets keep, a row per widget with one menu for its actions; what can be
-// cleaned up; and the sealed files (data-seals.js), folded.
+// Settings › Widget data and Settings › Backup (docs/settings.md §7.2, docs/data-safety.md). Widget
+// data: where your things are, drawn as a map (data-overview.js); what widgets keep, a row per widget
+// with one menu for its actions; what can be cleaned up. Backup: how the backups stand, where they
+// are kept and what can be restored (data-backups.js); and the sealed files (data-seals.js), folded.
 
 import { readHead, takenIds, restoreWidget } from "./config.js";
 import { menuItem, popMenu } from "./context-menu.js";
-import { dataBackups, mirrorRow, showTab } from "./data-backups.js";
+import { backupPlaces, backupState, dataBackups, mirrorRow, showTab } from "./data-backups.js";
 import { dataOverview } from "./data-overview.js";
 import { dataSeals } from "./data-seals.js";
 import { ask, modal } from "./dialog.js";
 import { pageTo, paged } from "./pager.js";
 import { h, icon } from "./dom.js";
 import { t } from "./i18n.js";
+import { footLink, headed } from "./settings-parts.js";
 import { text } from "./text.js";
 
 // A table from Settings › Data (docs/data-tables.md §9): its module loads when one is opened.
@@ -19,19 +20,23 @@ const openTable = (env, x, e, title) => import("./table-editor.js").then((m) => 
 // The Downloaded packs rows' listener of glyx-packs (packRows()).
 let packsListener = null;
 
+/** Settings › Backup: its groups (`ctx` as dataPage's). */
+export const backupPage = (ctx) => dataPage(ctx, "backups");
+
 /**
- * The page's groups.
+ * The page's groups: Widget data's, or (`part` "backups") Backup's.
  * @param {{ s: object, env: object, group: Function, item: Function, build(): void, close(): void, cancel(): void,
  *   unsaved(): boolean, go(page: string): void, shown: Set<string>, focus: { plugin: string | null } }} ctx
  * `shown`: the plugins (and "@trash", "@packs", "@sealed") opened, kept across build();
  * `focus.plugin`: the plugin whose row the list scrolls to once storage_info has answered.
  */
-export function dataPage(ctx) {
+export function dataPage(ctx, part = "data") {
   const { s, env, group, item, build, close, cancel } = ctx;
   const shownData = ctx.shown;
-  return data();
+  return part === "backups" ? backups() : data();
 
-  function data() {
+  /** What both pages ask the host, once for all their groups. */
+  function asked() {
     const loading = () => h("div", { class: "as-row as-empty" }, t("Loading…"));
     // Asked once for the map and the groups under it.
     const got = {
@@ -44,41 +49,17 @@ export function dataPage(ctx) {
     };
     // Each is read where it is used; one that fails says so there, not as an unhandled rejection here.
     for (const p of Object.values(got)) p.catch(() => {});
-    const widgetData = withActions(group(t("Widget data"), t("What widgets keep on this computer, the largest first."), loading()),
+    const ui = { group, item, loading, rebuild: () => build(), bytes, madeAt, describeChanges, heldRows, waits, go: ctx.go };
+    return { loading, got, ui };
+  }
+
+  function data() {
+    const { loading, got, ui } = asked();
+    const widgetData = headed(group(t("Each widget's data"), t("What widgets keep on this computer, the largest first."), loading()),
       h("button", { class: "btn small", title: t("Saves what you made in widgets, with glyx.yml, to a file another computer can import."),
         onclick: () => exportData() }, t("Export…")),
       h("button", { class: "btn small", title: t("Merges such a file into what is here; it never deletes anything."), onclick: () => importData() }, t("Import…")));
     const cleanup = group(t("Clean up"), t("Frees space Glyx can do without. Nothing here touches glyx.yml."), loading());
-    // Read with the list, as storage_info measures every folder first.
-    const backupBox = h("input", { type: "checkbox", class: "f-switch", disabled: true });
-    const backupRow = item(t("Back up your data with the config"),
-      t("Your tasks, known words and saved stories go into the backups beside glyx.yml, so Restore can bring them back too."), backupBox, { now: true });
-    // This computer's data backups (Clean up), once storage_info has counted them.
-    let ownBackups = null;
-    env.invoke("data_backup", { on: null }).then((on) => {
-      backupBox.checked = on;
-      backupBox.disabled = false;
-    }).catch(() => {});
-    backupBox.onchange = async () => {
-      backupBox.disabled = true;
-      const want = backupBox.checked;
-      backupBox.checked = await env.invoke("data_backup", { on: want }).catch((e) => (env.notify(e?.message || String(e)), !want));
-      backupBox.disabled = false;
-      // Turning it off stops new ones; the ones made stay in the config folder until deleted.
-      const n = ownBackups?.count || 0, v = { n, size: bytes(ownBackups?.size || 0) };
-      if (!want && !backupBox.checked && n) {
-        const q = n === 1 ? t("Also delete the 1 data backup this computer already made ({size})?", v)
-          : t("Also delete the {n} data backups this computer already made ({size})?", v);
-        const why = n === 1
-          ? t(
-            "It stays in the config folder beside glyx.yml, which may be synced to other computers, until you delete it (Clean up). Without it, Restore cannot bring back this computer's data.")
-          : t(
-            "They stay in the config folder beside glyx.yml, which may be synced to other computers, until you delete them (Clean up). Without them, Restore cannot bring back this computer's data.");
-        clean([ownBackups], `${q} ${why}`, t("Delete"), t("Keep"));
-      }
-    };
-    const ui = { group, item, loading, rebuild: () => build(), bytes, madeAt, describeChanges, heldRows, waits };
-    const backups = dataBackups(env, { ...ui, restoreConfig: (name) => restore(name), switchRow: backupRow }, got);
     const overview = dataOverview(env, {
       ...ui, configPath: s.path, go: ctx.go,
       issues: (info) => [...readOnlyRows(info), ...oldDataRows(info)],
@@ -90,12 +71,11 @@ export function dataPage(ctx) {
       mirrorRow: (m) => mirrorRow(env, ui, m),
       showBackups: (tab) => {
         showTab(tab);
-        build();
-        document.getElementById("as-backups")?.scrollIntoView({ block: "start", behavior: "smooth" });
+        ctx.go("backups");
+        document.getElementById("as-backups")?.scrollIntoView({ block: "start" });
       },
     }, got);
     got.info.then((info) => {
-      ownBackups = info.items.find((x) => x.kind === "data-backups") || null;
       widgetData.querySelector(".as-card").replaceChildren(...dataRows(info));
       const card = cleanup.querySelector(".as-card");
       const rows = [...cacheRows(info), ...cleanRows(info.items)];
@@ -112,16 +92,42 @@ export function dataPage(ctx) {
     }).catch((e) => {
       for (const g of [widgetData, cleanup]) g.querySelector(".as-card").replaceChildren(h("div", { class: "as-row as-empty" }, e?.message || String(e)));
     });
-    return [overview, backups, widgetData, cleanup, fold(dataSeals(env, { group, item }), "@sealed")];
+    return [overview, widgetData, cleanup, footLink(t("Looking for an older copy to restore?"), t("Open Backup"), () => ctx.go("backups"))];
   }
 
-  /** `buttons` on the line of group `g`'s name, at its end. */
-  function withActions(g, ...buttons) {
-    const head = g.querySelector("h4");
-    const line = h("div", { class: "as-ghead" });
-    head.before(line);
-    line.append(head, h("div", { class: "as-btns" }, ...buttons));
-    return g;
+  function backups() {
+    const { got, ui } = asked();
+    // Whether what widgets keep is backed up on its own, every day it changes (backup.rs).
+    const backupBox = h("input", { type: "checkbox", class: "f-switch", disabled: true, "aria-label": t("Automatic") });
+    // This computer's data backups, once storage_info has counted them.
+    let ownBackups = null;
+    got.info.then((info) => (ownBackups = info.items.find((x) => x.kind === "data-backups") || null)).catch(() => {});
+    env.invoke("data_backup", { on: null }).then((on) => {
+      backupBox.checked = on;
+      backupBox.disabled = false;
+    }).catch(() => {});
+    backupBox.onchange = async () => {
+      backupBox.disabled = true;
+      const want = backupBox.checked;
+      backupBox.checked = await env.invoke("data_backup", { on: want }).catch((e) => (env.notify(e?.message || String(e)), !want));
+      backupBox.disabled = false;
+      // Turning it off stops new ones; the ones made stay in the config folder until deleted.
+      const n = ownBackups?.count || 0, v = { n, size: bytes(ownBackups?.size || 0) };
+      if (!want && !backupBox.checked && n) {
+        const q = n === 1 ? t("Also delete the 1 data backup this computer already made ({size})?", v)
+          : t("Also delete the {n} data backups this computer already made ({size})?", v);
+        const why = n === 1
+          ? t(
+            "It stays beside glyx.yml, which may be synced to other computers, until you delete it (Widget data › Clean up). Without it, Restore cannot bring back this computer's data.")
+          : t(
+            "They stay beside glyx.yml, which may be synced to other computers, until you delete them (Widget data › Clean up). Without them, Restore cannot bring back this computer's data.");
+        await clean([ownBackups], `${q} ${why}`, t("Delete"), t("Keep"));
+      }
+      build();
+    };
+    return [backupState(env, ui, got, backupBox), backupPlaces(env, ui, got), dataBackups(env, { ...ui, restoreConfig: (name) => restore(name) }, got),
+      fold(dataSeals(env, { group, item }), "@sealed"),
+      footLink(t("Want the same data on several computers?"), t("Open Sync"), () => ctx.go("sync"))];
   }
 
   /** A row of one line: its name, then what it is and how big, then its button; `tip` says more on hover. */
@@ -438,7 +444,7 @@ export function dataPage(ctx) {
     const plugins = info.items.filter((x) => x.kind === "widget").sort((a, b) => b.size - a.size);
     const largest = plugins[0]?.size || 1;
     const groups = plugins.map((x) => pluginRows(x, x.size / largest));
-    // A page at a time (pager.js); a card's "Open Settings › Data & backups" opens at its widget's page.
+    // A page at a time (pager.js); a card's "Open Settings › Widget data" opens at its widget's page.
     const focus = plugins.findIndex((x) => x.plugin === ctx.focus.plugin);
     if (focus >= 0) pageTo("widget-data", focus);
     if (groups.length) rows.push(paged("widget-data", groups, { name: t("Widget data") }));

@@ -57,8 +57,9 @@ import statusText from "./status-text.js";
 import syncAccount from "./sync-account.js";
 import syncCodes from "./sync-codes.js";
 import syncLook from "./sync-look.js";
+import syncData from "./sync-data.js";
 import syncSettings from "./sync-settings.js";
-import syncSpaces from "./sync-spaces.js";
+import syncSetup from "./sync-setup.js";
 import syncStrip from "./sync-strip.js";
 import tabMenu from "./tab-menu.js";
 import tableCsv from "./table-csv.js";
@@ -130,7 +131,8 @@ export default Object.assign(
   syncCodes,
   syncLook,
   syncSettings,
-  syncSpaces,
+  syncData,
+  syncSetup,
   syncStrip,
   tabMenu,
   tableCsv,

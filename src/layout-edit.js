@@ -77,7 +77,7 @@ const widgetsOf = (pages) => pages.flatMap((p) => p.widgets || []);
  * order of the pages and their lists, so putting them back one by one lands each where it was.
  * `original` is the file's pages, `startIds` their widgets' ids in order, and `pages` the
  * editor's, each marked with `__pi`, its index in `original`. One of a page removed with it has
- * nowhere to go back to: Settings › Data & backups has it.
+ * nowhere to go back to: Settings › Widget data has it.
  */
 export function removedWidgets(original, startIds, pages, plugins = {}) {
   const kept = new Set(widgetsOf(pages).map((w) => w.__id));

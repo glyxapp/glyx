@@ -67,7 +67,7 @@ export function setPageProfile(pages, pi, env, id) {
 
 /**
  * Deletes page `pi` of `pages` from glyx.yml after asking, as the layout editor's × does: what its
- * widgets stored stays in Settings › Data & backups. The last page cannot go. `env`: settingsEnv
+ * widgets stored stays in Settings › Widget data. The last page cannot go. `env`: settingsEnv
  * (invoke, notify); `shift()` moves the page shown off it and returns how to move it back.
  */
 export async function deletePage(pages, pi, env, shift) {
@@ -75,8 +75,8 @@ export async function deletePage(pages, pi, env, shift) {
   if (!page || pages.length < 2) return;
   const n = (page.widgets || []).length;
   const q = !n ? t("Delete page \"{name}\"?", { name: page.name })
-    : n === 1 ? t("Delete page \"{name}\" and its widget? What the widget stored stays in Settings › Data & backups.", { name: page.name })
-    : t("Delete page \"{name}\" and its {n} widgets? What the widgets stored stays in Settings › Data & backups.", { name: page.name, n });
+    : n === 1 ? t("Delete page \"{name}\" and its widget? What the widget stored stays in Settings › Widget data.", { name: page.name })
+    : t("Delete page \"{name}\" and its {n} widgets? What the widgets stored stays in Settings › Widget data.", { name: page.name, n });
   if ((await ask(q, [[t("Delete"), "danger", true], [t("Keep"), "", false]])) !== true) return;
   // The page is found by its place in glyx.yml, which is only right while it still has its name there.
   // A widget shown again on another page moves there (config.js removePage).

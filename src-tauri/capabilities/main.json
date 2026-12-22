@@ -86,6 +86,7 @@
     "allow-sync-space-members",
     "allow-sync-space-rename",
     "allow-sync-assign",
+    "allow-sync-spread",
     "allow-sync-collections",
     "allow-sync-collection",
     "allow-sync-outside",

@@ -40,7 +40,7 @@ The first build takes a few minutes. `docker compose logs` should say `glyx-sync
 
 ## 3. Connect Glyx
 
-On the first computer, *Settings › Sync*: choose **Start a new group**, set **Where** to **Another server** and type `https://sync.your-domain`, then make an account or go without one. Keep the recovery key it shows. On the others, **Join a group** on the same server: sign in, or type an invite made on the first one (*Computers › Add a computer*).
+On the first computer, *Settings › Sync*: choose **Your own server**, leave **Start a new group** chosen and type `https://sync.your-domain`, then make an account or go without one. Keep the recovery key it shows. On the others, **Your own server**, **Join a group** and the same address: sign in, or type an invite made on the first one (*Computers › Add a computer*).
 
 ## Who may use it
 

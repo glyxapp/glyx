@@ -1,4 +1,4 @@
-//! Settings › Data & backups: where config and data live and how big they are, cleaning up
+//! Settings › Widget data: where config and data live and how big they are, cleaning up
 //! what widgets left, merging a key into another, and moving the data folder.
 
 use super::*;
@@ -128,7 +128,7 @@ pub(crate) fn decls_of(plugin: &str, installed: Option<&crate::plugins::Plugin>,
     crate::plugins::decls_from_raw(plugin, data.get("@meta").and_then(|m| m.get("decl")).unwrap_or(&Value::Null))
 }
 
-/// One plugin's row of Settings › Data & backups › Widget data (docs/widget-data.md §8.7): its
+/// One plugin's row of Settings › Widget data (docs/widget-data.md §8.7): its
 /// size by kind, and an entry per stored key, the widgets' own keys and cache grouped by widget.
 /// `widgets` are its widgets on the dashboard ({ id, title, page }); `installed`, its manifest
 /// when it is installed. A mini app's own instance (`@app:<plugin>`, docs/extension-kinds.md
@@ -407,7 +407,7 @@ pub fn storage_clean(app: AppHandle, state: State<'_, AppState>, id: String) -> 
     Ok(Vec::new())
 }
 
-/// Settings › Data & backups › Merge…: one row of a state whose key has a pattern (a To-do list
+/// Settings › Widget data › Merge…: one row of a state whose key has a pattern (a To-do list
 /// no widget shows any more) merged into another row of that state, `into`, or moved under a new
 /// name, by the rules of an import (docs/widget-data.md §8.7, §9.4); then it is deleted. Returns
 /// the plugin's widgets to reload, as storage_clean does.

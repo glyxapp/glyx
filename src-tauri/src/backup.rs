@@ -52,7 +52,7 @@ pub const SNAPSHOT_FORMAT: &str = "glyx-data";
 
 // ---- Snapshots with the config backups (§8.8) ----
 
-/// Whether the user's data goes with the config backups (Settings › Data & backups, on unless
+/// Whether the user's data goes with the config backups (Settings › Backup, on unless
 /// turned off). This computer's own setting (`state\prefs.json`), as the config folder may be
 /// synced to others.
 pub fn backs_up_data(data_root: &Path) -> bool {
@@ -921,7 +921,7 @@ pub fn bundle(storage: &Storage, plugins: &HashMap<String, Plugin>, config: Opti
     })
 }
 
-/// Writes a bundle of the user's data where the user picks (Settings › Data & backups › Export…,
+/// Writes a bundle of the user's data where the user picks (Settings › Widget data › Export…,
 /// or one row's Export): `state` adds the places and marks; `only` ([{ plugin, key }], storage
 /// keys) makes it a bundle of those rows, without glyx.yml. Returns where it went, or null when
 /// the user cancelled.
@@ -954,7 +954,7 @@ pub async fn data_export(app: AppHandle, state: Option<bool>, only: Option<Vec<V
     Ok(Some(path.to_string_lossy().into_owned()))
 }
 
-/// Settings › Data & backups › Import…: a file the user picks goes through the same import as a
+/// Settings › Widget data › Import…: a file the user picks goes through the same import as a
 /// file dropped on the window (import.rs), which shows what it would change. False when cancelled.
 #[tauri::command]
 pub async fn data_import_pick(app: AppHandle) -> CallResult<bool> {
@@ -1078,7 +1078,7 @@ pub fn data_restore(app: AppHandle, state: State<'_, AppState>, name: String, ta
     Ok(out)
 }
 
-/// Settings › Data backups › Back up now: `take`, whatever the clock says. False when nothing of
+/// Settings › Backup › Back up now: `take`, whatever the clock says. False when nothing of
 /// the user's changed since this computer's newest, or the backups are turned off.
 #[tauri::command(async)]
 pub fn data_backup_now(state: State<'_, AppState>) -> CallResult<bool> {
