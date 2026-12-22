@@ -157,12 +157,58 @@ pub fn network() -> &'static str {
     }
 }
 
+/// How many of the questions a device of the network puts to the user (take a file or a text;
+/// pair) may be on screen at once, of each kind.
+const ASKS_ON_SCREEN: usize = 3;
+
+/// A place among the questions on screen, held until the dialog itself is answered or closed
+/// (it goes into the dialog's callback), not until the wait for its answer ends. The wait ends
+/// after a minute, or as the sender hangs up, while Windows' dialog stays: a device that asked
+/// and hung up over and over left one more dialog on screen each time, none ever closing.
+struct OnScreen(Arc<std::sync::atomic::AtomicUsize>);
+
+impl OnScreen {
+    fn take(open: &Arc<std::sync::atomic::AtomicUsize>) -> Option<Self> {
+        use std::sync::atomic::Ordering::SeqCst;
+        let mut n = open.load(SeqCst);
+        while n < ASKS_ON_SCREEN {
+            match open.compare_exchange(n, n + 1, SeqCst, SeqCst) {
+                Ok(_) => return Some(OnScreen(open.clone())),
+                Err(now) => n = now,
+            }
+        }
+        None
+    }
+}
+
+impl Drop for OnScreen {
+    fn drop(&mut self) {
+        self.0.fetch_sub(1, std::sync::atomic::Ordering::SeqCst);
+    }
+}
+
+/// Said when a question was answered with a yes that nobody waits for any more: the dialog
+/// stayed, its button did nothing, and nothing said why.
+fn too_late(app: &AppHandle) {
+    use tauri_plugin_dialog::DialogExt as _;
+    let text = crate::lang::say(
+        "The other device is no longer waiting for this answer: it stopped asking, or the time to answer ran out. Ask for it to be sent again.",
+        "Máy kia không còn chờ câu trả lời này: nó đã thôi hỏi, hoặc đã hết thời gian trả lời. Hãy nhờ gửi lại.",
+    );
+    app.dialog().message(text).title("Glyx").show(|_| {});
+}
+
 /// The question an incoming file is, in a dialog of Windows the host opens (never a page's).
 fn asker(app: AppHandle) -> Asker {
+    let open = Arc::new(std::sync::atomic::AtomicUsize::new(0));
     Arc::new(move |ask: Ask| {
         let app = app.clone();
+        let open = open.clone();
         Box::pin(async move {
             use tauri_plugin_dialog::{DialogExt as _, MessageDialogButtons, MessageDialogKind};
+            // As many as fit on screen are asked; one more is declined, as when nobody answers.
+            let Some(slot) = OnScreen::take(&open) else { return Answer::No };
+            let late = app.clone();
             let (tx, rx) = tokio::sync::oneshot::channel();
             if let Some(words) = &ask.text {
                 let from = ask.from.clone();
@@ -177,13 +223,16 @@ fn asker(app: AppHandle) -> Asker {
                 // A device that proved who it is may be taken from without asking again.
                 let Some(fp) = ask.proven.clone() else {
                     app.dialog().message(text).title(title).kind(MessageDialogKind::Info).buttons(MessageDialogButtons::OkCancelCustom(take, decline)).show(move |ok| {
-                        let _ = tx.send(ok);
+                        drop(slot);
+                        if tx.send(ok).is_err() && ok {
+                            too_late(&late);
+                        }
                     });
                     return rx.await.unwrap_or(false).into();
                 };
                 text.push_str(crate::lang::say("\n\nAlways from this device: its texts go straight into the chat from now on. You can stop that in Settings › Local network.", "\n\nLuôn nhận từ máy này: từ nay tin nhắn của máy này vào thẳng khung chat. Tắt được trong Cài đặt › Mạng nội bộ."));
                 drop((tx, rx));
-                let answer = ask_three(&app, text, title, take, decline).await;
+                let answer = ask_three(&app, text, title, take, decline, slot).await;
                 if answer == Answer::Always {
                     remember(&app, "textsFrom", fp);
                 }
@@ -214,13 +263,16 @@ fn asker(app: AppHandle) -> Asker {
             // A device that proved who it is may be taken from without asking again.
             let Some(fp) = ask.proven.clone() else {
                 app.dialog().message(text).title(title).kind(MessageDialogKind::Info).buttons(MessageDialogButtons::OkCancelCustom(accept, decline)).show(move |ok| {
-                    let _ = tx.send(ok);
+                    drop(slot);
+                    if tx.send(ok).is_err() && ok {
+                        too_late(&late);
+                    }
                 });
                 return rx.await.unwrap_or(false).into();
             };
             drop((tx, rx));
             text.push_str(crate::lang::say("\n\nAlways from this device: its files come in from now on without asking. You can stop that in Settings › Local network.", "\n\nLuôn nhận từ máy này: từ nay tệp của máy này được nhận luôn, không hỏi. Tắt được trong Cài đặt › Mạng nội bộ."));
-            let answer = ask_three(&app, text, title, accept, decline).await;
+            let answer = ask_three(&app, text, title, accept, decline, slot).await;
             if answer == Answer::Always {
                 remember(&app, "filesFrom", fp);
             }
@@ -230,10 +282,11 @@ fn asker(app: AppHandle) -> Asker {
 }
 
 /// Glyx's dialog with `yes`, *Always from this device* and `no`, for a device that proved who it is.
-async fn ask_three(app: &AppHandle, text: String, title: &str, yes: String, no: String) -> Answer {
+async fn ask_three(app: &AppHandle, text: String, title: &str, yes: String, no: String, slot: OnScreen) -> Answer {
     use tauri_plugin_dialog::{DialogExt as _, MessageDialogButtons, MessageDialogKind, MessageDialogResult as R};
     let always = crate::lang::say("Always from this device", "Luôn nhận từ máy này").to_string();
     let (y, a) = (yes.clone(), always.clone());
+    let late = app.clone();
     let (tx, rx) = tokio::sync::oneshot::channel();
     app.dialog()
         .message(text)
@@ -248,7 +301,10 @@ async fn ask_three(app: &AppHandle, text: String, title: &str, yes: String, no: 
                 R::Custom(s) if s == a => Answer::Always,
                 _ => Answer::No,
             };
-            let _ = tx.send(answer);
+            drop(slot);
+            if tx.send(answer).is_err() && answer != Answer::No {
+                too_late(&late);
+            }
         });
     rx.await.unwrap_or(Answer::No)
 }
@@ -269,10 +325,14 @@ fn remember(app: &AppHandle, key: &str, fp: String) {
 /// The pairing code, put to the user in a dialog of Windows the host opens: a plugin's page
 /// cannot say it matches for them (§3.3).
 fn confirmer(app: AppHandle) -> Confirmer {
+    let open = Arc::new(std::sync::atomic::AtomicUsize::new(0));
     Arc::new(move |ask: PairAsk| {
         let app = app.clone();
+        let open = open.clone();
         Box::pin(async move {
             use tauri_plugin_dialog::{DialogExt as _, MessageDialogButtons, MessageDialogKind};
+            let Some(slot) = OnScreen::take(&open) else { return false };
+            let late = app.clone();
             let (tx, rx) = tokio::sync::oneshot::channel();
             let text = if ask.asking {
                 crate::lang::say(
@@ -309,7 +369,10 @@ Chỉ bấm Khớp nếu {name} hiện đúng mã này.",
                 .kind(MessageDialogKind::Info)
                 .buttons(MessageDialogButtons::OkCancelCustom(crate::lang::say("Match", "Khớp").into(), crate::lang::say("Cancel", "Huỷ").into()))
                 .show(move |ok| {
-                    let _ = tx.send(ok);
+                    drop(slot);
+                    if tx.send(ok).is_err() && ok {
+                        too_late(&late);
+                    }
                 });
             rx.await.unwrap_or(false)
         })

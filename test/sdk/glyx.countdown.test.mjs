@@ -199,3 +199,55 @@ test("countdown: Vietnamese: the date with its lunar day, the glance", () => {
   run(`cfg.events = [{ date: "18:40", label: "Về" }]`);
   assert.equal(run("glanceOf")(now).text, "40p");
 });
+
+test("countdown: the two dates it starts with are named in the UI's language; a name typed stays", () => {
+  const names = (locale, events = manifest.config.events.default) => {
+    const { run } = load({ locale, events });
+    return [...run("occurrences")(at(run, 2026, 12, 22))].map((o) => o.label);
+  };
+  assert.ok(manifest.config.events.default.every((e) => !e.label), "the default carries no name of one language");
+  assert.deepEqual(names("en"), ["New Year", "Lunar New Year (Tết)"]);
+  assert.deepEqual(names("vi"), ["Năm mới", "Tết Nguyên Đán"]);
+  // Another date with no name is shown as typed; a lunar date of one year is not Tết every year.
+  assert.deepEqual(names("en", [{ date: "12-24" }, { date: "01-01", label: "Mẹ về" }, { date: "L 2027-01-01" }]), ["12-24", "Mẹ về", "L 2027-01-01"]);
+});
+
+test("countdown: a reminder over a year ahead waits; one refused is tried again; the slots move on while the card is unseen", async () => {
+  // 15 June 2028 with a week's notice is 560 days from 27 November 2026: the host keeps no alarm that far.
+  const far = load({ events: [{ date: "2028-06-15", label: "Far", remind: 7 }, { date: "12-02", label: "Exam", remind: 3 }] });
+  const titles = (t, y, mo, d) => [...t.run("reminders")(at(t.run, y, mo, d, 18))].map((x) => x.title);
+  assert.deepEqual(titles(far, 2026, 11, 27), ["Exam"]);
+  assert.deepEqual(titles(far, 2027, 6, 20), ["Exam", "Far"], "set once it is within a year");
+
+  // The host refuses one: it is asked again at the next look, and the others were set meanwhile.
+  const t = load({ events: [{ date: "12-02", label: "Exam", remind: 3 }, { date: "mon-fri 17:30", label: "Home", remind: 0 }] });
+  const set = t.win.host.alarm.set;
+  let refuse = true;
+  const asked = [];
+  t.win.host.alarm.set = async (name, when, n) => {
+    asked.push(n.title);
+    if (n.title === "Home" && refuse) throw Object.assign(new Error("no"), { code: "BAD_ARGS" });
+    return set(name, when, n);
+  };
+  t.run("syncAlarms()");
+  await new Promise((r) => setImmediate(r));
+  assert.deepEqual([...t.alarms.values()].map((a) => a.title), ["Exam"]);
+  refuse = false;
+  t.run("syncAlarms()");
+  await new Promise((r) => setImmediate(r));
+  assert.deepEqual([...t.alarms.values()].map((a) => a.title).sort(), ["Exam", "Home"]);
+  assert.deepEqual(asked.filter((x) => x === "Exam").length, 1, "one already set is not set again");
+
+  // Unseen (Glyx in the tray), the widget's runner sets the next ones as time goes and as one rings.
+  const u = load({ events: [{ date: "12-02", label: "Exam", remind: 3 }] });
+  u.def.onTick({ config: {}, runner: false });
+  await new Promise((r) => setImmediate(r));
+  assert.equal(u.alarms.size, 0, "a page that is not the runner sets nothing");
+  u.def.onTick({ config: {}, runner: true });
+  await new Promise((r) => setImmediate(r));
+  assert.equal(u.alarms.size, 1);
+  u.run("cfg.events = []");
+  u.def.onAlarm({ config: {}, runner: true });
+  await new Promise((r) => setImmediate(r));
+  assert.equal(u.alarms.size, 0);
+});

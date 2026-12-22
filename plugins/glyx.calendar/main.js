@@ -75,6 +75,13 @@ function isoWeek(d) {
   return Math.ceil(((t - Date.UTC(t.getUTCFullYear(), 0, 1)) / DAY + 1) / 7);
 }
 
+/**
+ * The week's number for the row of seven days that starts on `d`: that of its Thursday, as ISO
+ * numbers a week. By the row's first day, a week that starts on Sunday had the number of the
+ * week before all the way down the month.
+ */
+const rowWeek = (d) => isoWeek(new Date(d.getFullYear(), d.getMonth(), d.getDate() + ((4 - d.getDay() + 7) % 7)));
+
 const SOLAR_FULL = /^(\d{4})-(\d{1,2})-(\d{1,2})$/;
 const SOLAR_YEARLY = /^(\d{1,2})-(\d{1,2})$/;
 // "L 01-01" is Tết every year, "L 2027-03-10" a single lunar date; "âm" works in place of "L".
@@ -318,7 +325,7 @@ function monthGrid(today, hours, first, week, lunar) {
     rows = 1;
     month = start.getMonth();
     const end = new Date(start.getFullYear(), start.getMonth(), start.getDate() + 6);
-    document.getElementById("title").replaceChildren(`${dayMonth(start)} – ${dayMonth(end)}`, el("span", "", ` · ${weekText(isoWeek(start))}`));
+    document.getElementById("title").replaceChildren(`${dayMonth(start)} – ${dayMonth(end)}`, el("span", "", ` · ${weekText(rowWeek(start))}`));
   } else {
     const shown = new Date(today.getFullYear(), today.getMonth() + shift, 1);
     month = shown.getMonth();
@@ -357,7 +364,7 @@ function monthGrid(today, hours, first, week, lunar) {
     }
   }
   for (let r = 0; r < rows; r++) {
-    if (weeks) cells.push(el("div", "wk", String(isoWeek(new Date(start.getFullYear(), start.getMonth(), start.getDate() + r * 7)))));
+    if (weeks) cells.push(el("div", "wk", String(rowWeek(new Date(start.getFullYear(), start.getMonth(), start.getDate() + r * 7)))));
     for (let c = 0; c < 7; c++) {
       const d = new Date(start.getFullYear(), start.getMonth(), start.getDate() + r * 7 + c);
       const on = events.get(key(d));

@@ -389,13 +389,24 @@ const PortfolioScreen = (() => {
    * "prices"): vang.today keeps a year, so the days Glyx did not run stay past it.
    */
   function keepGold(fetched) {
-    if (!view.state?.prices) return;
     const add = {};
     for (const [key, m] of Object.entries(fetched)) {
       if (!key.startsWith("gold:")) continue;
-      for (const [day, v] of m) if (!(view.recorded?.[day]?.p?.[key] > 0)) (add[day] ??= { p: {} }).p[key] = v;
+      for (const [day, v] of m) (add[day] ??= {})[key] = v;
     }
-    if (Object.keys(add).length) void view.state.prices.patch(add).catch(() => {});
+    writeDown(add, true);
+  }
+
+  /**
+   * Writes prices down in state "prices" (`add`: { day: { key: đồng } }; `keep`: one written
+   * down already stays), each merged into its day as the state has it now (history.js
+   * pricesPatch says why not the price alone).
+   */
+  function writeDown(add, keep = false) {
+    const prices = view.state?.prices;
+    if (!prices) return;
+    const patch = H.pricesPatch(prices.value || view.recorded, add, keep);
+    if (Object.keys(patch).length) void prices.patch(patch).catch(() => {});
   }
 
   /** The history for this range, fetched once (then redrawn), or null while it comes. */
@@ -1336,7 +1347,7 @@ const PortfolioScreen = (() => {
     const inp = (type, value, attrs = {}) => {
       const i = el("input");
       i.type = type;
-      if (value != null && value !== "") i.value = String(value);
+      if (value != null && value !== "") i.value = asTyped(value);
       for (const [k, v] of Object.entries(attrs)) i.setAttribute(k, v);
       return i;
     };
@@ -1398,6 +1409,13 @@ const PortfolioScreen = (() => {
     box.querySelector(".pf-fcalc").id = "pf-f-calc";
     syncForm();
   }
+
+  /**
+   * What a box starts with, read back as the same number: 1.234 (a holding of 0.5 + 0.734, a
+   * price of 190.125) is one thousand two hundred and thirty-four as typed, so it gets a fourth
+   * decimal. Saving a row untouched stored it a thousand times over.
+   */
+  const asTyped = (value) => (typeof value === "number" && /^(?!0\.)\d+\.\d{3}$/.test(String(value)) ? `${value}0` : String(value));
 
   /** A number from a box as typed: "95000", "95k", "1,2tr", "1.234,5"; null when empty, NaN when none. */
   const typed = (id) => {
@@ -1547,7 +1565,7 @@ const PortfolioScreen = (() => {
       return;
     }
     // A typed-in price is that day's price of it: written down now, as a load would.
-    if (item.price && view.state?.prices) void view.state.prices.patch({ [item.date || todayKey()]: { p: { [Bk.keyOf(item)]: item.price } } }).catch(() => {});
+    if (item.price) writeDown({ [item.date || todayKey()]: { [Bk.keyOf(item)]: item.price } });
     view.form = null;
     draw();
     focusAdd();

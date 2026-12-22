@@ -1058,3 +1058,17 @@ test("Notes: a card and the hidden frame load the card's scripts alone; a screen
   await settle();
   assert.equal(early.$("screen").getAttribute("aria-busy"), "false");
 });
+
+test("Notes: a deletion whose toast the host would not show (too many in a minute) offers its Undo on the line", async () => {
+  const page = await screen();
+  const msg = page.$("sc-msg");
+  page.ctl.toast = async () => null;
+  const done = page.S.del();
+  await settle();
+  // Still there to bring back: marked, not purged.
+  assert.equal(page.entry("c").gone, NOW);
+  assert.match(msg.textContent, /^Deleted Ghi chú họp/);
+  page.fire("click", msg.all().find((n) => n.dataset.undo));
+  assert.equal(await done, "undone");
+  assert.equal(page.entry("c").gone, undefined);
+});

@@ -30,6 +30,8 @@
   .pl{text-align:right;font-size:12px;font-weight:600}
   .rows li.bad{grid-template-columns:4px minmax(0,1fr)}
   .rows li.bad small{color:var(--warn)}
+  /* A price kept from an earlier reading (the last one failed): a mark by the name, the tooltip says of when. */
+  .rows li.old .nm b::after{content:" •";color:var(--warn)}
   .foot{margin-top:6px;font-size:11px;color:var(--faint);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 
   .hero{cursor:pointer}

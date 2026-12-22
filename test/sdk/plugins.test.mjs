@@ -93,6 +93,34 @@ test("RSS: newest first by default; shuffled by the widget's seed, the same acro
   assert.notDeepEqual(keys(run("prepare")(items.slice(), { order: "shuffle" }, 8)), shuffled);
 });
 
+test("RSS: a feed in another script keeps its stories; the same headline twice is one, a muted word mutes", () => {
+  const { run } = load(RSS, { states: rssStates() });
+  const titles = (list) => list.map((it) => it.title);
+  // Kept as a-z0-9 alone, each of these titles folded to nothing and the feed was one story.
+  const feed = ["東京で初雪", "大阪の桜が開花", "Москва: первый снег", "أخبار اليوم", "ข่าววันนี้", "Tin tức hôm nay"].map((title, i) => story(i, { title }));
+  assert.equal(run("prepare")(feed.slice(), {}, 7).length, 6);
+  // The same headline from two papers is still one story, the other counted under it.
+  const twice = run("prepare")([story(1, { title: "東京で初雪" }), story(2, { title: "東京で初雪!" }), story(3, { title: "Tin tức hôm nay" }), story(4, { title: "tin tuc hom nay" })], {}, 7);
+  assert.deepEqual(titles(twice), ["tin tuc hom nay", "東京で初雪!"]);
+  assert.deepEqual(twice.map((it) => it.more), [1, 1]);
+  // A word muted in that script mutes; stories with no title at all are not copies of each other.
+  assert.deepEqual(titles(run("prepare")(feed.slice(), { mute: ["снег", "桜"] }, 7)).sort(), ["Tin tức hôm nay", "أخبار اليوم", "ข่าววันนี้", "東京で初雪"].sort());
+  assert.equal(run("prepare")([story(1, { title: "" }), story(2, { title: "" }), story(3, { title: "!!!" })], {}, 7).length, 3);
+});
+
+test("RSS: every story the widget has now is kept as seen, however many, so none is new again at the next load", () => {
+  const { run } = load(RSS, { states: rssStates() });
+  const keys = (n, from = 0) => Array.from({ length: n }, (_, i) => `k${from + i}`);
+  // Seven full feeds: 420 stories. All are seen after the load; with what was seen before, no more than that.
+  const after = run("seenAfter")(keys(420), keys(300, 1000));
+  assert.equal(after.length, 420);
+  assert.ok(keys(420).every((k) => after.includes(k)));
+  // Fewer than the cap: the rest of it is what was seen before, newest load first.
+  const few = run("seenAfter")(keys(30), keys(500, 1000));
+  assert.deepEqual([few.length, few[0], few[30], few.at(-1)], [400, "k0", "k1000", "k1369"]);
+  assert.deepEqual([...run("seenAfter")(["a", "b"], ["b", "c"])], ["a", "b", "c"]);
+});
+
 test("RSS: Save and Read later keep the story; Undo puts an unsaved one back; opening a Read later story marks it read", async () => {
   const { w, on, writes, run } = load(RSS, { states: rssStates() });
   const it = story(1, { image: "https://img.example/1.jpg", summary: "long text", points: 3 });

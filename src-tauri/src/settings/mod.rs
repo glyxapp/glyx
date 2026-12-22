@@ -304,7 +304,7 @@ pub fn settings_apply(
     copy_duplicated(&state, &ops);
     config::reload(&app);
     let rt = state.runtime.read().unwrap();
-    delete_removed_secrets(&before, &secret_fields(&rt.config, &rt.plugins));
+    delete_removed_secrets(&before, &rt.config);
     trash_removed_later(&app, &widgets_before, &widget_keys(&rt), &lost);
     Ok(json!({
         "rev": new_rev,
@@ -341,10 +341,10 @@ fn copy_duplicated(state: &AppState, ops: &[Patch]) {
 /// A widget removed from the file takes its secrets with it (docs/settings.md §6), 10 s later, so
 /// Undo can still put it back with them (`widget_restore`). Widgets with secrets always have an
 /// `id` in the file, so moving others around cannot hand one over.
-pub(crate) fn delete_removed_secrets(before: &[(String, String, Vec<String>)], after: &[(String, String, Vec<String>)]) {
+pub(crate) fn delete_removed_secrets(before: &[(String, String, Vec<String>)], now: &config::Config) {
     let mut doomed = DOOMED.lock().unwrap();
     let at = std::time::Instant::now();
-    for (id, plugin, fields) in before.iter().filter(|b| !after.iter().any(|a| a.0 == b.0 && a.1 == b.1)) {
+    for (id, plugin, fields) in gone_from(before, now) {
         doomed.push((plugin.clone(), id.clone(), fields.clone(), at));
     }
     if !doomed.is_empty() {
@@ -622,6 +622,22 @@ pub(crate) fn pin_new_ids(value: &mut Value, mut taken: HashSet<String>) -> Vec<
         w.insert("use".into(), json!(new));
     }
     out
+}
+
+/// Of `before` (`secret_fields` as it was), the ones the file as it is now no longer names: by
+/// what the file says, not by what loaded. A widget whose plugin did not load this time (a
+/// manifest being edited, a folder a sync client has not brought yet) is still the user's, and
+/// its secrets with it: nothing reads them back for the user to type them again.
+pub(crate) fn gone_from<'a>(before: &'a [(String, String, Vec<String>)], now: &config::Config) -> Vec<&'a (String, String, Vec<String>)> {
+    let named: std::collections::HashSet<(String, &str)> = now
+        .pages
+        .iter()
+        .flat_map(|p| &p.widgets)
+        .filter_map(|w| Some((w.id.clone()?, w.plugin.as_str())))
+        .chain([(&now.pet, config::PET_ID), (&now.assistant, config::ASSISTANT_ID)].into_iter().filter_map(|(c, id)| Some((id.to_string(), c.as_ref()?.plugin.as_str()))))
+        .chain(now.services.iter().map(|s| (config::service_id(&s.plugin), s.plugin.as_str())))
+        .collect();
+    before.iter().filter(|b| !named.contains(&(b.0.clone(), b.1.as_str()))).collect()
 }
 
 /// Widgets that can hold secrets: (id, plugin, secret fields), for those with an `id` in the file.

@@ -211,6 +211,21 @@ struct Inner {
     at: HashMap<Key, Instant>,
 }
 
+/// The longest name of a channel nothing shows, and how many of those one widget's labels are
+/// kept for (a pill added for one later shows it at once). A page names its channels itself:
+/// without an end to them, a widget in a pill could fill the host's memory with labels, an
+/// icon of 16 KB each, that nothing draws.
+const MAX_CHANNEL: usize = 64;
+const MAX_UNSHOWN: usize = 16;
+
+impl Inner {
+    /// Whether the label of a channel nothing shows can be kept: its name is short, and its
+    /// widget has few others.
+    fn has_room(&self, key: &Key) -> bool {
+        self.shown.contains_key(key) || (key.1.len() <= MAX_CHANNEL && self.shown.keys().filter(|k| k.0 == key.0).count() < MAX_UNSHOWN)
+    }
+}
+
 impl LabelHost {
     /// `None` clears this channel: the plain Glyx tray icon, or the pill hidden.
     pub fn update<R: Runtime>(&self, app: &AppHandle<R>, instance: &str, channel: &str, label: Option<Label>) -> CallResult<()> {
@@ -224,6 +239,9 @@ impl LabelHost {
         if inner.shown.get(&key) == label.as_ref() {
             return Ok(());
         }
+        if label.is_some() && routes.is_empty() && !inner.has_room(&key) {
+            return Err(CallError::bad_args("too many label channels: a widget names a few, as its manifest's labels do"));
+        }
         let now = Instant::now();
         if inner.at.get(&key).is_some_and(|t| now.duration_since(*t) < MIN_GAP) {
             return Err(CallError::new(Code::RateLimited, "too many label updates"));
@@ -232,7 +250,12 @@ impl LabelHost {
             Some(l) => inner.shown.insert(key.clone(), l.clone()),
             None => inner.shown.remove(&key),
         };
-        inner.at.insert(key, now);
+        // When a channel nothing shows was cleared, there is nothing left to pace.
+        if label.is_none() && routes.is_empty() {
+            inner.at.remove(&key);
+        } else {
+            inner.at.insert(key, now);
+        }
         // Drawn with the lock let go: the tray's calls wait for the UI thread, which may itself
         // be waiting for this lock in `reconfigure` (the tray's Reload config, a label's
         // preview), and then neither would move again.
@@ -491,6 +514,22 @@ pub fn uses_light_theme(_apps: bool) -> bool {
 mod tests {
     use super::*;
     use serde_json::json;
+
+    #[test]
+    fn a_widgets_labels_nothing_shows_are_kept_for_a_few_channels_only() {
+        let mut inner = Inner::default();
+        let label = Label::parse(&json!({ "text": "1" })).unwrap();
+        let key = |channel: &str| ("w1".to_string(), channel.to_string());
+        for n in 0..MAX_UNSHOWN {
+            assert!(inner.has_room(&key(&format!("c{n}"))));
+            inner.shown.insert(key(&format!("c{n}")), label.clone());
+        }
+        assert!(!inner.has_room(&key("one-more")));
+        // One it has already is changed, and another widget has room of its own.
+        assert!(inner.has_room(&key("c0")));
+        assert!(inner.has_room(&("w2".to_string(), String::new())));
+        assert!(!inner.has_room(&("w2".to_string(), "x".repeat(MAX_CHANNEL + 1))));
+    }
 
     #[test]
     fn parse_validates() {

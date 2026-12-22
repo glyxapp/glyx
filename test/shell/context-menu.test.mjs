@@ -66,14 +66,18 @@ test("one menu is open at a time, whichever module drew it, and a closed menu le
   const key = listeners.find(([t]) => t === "keydown")[1];
   key({ type: "keydown", key: "a" });
   assert.equal(closed.at(-1), "c");
-  key({ type: "keydown", key: "Escape" });
+  // The Esc that closes it goes no further: what is under the menu (Focus, a panel, the
+  // assistant's drawer) does not close on the same key.
+  const stopped = [];
+  key({ type: "keydown", key: "Escape", preventDefault: () => stopped.push("default"), stopPropagation: () => stopped.push("on") });
   assert.equal(closed.at(-1), "d");
+  assert.deepEqual(stopped, ["default", "on"]);
   assert.equal(listeners.length, 0);
   // Esc at once, before the next turn (a busy page handles keys ahead of timers): it closes the
   // menu all the same, and the listeners of the next turn are never set.
   holdMenu(menu("e"), () => closed.push("e"));
   assert.deepEqual(listeners.map(([t]) => t), ["keydown"], "Esc is heard from the first moment");
-  listeners[0][1]({ type: "keydown", key: "Escape" });
+  listeners[0][1]({ type: "keydown", key: "Escape", preventDefault() {}, stopPropagation() {} });
   assert.equal(closed.at(-1), "e");
   await tick();
   assert.equal(listeners.length, 0);

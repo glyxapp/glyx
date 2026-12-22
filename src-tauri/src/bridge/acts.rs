@@ -144,6 +144,9 @@ pub fn clipboard_write(c: &Call<'_>, args: &Value) -> CallResult<Value> {
     Ok(Value::Null)
 }
 
+/// The most a widget's options may come to, as JSON, after a change the widget makes itself.
+const OPTIONS_BYTES: usize = 256 * 1024;
+
 /// `config.patch`: checks a change to the widget's own options from the widget
 /// (docs/widget-architecture.md §7): only options marked `"quick": true`, and only values the
 /// schema accepts. The shell then saves it to glyx.yml like Settings does, against the file's
@@ -173,6 +176,11 @@ pub fn config_patch(c: &Call<'_>, args: &Value) -> CallResult<Value> {
     let report = crate::schema::check(&c.plugin.manifest.config, &Value::Object(merged.clone()));
     if !report.errors.is_empty() {
         return Err(CallError::bad_args(report.errors.join("; ")));
+    }
+    // What a widget's options come to with the change: an option with no length of its own, or
+    // a list added to in a loop, grew glyx.yml (its backups, and what sync sends) without end.
+    if serde_json::to_vec(&merged).map_or(usize::MAX, |b| b.len()) > OPTIONS_BYTES {
+        return Err(CallError::bad_args(format!("a widget's options are limited to {} KB in all", OPTIONS_BYTES / 1024)));
     }
     // An option kept on this computer only (docs/sync.md §6.4) is saved there, not in glyx.yml:
     // the shell writes the rest.

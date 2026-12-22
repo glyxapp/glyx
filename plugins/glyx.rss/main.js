@@ -370,9 +370,16 @@ function gridCard(it, showImage, measure) {
   return li;
 }
 
-/** Lower case, without Vietnamese diacritics or punctuation, padded with spaces for whole-word matching. */
+const UNSPACED = /[\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}\p{Script=Thai}\p{Script=Lao}\p{Script=Khmer}\p{Script=Myanmar}]/u;
+
+/**
+ * Lower case, without Vietnamese diacritics or punctuation, padded with spaces for whole-word
+ * matching. Letters and digits of any script are kept (with the marks a script writes its vowels
+ * and tones in): kept as a-z0-9 alone, every title of a Japanese, Russian or Arabic feed folded to
+ * nothing, and the feed was one story with the rest counted under it.
+ */
 function fold(text) {
-  const words = text.normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/đ/gi, "d").toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
+  const words = String(text ?? "").normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/đ/gi, "d").toLowerCase().replace(/[^\p{L}\p{N}\p{M}]+/gu, " ").trim();
   return ` ${words} `;
 }
 
@@ -1130,6 +1137,16 @@ let view = { items: [], showImages: true, layout: "list", order: "newest", perPa
 // (manifest.state `seen`, at `@w/<id>/seen2`), short hashes of their keys. Kept per widget:
 // shared, two widgets of the same feeds found nothing new after the other had loaded.
 const SEEN_MAX = 400;
+/**
+ * The keys kept as seen after a load: every story the widget has now, then those it had before,
+ * SEEN_MAX in all, or as many as it has now when that is more. Cut to SEEN_MAX with the current
+ * ones among them, a widget of many full feeds forgot the stories past the 400th at each load
+ * and counted them as new at the next ("~100 new" every time).
+ */
+function seenAfter(keys, before) {
+  const now = new Set(keys);
+  return [...keys, ...(before || []).filter((k) => !now.has(k))].slice(0, Math.max(SEEN_MAX, keys.length));
+}
 // `fresh` is counted in "N new"; clicking it moves them to `marked`, which keeps their dot until
 // the next load.
 const fresh = new Set();
@@ -1219,13 +1236,16 @@ const newSeed = () => (Math.random() * 2 ** 32) >>> 0;
  * headline from several papers once, the newest copy counting the others. */
 function prepare(items, cfg, seed = 0) {
   items.sort((a, b) => (+b.date || 0) - (+a.date || 0));
-  const muted = (cfg.mute || []).map(fold).filter((w) => w.trim());
+  // A muted word is a whole word, but for a script written without spaces between words
+  // (Japanese, Chinese, Thai…), where it mutes wherever it stands.
+  const muted = (cfg.mute || []).map(fold).filter((w) => w.trim()).map((w) => (UNSPACED.test(w) ? w.trim() : w));
   const seen = new Map();
   const kept = [];
   for (const it of items) {
     const title = fold(it.title);
     if (muted.some((m) => title.includes(m))) continue;
-    const first = seen.get(title);
+    // A title with nothing to compare (none at all, or symbols only) is no copy of another such.
+    const first = title.trim() ? seen.get(title) : null;
     if (first) {
       first.more = (first.more || 0) + 1;
       continue;
@@ -1303,9 +1323,7 @@ const w = host.widget({
       const old = new Set(before);
       for (const it of items) if (!old.has(short(keyOf(it)))) fresh.add(keyOf(it));
     }
-    const keys = items.map((it) => short(keyOf(it)));
-    const now = new Set(keys);
-    state.seen.set({ feeds, keys: [...keys, ...(before || []).filter((k) => !now.has(k))].slice(0, SEEN_MAX) }).catch(() => {});
+    state.seen.set({ feeds, keys: seenAfter(items.map((it) => short(keyOf(it))), before) }).catch(() => {});
     // Read later done a week ago leaves the list (the host never drops the user's own data).
     const done = (Array.isArray(state.later.value) ? state.later.value : []).filter((x) => x?.done && Date.now() - x.done > DONE_KEEP).map((x) => x.id);
     if (done.length) state.later.ops([{ op: "remove", ids: done }]).catch(() => {});

@@ -479,11 +479,25 @@ impl Node {
         To { https: true, expect: Some(p.info.fingerprint.as_str()), ..to }
     }
 
-    pub(super) fn add_peer(&self, info: Info, ip: IpAddr) {
+    /// Takes a device seen on the network into the table. `proven`: it said so itself, on a
+    /// connection that showed the certificate it names. An announce, or a `register` or a send
+    /// with no certificate, names any fingerprint it likes.
+    pub(super) fn add_peer(&self, info: Info, ip: IpAddr, proven: bool) {
         if info.fingerprint == self.me.fingerprint {
             return;
         }
         let fp = info.fingerprint.clone();
+        let mut info = info;
+        // A device this computer trusts is known by its certificate, and its name here changes
+        // on its own word only. Taken from anyone's packet, one paired computer's name could be
+        // put on another (a send "to Alice" then goes to Bob's computer), and the list of
+        // paired devices was written again at each such packet.
+        if !proven && self.trusted(&fp) {
+            let shown = self.st.lock().unwrap().peers.get(&fp).map(|p| p.info.alias.clone());
+            if let Some(name) = self.cfg.chat.paired_name(&fp).or(shown) {
+                info.alias = name;
+            }
+        }
         let name = info.alias.clone();
         // Plain HTTP checks no certificate: an announcement saying so, for a device this computer
         // trusts or knows over HTTPS, would let whoever sent it take that device's place, and its
@@ -516,7 +530,9 @@ impl Node {
         // A paired device seen again: its new name, and what waited for it. A Glyx computer not
         // paired: of this sync group, perhaps.
         if self.cfg.chat.is_paired(&fp) {
-            self.cfg.chat.rename(&fp, &name);
+            if proven {
+                self.cfg.chat.rename(&fp, &name);
+            }
             self.flush(&fp);
         } else {
             self.try_group(&fp);
@@ -525,7 +541,7 @@ impl Node {
 
     #[cfg(test)]
     pub fn add_peer_for_test(&self, info: Info, ip: IpAddr) {
-        self.add_peer(info, ip);
+        self.add_peer(info, ip, false);
     }
 
     /// An entry as it is, past `add_peer`'s checks, to try what stands behind them.
@@ -628,7 +644,8 @@ impl Node {
             (Method::POST, proto::REGISTER) => match read_json::<Info>(req).await {
                 Ok(info) => {
                     if let Some(info) = info.cleaned() {
-                        self.add_peer(Info { announce: None, ..info }, addr.ip());
+                        let proven = who.is_some_and(|w| w.eq_ignore_ascii_case(&info.fingerprint));
+                        self.add_peer(Info { announce: None, ..info }, addr.ip(), proven);
                     }
                     reply(StatusCode::OK, json!(self.me))
                 }
@@ -637,6 +654,7 @@ impl Node {
             (Method::POST, proto::PREPARE_UPLOAD) => self.prepare_upload(req, addr.ip(), &q, who).await,
             (Method::POST, proto::PAIR_START) => self.pair_start(req, addr.ip(), who).await,
             (Method::POST, proto::PAIR_REVEAL) => self.pair_reveal(req, who).await,
+            (Method::POST, proto::PAIR_UNDO) => self.pair_undo(who),
             (Method::POST, proto::MESSAGE) => self.message_in(req, who).await,
             (Method::POST, proto::PAIR_GROUP) => self.pair_group_in(req, who).await,
             (Method::POST, proto::UPLOAD) => self.upload(req, addr.ip(), &q).await,
@@ -669,6 +687,12 @@ impl Node {
         // The device is proven when the certificate it showed is the one it names: only then may the
         // user let its texts or files in without asking (*Always from this device*).
         let proven = who.is_some_and(|w| w.eq_ignore_ascii_case(&fp)).then(|| fp.clone());
+        // A device this computer trusts is known by its certificate: a sender that names its
+        // fingerprint and shows none (or another) is someone else. Its question would carry that
+        // device's name, and a text taken from it would be kept as that device's.
+        if proven.is_none() && self.trusted(&fp) {
+            return say(StatusCode::FORBIDDEN, "this device is known by its certificate, which was not shown");
+        }
         let text = proto::text_of(&body);
         let quiet = {
             let mut st = self.st.lock().unwrap();
@@ -705,7 +729,7 @@ impl Node {
             quiet
         };
         let mut asking = Asking { node: self, ip, transfer: None };
-        self.add_peer(peer.info.clone(), ip);
+        self.add_peer(peer.info.clone(), ip, proven.is_some());
         if let Some(text) = text {
             // A text, not a file: asked, and kept as a message (chat.rs). Its sender is the
             // certificate it showed when it showed one.
@@ -906,7 +930,7 @@ impl Node {
                 st.answered.retain(|_, t| now.saturating_sub(*t) < ANSWER_EVERY_MS);
                 st.answered.len() < MAX_PEERS && st.answered.insert(key, now).is_none()
             };
-            self.add_peer(Info { announce: None, ..info.clone() }, from.ip());
+            self.add_peer(Info { announce: None, ..info.clone() }, from.ip(), false);
             if answer {
                 let node = self.clone();
                 let sock = sock.clone();
@@ -941,7 +965,8 @@ impl Node {
         }
         let info: Info = serde_json::from_slice(&bytes).map_err(|e| e.to_string())?;
         let info = info.cleaned().ok_or("register: bad device info")?;
-        self.add_peer(info.clone(), ip);
+        // Its certificate was not checked here (`expect: None`): what it answered is not proven.
+        self.add_peer(info.clone(), ip, false);
         Ok(info)
     }
 
@@ -1181,9 +1206,15 @@ where
     sender.send_request(req).await.map_err(|e| e.to_string())
 }
 
-/// A JSON body of at most MAX_JSON; the 400 to answer with when it is not.
+/// How long a JSON body may take to come: a few kilobytes on a local network.
+const JSON_WAIT: Duration = Duration::from_secs(10);
+
+/// A JSON body of at most MAX_JSON, come within JSON_WAIT; the 400 to answer with when it is not.
+/// Without the wait, a device that sent the headers of a request and never its body held one of
+/// the few connections served for good, and thirty-two of them stopped the node taking any.
 pub(super) async fn read_json<T: serde::de::DeserializeOwned>(req: Request<Incoming>) -> Result<T, Box<Resp>> {
-    let bytes = Limited::new(req.into_body(), proto::MAX_JSON).collect().await.map_err(|_| Box::new(say(StatusCode::BAD_REQUEST, "body too large or broken")))?.to_bytes();
+    let body = tokio::time::timeout(JSON_WAIT, Limited::new(req.into_body(), proto::MAX_JSON).collect()).await.map_err(|_| Box::new(say(StatusCode::REQUEST_TIMEOUT, "the body did not come")))?;
+    let bytes = body.map_err(|_| Box::new(say(StatusCode::BAD_REQUEST, "body too large or broken")))?.to_bytes();
     serde_json::from_slice(&bytes).map_err(|_| Box::new(say(StatusCode::BAD_REQUEST, "not the JSON expected")))
 }
 

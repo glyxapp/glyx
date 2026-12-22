@@ -99,7 +99,8 @@ export function setWindowSeen(on) {
  */
 /**
  * Pings the shell sends a page itself, to hear that it handled what was sent before (a page
- * handles its messages in order): seq -> what to run on its pong (frame-session.js unseen).
+ * handles its messages in order): seq -> { run, entry }, what to run on the pong of the frame
+ * pinged (frame-session.js unseen).
  */
 export const heardBack = new Map();
 
@@ -115,11 +116,14 @@ export function common(f, m, watchdog = null) {
   }
   switch (m.type) {
     case "pong":
-      if (heardBack.has(m.seq)) {
-        heardBack.get(m.seq)();
+      // From the frame that was pinged only: the numbers run on across frames, and a page that
+      // got its own could answer for the others, whose last saves were then not waited for.
+      if (heardBack.get(m.seq)?.entry === f) {
+        heardBack.get(m.seq).run();
         heardBack.delete(m.seq);
         return true;
       }
+      if (heardBack.has(m.seq)) return true;
       watchdog?.pong(f, m);
       return true;
     case "itemMenu": {

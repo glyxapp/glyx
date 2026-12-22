@@ -485,9 +485,20 @@ function slideCards(change) {
   }
 }
 
+/** Takes away the toast of the last change of places, when there is one still shown. */
+let undoGone = null;
+
 /** A toast with Undo, which puts every widget on page `pi` back at `before` (and `extra`, as savePlaces). */
 async function offerUndo(text, pi, before, extra = {}, scrolled = false) {
-  if (!(await toast(text, t("Undo")))) return;
+  // The Undo of an earlier change of places goes as this one comes: `before` is the whole page as
+  // it was then, and put back after a later change it took that one back too.
+  undoGone?.();
+  const gone = new Promise((r) => (undoGone = r));
+  const name = dash.layout.pages[pi]?.name;
+  if (!(await toast(text, t("Undo"), gone))) return;
+  // The page by its place and its name: with a page before it deleted meanwhile, the places went
+  // to the page that took its number.
+  if (dash.layout.pages[pi]?.name !== name) return void notify(t("That page is not where it was; nothing was put back."));
   // The page had become Dynamic with the change (askScroll): it fits the screen again.
   if (scrolled && dash.layout.pages[pi]) dash.layout.pages[pi].mode = "fit";
   if (dash.layout.pages[pi]?.mode === "fit") {

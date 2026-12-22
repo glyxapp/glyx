@@ -415,6 +415,31 @@ async fn a_code_not_confirmed_on_either_side_pairs_no_one() {
 }
 
 #[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+async fn a_code_the_asker_does_not_confirm_leaves_neither_side_paired() {
+    let root = dir("halfpair");
+    // B's user clicks Match; A's, who asked, clicks Cancel.
+    let a = chatty(&root, "A", matches(false), every_app(), true).await;
+    let b = chatty(&root, "B", matches(true), every_app(), true).await;
+    a.register_with(LOCAL, b.me.port, true).await.unwrap();
+    assert!(!a.pair(&b.me.fingerprint).await.unwrap(), "A's user said no");
+    assert!(!a.chat().is_paired(&b.me.fingerprint));
+    assert!(!b.chat().is_paired(&a.me.fingerprint), "B kept A paired though A did not confirm");
+    // Only the computer itself is forgotten at its word: another one's asking lets go of no one.
+    b.chat().pair(&a.me.fingerprint, &a.me);
+    let c = chatty(&root, "C", matches(true), every_app(), true).await;
+    c.register_with(LOCAL, b.me.port, true).await.unwrap();
+    let body = http_body_util::BodyExt::boxed(http_body_util::BodyExt::map_err(http_body_util::Full::new(bytes::Bytes::from_static(b"{}")), |e| match e {}));
+    let to_b = c.peer(&b.me.fingerprint).unwrap();
+    let (status, _) = c.request(&c.to(&to_b), hyper::Method::POST, super::proto::PAIR_UNDO, body, Duration::from_secs(5)).await.unwrap();
+    assert_eq!(status.as_u16(), 204);
+    assert!(b.chat().is_paired(&a.me.fingerprint));
+    a.stop();
+    b.stop();
+    c.stop();
+    let _ = std::fs::remove_dir_all(&root);
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
 async fn a_message_for_an_app_that_does_not_take_it_is_refused() {
     let root = dir("noapp");
     let a = chatty(&root, "A", matches(true), every_app(), true).await;
@@ -806,6 +831,19 @@ async fn an_announcement_cannot_make_a_known_device_one_reached_without_its_cert
         assert_eq!((kept.info.protocol.as_str(), kept.info.port, kept.info.alias.as_str()), ("https", real.me.port, real.me.alias.as_str()));
     }
     assert_eq!(a.chat().paired()[&b.me.fingerprint].name, b.me.alias, "nor renamed");
+    // The same over HTTPS, as any device can announce it: B's name here is B's own word only,
+    // said on a connection that showed B's certificate.
+    a.add_peer_for_test(super::proto::Info { alias: "Not B".into(), ..b.me.clone() }, LOCAL);
+    assert_eq!(a.peer(&b.me.fingerprint).unwrap().info.alias, b.me.alias);
+    assert_eq!(a.chat().paired()[&b.me.fingerprint].name, b.me.alias, "nor renamed by an announce that proves nothing");
+    // C names B's fingerprint in a send of its own, showing its own certificate: refused
+    // before A's user is asked anything under B's name, or a text is kept as B's.
+    let prep = serde_json::json!({ "info": b.me, "files": { "f0": { "id": "f0", "fileName": "x.txt", "size": 5, "fileType": "text/plain" } } });
+    let body = http_body_util::BodyExt::boxed(http_body_util::BodyExt::map_err(http_body_util::Full::new(bytes::Bytes::from(serde_json::to_vec(&prep).unwrap())), |e| match e {}));
+    let to_a = c.peer(&a.me.fingerprint).unwrap();
+    let (status, said) = c.request(&c.to(&to_a), hyper::Method::POST, super::proto::PREPARE_UPLOAD, body, Duration::from_secs(5)).await.unwrap();
+    assert_eq!(status.as_u16(), 403);
+    assert!(String::from_utf8_lossy(&said).contains("certificate"), "{}", String::from_utf8_lossy(&said));
     // A device never seen before may speak plain HTTP (LocalSend can be set to): it is taken.
     let other = super::proto::Info { fingerprint: "0123456789abcdef0123".into(), protocol: "http".into(), port, ..c.me.clone() };
     a.add_peer_for_test(other.clone(), LOCAL);
@@ -874,4 +912,17 @@ async fn a_file_that_arrives_damaged_ends_its_session_and_the_device_may_send_ag
     a.stop();
     b.stop();
     let _ = std::fs::remove_dir_all(&root);
+}
+
+#[test]
+fn a_few_questions_are_on_screen_at_once_and_a_place_is_free_again_once_one_is_answered() {
+    use super::{OnScreen, ASKS_ON_SCREEN};
+    let open = Arc::new(AtomicUsize::new(0));
+    let held: Vec<OnScreen> = (0..ASKS_ON_SCREEN).map(|_| OnScreen::take(&open).unwrap()).collect();
+    assert!(OnScreen::take(&open).is_none(), "one more is declined without a dialog");
+    // A wait that ended (its minute up, the sender gone) frees nothing: the dialog is still there.
+    assert!(OnScreen::take(&open).is_none());
+    // Answered or closed: the dialog's callback lets its place go.
+    drop(held);
+    assert!(OnScreen::take(&open).is_some());
 }

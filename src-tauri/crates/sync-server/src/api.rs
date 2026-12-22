@@ -494,9 +494,12 @@ fn remove_device(store: &mut crate::store::Store, g: &str, device: &str, by: &st
         // computer made (or knows) would let it back in. All go; the others make new ones.
         group.invites.clear();
         group.members += 1;
-        // Removed from the web: no key was at hand to move the space's key on. The first
-        // computer of the group that comes does it (`changes` tells it).
-        group.rotate_due |= from == "web";
+        // The space's key is to move on. Removed from the web, no key was at hand for it; removed
+        // by a computer, that one does it next, and may never get there (the network drops,
+        // Glyx is closed). Until a keyring says the key moved (`rotated`), the first computer
+        // of the group that comes is told to do it (`changes`): left undone, everything written
+        // from then on would still open for the computer that went.
+        group.rotate_due = true;
         group.note(&format!("removed {name}"), by, from);
     }
     store.save_group(g).map_err(internal)
@@ -504,13 +507,26 @@ fn remove_device(store: &mut crate::store::Store, g: &str, device: &str, by: &st
 
 // ---- Groups and their devices ----
 
-async fn group_new(State(app): Shared, body: Bytes) -> Result<Json<Value>, Fail> {
+/// The most a group's first keyring (one generation, wrapped to one computer and the root) and
+/// a wrapped root may be. A caller sends them, and they stay in memory for as long as the server runs.
+const MAX_FIRST_KEYRING: usize = 64 * 1024;
+const MAX_WRAP: usize = 4 * 1024;
+
+async fn group_new(State(app): Shared, ConnectInfo(from): ConnectInfo<SocketAddr>, headers: HeaderMap, body: Bytes) -> Result<Json<Value>, Fail> {
     let v = parse(&body)?;
     let login = match v.get("session").and_then(Value::as_str) {
         Some(token) => Some(app.session(token).ok_or(Fail(StatusCode::UNAUTHORIZED, "SIGNED_OUT", "sign in again".into()))?),
         None if app.cfg.anonymous => None,
         None => return Err(denied("ACCOUNT_NEEDED", "this server makes groups for accounts only")),
     };
+    let wraps = text(&v, "recovery_wrap").len().max(v.get("password_wrap").and_then(Value::as_str).map_or(0, str::len));
+    if wraps > MAX_WRAP || v.get("keyring").is_some_and(|k| serde_json::to_vec(k).map_or(true, |b| b.len() > MAX_FIRST_KEYRING)) {
+        return Err(bad("the group's keys are larger than any Glyx makes them"));
+    }
+    // An account makes one group; with none, a few from one address at a time.
+    if login.is_none() && !app.may_make_group(who(&app, from, &headers)) {
+        return Err(Fail(StatusCode::TOO_MANY_REQUESTS, "SLOW_DOWN", "too many groups made from here lately; wait ten minutes".into()));
+    }
     let id = text(&v, "group");
     let root_pub = unb64(text(&v, "root_pub")).filter(|k| k.len() == 32).map(|_| text(&v, "root_pub").to_string()).ok_or_else(|| bad("no root key"))?;
     if !safe(id) || id.len() < 16 || !safe(text(&v, "recovery_id")) || text(&v, "recovery_wrap").is_empty() {

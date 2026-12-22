@@ -38,6 +38,8 @@ const CONFIRM_FOR: Duration = Duration::from_secs(120);
 const PAIR_PENDING_MS: u64 = 150_000;
 /// A device is tried for pairing by group at most this often.
 const GROUP_RETRY_MS: u64 = 10 * 60 * 1000;
+/// How many devices pairing by group is tried with within that time.
+const GROUP_TRIES: usize = 64;
 
 /// The proofs of the group's key, bound to both certificates (the asker's first) and the side.
 fn group_proof(key: &[u8; 32], side: &str, asker: &str, other: &str) -> String {
@@ -203,6 +205,11 @@ impl Chat {
         self.book.lock().unwrap().received.get(id).map(|r| r.path.clone())
     }
 
+    /// The name a paired device is kept under.
+    pub fn paired_name(&self, fp: &str) -> Option<String> {
+        self.book.lock().unwrap().paired.get(fp).map(|p| p.name.clone())
+    }
+
     /// A paired device seen under a new name: the name it has now.
     pub fn rename(&self, fp: &str, name: &str) {
         if self.book.lock().unwrap().paired.get(fp).is_some_and(|p| p.name != name) {
@@ -323,7 +330,8 @@ impl Node {
             st.pair_asks.push_back(now);
             st.pairing.insert(who.to_string(), PendingPair { info: info.clone(), commit: body.commit, nonce: nonce.clone(), at: now });
         }
-        self.add_peer(Info { announce: None, ..info }, ip);
+        let proven = who.eq_ignore_ascii_case(&info.fingerprint);
+        self.add_peer(Info { announce: None, ..info }, ip, proven);
         reply(StatusCode::OK, json!(PairNonce { nonce }))
     }
 
@@ -366,6 +374,20 @@ impl Node {
         reply(StatusCode::NO_CONTENT, Value::Null)
     }
 
+    /// The asker's user did not say the code matches (Cancel, or its time ran out) after this
+    /// computer's did: this side lets go of the pairing it kept in `pair_reveal`. It answers there
+    /// before the asker's user has answered, and kept the asker paired whatever came next: it
+    /// took the asker's messages while its own to the asker were refused "not paired". Asked by
+    /// the computer the pairing is with, by its certificate; a computer may always be forgotten
+    /// at its own word.
+    pub(super) fn pair_undo(&self, who: Option<&str>) -> Resp {
+        let Some(who) = who else { return say(StatusCode::FORBIDDEN, "show your certificate") };
+        if self.cfg.chat.unpair(who) {
+            self.notify_peers(who);
+        }
+        reply(StatusCode::NO_CONTENT, Value::Null)
+    }
+
     /// Pairing by group (§3.4): the asker shows it holds this group's LAN key, bound to both
     /// certificates; this side answers with its own proof and keeps it paired.
     pub(super) async fn pair_group_in(&self, req: Request<Incoming>, who: Option<&str>) -> Resp {
@@ -399,7 +421,12 @@ impl Node {
         {
             let mut st = self.st.lock().unwrap();
             let now = now_ms();
-            if st.blocked.contains(fp) || st.group_tried.get(fp).is_some_and(|t| now.saturating_sub(*t) < GROUP_RETRY_MS) {
+            // Each try is a connection to the address and port the device announced: tried
+            // once in a while per device, and for a few devices at a time. A flood of announces
+            // under made-up fingerprints would otherwise open one at each, to a host of the
+            // sender's choosing, and fill this list without end.
+            st.group_tried.retain(|_, t| now.saturating_sub(*t) < GROUP_RETRY_MS);
+            if st.blocked.contains(fp) || st.group_tried.contains_key(fp) || st.group_tried.len() >= GROUP_TRIES {
                 return;
             }
             st.group_tried.insert(fp.to_string(), now);
@@ -528,7 +555,15 @@ impl Node {
                 self.flush(fp);
                 Ok(true)
             }
-            (false, _) => Ok(false),
+            (false, there) => {
+                // The other side's user confirmed and that computer keeps this one: it is told
+                // to let go, so neither keeps the other (a Glyx before this route answers 404,
+                // and stays as it was).
+                if there.is_ok() {
+                    let _ = self.request(&to, Method::POST, proto::PAIR_UNDO, body(&json!({})), Duration::from_secs(10)).await;
+                }
+                Ok(false)
+            }
             (true, Err(e)) => Err(e),
         }
     }

@@ -19,17 +19,23 @@ export const marked = (fields) => Object.keys(fields || {}).filter((k) => fields
  * letting one go), or null when there are none. `draft`: the options as the drawer has them;
  * `saved`: as the file has them; `own`: this computer's values as saved; `keys`: the options now
  * kept here; `always`: those the manifest keeps here (one not set here yet is no change as long
- * as it has the file's value). An option ticked here that was not is a change even so.
+ * as it has the file's value, or its default from `defaults` when the file has none: Weather's
+ * "Hanoi" counted as typed the moment its drawer opened, and was kept here on closing it). An
+ * option ticked here that was not is a change even so. `empties`: { key: "" or [] }, what an
+ * option of text or of a list is when it is emptied.
  */
-export function split(draft, saved, own, keys, always = new Set()) {
+export function split(draft, saved, own, keys, always = new Set(), defaults = {}, empties = {}) {
   const file = { ...draft };
   const device = {};
   for (const k of keys) {
     if (k in saved) file[k] = saved[k];
     else delete file[k];
     // What it is now here: this computer's value, else the file's (a marked option not set here yet).
-    const was = k in own ? own[k] : always.has(k) ? (saved[k] ?? null) : undefined;
-    const v = draft[k] === undefined ? null : draft[k];
+    const was = k in own ? own[k] : always.has(k) ? (saved[k] ?? defaults[k] ?? null) : undefined;
+    // Emptied here while the file has a value: kept here as empty (`empties`, the empty value of
+    // its kind), where null let it go and the file's came back, the field filled again. A kind
+    // with no empty value (a number, a choice) goes back to the file's, as before.
+    const v = draft[k] !== undefined ? draft[k] : k in saved && k in empties ? empties[k] : null;
     if (!same(v, was)) device[k] = v;
   }
   // No longer kept here: the file's value is the drawer's now.
@@ -48,12 +54,17 @@ export function keptHere(own, fields, now) {
   own ||= {};
   const keys = new Set([...marked(fields), ...Object.keys(own)]);
   const fixed = new Set(marked(fields));
+  // What each option of text or of a list is when emptied; the other kinds have no such value.
+  const TEXT = new Set(["string", "url", "text"]);
+  const empty = (f) => (TEXT.has(f?.type) ? "" : f?.type === "list" || String(f?.type).endsWith("[]") ? [] : undefined);
+  const empties = Object.fromEntries(Object.entries(fields || {}).map(([k, f]) => [k, empty(f)]).filter(([, v]) => v !== undefined));
   // An option ticked at its default is kept here at that value.
   const of = () => {
     const [draft, saved] = now();
     const filled = { ...draft };
     for (const k of keys) if (filled[k] === undefined && fields?.[k]?.default !== undefined) filled[k] = fields[k].default;
-    return split(filled, saved, own, keys, fixed);
+    const defaults = Object.fromEntries([...fixed].filter((k) => fields[k].default !== undefined).map((k) => [k, fields[k].default]));
+    return split(filled, saved, own, keys, fixed, defaults, empties);
   };
   return {
     own,

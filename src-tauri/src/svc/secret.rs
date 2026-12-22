@@ -183,9 +183,10 @@ fn address(value: &str) -> String {
 /// ordinary text and corrupt it.
 const MIN_REDACT: usize = 6;
 
-/// `text` with each secret (as is or percent-encoded) put back as its stand-in, for what a host
-/// answers: an API that echoes the request (an error naming the URL, a debug endpoint) must not
-/// hand the token to the page.
+/// `text` with each secret put back as its stand-in, in every form it can come back in (`forms`)
+/// and whatever the case of its letters, for what a host answers and what Glyx itself says of
+/// the request: an API that echoes it (an error naming the URL, a debug endpoint), the address
+/// the answer came from, or a refusal naming the host must not hand the token to the page.
 pub fn redact(text: &str, pairs: &[(String, String)]) -> String {
     let mut out = text.to_string();
     redact_in(&mut out, pairs);
@@ -196,12 +197,55 @@ pub fn redact(text: &str, pairs: &[(String, String)]) -> String {
 /// (a response body may be 5 MB, and nearly none repeats a secret).
 pub fn redact_in(text: &mut String, pairs: &[(String, String)]) {
     for (stand, value) in pairs.iter().filter(|(_, v)| v.len() >= MIN_REDACT) {
-        let encoded: String = url::form_urlencoded::byte_serialize(value.as_bytes()).collect();
-        for v in [value.as_str(), encoded.as_str()] {
-            if text.contains(v) {
-                *text = text.replace(v, stand);
+        for v in forms(value) {
+            replace_any_case(text, &v, stand);
+        }
+    }
+}
+
+/// The forms a secret comes back in, the longest first: as it is; percent-encoded, as `reveal`
+/// puts it into a URL; and, for one that is an address (`reveal`, `address`), as it was sent
+/// (`webcal://` read as `https://`) and as a URL is written once read (the host in lower case,
+/// a default port gone, a path where there was none).
+fn forms(value: &str) -> Vec<String> {
+    let sent = address(value);
+    let mut all = vec![value.to_string(), url::form_urlencoded::byte_serialize(value.as_bytes()).collect()];
+    all.extend(url::Url::parse(&sent).ok().filter(|u| u.has_host()).map(|u| u.to_string()));
+    all.push(sent);
+    all.retain(|f| f.len() >= MIN_REDACT);
+    all.sort_by(|a, b| b.len().cmp(&a.len()).then_with(|| a.cmp(b)));
+    all.dedup();
+    all
+}
+
+/// `text` with every run that reads as `needle`, in whatever case its ASCII letters are,
+/// replaced by `with`; left as it is, without a copy, when there is none. A host name is
+/// written in lower case by whoever reads a URL, so a secret put where the host goes comes back
+/// with its capitals gone.
+fn replace_any_case(text: &mut String, needle: &str, with: &str) {
+    let n = needle.as_bytes();
+    let Some(first) = n.first().map(u8::to_ascii_lowercase) else { return };
+    let mut out: Option<String> = None;
+    let (mut from, mut i) = (0, 0);
+    {
+        let hay = text.as_bytes();
+        while i + n.len() <= hay.len() {
+            // A match starts and ends between characters: the bytes that are not ASCII letters
+            // are the needle's own, and the needle is whole characters.
+            if hay[i].to_ascii_lowercase() == first && hay[i..i + n.len()].eq_ignore_ascii_case(n) {
+                let o = out.get_or_insert_with(|| String::with_capacity(text.len()));
+                o.push_str(&text[from..i]);
+                o.push_str(with);
+                i += n.len();
+                from = i;
+            } else {
+                i += 1;
             }
         }
+    }
+    if let Some(mut o) = out {
+        o.push_str(&text[from..]);
+        *text = o;
     }
 }
 
@@ -442,6 +486,11 @@ pub fn record_set(plugin: &str, group: &str, id: &str, value: &str) -> Result<()
     store::set(&record_target(plugin, group, id), value)
 }
 
+/// The most a record holds, in bytes (`record_set` refuses more).
+pub fn record_max() -> usize {
+    store::MAX_BYTES
+}
+
 pub fn record_delete(plugin: &str, group: &str, id: &str) -> Result<(), String> {
     store::delete(&record_target(plugin, group, id))
 }
@@ -581,6 +630,17 @@ mod tests {
         // A short secret would match ordinary text, so it is left alone.
         let short = pairs(&schema(), &json!({ "token": "abc" }));
         assert_eq!(redact("abcdef", &short), "abcdef");
+        // A secret put where a URL's host goes comes back in lower case in the refusal that
+        // names the host (perm.rs): still the secret, still taken out.
+        let key = vec![("__glyx_secret_token__".to_string(), "GHP_S3CRETKEY".to_string())];
+        assert_eq!(redact("ghp_s3cretkey.x is not in this plugin's net allowlist", &key), "__glyx_secret_token__.x is not in this plugin's net allowlist");
+        assert_eq!(redact("Đây: GHP_s3cretKEY, hết", &key), "Đây: __glyx_secret_token__, hết");
+        // A private calendar link went out as the https:// address it stands for, and the answer
+        // names the address it came from as a URL reader writes it.
+        let link = vec![("__glyx_secret_calendars_0_url__".to_string(), "webcal://P.Example.com:443/cal/private-abc.ics".to_string())];
+        assert_eq!(redact("https://p.example.com/cal/private-abc.ics", &link), "__glyx_secret_calendars_0_url__");
+        assert_eq!(redact("at https://P.Example.com:443/cal/private-abc.ics?x=1", &link), "at __glyx_secret_calendars_0_url__?x=1");
+        assert_eq!(redact("webcal://P.Example.com:443/cal/private-abc.ics", &link), "__glyx_secret_calendars_0_url__");
     }
 
     #[test]

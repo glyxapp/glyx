@@ -36,7 +36,7 @@ export function pluginsPage(ctx) {
       const rows = [item(text(m.contributes.services[0].name) || text(m.name), text(m.summary) || text(m.description) || t("Runs in the background, with no card."), box)];
       if (on && Object.keys(m.config || {}).length) {
         const id = `@svc:${pid}`;
-        const secrets = { saved: s.secrets?.[id] || [], pending: (ctx.secrets[id] ??= {}), change: (k, v) => (ctx.secrets[id][k] = v) };
+        const secrets = { saved: s.secrets?.[id] || [], pending: (ctx.secrets[id] ??= {}), change: (k, v) => ((ctx.secrets[id] ??= {})[k] = v) };
         rows.push(h("div", { class: "as-row as-form" }, renderForm(m.config, cur.config || {}, (v) => (cur.config = v), undefined, secrets).el));
       }
       out.push(group(null, null, ...rows));
@@ -82,7 +82,9 @@ async function applyServices(ctx, btn, status) {
       const values = Object.fromEntries(Object.entries(keys).filter(([, v]) => v !== undefined));
       if (Object.keys(values).length && value.some((x) => `@svc:${x.plugin}` === id && !x.hidden)) await ctx.env.invoke("secret_set", { widgetId: id, values });
     }
-    ctx.secrets = {};
+    // Emptied where they are: the form drawn still writes into these, and one put in their place
+    // made a key typed again after Apply throw, the next Apply saying "Saved." with nothing saved.
+    for (const keys of Object.values(ctx.secrets)) for (const k of Object.keys(keys)) delete keys[k];
     ctx.s.config = { ...(ctx.s.config || {}), services: value };
     status.textContent = t("Saved.");
   } catch (err) {

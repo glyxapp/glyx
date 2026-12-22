@@ -376,6 +376,25 @@ fn a_session_past_its_first_minutes_removes_no_computer_and_still_carries_the_co
     }
 }
 
+/// Groups with no account are a few from one address at a time, with keys no larger than Glyx
+/// makes them: each is kept in memory and on disk for as long as the server has its folder.
+#[test]
+fn groups_with_no_account_are_few_from_one_address_and_their_keys_small() {
+    let host = Host::start("groups-limit", |_| {});
+    let device = json!({ "id": "d1", "name": "one", "sign_pub": b64(&[3u8; 32]), "agree_pub": b64(&[2u8; 32]) });
+    let make = |n: u32, wrap: &str, keyring: Value| {
+        let group = json!({ "group": format!("g{n:016}"), "root_pub": b64(&[1u8; 32]), "recovery_id": format!("rec{n}"), "recovery_wrap": wrap, "keyring": keyring, "device": device });
+        host.call("POST", "/v1/groups", &[], &group).0
+    };
+    // Refused for their size before they count as groups made.
+    assert_eq!(make(0, &"x".repeat(5000), Value::Null), 400);
+    assert_eq!(make(0, "x", json!({ "epochs": { "1": "k".repeat(70_000) } })), 400);
+    for n in 1..=crate::GROUPS {
+        assert_eq!(make(n, "x", json!({ "epochs": {} })), 200, "group {n}");
+    }
+    assert_eq!(make(crate::GROUPS + 1, "x", Value::Null), 429);
+}
+
 /// An order to erase goes to the removed computer with the proof the computer that gave it made
 /// of it, as it came: the server keeps it, and cannot make one (it holds no key of the space).
 #[test]
@@ -422,4 +441,28 @@ fn an_order_to_erase_is_handed_over_with_the_proof_a_computer_of_the_group_made_
     assert_eq!(one.call(&host, "DELETE", &format!("/devices/d4?proof={}", coded(&said)), b"").0, 200);
     let told = four.call(&host, "GET", "/devices", b"");
     assert_eq!((told.1["code"].as_str(), told.1.get("proof")), (Some("REMOVED"), None));
+}
+
+/// A computer removed by another leaves the key to move on until a keyring says it did: the one
+/// that removed it does so next, and when it never gets there (the network drops, Glyx is
+/// closed), whichever computer comes first is told to.
+#[test]
+fn a_removal_leaves_the_key_to_move_on_until_a_keyring_says_it_did() {
+    let host = Host::start("rotate-due", |_| {});
+    let one = Computer::make_group(&host);
+    let two = json!({ "id": "d2", "name": "two", "sign_pub": b64(&[4u8; 32]), "agree_pub": b64(&[5u8; 32]) });
+    let joined = host.call("POST", &format!("/v1/g/{}/devices", one.group), &[], &json!({ "via": "recovery", "proof": "rec1", "device": two }));
+    assert_eq!(joined.0, 200, "{:?}", joined.2);
+    let rotate = || one.call(&host, "GET", "/changes?since=0", b"").1["rotate"].clone();
+    assert_eq!(rotate(), json!(false));
+    assert_eq!(one.call(&host, "DELETE", "/devices/d2", b"").0, 200);
+    assert_eq!(rotate(), json!(true), "the remover went before it moved the key on");
+    // A keyring that is not the key moving on (a computer marked) leaves it to do.
+    let version = one.call(&host, "GET", "/keyring", b"").1["version"].clone();
+    let put = |version: &Value, rotated: bool| one.call(&host, "PUT", "/keyring", json!({ "keyring": { "epochs": {} }, "version": version, "rotated": rotated }).to_string().as_bytes());
+    assert_eq!(put(&version, false).0, 200);
+    assert_eq!(rotate(), json!(true));
+    let version = one.call(&host, "GET", "/keyring", b"").1["version"].clone();
+    assert_eq!(put(&version, true).0, 200);
+    assert_eq!(rotate(), json!(false));
 }

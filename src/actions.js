@@ -24,13 +24,18 @@ globalThis.__TAURI__?.event.listen("glyx:developer", (e) => (developerMode = !!e
  * `panel: "<route>"` opens the widget's panel there. Returns { update(id, patch), choose(id, value),
  * sync(cfg), touch(), openMenu(all, at) }.
  */
+/** A value of an action as the shell keeps it: null, a boolean, a finite number, or text of 200 characters at most. */
+const plain = (v) => (v == null || typeof v === "boolean" || (typeof v === "number" && Number.isFinite(v)) ? v ?? null : String(v).slice(0, 200));
+
 export function mountActions(w, env) {
   const head = w.el.querySelector(".w-head");
   const title = head.querySelector(".t");
   const bar = h("div", { class: "w-acts" });
   const more = h("button", { class: "ibtn w-more", title: t("More"), "aria-haspopup": "menu", hidden: true }, "⋯");
-  title.after(bar);
-  head.querySelector(".w-refresh, .w-settings")?.before(more);
+  // At the row's end, after the card's own buttons: those show only under the pointer, and the
+  // actions and ⋯, always shown, stood apart on a card at rest, the buttons' empty places
+  // between them and after them (a mini app's card: its action, a gap, ⋯, a wider gap).
+  head.append(bar, more);
 
   /** [id, spec, state] in priority order; state: { value, badge, text, disabled, hidden }. */
   let entries = [];
@@ -176,7 +181,7 @@ export function mountActions(w, env) {
     if (!head.querySelector(".w-refresh")?.hidden) items.push(item(t("Refresh"), env.refresh, { icon: "refresh" }));
     const focus = at && env.focus?.();
     if (focus) items.push(item(focus[0], focus[1]));
-    items.push(item(t("Widget settings"), env.settings, { icon: "gear" }));
+    items.push(item(t("Widget settings"), env.settings, { icon: "sliders" }));
     if (developerMode) items.push(item(t("Open in Widget lab"), () => dispatchEvent(new CustomEvent("glyx:lab", { detail: { plugin: w.cfg.plugin } }))));
     // At the right-click's point, else under the ⋯ button (the card when it is hidden), its
     // right edge at theirs. Any other menu of the window closes first, with its listeners
@@ -240,7 +245,11 @@ export function mountActions(w, env) {
       if (!e || !patch || typeof patch !== "object") return;
       const st = e[2];
       const was = !!st.hidden;
-      for (const k of ["hidden", "disabled", "badge", "text", "value", "first", "last"]) if (k in patch) st[k] = patch[k];
+      // What the page sends is kept as a switch or a short plain value, whatever it sent: the
+      // state is read as JSON at the next reload (sync), where a BigInt or an object that holds
+      // itself threw in the middle of the page's drawing, and the cards after this one went.
+      for (const k of ["hidden", "disabled", "first", "last"]) if (k in patch) st[k] = !!patch[k];
+      for (const k of ["badge", "text", "value"]) if (k in patch) st[k] = plain(patch[k]);
       // Shown or hidden: what fits after the title changes.
       if (!!st.hidden !== was) render();
       else redraw(e);

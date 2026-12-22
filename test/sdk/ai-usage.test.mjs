@@ -457,3 +457,22 @@ test("the panel: the quota at full size with reset times, the week, 35 days of t
   draw({ show: "left" });
   assert.match(plain(text(ids.panel)), /5-hour\s*left58%.*Used42%/);
 });
+
+test("a quota alert is told once per window, though its reset time moves by a second between readings", () => {
+  const { g } = load();
+  const reading = (usedPct, resetsAt) => ({ windows: [{ kind: "7d", usedPct, resetsAt, source: "server", asOf: now }] });
+  const r7 = now + 3 * DAY;
+  let a = g.alertsAfter(null, reading(85, r7), [80, 95]);
+  assert.deepEqual(a.told.map(([w, hit]) => [w.kind, hit]), [["7d", 80]]);
+  // The same window, its reset a second later, then a minute earlier: nothing more to tell.
+  for (const moved of [r7 + 1, r7 - 60, r7 + 59]) {
+    const b = g.alertsAfter(a.next, reading(86, moved), [80, 95]);
+    assert.deepEqual(b.told, [], String(moved - r7));
+    assert.equal(b.changed, false);
+  }
+  // The next threshold of the same window is told; the window after its reset starts over.
+  a = g.alertsAfter(a.next, reading(96, r7 + 1), [80, 95]);
+  assert.deepEqual(a.told.map(([, hit]) => hit), [95]);
+  const next = g.alertsAfter(a.next, reading(81, r7 + WEEK), [80, 95]);
+  assert.deepEqual(next.told.map(([, hit]) => hit), [80]);
+});

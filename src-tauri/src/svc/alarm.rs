@@ -18,6 +18,10 @@ use crate::error::{CallError, Code, CallResult};
 
 /// A widget keeps at most this many alarms; an alarm is at most a year ahead.
 const PER_WIDGET: usize = 16;
+/// What is kept of an alarm's title and body, in characters: all a notification shows, and one
+/// more, so it still ends them with … when they were longer (bridge.rs notify).
+const TITLE_CHARS: usize = 81;
+const BODY_CHARS: usize = 241;
 const AHEAD_MS: u64 = 366 * 86_400_000;
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
@@ -92,6 +96,10 @@ impl Alarms {
 
     /// Sets (or moves) the widget's alarm `name`. A Widget lab card's stays in memory.
     pub fn set(&self, a: Alarm, now: u64) -> CallResult<()> {
+        // No longer than a notification shows of them (it cuts a title at 80 characters and a
+        // body at 240): the list is kept in a file written whole at every change of any widget's
+        // alarm, and a page could put megabytes in each of its alarms, for a year.
+        let a = Alarm { title: a.title.chars().take(TITLE_CHARS).collect(), body: a.body.chars().take(BODY_CHARS).collect(), ..a };
         if a.name.is_empty() || a.name.len() > 64 || a.name.chars().any(char::is_control) {
             return Err(CallError::bad_args("an alarm's name is 1–64 bytes"));
         }
@@ -225,6 +233,16 @@ mod tests {
         assert!(a.set(alarm("timer-1", "end", t0), t0).is_err());
         assert!(a.set(alarm("timer-1", "end", t0 + AHEAD_MS + 1), t0).is_err());
         assert!(a.set(alarm("timer-1", "", t0 + 1), t0).is_err());
+    }
+
+    #[test]
+    fn its_text_is_kept_no_longer_than_a_notification_shows() {
+        let t0 = 1_000_000_000;
+        let a = Alarms::new(None, t0);
+        let long = Alarm { title: "t".repeat(5000), body: "é".repeat(100_000), ..alarm("timer-1", "end", t0 + 1000) };
+        a.set(long, t0).unwrap();
+        let due = a.due(t0 + 1000);
+        assert_eq!((due[0].title.chars().count(), due[0].body.chars().count()), (TITLE_CHARS, BODY_CHARS));
     }
 
     #[test]

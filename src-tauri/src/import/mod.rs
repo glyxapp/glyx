@@ -50,6 +50,9 @@ enum Kind {
 /// (`theme`, and `moments` when you have none), used only when the dialog asks for it.
 struct Pages {
     pages: Vec<Value>,
+    /// The id the template ran each widget of each page under (written in it, or its number):
+    /// what a widget of it placed again (`use`) names.
+    ran: Vec<Vec<String>>,
     theme: Option<Value>,
     moments: Option<Value>,
     /// The revision of glyx.yml the summary was made against.
@@ -81,6 +84,14 @@ pub struct ImportSlot {
     nonce: u64,
     /// What the shell shows: the summary, or the error for an import that failed.
     summary: Option<Value>,
+}
+
+/// The arguments of a second launch as the running Glyx is to read them: a file named from the
+/// folder that launch was started in (`glyx template.yml` in a terminal) is looked for there, not
+/// in the folder the running one started in, where it was not found and nothing happened.
+pub fn args_from(cwd: &Path, args: &[String]) -> Vec<String> {
+    let there = |a: &String| !a.starts_with("glyx://") && !a.starts_with('-') && Path::new(a).is_relative() && is_import_file(Path::new(a));
+    args.iter().map(|a| if there(a) { cwd.join(a).to_string_lossy().into_owned() } else { a.clone() }).collect()
 }
 
 /// Handles startup / second-instance arguments: `glyx://` links and file paths.
@@ -544,6 +555,7 @@ fn prepare_pages<'a>(bytes: Vec<u8>, current: &Config, plugin: impl Fn(&str) -> 
     let mut taken: HashSet<String> = current.pages.iter().map(|p| p.name.to_lowercase()).collect();
     let mut renamed: Vec<(String, String)> = Vec::new();
     let mut pages = Vec::new();
+    let ran = crate::state::assign_ids(&tpl);
     let mut changes = Vec::new();
     for page in &tpl.pages {
         let base = page.name.trim().to_string();
@@ -595,7 +607,7 @@ fn prepare_pages<'a>(bytes: Vec<u8>, current: &Config, plugin: impl Fn(&str) -> 
         warnings.splice(0..0, w.iter().cloned());
     }
     let summary = json!({ "kind": "template", "changes": changes, "look": look, "warnings": warnings, "unchanged": false });
-    Ok((Pending::Pages(Box::new(Pages { pages, theme, moments, rev: String::new() })), summary))
+    Ok((Pending::Pages(Box::new(Pages { pages, ran, theme, moments, rev: String::new() })), summary))
 }
 
 /// The ids a new widget may not get: those of the dashboard, of the widgets in the trash
@@ -778,6 +790,9 @@ fn unpack(bytes: &[u8]) -> Result<Package, String> {
 }
 
 /// What a plugin may do, in words, for the install dialog.
+/// How many of the hosts a package's settings start with the dialog names, the rest counted.
+const HOSTS_SAID: usize = 12;
+
 fn describe_permissions(m: &Manifest) -> Vec<String> {
     let p = &m.permissions;
     let mut out = Vec::new();
@@ -786,6 +801,14 @@ fn describe_permissions(m: &Manifest) -> Vec<String> {
         out.push(format!("Connect to {}", fixed.iter().map(|h| h.as_str()).collect::<Vec<_>>().join(", ")));
     }
     if !from_config.is_empty() {
+        // The addresses its options start with are reached with nothing entered: named, as the
+        // fixed ones are (a default was an allowed host the dialog never said).
+        let starts = crate::perm::default_hosts(m);
+        if !starts.is_empty() {
+            let more = starts.len().saturating_sub(HOSTS_SAID);
+            let list = starts.iter().take(HOSTS_SAID).map(String::as_str).collect::<Vec<_>>().join(", ");
+            out.push(format!("Connect to the addresses its settings start with: {list}{}", if more > 0 { format!(" and {more} more") } else { String::new() }));
+        }
         out.push("Connect to the addresses you enter in its settings".into());
     }
     if p.net_lan {
@@ -1054,7 +1077,7 @@ fn apply(app: &AppHandle, state: &AppState, nonce: u64, choice: Choice) -> Resul
     // A template replaces widgets; the ones it removed take their secrets with them, as in Settings.
     if let Some((before, widgets_before)) = secrets_before {
         let rt = state.runtime.read().unwrap();
-        settings::delete_removed_secrets(&before, &settings::secret_fields(&rt.config, &rt.plugins));
+        settings::delete_removed_secrets(&before, &rt.config);
         settings::trash_removed_later(app, &widgets_before, &settings::widget_keys(&rt), &[]);
     }
     let Some((b, moved)) = bundle else { return Ok(Value::Null) };
@@ -1172,26 +1195,7 @@ fn bundle_widgets(text: &str, data: &serde_json::Map<String, Value>) -> usize {
 /// written or not (apply_to_file).
 fn add_pages(state: &AppState, path: &Path, backup_dir: &Path, p: Pages, look: bool, allow_drop: bool) -> Result<(), String> {
     let mut taken = taken_ids(state);
-    let mut pages = Value::Array(p.pages);
-    // A widget placed again (`use`) has no id of its own: it follows the one it shows (diff::follow_uses).
-    let mut renamed = Vec::new();
-    for page in pages.as_array_mut().into_iter().flatten() {
-        for w in page.get_mut("widgets").and_then(Value::as_array_mut).into_iter().flatten().filter_map(Value::as_object_mut) {
-            if w.contains_key("use") {
-                continue;
-            }
-            let plugin = w.get("plugin").and_then(Value::as_str).unwrap_or("").to_string();
-            let id = settings::fresh_id(&plugin, &taken);
-            if config::valid_widget_id(&id) {
-                taken.insert(id.clone());
-                if let Some(old) = w.insert("id".into(), json!(id)).and_then(|v| v.as_str().map(str::to_string)) {
-                    renamed.push((old, id));
-                }
-            }
-        }
-    }
-    let mut wrapped = json!({ "pages": pages });
-    diff::follow_uses(&mut wrapped, &renamed);
+    let wrapped = json!({ "pages": own_ids(p.pages, &p.ran, &mut taken) });
     let mut ops = Vec::new();
     for page in wrapped["pages"].as_array().cloned().unwrap_or_default() {
         ops.push(Patch::Insert { path: "/pages/-".into(), value: page, duplicate_of: None });
@@ -1206,6 +1210,60 @@ fn add_pages(state: &AppState, path: &Path, backup_dir: &Path, p: Pages, look: b
     })
 }
 
+/// Gives the widgets of a template's pages ids nothing here has (`taken`), so they start empty,
+/// and has each widget of it placed again (`use`, docs/profiles.md §6.3) follow the one it shows.
+/// `ran[page][widget]` is the id the template ran that widget under, which is what a `use` in it
+/// names: the ids were dropped before anything was noted, so a `use` kept the template's name
+/// for a widget that now had another, and its place showed nothing, or one of the user's own
+/// widgets that happened to have that id. A `use` of a widget the template does not bring is
+/// left out: its page cannot show what it does not have.
+fn own_ids(pages: Vec<Value>, ran: &[Vec<String>], taken: &mut HashSet<String>) -> Vec<Value> {
+    let mut pages = pages;
+    let mut renamed = Vec::new();
+    for (pi, page) in pages.iter_mut().enumerate() {
+        for (wi, w) in page.get_mut("widgets").and_then(Value::as_array_mut).into_iter().flatten().enumerate() {
+            let Some(w) = w.as_object_mut().filter(|w| !w.contains_key("use")) else { continue };
+            let plugin = w.get("plugin").and_then(Value::as_str).unwrap_or("").to_string();
+            let id = settings::fresh_id(&plugin, taken);
+            if config::valid_widget_id(&id) {
+                taken.insert(id.clone());
+                w.insert("id".into(), json!(id));
+                if let Some(old) = ran.get(pi).and_then(|p| p.get(wi)) {
+                    renamed.push((old.clone(), id));
+                }
+            }
+        }
+    }
+    for page in &mut pages {
+        if let Some(list) = page.get_mut("widgets").and_then(Value::as_array_mut) {
+            list.retain(|w| w.get("use").and_then(Value::as_str).is_none_or(|u| renamed.iter().any(|(old, _)| old == u)));
+        }
+    }
+    let mut wrapped = json!({ "pages": pages });
+    diff::follow_uses(&mut wrapped, &renamed);
+    wrapped["pages"].take().as_array().cloned().unwrap_or_default()
+}
+
+/// Gives a widget added on its own an id nothing here has, so it starts empty (docs/widget-data.md
+/// §8.3): the one it came with while that is free, else one as Add widget gives. `rekey` knows
+/// the ids written in the file only; an id that came with the widget may also be one a widget
+/// here runs under without it being written (`rss-1`, as the first dashboard's are), one in the
+/// trash, or one the pet or the assistant is told to read. Kept, it would be written for the
+/// newcomer, which then took that widget's data, its pill and what it shares, the user's own
+/// widget moving on to the next number.
+fn id_of_its_own(o: &mut serde_json::Map<String, Value>, taken: &HashSet<String>) {
+    if o.get("id").and_then(Value::as_str).is_some_and(|id| !taken.contains(id)) {
+        return;
+    }
+    let plugin = o.get("plugin").and_then(Value::as_str).unwrap_or("").to_string();
+    let id = settings::fresh_id(&plugin, taken);
+    if config::valid_widget_id(&id) {
+        o.insert("id".into(), json!(id));
+    } else {
+        o.remove("id");
+    }
+}
+
 /// Appends the widget to `page`; with no place of its own, the dashboard puts it where it fits.
 fn add_widget(state: &AppState, path: &Path, backup_dir: &Path, page: usize, widget: Value, allow_drop: bool) -> Result<(), String> {
     // Before the read below: taking `runtime` twice on one thread can deadlock behind a writer.
@@ -1216,12 +1274,7 @@ fn add_widget(state: &AppState, path: &Path, backup_dir: &Path, page: usize, wid
         let mut widget = widget;
         if let Some(o) = widget.as_object_mut() {
             o.remove("y");
-            // Its own id, as Add widget gives one, so it starts empty (docs/widget-data.md §8.3).
-            let plugin = o.get("plugin").and_then(Value::as_str).unwrap_or("").to_string();
-            let id = settings::fresh_id(&plugin, &taken);
-            if !o.contains_key("id") && config::valid_widget_id(&id) {
-                o.insert("id".into(), json!(id));
-            }
+            id_of_its_own(o, &taken);
         }
         let op = Patch::Insert { path: format!("/pages/{page}/widgets/-"), value: widget, duplicate_of: None };
         (op, rt.rev.clone())

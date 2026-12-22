@@ -354,7 +354,7 @@ export async function openGallery(tab = "templates", { query = "", tag = null } 
     if (state.tag && !front.includes(state.tag)) front = [...front.slice(0, TAG_CHIPS - 1), state.tag];
     const rest = tags.filter((g) => !front.includes(g));
     const chip = (g) => h("button", { type: "button", class: "gal-chip", "aria-pressed": String(g === state.tag), onclick: () => pickTag(g) },
-      TAG_GLYPH[g] ? facetSpan(TAG_GLYPH[g], Object.keys(TAG_GLYPH).indexOf(g)) : "", g ?? t("All"));
+      Object.hasOwn(TAG_GLYPH, g) ? facetSpan(TAG_GLYPH[g], Object.keys(TAG_GLYPH).indexOf(g)) : "", g ?? t("All"));
     const more = rest.length ? h("button", {
       type: "button", class: "gal-chip gal-more", "aria-haspopup": "listbox", "aria-expanded": "false", title: t("All tags"),
       onclick: () => (panel.querySelector(".gal-tagmenu") ? closeTagMenu(true) : openTagMenu(tags)),

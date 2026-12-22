@@ -1205,6 +1205,12 @@ fn defaults_for_unknown(cfg: &mut Config) -> Vec<(String, String)> {
     fix("theme.preset", &mut cfg.theme.preset, &|v| presets.contains(&v), &defaults.theme.preset, &mut warn);
     fix("theme.skin", &mut cfg.theme.skin, &is_skin_id, DEFAULT_SKIN, &mut warn);
     fix("theme.motion", &mut cfg.theme.motion, &|v| MOTIONS.contains(&v), "full", &mut warn);
+    // A color as Settings writes one, or a name: the shell puts it into its own styles, and a
+    // template's accent is taken with its look (import).
+    let color = |a: &String| a.strip_prefix('#').map_or(a.len() <= 32 && !a.is_empty() && a.chars().all(|c| c.is_ascii_alphabetic()), |hex| matches!(hex.len(), 3 | 4 | 6 | 8) && hex.chars().all(|c| c.is_ascii_hexdigit()));
+    if let Some(a) = cfg.theme.accent.take_if(|a| !color(a)) {
+        warn("theme.accent", &a, "the skin's own accent");
+    }
     fix("window.mode", &mut cfg.window.mode, &|v| ["normal", "top", "widget", "tray"].contains(&v), &defaults.window.mode, &mut warn);
     fix("window.backdrop", &mut cfg.window.backdrop, &|v| BACKDROPS.contains(&v), &defaults.window.backdrop, &mut warn);
     fix("window.frames", &mut cfg.window.frames, &|v| FRAMES.contains(&v), &defaults.window.frames, &mut warn);

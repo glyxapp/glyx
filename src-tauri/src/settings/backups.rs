@@ -20,7 +20,9 @@ pub fn settings_backups(state: State<'_, AppState>) -> Vec<Value> {
             let meta = std::fs::metadata(&p).ok()?;
             let secs = meta.modified().ok()?.duration_since(UNIX_EPOCH).ok()?.as_secs();
             // Whether it reads as a config, so a repair puts back the newest that does (Diagnostics).
-            let valid = std::fs::read_to_string(&p).is_ok_and(|t| config::parse(&t).is_ok());
+            // An empty one reads as a config with no pages: put back, it would take every
+            // widget off the dashboard, and their secrets with them.
+            let valid = std::fs::read_to_string(&p).is_ok_and(|t| !t.trim().is_empty() && config::parse(&t).is_ok());
             Some((secs, json!({ "name": name, "modified": secs, "size": meta.len(), "valid": valid })))
         })
         .collect();
@@ -75,7 +77,7 @@ pub fn settings_restore(app: AppHandle, state: State<'_, AppState>, name: String
     config::reload(&app);
     let after = {
         let rt = state.runtime.read().unwrap();
-        delete_removed_secrets(&secrets_before, &secret_fields(&rt.config, &rt.plugins));
+        delete_removed_secrets(&secrets_before, &rt.config);
         widget_keys(&rt)
     };
     trash_removed(&state.storage, &widgets_before, &after);
@@ -203,7 +205,7 @@ fn board_write(app: &AppHandle, drop_comments: bool, change: impl FnOnce(&mut Va
     config::reload(app);
     let after = {
         let rt = state.runtime.read().unwrap();
-        delete_removed_secrets(&secrets_before, &secret_fields(&rt.config, &rt.plugins));
+        delete_removed_secrets(&secrets_before, &rt.config);
         widget_keys(&rt)
     };
     trash_removed(&state.storage, &widgets_before, &after);
@@ -345,8 +347,13 @@ pub fn write_with_backup(path: &Path, backup: Backup, old: &str, new: &str) -> s
     let Backup { dir: backup_dir, data, coalesce } = backup;
     let name = path.file_name().map(|n| n.to_string_lossy().into_owned()).unwrap_or_else(|| "glyx.yml".into());
     let ext = path.extension().map(|e| e.to_string_lossy().into_owned()).unwrap_or_else(|| "yml".into());
-    crate::files::write_replace(&path.with_file_name(format!("{name}.bak")), old.as_bytes())?;
     std::fs::create_dir_all(backup_dir)?;
+    // The file was missing or empty (it is being restored, or made): there is no text to keep,
+    // and an empty backup would be the newest one, and `.bak` the last good text written over.
+    if old.trim().is_empty() {
+        return replace_unchanged(path, old, new);
+    }
+    crate::files::write_replace(&path.with_file_name(format!("{name}.bak")), old.as_bytes())?;
     let now = SystemTime::now();
     if coalesce && newest_backup(backup_dir, now).is_some_and(|(_, age)| age < COALESCE) {
         if let Some(storage) = data {
@@ -357,13 +364,11 @@ pub fn write_with_backup(path: &Path, backup: Backup, old: &str, new: &str) -> s
         prune_backups(backup_dir, data.map(Storage::root));
         return replace_unchanged(path, old, new);
     }
-    let stamp = crate::stamp::utc_stamp(now);
-    let mut target = backup_dir.join(format!("glyx-{stamp}.{ext}"));
-    let mut n = 1;
-    while target.exists() {
-        n += 1;
-        target = backup_dir.join(format!("glyx-{stamp}-{n}.{ext}"));
-    }
+    // A stamp neither a config backup nor a data snapshot has: the data snapshot of this save
+    // takes the same one, and written under the stamp of a copy taken in the same second (before
+    // a delete, and held for 30 days) it went over that copy, with the data as it is after.
+    let stamp = free_stamp(backup_dir, &crate::stamp::utc_stamp(now));
+    let target = backup_dir.join(format!("glyx-{stamp}.{ext}"));
     // Through a temporary file and onto the disk, like the config itself: a backup cut short by a
     // crash or a power cut would be the one the user reaches for.
     crate::files::write_replace(&target, old.as_bytes())?;

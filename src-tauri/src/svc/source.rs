@@ -32,6 +32,8 @@ const RESUME_WINDOW_MS: u64 = 60_000;
 pub const KEEP_MS: u64 = 86_400_000;
 /// The longest period a page's `every` asks for: 30 days. Longer is held to this.
 const MAX_EVERY_MS: u64 = 30 * 86_400_000;
+/// How many keys (with `each`, parts) of its sources one plugin's pages use at once.
+const MAX_KEYS: usize = 2000;
 /// Data this large goes in the event; a page reads larger data with `source.peek`.
 const EVENT_DATA_BYTES: usize = 64 * 1024;
 /// All the sources of a plugin without the `storage` permission.
@@ -271,6 +273,8 @@ impl Default for Sources {
 
 /// A key that is due: the page told (frame, instance), the key, and why ("interval", "retry").
 type Tick = (String, String, Id, &'static str);
+/// What the parts of one key have alike (`Id::same_key`): plugin, source, key, owner.
+type Group<'a> = (&'a str, &'a str, &'a str, Option<&'a str>);
 
 /// What the shell is told: `glyx:source` events and `glyx:tick` ticks of sources.
 #[derive(Debug, Default, PartialEq)]
@@ -331,6 +335,11 @@ impl Sources {
         let period = c.period(every, first);
         let lease = || args.get("lease").and_then(Value::as_str).ok_or_else(|| CallError::bad_args("lease is required"));
         let mut inner = self.inner.lock().unwrap();
+        // So many keys of one plugin at once, and no more: each is looked at every second, and a
+        // page could claim them without end (a part's name is its own to make up).
+        if method == "source.claim" && !inner.keys.contains_key(&id) && inner.keys.keys().filter(|k| k.plugin == id.plugin).count() >= MAX_KEYS {
+            return Err(CallError::new(Code::QuotaExceeded, format!("a plugin's widgets keep at most {MAX_KEYS} keys and parts of their sources at once")));
+        }
         // A claim the page sent just before it went away: it would use the key again.
         if method == "source.claim" && inner.closed.contains_key(c.frame) {
             return Err(CallError::new(Code::FrameClosed, "this page was closed"));
@@ -500,16 +509,29 @@ impl Sources {
             k.next = (period > 0).then(|| now.saturating_add(jitter(period, seed)));
             due.push((frame, user, id.clone(), reason));
         }
-        // The other parts of a key due soon come along, so a widget loads its parts together.
-        let mut more: Vec<Tick> = Vec::new();
+        // The other parts of a key due soon come along, so a widget loads its parts together: a
+        // part not due itself, of a key (`same_key`) that has a part due for the same page. Each
+        // key is looked at once, against what is due noted by key. Looked for from each due part
+        // through every key, and each find against all that was due, thousands of parts of one
+        // page took minutes here, under the lock every source call and the clock wait on.
+        let have: HashSet<&Id> = due.iter().map(|d| &d.2).collect();
+        let mut pages: HashMap<Group<'_>, Vec<(&String, &String)>> = HashMap::new();
         for (frame, user, id, _) in &due {
-            for (o, k) in inner.keys.iter_mut() {
-                let soon = now.saturating_add(k.period() / 10);
-                if o != id && o.same_key(id) && !due.iter().any(|d| &d.2 == o) && !more.iter().any(|m| &m.2 == o) && k.runner(hidden).is_some_and(|(f, _)| f == frame) && k.next.is_some_and(|t| t <= soon) && k.lease.is_none() {
-                    k.next = Some(now.saturating_add(jitter(k.period(), &mut inner.seed)));
-                    more.push((frame.clone(), user.clone(), o.clone(), "interval"));
-                }
+            let of = pages.entry((id.plugin.as_str(), id.source.as_str(), id.key.as_str(), id.owner.as_deref())).or_default();
+            if !of.iter().any(|(f, _)| *f == frame) {
+                of.push((frame, user));
             }
+        }
+        let mut more: Vec<Tick> = Vec::new();
+        for (o, k) in inner.keys.iter_mut() {
+            let Some(of) = pages.get(&(o.plugin.as_str(), o.source.as_str(), o.key.as_str(), o.owner.as_deref())).filter(|_| !have.contains(o)) else { continue };
+            let soon = now.saturating_add(k.period() / 10);
+            if k.lease.is_some() || !k.next.is_some_and(|t| t <= soon) {
+                continue;
+            }
+            let Some((frame, user)) = k.runner(hidden).and_then(|(f, _)| of.iter().find(|(d, _)| *d == f)).copied() else { continue };
+            k.next = Some(now.saturating_add(jitter(k.period(), &mut inner.seed)));
+            more.push((frame.clone(), user.clone(), o.clone(), "interval"));
         }
         due.extend(more);
         // One tick per page, source, key and reason, with its parts.
@@ -863,6 +885,69 @@ mod tests {
 
     fn page<'a>(instance: &'a str, frame: &'a str) -> Caller<'a> {
         Caller { plugin: "glyx.rss", instance, frame, storage: true, refresh: Some(10 * MIN), own: false, manifest: Some(10 * MIN) }
+    }
+
+    #[test]
+    fn a_part_due_soon_comes_along_with_one_due_for_the_same_page_only() {
+        let f = Fixture::new("along");
+        let t0 = 1_000_000_000;
+        let mut p = page("rss-5", "card:5");
+        p.refresh = Some(10 * MIN);
+        let other = Caller { refresh: Some(10 * MIN), ..page("rss-6", "card:6") };
+        let id = |part: &str, owner: Option<&str>| Id { plugin: "glyx.rss".into(), source: "main".into(), key: "k7".into(), part: Some(part.into()), owner: owner.map(str::to_string) };
+        let claim = |c: &Caller, part: &str, shared: bool| {
+            let run = f.call(c, "source.claim", json!({ "source": "main", "key": "k7", "part": part, "reason": "init", "shared": shared }), t0).unwrap().0;
+            f.call(c, "source.put", json!({ "source": "main", "key": "k7", "part": part, "shared": shared, "lease": run["lease"], "data": part }), t0).unwrap();
+        };
+        for part in ["a", "b", "c"] {
+            claim(&p, part, true);
+        }
+        // The same key's part of another page, and a part of this page's own (unshared) key.
+        claim(&other, "d", true);
+        claim(&p, "e", false);
+        let now = t0 + 20 * MIN;
+        {
+            let mut inner = f.sources.inner.lock().unwrap();
+            let mut at = |i: Id, next: u64| inner.keys.get_mut(&i).unwrap().next = Some(next);
+            at(id("a", None), now - 1);
+            at(id("b", None), now + MIN / 4);
+            at(id("c", None), now + 5 * MIN);
+            at(id("d", None), now + MIN / 4);
+            at(id("e", Some("rss-5")), now + MIN / 4);
+        }
+        let due = f.due(now, true, &HashSet::new());
+        assert_eq!(due.ticks.len(), 1, "{:?}", due.ticks);
+        let mut parts: Vec<&str> = due.ticks[0]["parts"].as_array().unwrap().iter().map(|p| p.as_str().unwrap()).collect();
+        parts.sort();
+        // b is due within a tenth of its period; c is not; d is another page's to load; e is another key.
+        assert_eq!((due.ticks[0]["frame"].clone(), parts), (json!("card:5"), vec!["a", "b"]));
+    }
+
+    #[test]
+    fn a_plugin_keeps_so_many_keys_at_once_and_thousands_due_together_are_found_at_once() {
+        let f = Fixture::new("many");
+        let t0 = 1_000_000_000;
+        let mut p = page("rss-5", "card:5");
+        p.refresh = Some(MIN);
+        for i in 0..MAX_KEYS {
+            f.call(&p, "source.claim", json!({ "source": "main", "key": "k", "part": format!("p{i}"), "reason": "init", "first": false }), t0).unwrap();
+        }
+        // One more is refused; one already there is asked about again; another plugin has its own count.
+        let more = f.call(&p, "source.claim", json!({ "source": "main", "key": "k", "part": "one-more", "reason": "init" }), t0).unwrap_err();
+        assert_eq!(more.code, Code::QuotaExceeded);
+        assert!(f.call(&p, "source.claim", json!({ "source": "main", "key": "k", "part": "p0", "reason": "init" }), t0).is_ok());
+        let weather = Caller { plugin: "glyx.weather", ..page("weather-1", "card:9") };
+        assert!(f.call(&weather, "source.claim", json!({ "source": "main", "key": "k", "reason": "init" }), t0).is_ok());
+        // All of them due in the same second: found in one pass, in one tick.
+        let now = t0 + 5 * MIN;
+        for k in f.sources.inner.lock().unwrap().keys.values_mut() {
+            (k.lease, k.retry_at, k.next) = (None, None, Some(now - 1));
+        }
+        let started = std::time::Instant::now();
+        let due = f.due(now, true, &HashSet::new());
+        assert!(started.elapsed() < std::time::Duration::from_secs(5), "{:?}", started.elapsed());
+        let tick = due.ticks.iter().find(|t| t["frame"] == "card:5").unwrap();
+        assert_eq!(tick["parts"].as_array().unwrap().len(), MAX_KEYS);
     }
 
     #[test]

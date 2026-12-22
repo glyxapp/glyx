@@ -941,9 +941,9 @@ export interface GlyxHost {
   items: { on(id: string, cb: (item: string) => void): () => void };
   /**
    * A short message at the bottom of the dashboard; with `action` (e.g. "Undo") resolves true when
-   * it is clicked. At most 5 a minute per widget: one more resolves false and is not shown.
+   * it is clicked. At most 5 a minute per widget: one more resolves null and is not shown.
    */
-  toast(text: string, opts?: { action?: string }): Promise<boolean>;
+  toast(text: string, opts?: { action?: string }): Promise<boolean | null>;
   /**
    * Asks in the host's own dialog, which names the widget; resolves true for yes. It waits for the
    * user, with no time limit. One question per widget at a time (BUSY), at most 5 a minute

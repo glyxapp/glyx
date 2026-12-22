@@ -89,6 +89,10 @@ html,body{margin:0;height:100%;background:transparent}
 ::-webkit-scrollbar-track,::-webkit-scrollbar-corner{background:transparent}
 body{color:var(--text);font:14px/1.45 var(--font);overflow:hidden;user-select:none}
 button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
+/* The keyboard's focus on a control with no ring of its own (the title bar's buttons, a tab, a
+   switch, a category): the webview's own ring is near black, unseen on a dark window. :where
+   keeps it under every rule that draws its own or takes it away. */
+:where(button,a,input,select,textarea,summary,[tabindex],[role="button"]):where(:focus-visible){outline:2px solid var(--accent);outline-offset:-2px}
 .i{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;flex:none}
 
 .window{height:100%;display:flex;flex-direction:column;background:var(--bg);border:1px solid var(--border);border-radius:10px;overflow:hidden}
@@ -261,6 +265,19 @@ body.mode-tray .tab-add,body.mode-tray #btnFull{display:none}
   #btnRefresh,#btnFull{display:none}
   .winctl{margin-left:0;padding-left:4px}
 }
+/* Narrower still, the window's own buttons stay in the window (at 360 px Close was 58 px past
+   its edge): the logo goes, the profile's name is cut short, and under 400 px Minimize goes too
+   (the taskbar does it). Over a mini app its tab keeps its room: the pages' tabs give way, and
+   the profile's button waits on the dashboard. */
+@media (max-width:440px){
+  .brand{display:none}
+  .prof-btn{flex:0 2 auto;min-width:52px;margin-left:0}
+  #win.screen-open .prof-btn{display:none}
+  #win.screen-open .prof-btn+.tabs{padding-left:0;border-left:0}
+  #win.screen-open #tabs{min-width:44px;flex-shrink:3}
+  #win.screen-open #appTabs{min-width:min(96px,22vw)}
+}
+@media (max-width:400px){#btnMin{display:none}}
 @media (prefers-reduced-motion:reduce){
   *{animation:none!important;transition:none!important}
 }
@@ -395,6 +412,11 @@ select.f-input:disabled{opacity:.5;cursor:default}
 .f-switch::after{content:"";position:absolute;top:3px;left:3px;width:14px;height:14px;border-radius:50%;background:#fff;transition:transform .15s}
 .f-switch:checked{background:var(--accent)}
 .f-switch:checked::after{transform:translateX(14px)}
+/* The accent on the accent was no ring. A primary button's goes outside it; a switch's stays
+   inside (its row ends where the switch does, and a box that clips there cut the ring) in the
+   text's color, seen against the page on either state. */
+.btn.primary:focus-visible{outline-offset:2px}
+.f-switch:focus-visible{outline-color:var(--text)}
 .f-seg{display:inline-flex;align-self:flex-start;padding:2px;border-radius:calc(var(--ui-r,7px) + 1px);background:var(--surface-2);border:1px solid var(--border)}
 .f-seg button{padding:4px 12px;border-radius:calc(var(--ui-r,7px) - 1px);font-size:12.5px;color:var(--dim)}
 .f-seg button[aria-checked="true"]{background:var(--accent-soft);color:var(--accent);font-weight:600}
@@ -439,7 +461,9 @@ select.f-input:disabled{opacity:.5;cursor:default}
 .f-cells{flex:1;display:flex;flex-direction:column;gap:4px;min-width:0}
 /* Lists (form.js renderList): a grip to drag each row, short items as table rows under column
    names, longer ones as a summary line that opens into the item's fields. */
-.f-grip{width:18px;height:30px;flex:none;border-radius:5px;color:var(--faint);font-size:14px;line-height:1;cursor:grab;touch-action:none}
+.f-grip{position:relative;width:18px;height:30px;flex:none;border-radius:5px;color:var(--faint);font-size:14px;line-height:1;cursor:grab;touch-action:none}
+/* 24 px across to press, in the 18 px its column has. */
+.f-grip::before{content:"";position:absolute;inset:0 -3px}
 .f-grip:hover{background:var(--hover);color:var(--text)}
 .f-grip:focus-visible{outline:2px solid var(--accent);outline-offset:-2px}
 body.pointer-dragging .f-grip{cursor:grabbing}
@@ -692,7 +716,7 @@ body.focus-bare .widget.focused>iframe{flex:1;height:auto!important;min-height:0
 .aw-cat.none:not([aria-current="true"]){opacity:.45}
 .aw-cat:hover{background:var(--hover);color:var(--text)}
 .aw-cat[aria-current="true"]{background:color-mix(in srgb,var(--text) 10%,transparent);color:var(--text);font-weight:500}
-.aw-n{margin-left:auto;font-size:11px;color:var(--faint);display:flex}
+.aw-n{margin-left:auto;font-size:11px;color:var(--dim);display:flex}
 .aw-n .i{width:13px;height:13px}
 .aw-dot,.aw-ico{display:grid;place-items:center;flex:none;border-radius:6px;width:22px;height:22px;
   color:color-mix(in srgb,var(--hue,var(--dim)) 85%,var(--text));background:color-mix(in srgb,var(--hue,var(--dim)) 16%,transparent)}
@@ -736,15 +760,16 @@ body.focus-bare .widget.focused>iframe{flex:1;height:auto!important;min-height:0
 .aw-src{font-size:11.5px;color:var(--faint)}
 .aw-src.aw-glyx{color:#bb9af7}
 .aw-src.need{color:var(--warn)}
+[data-theme="light"] :is(.aw-src.aw-glyx,.aw-chip.aw-glyx::before){color:#7a4fd6}
 .aw-chips{display:flex;flex-wrap:wrap;gap:5px;margin-top:3px}
-.aw-chip{padding:2px 9px;border:1px solid var(--border);border-radius:99px;background:var(--surface);color:var(--dim);font-size:11.5px}
+.aw-chip{padding:3px 9px;border:1px solid var(--border);border-radius:99px;background:var(--surface);color:var(--dim);font-size:11.5px}
 .aw-chip.aw-glyx::before{content:"◆ ";font-size:9px;color:#bb9af7}
 .aw-chip:hover,.aw-chip:focus-visible{border-color:var(--accent);color:var(--text)}
 .aw-chip:disabled{opacity:.6;cursor:progress}
 .aw-card .gal-actions{padding-top:6px}
 .aw-card .gal-actions .btn{margin-left:auto;display:flex;align-items:center;gap:4px}
 .aw-card .gal-actions .btn .i{width:13px;height:13px}
-.aw-what{min-width:0;font-size:11.5px;color:var(--faint);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.aw-what{min-width:0;font-size:11.5px;line-height:1.3;color:var(--faint);display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
 .aw-err{font-size:11.5px;color:var(--err,#f2777a)}
 .aw-err:empty{display:none}
 .aw-empty{display:flex;flex-direction:column;align-items:center;gap:4px;padding:40px 16px 8px;text-align:center;font-size:13px}
@@ -872,10 +897,10 @@ body.editing :is(#btnSearch,#btnAssistant,#btnApps,#appTabs,#btnAdd,#btnRefresh,
 .e-cells i{border-radius:4px;background:color-mix(in srgb,var(--accent) 4%,transparent);outline:1px dashed color-mix(in srgb,var(--accent) 14%,transparent)}
 .e-slot{position:absolute;z-index:1;border:2px dashed var(--accent);border-radius:var(--r);background:var(--accent-soft);pointer-events:none}
 .e-guide{position:absolute;top:0;bottom:0;width:2px;z-index:4;background:var(--accent);opacity:.8;pointer-events:none}
-.g-pin{flex:none;padding:1px 7px;border-radius:5px;border:1px solid var(--border);color:var(--dim);font-size:11px;font-variant-numeric:tabular-nums}
+.g-pin{flex:none;padding:3px 7px;border-radius:5px;border:1px solid var(--border);color:var(--dim);font-size:11px;font-variant-numeric:tabular-nums}
 .g-pin:hover{color:var(--text);border-color:var(--dim)}
 .g-pin.on{border-color:var(--accent);color:var(--accent)}
-.editbar .eb-mode button{padding:3px 10px;font-size:12px}
+.editbar .eb-mode button{padding:4px 10px;font-size:12px}
 /* Said once when a dropped card took a smaller height to end on the screen line (fitScreen). */
 @keyframes e-note{0%,85%{opacity:1}100%{opacity:0}}
 .etab-x:hover{background:var(--err-soft);color:var(--err)}
@@ -919,6 +944,7 @@ body.pointer-dragging iframe{pointer-events:none}
 .as-link:focus-visible{outline:2px solid var(--accent);outline-offset:-2px}
 .as-badge{margin-left:auto;min-width:18px;height:18px;padding:0 5px;border-radius:99px;display:grid;place-items:center;font-size:11px;font-weight:600;
   background:color-mix(in srgb,var(--warn) 20%,transparent);color:var(--warn)}
+[data-theme="light"] .as-badge:not(.bad,.as-preview){background:color-mix(in srgb,var(--warn) 12%,transparent)}
 .as-badge.bad{background:var(--err-soft);color:var(--err)}
 /* Flat rows divided by hairlines, as in desktop app settings; no cards. */
 .as-content{flex:1;min-width:0;overflow:auto;padding:0 24px 32px}
@@ -1196,7 +1222,7 @@ select.f-input.as-add-pick option{color:var(--text);background:var(--surface)}
 .as-fold{display:inline-flex;align-items:center;gap:6px}
 /* A fold of <details> (About › Installed, a widget's Only on this computer, More sizes) opens
    with the same chevron as a folded group (.as-chev), not the browser's triangle. */
-:is(.as-more,.d-only,.f-more-sizes)>summary{list-style:none;display:inline-flex;align-items:center;gap:8px}
+:is(.as-more,.d-only,.f-more-sizes)>summary{list-style:none;display:inline-flex;align-items:center;gap:8px;min-height:24px}
 :is(.as-more,.d-only,.f-more-sizes)>summary::-webkit-details-marker{display:none}
 :is(.as-more,.d-only,.f-more-sizes)>summary::before{content:"";flex:none;width:6px;height:6px;margin:0 1px;border:solid currentColor;border-width:0 1.5px 1.5px 0;transform:rotate(-45deg);transition:transform .15s}
 :is(.as-more,.d-only,.f-more-sizes)[open]>summary::before{transform:rotate(45deg)}
@@ -1218,7 +1244,15 @@ select.f-input.as-add-pick option{color:var(--text);background:var(--surface)}
 .as-pu-list li{display:flex;align-items:center;gap:10px;min-height:32px}
 .as-pu-list .as-pu-name{font-weight:500;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .as-pu-list .as-desc{flex:1;min-width:0}
-.as-notes{flex:1 1 100%;margin:0;max-height:160px;overflow:auto;padding:8px 10px;border-radius:6px;background:var(--surface);font:12px/1.5 var(--font);white-space:pre-wrap}
+.as-notes{flex:1 1 100%;margin:0;max-height:160px;overflow:auto;padding:8px 10px;border-radius:6px;background:var(--surface);font:12px/1.5 var(--font);user-select:text}
+/* Its Markdown read into headings, lists and paragraphs (update-notes.js). */
+.as-notes :is(h4,p,ul){margin:0 0 6px}
+.as-notes h4{margin-top:10px;font-size:12px;font-weight:650}
+.as-notes>:first-child{margin-top:0}
+.as-notes>:last-child{margin-bottom:0}
+.as-notes ul{padding-left:18px}
+.as-notes li+li{margin-top:3px}
+.as-notes code{font:11.5px var(--mono)}
 .d-note.as-dirty{color:var(--warn)}
 .f-range{flex:1;accent-color:var(--accent)}
 .f-unit output{min-width:42px;text-align:right;font-size:12.5px;color:var(--dim);font-variant-numeric:tabular-nums}
@@ -1304,7 +1338,7 @@ select.f-input.as-add-pick option{color:var(--text);background:var(--surface)}
 .d-only{margin:2px 0 16px}.d-only>summary{cursor:pointer;font-size:13px;font-weight:500;color:var(--text);margin-bottom:6px}
 .d-only-row{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:5px 0;font-size:13px}.d-only-row .f-desc{display:block}
 /* Sync is a preview in 1.0 (sync-settings.js): a word beside its name, a line above its page. */
-.as-badge.as-preview{min-width:0;padding:0 7px;font-weight:500;background:color-mix(in srgb,var(--accent) 18%,transparent);color:var(--accent)}
+.as-badge.as-preview{min-width:0;padding:0 7px;font-weight:500;background:color-mix(in srgb,var(--accent) 18%,transparent);color:color-mix(in srgb,var(--accent) 70%,var(--text))}
 .sync-preview{display:flex;gap:10px;align-items:baseline;margin:0 0 14px;font-size:13px;color:var(--dim)}.sync-preview .as-badge{margin:0;flex:none;display:inline-grid}
 /* Settings › Permissions › Overview (access-settings.js): a plugin a row, a kind of permission a column. */
 .pt-wrap{overflow-x:auto;border-top:1px solid var(--border)}
@@ -1315,9 +1349,9 @@ select.f-input.as-add-pick option{color:var(--text);background:var(--surface)}
 .perm-table tbody tr:hover td{background:var(--hover)}
 .perm-table tr.sel td{background:var(--surface-2)}
 .perm-table td.pt-none{color:var(--faint)}
-.pt-name{all:unset;cursor:pointer;font-weight:500;color:var(--text)}
+.pt-name{all:unset;cursor:pointer;font-weight:500;color:var(--text);padding-block:3px}
 /* A column's name opens its tab (access-settings.js). */
-.pt-col{all:unset;cursor:pointer}
+.pt-col{all:unset;cursor:pointer;padding-block:4px}
 .pt-col:hover,.pt-col:focus-visible{color:var(--accent);text-decoration:underline}
 .f-switch:indeterminate{background:color-mix(in srgb,var(--accent) 45%,var(--border))}
 .f-switch:indeterminate::after{transform:translateX(7px)}

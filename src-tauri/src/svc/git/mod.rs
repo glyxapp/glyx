@@ -180,7 +180,10 @@ pub fn diff(dir: &Path, args: &Value) -> Res {
     let paths = paths_arg(args, "paths")?;
     let context = args.get("context").and_then(Value::as_u64).unwrap_or(3).min(100_000);
     let mut a: Vec<OsString> = Vec::new();
-    let mut flags = os(["--no-ext-diff", "--no-color", "-M"]);
+    // The prefixes `apply` reads a patch by (`-p1`), whatever the user's `diff.noprefix` or
+    // `diff.mnemonicPrefix` says: a page cuts hunks out of this text to stage or discard them, and
+    // without `a/` and `b/` a hunk of `src/a.js` would be applied to an `a.js` at the top.
+    let mut flags = os(["--no-ext-diff", "--no-color", "-M", "--src-prefix=a/", "--dst-prefix=b/"]);
     flags.push(format!("-U{context}").into());
     if flag(args, "ignoreSpace") {
         flags.push("-w".into());
@@ -1032,7 +1035,11 @@ pub fn write(dir: &Path, args: &Value) -> Res {
 
 /// Kinds of file Windows runs rather than shows when opened with "its" program: never opened so.
 const RUNS: &[&str] = &[
-    "exe", "com", "bat", "cmd", "ps1", "psm1", "psd1", "vbs", "vbe", "js", "jse", "wsf", "wsh", "hta", "msi", "msp", "scr", "cpl", "pif", "lnk", "url", "reg", "jar", "appref-ms", "application", "gadget", "msc", "inf", "ins", "sct", "shb", "shs", "chm", "xll", "dll", "sys",
+    "exe", "com", "bat", "cmd", "ps1", "psm1", "psd1", "vbs", "vbe", "js", "jse", "wsf", "wsh", "hta", "msi", "msp", "scr", "cpl", "pif", "lnk", "url", "reg", "jar", "appref-ms", "application", "gadget", "msc", "inf", "ins", "sct", "shb", "shs", "chm", "xll",
+    "msix", "msixbundle", "appx", "appxbundle", "appinstaller", "scf", "settingcontent-ms", "library-ms", "search-ms", "diagcab", "iso", "img", "vhd", "vhdx",
+    // Scripts whose program, once installed, runs them when they are opened: Git for Windows
+    // gives `.sh` to its bash (and whoever uses the Git app has it), Python's launcher takes `.py`.
+    "sh", "bash", "zsh", "py", "pyw", "pyz", "pyzw", "rb", "rbw", "pl", "php", "ws", "wsc", "ahk", "dll", "sys",
 ];
 
 /// Whether `path` is one Windows would run when opened with its program.

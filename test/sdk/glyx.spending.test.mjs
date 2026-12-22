@@ -54,6 +54,15 @@ test("spending: an amount typed every way, before or after its note, money in wi
   assert.equal(p("35 nghìn trà sữa").amount, 35000);
   assert.deepEqual(p("+15tr lương"), { amount: 15000000, income: true, note: "lương", cat: "income" });
   for (const bad of ["", "phở", "0k", "abc 12x", null]) assert.equal(run("parseEntry")(bad), null, String(bad));
+  // A count before the amount is not the amount: the number with a unit is ("2 bát phở 70k" was 2 ₫).
+  assert.deepEqual(p("2 bát phở 70k"), { amount: 70000, income: false, note: "2 bát phở", cat: "food" });
+  assert.equal(p("ăn trưa 2 người 180k").amount, 180000);
+  assert.equal(p("netflix 1 tháng 260k").amount, 260000);
+  // A lone m, k or b after a count is a word of the note, not a unit ("5 m vải" was 5 million).
+  assert.deepEqual([p("5 m vải 200k").amount, p("5 m vải 200k").note], [200000, "5 m vải"]);
+  // No unit anywhere: the first number of a thousand or more, else the first.
+  assert.equal(p("phở 2 bát 70000").amount, 70000);
+  assert.equal(p("2 3").amount, 2);
 });
 
 test("spending: the category from the words, without accents, a #tag over them, other when unknown", () => {

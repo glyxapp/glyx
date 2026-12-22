@@ -610,6 +610,7 @@ fn a_working_file_is_read_and_written_with_its_line_ends_and_mark_kept() {
 
     // What Windows would run is never opened with its program.
     assert!(runs(Path::new("x.bat")) && runs(Path::new("x.PS1")) && runs(Path::new("x.js")) && runs(Path::new("Makefile")));
+    assert!(runs(Path::new("install.sh")) && runs(Path::new("setup.py")) && runs(Path::new("x.Rb")) && runs(Path::new("x.msix")));
     assert!(!runs(Path::new("x.md")) && !runs(Path::new("x.sql")));
 }
 
@@ -630,4 +631,46 @@ fn files_are_ignored_and_those_tracked_taken_out_of_git_kept_on_disk() {
     ignore(r.dir(), &json!({ "paths": ["deploy/.env"] })).unwrap();
     assert_eq!(r.read(".gitignore").matches("/deploy/.env").count(), 1);
     assert!(matches!(ignore(r.dir(), &json!({ "paths": ["../x"] })), Err(Error::Bad(_))));
+}
+
+/// A folder's own content filter is a program its config names: the questions the app asks by
+/// itself (a status every few seconds, a diff) do not run it; staging a file does, as the user's
+/// own git would.
+#[test]
+fn a_folders_own_filter_does_not_run_on_a_look() {
+    let Some(r) = Repo::new("filter") else { return };
+    r.write("a.txt", "one\n");
+    r.commit_all("First");
+    r.write(".gitattributes", "* filter=a=b\n");
+    // Git runs a filter through its own shell: this one leaves a mark where it ran.
+    r.git(&["config", "filter.a=b.clean", "echo ran > filter-ran.mark; cat"]);
+    r.write("a.txt", "ONE\n");
+    let st = status(r.dir()).unwrap();
+    assert!(st["files"].as_array().unwrap().iter().any(|f| f["path"] == "a.txt"), "{st}");
+    let text = diff(r.dir(), &json!({ "of": "work", "paths": ["a.txt"] })).unwrap()["text"].as_str().unwrap().to_string();
+    assert!(text.contains("+ONE"), "{text}");
+    assert!(!r.dir().join("filter-ran.mark").exists(), "the folder's filter ran on a status or a diff");
+    stage(r.dir(), &json!({ "paths": ["a.txt"] })).unwrap();
+    assert!(r.dir().join("filter-ran.mark").exists(), "the filter never ran: this test proves nothing");
+}
+
+/// A hunk is cut from a diff and applied by the `a/` and `b/` of its file's header, whatever
+/// prefixes the user's own config asks diffs to have: without them a hunk of `src/a.js` was
+/// staged into the `a.js` at the top.
+#[test]
+fn a_hunk_goes_to_its_own_file_whatever_prefixes_the_users_config_asks_for() {
+    let Some(r) = Repo::new("prefix") else { return };
+    r.write("a.js", "one\ntwo\nthree\n");
+    r.write("src/a.js", "one\ntwo\nthree\n");
+    r.commit_all("First");
+    r.write("src/a.js", "one\nTWO\nthree\n");
+    for setting in ["diff.noprefix", "diff.mnemonicPrefix"] {
+        r.git(&["config", setting, "true"]);
+        let text = diff(r.dir(), &json!({ "of": "work", "paths": ["src/a.js"] })).unwrap()["text"].as_str().unwrap().to_string();
+        assert!(text.contains("--- a/src/a.js\n+++ b/src/a.js\n"), "{setting}: {text}");
+        apply(r.dir(), &json!({ "patch": text, "to": "index" })).unwrap();
+        assert_eq!(r.files(), ["M. src/a.js"], "{setting}");
+        apply(r.dir(), &json!({ "patch": text, "to": "index", "reverse": true })).unwrap();
+        r.git(&["config", "--unset", setting]);
+    }
 }

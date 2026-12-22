@@ -191,11 +191,11 @@ test("db: totals per group give what svc/table.rs gives (the shared cases)", asy
   for (const q of FX.badGroups) assert.throws(() => t.query(q), (e) => e.code === "BAD_ARGS", JSON.stringify(q));
 });
 
-test("toast: one past the host's limit resolves false, and is not thrown", async () => {
+test("toast: one past the host's limit resolves null (not shown; false is one shown whose button was not used), and is not thrown", async () => {
   const p = page();
   const shown = p.host.toast("Saved");
   p.fail(await p.next("toast"), "RATE_LIMITED", "At most 5 a minute");
-  assert.equal(await shown, false);
+  assert.equal(await shown, null);
   const other = p.host.toast("x");
   p.fail(await p.next("toast"), "BAD_ARGS");
   await assert.rejects(other, (e) => e.code === "BAD_ARGS");

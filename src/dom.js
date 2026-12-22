@@ -36,11 +36,37 @@ export function menuKeys(menu) {
 const focusable = (box) => [...box.querySelectorAll('button, [href], input, select, textarea, iframe, [tabindex]:not([tabindex="-1"])')]
   .filter((x) => !x.disabled && x.tabIndex !== -1 && x.getClientRects().length);
 
+/** The dialogs trapFocus keeps the keys in, as they opened: the last one still shown is in front. */
+const traps = [];
+let watching = false;
+
+/**
+ * A key pressed with the focus on nothing is the dialog's in front. A click on a dialog's plain
+ * text leaves the focus on the body, and so does a control redrawn while it had it; the dialog's
+ * own listeners are on its element and heard nothing then: Esc did not close Settings, a widget's
+ * drawer or Add widget, and Tab went on in the page behind. Esc is sent again from the dialog, so
+ * whatever would hear it from a control inside hears it once; after Tab, a focus that landed
+ * outside comes back to the dialog's first control (its last with Shift).
+ */
+function strayKey(e) {
+  if ((e.key !== "Escape" && e.key !== "Tab") || (e.target !== document.body && e.target !== document.documentElement)) return;
+  while (traps.length && !traps.at(-1).isConnected) traps.pop();
+  const box = traps.at(-1);
+  if (!box?.getClientRects().length) return;
+  if (e.key === "Tab") {
+    return void setTimeout(() => box.isConnected && !box.contains(document.activeElement) && focusable(box).at(e.shiftKey ? -1 : 0)?.focus());
+  }
+  e.stopImmediatePropagation();
+  box.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", code: "Escape", bubbles: true, cancelable: true }));
+}
+
 /**
  * Keeps Tab and Shift+Tab in `box`, a modal dialog (the page behind it does not take the keys),
  * round from its last control to its first.
  */
 export function trapFocus(box) {
+  traps.push(box);
+  if (!watching) (watching = true), addEventListener("keydown", strayKey, true);
   box.addEventListener("keydown", (e) => {
     if (e.key !== "Tab" || e.defaultPrevented) return;
     const all = focusable(box);

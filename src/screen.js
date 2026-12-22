@@ -143,6 +143,8 @@ function drawTabs() {
   const pages = [...open.values()].filter((s) => s.surface === "page");
   bar.hidden = !pages.length;
   bar.replaceChildren(...pages.map(appTab));
+  // The tab shown, in a bar too narrow for them all (the pages' tabs do the same, tabs.js).
+  bar.querySelector(".tab.on")?.scrollIntoView?.({ block: "nearest", inline: "nearest" });
 }
 
 /**

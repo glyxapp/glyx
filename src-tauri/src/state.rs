@@ -9,7 +9,7 @@
 //! 2. `import` (the import waiting for the user), then `runtime`: `import_apply` looks at the
 //!    file it would patch.
 //! 3. `loading`, then `runtime`: one reload at a time.
-//! 4. `runtime`, then `retired`, `drafts`, `pending_trash` (`trash_removed_later`),
+//! 4. `runtime`, then `retired`, `drafts`, `trashing` and under it `pending_trash` (`trash_removed_later`),
 //!    `time_scheme`, plugin_updates.rs `FOUND`, access.rs `shared`, the key counter's thread
 //!    (`set_enabled`), the overlay's pills (label.rs `alert`), and the stores' own locks
 //!    (`storage`, `sources`).
@@ -190,6 +190,9 @@ pub struct AppState {
     /// What removed widgets stored, on its way to the trash once their pages had `RETIRED_GRACE`
     /// to send their last writes (`trash_later`, `trash_due`).
     pending_trash: Mutex<Vec<TrashLater>>,
+    /// Held while a batch of them goes to the trash (`trash_pending`): whoever asks for one of
+    /// them now waits for the batch it is in.
+    trashing: Mutex<()>,
     /// The catalogs as last read (catalog.rs).
     pub catalogs: crate::catalog::Cache,
     pub label: LabelHost,
@@ -302,6 +305,7 @@ impl AppState {
             loading: Mutex::default(),
             retired: Mutex::default(),
             pending_trash: Mutex::default(),
+            trashing: Mutex::default(),
             catalogs: crate::catalog::Cache::default(),
             label: LabelHost::default(),
             import: Mutex::default(),
@@ -561,6 +565,11 @@ impl AppState {
     }
 
     fn trash_pending(&self, which: impl Fn(&TrashLater) -> bool) {
+        // One batch at a time, from taking its widgets off the list to the last of them in the
+        // trash. The list was let go of in between: Undo, asking for a widget the trash thread
+        // had just taken off it, found it neither waiting nor yet in the trash, put the widget
+        // back with nothing, and the thread then moved the live widget's data to the trash.
+        let _batch = self.trashing.lock().unwrap_or_else(|e| e.into_inner());
         let due: Vec<TrashLater> = {
             let mut pending = self.pending_trash.lock().unwrap();
             let (due, wait) = std::mem::take(&mut *pending).into_iter().partition(|t| which(t));
@@ -933,6 +942,10 @@ const MIN_WIDTH: u32 = 120;
 const MIN_ROWS: u32 = 2;
 const MAX_ROWS: u32 = 60;
 const MIN_COLS: u32 = 3;
+/// The furthest row a place written in glyx.yml is taken at. The dashboard closes gaps a row at
+/// a time, and a `y` of billions (typed by hand, synced or in a layout imported) froze the window
+/// at every layout of that page; a page never has this many rows.
+const MAX_Y: u32 = 10_000;
 
 /// The place of a widget placed again (`use`, docs/profiles.md §6.3) as `build_instances` reads a
 /// widget's: values out of range are left out (the dashboard places it), x kept on the page.
@@ -940,7 +953,7 @@ pub fn own_place(w: &WidgetCfg) -> serde_json::Value {
     let rows = w.rows.filter(|r| (MIN_ROWS..=MAX_ROWS).contains(r));
     let cols = w.cols.filter(|c| (MIN_COLS..=24).contains(c));
     let x = w.x.map(|x| x.min(24 - cols.unwrap_or(MIN_COLS)));
-    serde_json::json!({ "x": x, "y": w.y, "cols": cols, "rows": rows, "fixed": rows.is_some(), "pinned": w.fixed, "width": null, "stack": null })
+    serde_json::json!({ "x": x, "y": w.y.map(|y| y.min(MAX_Y)), "cols": cols, "rows": rows, "fixed": rows.is_some(), "pinned": w.fixed, "width": null, "stack": null })
 }
 
 /// Runnable instances, blocked widgets and warnings. A widget with a bad config is blocked on
@@ -1050,7 +1063,7 @@ fn build_instances(
         let height = fixed.or(m.size.default_height).unwrap_or(200).max(m.size.min_height.unwrap_or(40));
         let config = plugin.resolve_config(&user);
         let fixed = fixed.is_some() || rows.is_some();
-        instances.insert(id.clone(), Instance { plugin_id: w.plugin.clone(), title, config, refresh, own_refresh: w.refresh.is_some(), height, fixed, rows, x, y: w.y, cols, pinned: w.fixed, width, variant });
+        instances.insert(id.clone(), Instance { plugin_id: w.plugin.clone(), title, config, refresh, own_refresh: w.refresh.is_some(), height, fixed, rows, x, y: w.y.map(|y| y.min(MAX_Y)), cols, pinned: w.fixed, width, variant });
     }
     (instances, blocked, warnings)
 }
@@ -1453,6 +1466,23 @@ pages: [{ name: x, widgets: [{ plugin: glyx.system }, { plugin: glyx.claude-usag
         assert!(s.restore_widget("glyx.todo", "todo-1", "todo-1").unwrap());
         assert_eq!(s.get("glyx.todo", "@w/todo-1/note"), json!("typed more"));
 
+        // Undo of a widget that a batch on its way to the trash holds waits for that batch: asked
+        // in between, it found the widget neither waiting nor in the trash yet.
+        state.trash_later(vec![placed("todo-9")]);
+        let batch = state.trashing.lock().unwrap();
+        let done = std::sync::atomic::AtomicBool::new(false);
+        std::thread::scope(|scope| {
+            scope.spawn(|| {
+                state.trash_now("glyx.todo", "todo-9");
+                done.store(true, std::sync::atomic::Ordering::SeqCst);
+            });
+            std::thread::sleep(Duration::from_millis(150));
+            assert!(!done.load(std::sync::atomic::Ordering::SeqCst), "it went on while a batch was under way");
+            drop(batch);
+        });
+        assert!(done.load(std::sync::atomic::Ordering::SeqCst));
+        assert!(state.pending_trash.lock().unwrap().is_empty());
+
         // After the grace, a removed widget is gone for good.
         std::thread::sleep(RETIRED_GRACE + Duration::from_millis(50));
         assert!(state.resolve("todo-1").is_none());
@@ -1470,6 +1500,17 @@ pages: [{ name: x, widgets: [{ plugin: glyx.system }, { plugin: glyx.claude-usag
         // Its own place, read as a widget's is: rows out of range left out, x kept on the page.
         let place = own_place(&c.pages[1].widgets[0]);
         assert_eq!((place["x"].clone(), place["cols"].clone(), place["rows"].clone()), (serde_json::json!(16), serde_json::json!(8), Value::Null));
+    }
+
+    #[test]
+    fn a_row_far_past_any_page_is_taken_at_the_last_one_kept() {
+        let (plugins, _) = builtin();
+        let c = cfg("pages:\n- { name: Work, widgets: [{ plugin: glyx.clock, id: c, y: 4000000000 }, { plugin: glyx.clock, id: d, y: 7 }] }\n- { name: Home, widgets: [{ use: c, y: 4000000000 }] }\n");
+        let ids = assign_ids(&c);
+        let (instances, _, _) = build_instances(&c, &ids, &plugins, &|_, _, _| None);
+        // The dashboard closes gaps a row at a time: billions of rows froze the window.
+        assert_eq!((instances["c"].y, instances["d"].y), (Some(MAX_Y), Some(7)));
+        assert_eq!(own_place(&c.pages[1].widgets[0])["y"], serde_json::json!(MAX_Y));
     }
 
     #[test]

@@ -166,10 +166,9 @@ pub fn decode(bytes: &[u8]) -> Result<(Cow<'_, [u8]>, u8), Unread> {
     };
     if let Some(blob) = bytes.strip_prefix(SEALED) {
         let blob = std::str::from_utf8(blob).map_err(|_| Unread::Damaged)?.trim();
-        let key = crate::svc::seal::data_key(false).map_err(Unread::Locked)?;
         // Sealed with another computer's key, or changed: either way it is not this store's to
         // set aside. The key that opens it may yet come (a recovery key).
-        let plain = key.open(blob).ok_or_else(|| Unread::Locked("it was sealed with another computer's key, or changed since".into()))?;
+        let plain = crate::svc::seal::open_any(blob).map_err(Unread::Locked)?.ok_or_else(|| Unread::Locked("it was sealed with another computer's key, or changed since".into()))?;
         return if plain.starts_with(&ZSTD) { Ok((Cow::Owned(unzip(&plain)?), 4 | 2)) } else { Ok((Cow::Owned(plain), 4)) };
     }
     if bytes.starts_with(&ZSTD) {

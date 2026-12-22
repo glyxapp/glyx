@@ -80,8 +80,12 @@ function guessCat(note) {
 function parseEntry(text) {
   const s = String(text ?? "").trim();
   // An amount: a sign, digits with . or , groups or a decimal, then a unit: k, nghìn/ngàn, tr/triệu/m, tỷ/b.
-  const re = /(^|\s)([+-]?)(\d+(?:[.,]\d+)*)(?:\s*(k|nghìn|nghin|ngàn|ngan|tr|triệu|trieu|m|tỷ|ty|b)(\d{1,3})?)?(?=\s|$)/i;
-  const m = re.exec(s);
+  // A unit of one letter touches its digits ("5 m vải 200k" is 200k, not 5 million); a word may
+  // stand apart ("35 nghìn"). Of the numbers in the line the amount is the first with a unit
+  // ("2 bát phở 70k" was 2 ₫), else the first of a thousand or more, else the first.
+  const re = /(^|\s)([+-]?)(\d+(?:[.,]\d+)*)(?:(?:(k|m|b)|\s*(nghìn|nghin|ngàn|ngan|tr|triệu|trieu|tỷ|ty))(\d{1,3})?)?(?=\s|$)/gi;
+  const all = [...s.matchAll(re)].map((x) => Object.assign([x[0], x[1], x[2], x[3], x[4] || x[5], x[6]], { index: x.index }));
+  const m = all.find((x) => x[4]) || all.find((x) => Number(x[3].replace(/[.,]/g, "")) >= 1000) || all[0];
   if (!m) return null;
   const unit = (m[4] || "").toLowerCase();
   const mult = /^(k|nghìn|nghin|ngàn|ngan)$/.test(unit) ? 1e3 : /^(tr|triệu|trieu|m)$/.test(unit) ? 1e6 : /^(tỷ|ty|b)$/.test(unit) ? 1e9 : 1;

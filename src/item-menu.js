@@ -13,7 +13,7 @@ import { t } from "./i18n.js";
  * (x, y inside its frame); `env`: { send(id, item), confirm(text), open(url), copy(text) }.
  */
 export function openItemMenu(w, m, frame, env) {
-  const declared = Object.entries(w.cfg.itemActions || {}).filter(([id]) => !m.actions || m.actions.includes(id));
+  const declared = Object.entries(w.cfg.itemActions || {}).filter(([id]) => !Array.isArray(m.actions) || m.actions.includes(id));
   // Labels and questions may be { en, vi }, shown in the system's language.
   const items = declared.map(([id, a]) => menuItem(text(a.label) || id, async () => {
     if (a.confirm && !(await env.confirm(text(a.confirm)))) return;

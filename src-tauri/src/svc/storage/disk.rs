@@ -792,7 +792,7 @@ impl Layout {
                 let name = e.file_name().to_string_lossy().to_string();
                 // Only pieces as this store names them, and only old ones: on this disk, not by
                 // the time it was written on whichever computer wrote it (`arrived`).
-                let piece = (name.starts_with("k_") || name.starts_with("h_")) && name.contains('~') && name.ends_with(".json");
+                let piece = look::piece_name(&name);
                 let old = || arrived(&e.path()).and_then(|t| t.elapsed().ok()).is_some_and(|age| age >= self.stray_age);
                 if piece && !named.contains(&name) && old() {
                     let _ = std::fs::remove_file(e.path());
@@ -907,6 +907,8 @@ impl Layout {
                 let names: Vec<String> = s.get("names").and_then(Value::as_array).map(|a| a.iter().filter_map(|n| n.as_str().map(str::to_string)).collect()).unwrap_or_default();
                 let mut whole = if array { Value::Array(Vec::new()) } else { Value::Object(Map::new()) };
                 for p in &names {
+                    // A piece's own name, in this folder, never a path of someone else's file (look.rs `piece_name`).
+                    look::piece_name(p).then_some(()).ok_or_else(|| format!("{}: \"{k}\" names a piece that is none of this store's ({p})", self.dir.join(name).display()))?;
                     // A piece not there yet (a sync bringing the folder file by file) or not
                     // readable: the key waits, rather than being lost by the next write.
                     let part = match crate::files::read_opt(&self.dir.join(p)) {

@@ -2,13 +2,13 @@
    refresh and settings buttons they stay visible, since they show state (a page, a choice). */
 .w-head .w-acts{display:flex;align-items:center;gap:4px;flex:0 1 auto;min-width:0;overflow:hidden;text-transform:none;letter-spacing:0;font-weight:500}
 .widget.has-acts .w-head .t{flex:1 1 auto;min-width:40px}
-.w-acts .act{height:22px;min-width:22px;padding:0 7px;border-radius:6px;display:inline-flex;align-items:center;gap:4px;font-size:11.5px;color:var(--dim);white-space:nowrap;flex:none}
+.w-acts .act{height:24px;min-width:24px;padding:0 7px;border-radius:6px;display:inline-flex;align-items:center;gap:4px;font-size:11.5px;color:var(--dim);white-space:nowrap;flex:none}
 .w-acts .act:hover:not(:disabled){background:var(--hover);color:var(--text)}
 .w-acts .act:disabled{opacity:.4;cursor:default}
 .w-acts .act[aria-pressed="true"]{background:var(--accent-soft);color:var(--accent)}
 .w-acts .act-badge{padding:0 5px;border-radius:99px;background:var(--accent);color:var(--on-accent);font-size:10px;font-weight:700;line-height:15px}
 .w-acts .act-seg{display:inline-flex;flex:none;padding:1px;border-radius:7px;background:var(--surface-2)}
-.w-acts .act-seg button{height:20px;padding:0 7px;border-radius:5px;font-size:11px;color:var(--dim);white-space:nowrap}
+.w-acts .act-seg button{height:22px;padding:0 7px;border-radius:5px;font-size:11px;color:var(--dim);white-space:nowrap}
 .w-acts .act-seg button:hover{color:var(--text)}
 .w-acts .act-seg button[aria-checked="true"]{background:var(--accent-soft);color:var(--accent);font-weight:600}
 .w-acts .act-seg.tabs{background:none}
@@ -78,12 +78,15 @@
 .app-tab[data-stale] .dot{background:color-mix(in srgb,var(--ok) 45%,transparent)}
 .app-tab[data-status="loading"] .dot{background:var(--warn)}
 .app-tab[data-status="error"] .dot{background:var(--err)}
-.app-tab .x{font-size:11px;opacity:.55;border-radius:4px;padding:0 3px}
+/* 24 px to press (they were 15 by 16, side by side); the margins keep the tab its size. */
+.app-tab .x{display:inline-grid;place-items:center;min-width:24px;height:24px;margin:-3px -4px;font-size:11px;opacity:.9;border-radius:5px}
 .app-tab .x:hover{opacity:1;background:var(--hover)}
 /* Hidden by visibility, not display: it goes a moment after the pointer (shell.css .w-head .ibtn),
    and the tab keeps its width, so the tabs after it do not move under the pointer on hover. */
 .app-tab .x.win{visibility:hidden;opacity:0;transition:opacity .12s .15s,visibility 0s .27s}
-.app-tab:is(.on,:hover,:focus-visible) .x.win{visibility:visible;opacity:.55;transition-delay:0s}
+.app-tab:is(.on,:hover,:focus-visible) .x.win{visibility:visible;opacity:.9;transition-delay:0s}
+/* On the tab shown they are the accent on its tint: at full strength, or too faint to read. */
+.app-tab.on :is(.x,.x.win){opacity:1}
 .app-tab .x.win:hover{opacity:1}
 .window.screen-open #tabs .tab.on{background:none;color:var(--dim);box-shadow:none}
 
@@ -131,6 +134,7 @@
 .pl-item b{font-weight:500}
 .pl-item span{margin-left:auto;font-size:12px;color:var(--faint);white-space:nowrap}
 .pl-item.on{background:var(--accent-soft)}
+.pl-item.on span{color:var(--dim)}
 .pl-item.off{opacity:.5;cursor:default}
 /* What a prefix row will send ("note: call Nam back"), cut short; a run that failed (its text kept). */
 .pl-item .pl-note{min-width:0;overflow:hidden;text-overflow:ellipsis}

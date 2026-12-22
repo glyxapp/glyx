@@ -73,10 +73,10 @@ pub async fn media(c: &Call<'_>, args: &Value) -> CallResult<Value> {
 /// `media.command`.
 pub async fn media_command(c: &Call<'_>, args: &Value) -> CallResult<Value> {
     let action = args.get("action").and_then(Value::as_str).ok_or_else(|| CallError::bad_args("action must be play, pause, toggle, next or previous"))?.to_string();
-    c.logged("media", "control", Some(&action), perm::check_media(c.plugin, &c.access()))?;
     if !matches!(action.as_str(), "play" | "pause" | "toggle" | "next" | "previous") {
         return Err(CallError::bad_args("action must be play, pause, toggle, next or previous"));
     }
+    c.logged("media", "control", Some(&action), perm::check_media(c.plugin, &c.access()))?;
     tauri::async_runtime::spawn_blocking(move || crate::svc::media::command(&action)).await.or_internal()?.map(Value::Bool).or_internal()
 }
 

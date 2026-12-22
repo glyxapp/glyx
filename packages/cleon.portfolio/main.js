@@ -30,6 +30,7 @@ const STR = {
   realizedL: { en: "Realized {v}", vi: "Đã chốt {v}" },
   today: { en: "today", vi: "hôm nay" },
   noPrice: { en: "No price", vi: "Không có giá" },
+  oldPrice: { en: "Price of {when}: it could not be read just now", vi: "Giá lúc {when}: vừa rồi không đọc được" },
   unknown: { en: "Symbol not found", vi: "Không tìm thấy mã này" },
   empty: { en: "Add what you hold: open the app, or type dt: buy 100 FPT 95k in the command palette", vi: "Thêm tài sản: mở ứng dụng, hoặc gõ dt: mua 100 FPT 95k trong bảng lệnh" },
   asOf: { en: "{when} · DNSE, Yahoo, vang.today", vi: "{when} · DNSE, Yahoo, vang.today" },
@@ -76,7 +77,28 @@ async function yahooQuote(net, symbol) {
   if (!m) throw new Error(data?.chart?.error?.description || T("unknown"));
   const price = m.regularMarketPrice;
   if (price == null) throw new Error(T("noPrice"));
-  return { price, prev: m.previousClose ?? m.chartPreviousClose ?? price, currency: (m.currency || "USD").toUpperCase() };
+  const prev = prevClose(data.chart.result[0], m) ?? price;
+  // London's and a few other markets' prices come in hundredths of their currency (GBp, ZAc,
+  // ILA): as pounds, a share was worth a hundred times too much.
+  const minor = MINOR[m.currency];
+  return minor ? { price: price / 100, prev: prev / 100, currency: minor } : { price, prev, currency: (m.currency || "USD").toUpperCase() };
+}
+const MINOR = { GBp: "GBP", GBX: "GBP", ZAc: "ZAR", ILA: "ILS" };
+
+/**
+ * The close before the session a quote is of, from the days asked for. Over five days Yahoo's
+ * meta has no `previousClose`, and `chartPreviousClose` is the close before the five: "today"
+ * was the move of a week (+2.6 % for a day of +1.07 %), in the card, the movers, the tray and
+ * the alert of a fall. The last bar is the session the price is of when it began under a day
+ * before the price; the one before it closed the day before.
+ */
+function prevClose(r, m) {
+  const closes = r?.indicators?.quote?.[0]?.close;
+  const days = (r?.timestamp || []).map((t, i) => [t, closes?.[i]]).filter(([, c]) => c != null);
+  if (!days.length) return m.previousClose ?? m.chartPreviousClose ?? null;
+  const [lastAt, last] = days.at(-1);
+  const current = m.regularMarketTime == null || m.regularMarketTime - lastAt < 86400;
+  return current ? (days.length > 1 ? days.at(-2)[1] : m.chartPreviousClose ?? null) : last;
 }
 
 /** Gold by the tael from vang.today's list: what a shop buys at now, and that before today's change. */
@@ -106,7 +128,7 @@ function typedPrice(cfg, key) {
 /** The keys with something held now, each once: what a load prices. */
 const openKeys = (cfg) => B.positions(cfg?.holdings).filter((p) => p.qty > 0).map((p) => p.key);
 
-async function load({ config, view, fetch, fetchJson }) {
+async function load({ config, view, fetch, fetchJson, prev }) {
   const net = { fetch, fetchJson };
   // The keys the table holds now (view), or for a page of an older shape the config's.
   const keys = (Array.isArray(view) ? view : openKeys(config)).filter((k) => !k.startsWith("manual:"));
@@ -123,7 +145,11 @@ async function load({ config, view, fetch, fetchJson }) {
       } else if (src === "vn") quotes[key] = await vnQuote(net, symbol);
       else quotes[key] = await yahooQuote(net, symbol);
     } catch (e) {
-      quotes[key] = { error: String(e?.message || e) };
+      // A price read before stands while this reading fails (a 429, the network gone a moment),
+      // marked with when it is of: one failure put an error in its place, and the holding left
+      // the total though the last reading is kept for a week.
+      const had = prev?.quotes?.[key];
+      quotes[key] = had && !had.error ? { ...had, asOf: had.asOf ?? prev.at } : { error: String(e?.message || e) };
     }
   }));
   // Each currency other than đồng, in đồng; the dollar always: the totals may be shown in it, and
@@ -134,7 +160,10 @@ async function load({ config, view, fetch, fetchJson }) {
   await Promise.all([...currencies].map(async (c) => {
     try {
       fx[c] = (await yahooQuote(net, `${c}VND=X`)).price;
-    } catch {}
+    } catch {
+      // The rate read before, as for a price.
+      if (prev?.fx?.[c] > 0) fx[c] = prev.fx[c];
+    }
   }));
   return { at: Date.now(), quotes, fx };
 }
@@ -198,6 +227,7 @@ function sums(data, cfg) {
     rows.push({
       ...row,
       price: q.price,
+      asOf: q.asOf ?? null,
       avg: p.qty ? p.basis / p.qty : null,
       value,
       day: value - prevValue,
@@ -319,6 +349,11 @@ function draw(data, cfg) {
       el("span", `pl ${tone(r.gain)}`, r.gainPct == null ? "" : pct(r.gainPct)),
     );
     li.title = [`${r.symbol} · ${qtyText(r.qty)} × ${priceText(r.price, r.currency)} ${r.currency}`, r.gain != null ? `${signed(r.gain, s.show)} (${pct(r.gainPct)})` : "", T("share", { p: pct(r.share * 100).replace(/^\+/, "") })].filter(Boolean).join("\n");
+    // A price kept from an earlier reading says so, and of when.
+    if (r.asOf) {
+      li.classList.add("old");
+      li.title += `\n${T("oldPrice", { when: new Intl.DateTimeFormat(host.locale, { dateStyle: "short", timeStyle: "short", timeZone: host.timeZone }).format(r.asOf) })}`;
+    }
     return li;
   }));
   const when = new Intl.DateTimeFormat(host.locale, { hour: "2-digit", minute: "2-digit", timeZone: host.timeZone }).format(data.at);
@@ -398,7 +433,8 @@ function parseNum(s) {
   let n = m[1];
   const unit = m[2] ? UNITS[m[2]] : 1;
   if (!unit) return null;
-  if (/^\d{1,3}([.,]\d{3})+$/.test(n) && !(unit > 1)) n = n.replace(/[.,]/g, "");
+  // Groups of three are thousands (95.000), but not after a lone 0: "0.005 BTC" was 5.
+  if (/^\d{1,3}([.,]\d{3})+$/.test(n) && !/^0[.,]/.test(n) && !(unit > 1)) n = n.replace(/[.,]/g, "");
   else n = n.replace(/,/g, ".");
   if ((n.match(/\./g) || []).length > 1) return null;
   const v = Number(n) * unit;

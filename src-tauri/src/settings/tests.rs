@@ -787,3 +787,59 @@ fn a_save_writes_a_1_0_file_s_assistant_as_the_assistant() {
     assert_eq!(v["assistant"], json!({ "plugin": "glyx.assistant", "share": ["todo-1"], "hidden": true }));
     assert_eq!(v["pet"], json!({ "plugin": "cleon.beagle" }));
 }
+
+/// A widget the file still names keeps its secrets when its plugin did not load at the reload a
+/// save runs (a manifest being edited, a folder a sync client has not brought yet): only what
+/// the file no longer names takes them along.
+#[test]
+fn secrets_go_only_with_what_the_file_no_longer_names() {
+    let held = |id: &str, plugin: &str| (id.to_string(), plugin.to_string(), vec!["token".to_string()]);
+    let before = vec![held("w1", "acme.mail"), held("w2", "acme.mail"), held(config::PET_ID, "acme.pet")];
+    // No plugin is loaded here at all: the file names w1 and the pet, and not w2.
+    let now = config::parse("pet:\n  plugin: acme.pet\npages:\n  - name: Home\n    widgets:\n      - plugin: acme.mail\n        id: w1\n").unwrap();
+    assert_eq!(gone_from(&before, &now).iter().map(|g| g.0.as_str()).collect::<Vec<_>>(), ["w2"]);
+    // The id under another plugin is another widget: the first one's secrets go with it.
+    let other = config::parse("pages:\n  - name: Home\n    widgets:\n      - plugin: acme.other\n        id: w1\n").unwrap();
+    assert_eq!(gone_from(&before, &other).len(), 3);
+}
+
+/// A save over a file that is missing or empty (a restore, as the banner asks for) keeps no
+/// backup of that nothing: it would be the newest backup that reads, the one a repair puts
+/// back, and `.bak` would lose the last good text.
+#[test]
+fn a_missing_file_leaves_no_empty_backup() {
+    let dir = temp_dir("empty-old");
+    let (path, backup) = (dir.join("glyx.yml"), dir.join("backup"));
+    let read = |p: std::path::PathBuf| std::fs::read_to_string(p).unwrap();
+    let kept = |dir: &Path| std::fs::read_dir(dir).unwrap().flatten().filter(|e| e.file_name().to_string_lossy().starts_with("glyx-")).count();
+    std::fs::write(dir.join("glyx.yml.bak"), "pages: [good]\n").unwrap();
+    write_with_backup(&path, Backup::to(&backup), "", "pages: [restored]\n").unwrap();
+    assert_eq!(read(path.clone()), "pages: [restored]\n");
+    assert_eq!(read(dir.join("glyx.yml.bak")), "pages: [good]\n");
+    assert_eq!(kept(&backup), 0);
+    // A file with text in it is kept as before.
+    write_with_backup(&path, Backup::to(&backup), "pages: [restored]\n", "pages: []\n").unwrap();
+    assert_eq!(read(dir.join("glyx.yml.bak")), "pages: [restored]\n");
+    assert_eq!(kept(&backup), 1);
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
+#[test]
+fn a_config_backup_takes_no_stamp_a_data_snapshot_of_that_second_has() {
+    let dir = temp_dir("same-second");
+    let (path, backup) = (dir.join("glyx.yml"), dir.join("backup"));
+    std::fs::create_dir_all(backup.join("data")).unwrap();
+    // A copy of the data taken this second (before a delete), and in the seconds the test may run into.
+    let now = std::time::SystemTime::now();
+    let held: Vec<String> = (0..5).map(|i| crate::stamp::utc_stamp(now + std::time::Duration::from_secs(i))).collect();
+    for stamp in &held {
+        std::fs::write(backup.join("data").join(format!("{stamp}.0123abcd.json")), "{}").unwrap();
+    }
+    write_with_backup(&path, Backup::to(&backup), "pages: [old]\n", "pages: []\n").unwrap();
+    let made: Vec<String> = std::fs::read_dir(&backup).unwrap().flatten().map(|e| e.file_name().to_string_lossy().into_owned()).filter(|n| n.starts_with("glyx-")).collect();
+    assert_eq!(made.len(), 1);
+    // Its stamp is that second's with a number after it, so the snapshot that goes with it has a name of its own.
+    let stamp = crate::backup::stamp_of(&made[0]).unwrap();
+    assert!(!held.contains(&stamp) && held.iter().any(|h| stamp == format!("{h}-2")), "{stamp}");
+    let _ = std::fs::remove_dir_all(&dir);
+}

@@ -263,11 +263,35 @@ const PortfolioHistory = (() => {
     return e < floor ? floor : e;
   }
 
+  /**
+   * The patch of state "prices" that writes prices down: `add` is { day: { key: đồng } }, each
+   * merged into its day's record as `days` (the state's value now) has it; with `keep`, a price
+   * written down already stays. A day's record is given whole because a patch of a map sets an
+   * entry whole: one holding a single price (`{ p: { [key]: v } }`) took the day's other prices
+   * and its dollar rate with it, and a holding with no source of its own (a typed-in one) lost
+   * its history. A day nothing changes on is left out; {} when there is nothing to write.
+   */
+  function pricesPatch(days, add, keep) {
+    const patch = {};
+    for (const [day, prices] of Object.entries(add || {})) {
+      const was = (days && days[day]) || {};
+      const p = Object.assign({}, was.p);
+      let changed = false;
+      for (const [key, v] of Object.entries(prices)) {
+        if ((keep && p[key] > 0) || p[key] === v) continue;
+        p[key] = v;
+        changed = true;
+      }
+      if (changed) patch[day] = Object.assign({}, was, { p });
+    }
+    return patch;
+  }
+
   /** Yahoo's range that covers from `start` to now, with a few days before it to carry in. */
   function yahooRange(start, today) {
     const n = daysFrom(start, today) + 7;
     return n <= 28 ? "1mo" : n <= 88 ? "3mo" : n <= 180 ? "6mo" : n <= 362 ? "1y" : n <= 725 ? "2y" : n <= 1820 ? "5y" : "10y";
   }
 
-  return { dayOf, addDays, daysFrom, isDay, span, yahooSeries, dnseSeries, carry, inVnd, mergePrices, mergeUsd, timeline, summary, rangeStart, yahooRange, goldSeries, indexed };
+  return { dayOf, addDays, daysFrom, isDay, span, yahooSeries, dnseSeries, carry, inVnd, mergePrices, mergeUsd, timeline, summary, rangeStart, yahooRange, goldSeries, indexed, pricesPatch };
 })();

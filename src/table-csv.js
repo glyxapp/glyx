@@ -10,11 +10,24 @@ import { t } from "./i18n.js";
 
 const LIST_SEP = ";";
 
-/** One cell: quoted when it holds the separator, a quote or a line break. */
+/**
+ * A text a spreadsheet would run as a formula when it opens the file (it starts with = + - @,
+ * a tab or a line break does not hide that): rows come from other computers, a bundle or a
+ * plugin, and `=HYPERLINK(…)` or a DDE call in one would be live in Excel. Written with a `'`
+ * before it, which a spreadsheet shows as text; `plainText` takes it off again, and a text that
+ * began with such a `'` itself gets one more, so a table written and read again is the same.
+ */
+const FORMULA = /^'*[=+\-@\t\r]/;
+
+/** One cell: quoted when it holds the separator, a quote or a line break. A number is written as it is. */
 function cell(v) {
-  const s = v == null ? "" : Array.isArray(v) ? v.join(LIST_SEP) : String(v);
+  let s = v == null ? "" : Array.isArray(v) ? v.join(LIST_SEP) : String(v);
+  if (typeof v !== "number" && FORMULA.test(s)) s = `'${s}`;
   return /[",;\r\n]/.test(s) || /^\s|\s$/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
 }
+
+/** A text cell of a file `toCsv` wrote, without the `'` that kept it from being a formula. */
+const plainText = (s) => (/^'+[=+\-@\t\r]/.test(s) ? s.slice(1) : s);
 
 /** The rows ({ id, ...fields }) as a CSV file's text. */
 export function toCsv(fields, rows) {
@@ -71,8 +84,11 @@ export function parseCsv(input) {
  * A number as people write it: 1.234,5 · 1,234.5 · 95.000 · 0,5 · 1 234. Null when it is none.
  * `plain`: the file is one toCsv wrote (or one kept in its form), where a number is written as
  * JavaScript writes it: a lone "." is the decimal point (1.125 is not 1125) and 1e-7 is a number.
+ * `decimal`: the decimal mark the file is known to use ("," in a file with ";" between cells,
+ * which Excel writes where the comma is the decimal mark): that mark alone in a number is its
+ * decimal mark however many digits follow (1,125 is not 1125 there).
  */
-export function parseNumber(s, plain = false) {
+export function parseNumber(s, plain = false, decimal = null) {
   let w = String(s).trim().replace(/[\s ]/g, "");
   if (!w) return null;
   if (plain && /^[-+]?(\d+\.?\d*|\.\d+)(e[-+]?\d+)?$/i.test(w)) {
@@ -91,7 +107,7 @@ export function parseNumber(s, plain = false) {
     const mark = dot >= 0 ? "." : ",";
     const groups = w.split(mark);
     // Groups of three after the first, not starting at 0: thousands (95.000, 1,234,567).
-    const thousands = groups.length > 2 || (groups.length === 2 && groups[1].length === 3 && groups[0] !== "0" && groups[0] !== "");
+    const thousands = groups.length > 2 || (mark !== decimal && groups.length === 2 && groups[1].length === 3 && groups[0] !== "0" && groups[0] !== "");
     w = thousands ? groups.join("") : groups.join(".");
   }
   if ((w.match(/\./g) || []).length > 1) return null;
@@ -117,9 +133,10 @@ const TRUE = new Set(["true", "1", "yes", "y", "có", "co", "x", "✓"]);
 const FALSE = new Set(["false", "0", "no", "n", "không", "khong"]);
 
 /** One cell as the field's type: { value } or { error }. An empty cell is no value. */
-function convert(spec, raw, lang, plain = false) {
-  const s = String(raw).trim();
+function convert(spec, raw, lang, plain = false, decimal = null) {
+  let s = String(raw).trim();
   if (!s) return { value: undefined };
+  if (plain && spec.type !== "number") s = plainText(s);
   const labelled = (v) => {
     const values = spec.values || [];
     const found = values.find((x) => String(x).toLowerCase() === v.toLowerCase())
@@ -129,7 +146,7 @@ function convert(spec, raw, lang, plain = false) {
   };
   switch (spec.type) {
     case "number": {
-      const n = parseNumber(s, plain);
+      const n = parseNumber(s, plain, decimal);
       return n == null ? { error: t("\"{value}\" is not a number", { value: s }) } : { value: n };
     }
     case "boolean": {
@@ -179,6 +196,7 @@ export function rowsFromCsv(fields, input, { have = new Set(), newId, lang = "en
   // A file as toCsv writes it: cells between commas, the id first. Its numbers are read as it
   // writes them, so a table exported and imported again is the table it was.
   const plain = separatorOf(input) === "," && colOf[0] === "id";
+  const decimal = separatorOf(input) === ";" ? "," : null;
   const ignored = head.filter((h, i) => colOf[i] === null && h);
   if (!colOf.some((c) => c && c !== "id")) problems.push({ line: 1, message: t("No column is a field of this table ({fields}).", { fields: names.join(", ") }) });
   const rows = [];
@@ -197,7 +215,7 @@ export function rowsFromCsv(fields, input, { have = new Set(), newId, lang = "en
         id = raw.trim() || null;
         return;
       }
-      const { value, error } = convert(fields[f], raw, lang, plain);
+      const { value, error } = convert(fields[f], raw, lang, plain, decimal);
       if (error) {
         problems.push({ line, message: `${text(fields[f].label, lang) || f}: ${error}` });
         wrong.add(f);

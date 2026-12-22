@@ -326,3 +326,58 @@ fn a_cancel_a_key_that_signs_differently_or_no_windows_hello_changes_nothing() {
     l.unlock(P, &pin("555666"), 0).unwrap();
     assert!(l.app_key(P, 0).is_some(), "the PIN is a way back");
 }
+
+/// Kept as Credential Manager keeps it: a record of 2560 bytes at most.
+#[derive(Default)]
+struct SmallKept(MapKept);
+
+impl Kept for SmallKept {
+    fn get(&self, plugin: &str) -> Option<String> {
+        self.0.get(plugin)
+    }
+    fn put(&self, plugin: &str, value: Option<&str>) -> Result<(), String> {
+        match value {
+            Some(v) if v.len() > self.max() => Err("a record is at most 2560 bytes".into()),
+            _ => self.0.put(plugin, value),
+        }
+    }
+    fn hello_name(&self, plugin: &str) -> String {
+        self.0.hello_name(plugin)
+    }
+    fn max(&self) -> usize {
+        2560
+    }
+}
+
+#[test]
+fn an_item_past_what_the_lock_can_keep_is_refused_before_it_is_sealed() {
+    let l = Locks::with_rounds(SmallKept::default(), FakeHello::default(), 10);
+    l.set_app(P, true, H, 0, ok).unwrap();
+    l.set_pin(P, "246810", Some(H), 0).unwrap();
+    // Accounts get a lock of their own one after another (ids of 20 hex digits, as the app's are).
+    let mut sealed = Vec::new();
+    let mut refused = None;
+    for i in 0..200 {
+        let item = format!("{i:020x}");
+        let mut applied = false;
+        let r = l.set_item(P, &item, true, H, 0, |_| {
+            applied = true;
+            Ok(())
+        });
+        match r {
+            Ok(()) => sealed.push(item),
+            Err(e) => {
+                // Refused before anything was sealed: it was sealed first, and its lock then not kept.
+                assert!(!applied, "{item} was sealed, then its lock was not kept: {e}");
+                refused = Some(e);
+                break;
+            }
+        }
+    }
+    assert!(refused.is_some_and(|e| e.contains("no more items")), "the record's size is reached well before 200 items");
+    assert!(sealed.len() > 50, "{} items", sealed.len());
+    // What is kept names every item that was sealed, and reads back after a restart.
+    let kept = l.kept.get(P).unwrap();
+    assert!(kept.len() <= 2560 && sealed.iter().all(|i| kept.contains(i.as_str())));
+    assert!(sealed.iter().all(|i| l.locked_item(P, i)));
+}

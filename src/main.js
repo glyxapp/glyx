@@ -660,11 +660,11 @@ function reuse(w, cfg) {
   const optionsChanged = w.cfg.configRev !== cfg.configRev;
   w.cfg = { style: {}, ...cfg };
   w.draft = null;
+  byId.set(w.id, w); // first: a card not back in the map is taken for one that left the page
   w.el.querySelector(".w-head .t").textContent = cfg.title;
   w.actions?.sync(w.cfg); // after the title, which its row is measured beside
   w.iframe.title = cfg.title;
   applyLook(w);
-  byId.set(w.id, w);
   if (w.ready) {
     // A parked one is told once it is back on the dashboard (relayout), at its real size.
     if (!parked.has(w.id)) tellContext(w);
@@ -1757,8 +1757,8 @@ let escOver = false;
 addEventListener("keydown", (e) => e.key === "Escape"
   && (escOver = !!document.querySelector(".act-menu, .modal, .scrim, .appset, .gal, .lab, .pl, .lnv, .wpanel, .wscreen:not([hidden]), .adrawer:not([hidden])")), true);
 document.addEventListener("keydown", (e) => {
-  // Esc leaves Focus, unless a drawer or dialog over it takes the key.
-  if (e.key === "Escape" && inFocus() && !e.defaultPrevented && !document.querySelector(".scrim")) leaveFocus();
+  // Esc leaves Focus, unless something over it took the key (escOver: it is gone by now).
+  if (e.key === "Escape" && inFocus() && !e.defaultPrevented && !escOver) leaveFocus();
   else if (e.key === "Escape" && document.body.matches(".fullscreen:not(.editing)") && !escOver && !e.defaultPrevented
     && !e.target.matches?.("input, textarea, select, [contenteditable]")) toggleFullscreen();
   if (e.key === "F11") {

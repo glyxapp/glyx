@@ -133,6 +133,8 @@ pub async fn request(c: &Call<'_>, args: &Value) -> CallResult<Value> {
         Step::Ask(off) => off,
     };
     let lines: Vec<String> = off.iter().map(|s| format!("• {}", crate::perm::revocable_label(perm, s))).collect();
+    // One question of a plugin at a time: its other calls are answered BUSY meanwhile.
+    let Some(_asking) = a.asking(&pid) else { return Err(CallError::new(Code::Busy, "Glyx is already asking about a permission of this plugin")) };
     let yes = ask(c.app, &c.plugin.manifest.name, &lines.join("\n")).await;
     if !yes {
         a.set_refused(&pid, perm, scope, Some(now_ms()));

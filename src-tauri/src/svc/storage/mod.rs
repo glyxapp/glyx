@@ -802,6 +802,17 @@ impl Storage {
             changed |= !rev.is_empty() || !v.is_empty();
         }
         // The trash first: a crash between the two saves leaves the keys in both files, not in neither.
+        // One that could not be read (a scanner held it, a cloud file not here yet) is read again
+        // now, before the entry goes into what memory has of it. Read again only at the save
+        // (`reread` there), the file took memory's place, the entry just made went with it, the
+        // save wrote the trash without it and said it went well, and the data file was then
+        // saved without the widget's keys: they were in neither. Still unreadable: nothing moves.
+        let trash = self.file(&mut files, Doc::Trash, plugin);
+        self.reread(Doc::Trash, plugin, trash, true);
+        if let Some(why) = trash.unreadable.clone() {
+            self.file(&mut files, Doc::Data, plugin).map = before;
+            return Err(unreadable_error(&why));
+        }
         let trash = self.file(&mut files, Doc::Trash, plugin);
         let previous = trash.map.get(id).cloned();
         let mut kept = previous.as_ref().and_then(|p| p.get("keys")).and_then(Value::as_object).cloned().unwrap_or_default();
@@ -1930,7 +1941,7 @@ fn remove_file(path: &std::path::Path) -> CallResult<()> {
 /// The plugins with a file in `dir`.
 fn list_plugins(dir: &std::path::Path) -> Vec<String> {
     let Ok(rd) = std::fs::read_dir(dir) else { return Vec::new() };
-    rd.flatten().filter_map(|e| e.file_name().to_string_lossy().strip_suffix(".json").map(str::to_string)).collect()
+    rd.flatten().filter_map(|e| e.file_name().to_string_lossy().strip_suffix(".json").map(str::to_string)).filter(|p| crate::plugins::valid_id(p)).collect()
 }
 
 /// The plugins with a data folder in `dir` (disk.rs).

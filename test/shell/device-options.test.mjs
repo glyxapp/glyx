@@ -3,7 +3,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 
-const { marked, split } = await import("../../src/device-options.js").catch(async () => {
+const { marked, split, keptHere } = await import("../../src/device-options.js").catch(async () => {
   // The module imports the shell's DOM helpers; the pure part is what this test needs.
   const { readFileSync } = await import("node:fs");
   const src = readFileSync(new URL("../../src/device-options.js", import.meta.url), "utf8").replaceAll("\r\n", "\n");
@@ -30,4 +30,38 @@ test("an option kept here leaves the file as it was, and only what changed here 
   assert.deepEqual(split({ city: "Hue", units: "metric" }, saved, { city: "Da Nang" }, new Set()), { file: { city: "Hue", units: "metric" }, device: { city: null } });
   // Kept here, with no value in the file: none written there.
   assert.deepEqual(split({ drive: "D:" }, {}, {}, new Set(["drive"])), { file: {}, device: { drive: "D:" } });
+});
+
+test("an option the manifest keeps per computer, at its default with nothing saved, is no change", () => {
+  // Weather's city: `device: true` with a default, and glyx.yml has no value for it.
+  const fields = { location: { type: "string", device: true, default: "Hanoi" }, units: { type: "string", default: "c" } };
+  let draft = {};
+  const k = keptHere({}, fields, () => [draft, {}]);
+  assert.equal(k.changes(), null, "its drawer just opened: nothing to save, nothing kept here");
+  draft = { location: "Hue" };
+  assert.deepEqual(k.changes(), { location: "Hue" });
+  // Typed back to the default: none again.
+  draft = { location: "Hanoi" };
+  assert.equal(k.changes(), null);
+  // An option the user ticks here, at its default, is kept here at that value, as before.
+  k.keys.add("units");
+  assert.deepEqual(k.changes(), { units: "c" });
+});
+
+test("an option kept here and emptied stays empty here, though glyx.yml has a value for it", () => {
+  const fields = { feeds: { type: "url[]" }, note: { type: "string" }, limit: { type: "number" } };
+  const saved = { feeds: ["https://a.example/rss"], note: "shared", limit: 5 };
+  // Kept here with values of its own; then the user clears each field.
+  const own = { feeds: ["https://mine.example/rss"], note: "mine", limit: 9 };
+  let draft = { feeds: ["https://mine.example/rss"], note: "mine", limit: 9 };
+  const k = keptHere(own, fields, () => [draft, saved]);
+  assert.equal(k.changes(), null);
+  draft = {};
+  // Text and a list are kept here empty; a number has no empty value and goes back to the file's.
+  assert.deepEqual(k.changes(), { feeds: [], note: "", limit: null });
+  // Already empty here: nothing to save.
+  const emptied = keptHere({ feeds: [], note: "" }, fields, () => [{}, saved]);
+  assert.equal(emptied.changes(), null);
+  // The file has no value for it: emptied is let go, as before.
+  assert.deepEqual(keptHere({ note: "mine" }, fields, () => [{}, {}]).changes(), { note: null });
 });

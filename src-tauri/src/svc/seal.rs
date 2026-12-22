@@ -150,34 +150,89 @@ pub fn recovery(pass: &str) -> Result<Value, String> {
     seal_pass(pass, "recovery-key", key.to_text().as_bytes())
 }
 
-/// Takes the data key of a recovery key as this computer's. Refused while this computer has
-/// another key of its own: what it sealed with that one would no longer open.
+/// Where the keys of recovery keys brought in are kept beside this computer's own: a JSON list.
 #[cfg(not(test))]
+const ALSO: &str = "also";
+/// How many of them are kept (a record holds a few kilobytes).
+const ALSO_MAX: usize = 8;
+
+/// The keys that open and never seal: those of recovery keys brought to a computer that has a
+/// data key of its own (`recover`). Read each time one is wanted, which is only for what this
+/// computer's own key does not open.
+#[cfg(not(test))]
+fn also() -> Vec<Key> {
+    let text = crate::svc::secret::records(HOLDER, GROUP).into_iter().find(|(id, _)| id == ALSO).map(|(_, t)| t);
+    let list: Vec<String> = text.and_then(|t| serde_json::from_str(&t).ok()).unwrap_or_default();
+    list.iter().filter_map(|t| Key::from_text(t)).collect()
+}
+
+#[cfg(not(test))]
+fn keep_also(keys: &[Key]) -> Result<(), String> {
+    let list: Vec<String> = keys.iter().map(Key::to_text).collect();
+    crate::svc::secret::record_set(HOLDER, GROUP, ALSO, &json!(list).to_string()).map_err(|e| format!("cannot keep the key in Credential Manager: {e}"))
+}
+
+// A test's keys of recovery keys brought in, one list per thread.
+#[cfg(test)]
+thread_local! {
+    pub static TEST_ALSO: std::cell::RefCell<Vec<Key>> = const { std::cell::RefCell::new(Vec::new()) };
+}
+
+#[cfg(test)]
+fn also() -> Vec<Key> {
+    TEST_ALSO.with(|a| a.borrow().clone())
+}
+
+#[cfg(test)]
+fn keep_also(keys: &[Key]) -> Result<(), String> {
+    TEST_ALSO.with(|a| *a.borrow_mut() = keys.to_vec());
+    Ok(())
+}
+
+/// What `blob` seals, opened with this computer's data key, or with the key of a recovery key
+/// brought in (`recover`); None when none of them opens it. Err when this computer has no key.
+pub fn open_any(blob: &str) -> Result<Option<Vec<u8>>, String> {
+    let key = data_key(false)?;
+    Ok(key.open(blob).or_else(|| also().iter().find_map(|k| k.open(blob))))
+}
+
+/// Takes the data key of a recovery key: as this computer's own when it has none, else as a key
+/// that opens what the other computer sealed, beside its own, which goes on sealing. It was
+/// refused while this computer had a key of its own, and a computer can come by one before the
+/// recovery key is brought: a plugin writing another key of its sealed state, or Save… clicked
+/// where Use one… was meant, each made a new key, and the files waiting for the old one then
+/// stayed locked for good.
 pub fn recover(pass: &str, sealed: &Value) -> Result<(), String> {
     let text = open_pass(pass, "recovery-key", sealed).map_err(|e| e.text())?;
     let key = std::str::from_utf8(&text).ok().and_then(Key::from_text).ok_or("This recovery key is damaged.")?;
-    let mut kept = KEY.lock().unwrap();
-    match kept.clone().or_else(stored) {
-        Some(mine) if mine == key => {}
-        Some(_) => return Err("This computer already seals its data with another key. What it sealed would no longer open with this one.".into()),
-        None => crate::svc::secret::record_set(HOLDER, GROUP, RECORD, &key.to_text()).map_err(|e| format!("cannot keep the key in Credential Manager: {e}"))?,
+    match data_key(false) {
+        Ok(mine) if mine == key => Ok(()),
+        Ok(_) => {
+            let mut keys = also();
+            if keys.contains(&key) {
+                return Ok(());
+            }
+            // The newest stay, should there ever be more than fit.
+            keys.push(key);
+            let from = keys.len().saturating_sub(ALSO_MAX);
+            keep_also(&keys[from..])
+        }
+        Err(_) => own(key),
     }
-    *kept = Some(key);
+}
+
+/// Makes `key` this computer's data key, which has none.
+#[cfg(not(test))]
+fn own(key: Key) -> Result<(), String> {
+    crate::svc::secret::record_set(HOLDER, GROUP, RECORD, &key.to_text()).map_err(|e| format!("cannot keep the key in Credential Manager: {e}"))?;
+    *KEY.lock().unwrap() = Some(key);
     Ok(())
 }
 
 #[cfg(test)]
-pub fn recover(pass: &str, sealed: &Value) -> Result<(), String> {
-    let text = open_pass(pass, "recovery-key", sealed).map_err(|e| e.text())?;
-    let key = std::str::from_utf8(&text).ok().and_then(Key::from_text).ok_or("This recovery key is damaged.")?;
-    TEST_KEY.with(|k| {
-        let mut k = k.borrow_mut();
-        if k.as_ref().is_some_and(|mine| *mine != key) {
-            return Err("This computer already seals its data with another key. What it sealed would no longer open with this one.".to_string());
-        }
-        *k = Some(key);
-        Ok(())
-    })
+fn own(key: Key) -> Result<(), String> {
+    TEST_KEY.with(|k| *k.borrow_mut() = Some(key));
+    Ok(())
 }
 
 // ---- Values sealed with the data key, in a backup or a bundle ----
@@ -201,7 +256,7 @@ pub fn seal_entry(entry: &mut Value) -> Result<(), String> {
 /// sealed comes back as it is. Err when this computer cannot open it.
 pub fn open_entry(entry: &Value) -> Result<Value, String> {
     let Some(blob) = entry.get(SEALED_FIELD).and_then(Value::as_str) else { return Ok(entry.clone()) };
-    let plain = data_key(false)?.open(blob).ok_or("it was sealed with another computer's key")?;
+    let plain = open_any(blob)?.ok_or("it was sealed with another computer's key")?;
     let held: Value = serde_json::from_slice(&plain).map_err(|_| "what it sealed is damaged".to_string())?;
     let mut out = entry.clone();
     let o = out.as_object_mut().ok_or("it is not an entry")?;
@@ -256,9 +311,22 @@ mod tests {
         assert!(data_key(false).unwrap() == mine);
         let back = open_entry(&entry).unwrap();
         assert_eq!((&back["value"], &back["at"], back.get(SEALED_FIELD)), (&json!({ "a": 1 }), &json!({ "a": 5 }), None));
-        // A computer with a key of its own keeps it: what it sealed must go on opening.
-        TEST_KEY.with(|k| *k.borrow_mut() = Key::from_text(&b64(&[9u8; 32])));
-        assert!(recover("a long passphrase", &file).unwrap_err().contains("another key"));
+        // A computer with a key of its own (made before the recovery key was brought) keeps it,
+        // and what it seals goes on being sealed with it; the other computer's key opens what
+        // that one sealed, which stayed locked for good while the recovery key was refused.
+        let own = Key::from_text(&b64(&[9u8; 32])).unwrap();
+        TEST_KEY.with(|k| *k.borrow_mut() = Some(own.clone()));
         assert!(open_entry(&entry).unwrap_err().contains("another computer"));
+        recover("a long passphrase", &file).unwrap();
+        assert!(data_key(false).unwrap() == own);
+        assert_eq!(open_entry(&entry).unwrap()["value"], json!({ "a": 1 }));
+        let mut here = json!({ "name": "codes", "key": "codes", "value": { "b": 2 } });
+        seal_entry(&mut here).unwrap();
+        assert!(own.open(here[SEALED_FIELD].as_str().unwrap()).is_some(), "sealed with this computer's own key");
+        assert_eq!(open_entry(&here).unwrap()["value"], json!({ "b": 2 }));
+        // Brought again: kept once.
+        recover("a long passphrase", &file).unwrap();
+        assert_eq!(TEST_ALSO.with(|a| a.borrow().len()), 1);
+        TEST_ALSO.with(|a| a.borrow_mut().clear());
     }
 }

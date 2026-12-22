@@ -290,7 +290,7 @@ test("a static is for what the process has one of, and each is named here", () =
     "svc/media.rs": { THUMB: "the cover of what Windows plays now", MANAGER: "the one media session manager" },
     "svc/net.rs": { CRYPTO: "the TLS provider, set once" },
     "svc/otp/book.rs": { BOOK: "the Authenticator's accounts, as Credential Manager has them" },
-    "svc/seal.rs": { KEY: "this computer's data key, read from Credential Manager once", TEST_KEY: "a test's stand-in for it, one per thread" },
+    "svc/seal.rs": { KEY: "this computer's data key, read from Credential Manager once", TEST_KEY: "a test's stand-in for it, one per thread", TEST_ALSO: "a test's keys of recovery keys brought in, one list per thread" },
     "svc/secret.rs": { ROOT: "the name secrets are kept under", KEY: "the key of this run's stand-ins" },
     "svc/storage/write.rs": { N: "a counter for temp file names" },
     "svc/sync/folder/place/testing.rs": { LAST: "tests only: a counter for the test places' names", MADE: "tests only: the in-memory places a test made, by number", IDS: "tests only: a counter for them" },

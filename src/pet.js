@@ -193,7 +193,7 @@ function stageSurface(card, s, onFrame) {
     if (m.type === "pointer" && e.source !== frame.contentWindow) return cardPointer(e.source, Number(m.x), Number(m.y));
     if (e.source !== frame.contentWindow) return;
     if (m.type === "rects") {
-      rects = Array.isArray(m.rects) ? m.rects.slice(0, 32).map((r) => ({ x: +r.x, y: +r.y, w: +r.w, h: +r.h })) : [];
+      rects = Array.isArray(m.rects) ? m.rects.slice(0, 32).filter((r) => r && typeof r === "object").map((r) => ({ x: +r.x, y: +r.y, w: +r.w, h: +r.h })) : [];
       return;
     }
     // Only the latest probe's answer counts; "leave" (no seq) always does.

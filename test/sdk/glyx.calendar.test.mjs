@@ -833,3 +833,15 @@ test("Calendar: Add a date says why in Vietnamese too", async () => {
   await assert.rejects(rec.commands.add({ text: "2026-02-30 x" }), { message: "Không có ngày 2026-02-30" });
   assert.deepEqual(plain(await rec.commands.add({ text: "L 01-01 Tết" })), { say: "Đã thêm Tết" });
 });
+
+test("Calendar: a week's number is that of its Thursday, whichever day the week starts on", () => {
+  const page = load({});
+  const week = (y, m, d) => page.run(`rowWeek(new Date(${y}, ${m - 1}, ${d}))`);
+  // The week of Monday 9 November 2026 is week 46.
+  assert.equal(week(2026, 11, 9), 46, "a row from Monday");
+  // The row from Sunday 8 November holds Monday 9 to Saturday 14: week 46 too, not 45.
+  assert.equal(week(2026, 11, 8), 46, "a row from Sunday");
+  assert.equal(week(2026, 11, 7), 46, "a row from Saturday");
+  // Over the new year: the row from Sunday 27 December 2026 is week 53, the next one week 1.
+  assert.deepEqual([week(2026, 12, 27), week(2027, 1, 3)], [53, 1]);
+});

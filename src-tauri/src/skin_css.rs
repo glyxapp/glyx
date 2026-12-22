@@ -371,19 +371,44 @@ fn declarations(prelude: &str, block: &str) -> Result<(), String> {
     Ok(())
 }
 
-/// `block` with each `url(...)` checked (a picture of the package, by a relative path) and made absolute.
+/// `block` with each `url(...)` checked (a picture of the package, by a relative path) and made
+/// absolute. Read as CSS reads it, since what is written back must close where the original
+/// did: a quoted address ends at its quote, with nothing but its `)` after it, and a string that
+/// is not an address never holds `url(`. Read to the first `)` instead, `url("x.png)")` came
+/// back with a quote more than it had, and every string after it opened where it should close:
+/// a rule written inside one (`content:"}*{display:none}…"`) then stood on its own, for the
+/// whole window.
 fn urls(block: &str, base: &str, has: &dyn Fn(&str) -> bool) -> Result<String, String> {
+    // Every delimiter is ASCII, so indexing the bytes never splits a character that matters.
+    let b = block.as_bytes();
     let mut out = String::with_capacity(block.len());
-    let mut rest = block;
-    loop {
-        let Some(at) = rest.to_ascii_lowercase().find("url(") else {
-            out.push_str(rest);
-            return Ok(out);
+    let (mut i, mut from) = (0, 0);
+    while i < b.len() {
+        if matches!(b[i], b'"' | b'\'') {
+            let n = b[i + 1..].iter().position(|&d| d == b[i]).ok_or("a string has no closing quote")?;
+            if block[i + 1..i + 1 + n].to_ascii_lowercase().contains("url(") {
+                return Err("url( inside a string; a skin writes a picture as url(file) on its own".into());
+            }
+            i += n + 2;
+            continue;
+        }
+        if !(b.len() >= i + 4 && b[i..i + 4].eq_ignore_ascii_case(b"url(")) {
+            i += 1;
+            continue;
+        }
+        out.push_str(&block[from..i]);
+        let after = block[i + 4..].trim_start_matches(ws);
+        let (raw, rest) = match after.chars().next() {
+            Some(q @ ('"' | '\'')) => {
+                let end = after[1..].find(q).ok_or("url( has no closing quote")?;
+                let rest = after[end + 2..].trim_start_matches(ws).strip_prefix(')').ok_or("url(\"…\" has more than its address before its )")?;
+                (&after[1..=end], rest)
+            }
+            _ => {
+                let end = after.find(')').ok_or("url( has no )")?;
+                (after[..end].trim_matches(ws), &after[end + 1..])
+            }
         };
-        out.push_str(&rest[..at]);
-        let after = &rest[at + 4..];
-        let end = after.find(')').ok_or("url( has no )")?;
-        let raw = after[..end].trim().trim_matches(|c| c == '"' || c == '\'');
         let ok = !raw.is_empty()
             && !raw.starts_with('/')
             && !raw.contains("..")
@@ -397,8 +422,11 @@ fn urls(block: &str, base: &str, has: &dyn Fn(&str) -> bool) -> Result<String, S
             return Err(format!("url({raw}): the package has no such file"));
         }
         out.push_str(&format!("url(\"{base}/{raw}\")"));
-        rest = &after[end + 1..];
+        i = block.len() - rest.len();
+        from = i;
     }
+    out.push_str(&block[from..]);
+    Ok(out)
 }
 
 /// The CSS of skin `skin` (`<package>/<id>`) of an installed package, checked (see `check`), for
@@ -488,6 +516,11 @@ mod tests {
         assert!(no(r#"[data-skin="acme.dusk/dusk"]{ @media screen{.widget{display:none}} }"#).contains("no nested rules"));
         assert!(no(r#"[data-skin="acme.dusk/dusk"]{color:red; & .widget{display:none}}"#).contains("no nested rules"));
         assert!(no(r#"@supports (background:url(x.png)){[data-skin="acme.dusk/dusk"]{color:red}}"#).contains("block"));
+        // A quoted address ends at its quote: read to the first ) instead, it came back with one
+        // quote more, and the rule written inside the string after it stood on its own.
+        assert!(no(r#"[data-skin="acme.dusk/dusk"] a{background:url("art/bg.png)");color:red} [data-skin="acme.dusk/dusk"] b{content:"}*{display:none!important}[data-skin=";color:blue}"#).contains("url("));
+        assert!(no(r#"[data-skin="acme.dusk/dusk"] a{background:url("art/bg.png" x)}"#).contains("before its )"));
+        assert!(no(r#"[data-skin="acme.dusk/dusk"] a{content:"url(art/bg.png)"}"#).contains("inside a string"));
     }
 
     #[test]

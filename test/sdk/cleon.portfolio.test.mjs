@@ -243,6 +243,23 @@ test("history: fetched closes first, then the prices written down, today's live 
   assert.deepEqual([...m["gold:SJ9999"]].sort(), [["2026-11-01", 1000], ["2026-11-03", 1200]]);
 });
 
+test("history: a price written down is merged into its day, whose other prices and dollar rate stay", () => {
+  const H = history();
+  const plain = (v) => JSON.parse(JSON.stringify(v));
+  const days = { "2026-11-01": { p: { "vn:FPT": 90, "other:Land": 5e9 }, u: 25400 }, "2026-11-02": { p: { "gold:SJ9999": 1000 } } };
+  // Gold's days from its source: one more price on a day that has others, none on a day that
+  // has gold's already, and a new day.
+  const kept = plain(H.pricesPatch(days, { "2026-11-01": { "gold:SJ9999": 990 }, "2026-11-02": { "gold:SJ9999": 1 }, "2026-11-03": { "gold:SJ9999": 1010 } }, true));
+  assert.deepEqual(kept, {
+    "2026-11-01": { p: { "vn:FPT": 90, "other:Land": 5e9, "gold:SJ9999": 990 }, u: 25400 },
+    "2026-11-03": { p: { "gold:SJ9999": 1010 } },
+  });
+  // A price typed in with a transaction is that day's price of it, over the one there.
+  assert.deepEqual(plain(H.pricesPatch(days, { "2026-11-01": { "vn:FPT": 91 } })), { "2026-11-01": { p: { "vn:FPT": 91, "other:Land": 5e9 }, u: 25400 } });
+  assert.deepEqual(plain(H.pricesPatch(days, { "2026-11-01": { "vn:FPT": 90 } })), {});
+  assert.deepEqual(plain(H.pricesPatch(undefined, {})), {});
+});
+
 test("history: each day's value and cost; a buy or a sale moves the value, not the day's change", () => {
   const H = history();
   const days = H.span("2026-11-01", "2026-11-05");
@@ -403,4 +420,53 @@ test("history: ranges and Yahoo's range that covers them", () => {
   assert.equal(H.yahooRange("2026-10-29", "2026-11-28"), "3mo");
   assert.equal(H.yahooRange("2025-11-28", "2026-11-28"), "2y");
   assert.equal(H.dayOf(Date.UTC(2026, 10, 27, 18), "Asia/Ho_Chi_Minh"), "2026-11-28");
+});
+
+test("portfolio: Yahoo's previous close is the day before's, not the one before the five days asked for; pence are pounds", async () => {
+  const { run } = load();
+  const day = 86400;
+  const t0 = 1_780_000_000;
+  // Five sessions, the last one today's: meta has no previousClose over five days.
+  const chart = (meta, closes, at = closes.map((_, i) => t0 + i * day)) => ({ chart: { result: [{ meta, timestamp: at, indicators: { quote: [{ close: closes }] } }] } });
+  const quote = (data) => run("yahooQuote")({ fetchJson: async () => data }, "X");
+  const aapl = await quote(chart({ regularMarketPrice: 341.37, chartPreviousClose: 332.67, regularMarketTime: t0 + 4 * day + 3600, currency: "USD" }, [334, 336, null, 337.76, 341.37]));
+  assert.deepEqual([aapl.price, aapl.prev, aapl.currency], [341.37, 337.76, "USD"]);
+  // The market has not opened a bar for the day of the price yet: the last close is the previous one.
+  const before = await quote(chart({ regularMarketPrice: 342, chartPreviousClose: 332.67, regularMarketTime: t0 + 5 * day + 3600, currency: "USD" }, [334, 336, 337, 337.76, 341.37]));
+  assert.equal(before.prev, 341.37);
+  // One bar only: what Yahoo says closed before it. No bars at all: the meta's own, as it was.
+  assert.equal((await quote(chart({ regularMarketPrice: 10, chartPreviousClose: 9, regularMarketTime: t0 + 60 }, [10]))).prev, 9);
+  assert.equal((await quote({ chart: { result: [{ meta: { regularMarketPrice: 90000, previousClose: 88000, currency: "USD" } }] } })).prev, 88000);
+  // London quotes in pence.
+  const vod = await quote(chart({ regularMarketPrice: 72.5, regularMarketTime: t0 + day + 60, currency: "GBp" }, [71, 72.5]));
+  assert.deepEqual([vod.price, vod.prev, vod.currency], [0.725, 0.71, "GBP"]);
+});
+
+test("command: a number with three decimals after 0 is a decimal, not thousands", () => {
+  const { run } = load();
+  const num = run("parseNum");
+  assert.equal(num("0.005"), 0.005);
+  assert.equal(num("0,125"), 0.125);
+  assert.equal(num("95.000"), 95000);
+  assert.equal(num("1.200.000"), 1200000);
+  assert.equal(num("1,5"), 1.5);
+});
+
+test("portfolio: a reading that fails keeps the price and the rate read before, marked with when they are of", async () => {
+  const { run } = load();
+  const held = ["yahoo:BTC-USD", "vn:FPT"];
+  const good = { fetch: async () => ({ status: 200, text: JSON.stringify({ t: [1, 2], c: [98, 105] }) }), fetchJson: async (url) => ({ chart: { result: [{ meta: url.includes("VND") ? { regularMarketPrice: 26000, currency: "VND" } : { regularMarketPrice: 90000, previousClose: 88000, currency: "USD" } }] } }) };
+  const first = plain(await run("load")({ config: {}, view: held, ...good, prev: null }));
+  assert.deepEqual([first.quotes["yahoo:BTC-USD"].price, first.quotes["vn:FPT"].price, first.fx.USD], [90000, 105000, 26000]);
+  // Yahoo answers 429 for everything, DNSE still answers.
+  const down = { fetch: good.fetch, fetchJson: async () => { throw new Error("HTTP 429"); } };
+  const second = plain(await run("load")({ config: {}, view: held, ...down, prev: first }));
+  assert.deepEqual([second.quotes["yahoo:BTC-USD"].price, second.quotes["yahoo:BTC-USD"].asOf, second.fx.USD], [90000, first.at, 26000]);
+  assert.equal(second.quotes["vn:FPT"].asOf, undefined, "one read now has no such mark");
+  // Still failing: the mark stays that of the reading the price is of.
+  const third = plain(await run("load")({ config: {}, view: held, ...down, prev: second }));
+  assert.equal(third.quotes["yahoo:BTC-USD"].asOf, first.at);
+  // Nothing read before: the error, as it was.
+  const none = plain(await run("load")({ config: {}, view: held, ...down, prev: null }));
+  assert.equal(none.quotes["yahoo:BTC-USD"].error, "HTTP 429");
 });

@@ -49,8 +49,8 @@
         }
       },
       "default": [
-        { "date": "L 01-01", "label": "Tết Nguyên Đán" },
-        { "date": "01-01", "label": "Năm mới" }
+        { "date": "L 01-01" },
+        { "date": "01-01" }
       ]
     },
     "upcoming": {

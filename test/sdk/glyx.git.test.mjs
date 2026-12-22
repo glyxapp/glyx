@@ -408,3 +408,25 @@ test("New pull request opens the remote's own page: Azure DevOps, GitHub, GitLab
   assert.match(url("https://gitlab.example.com/a/b.git", { name: "x", kind: "local" }, "main"), /^https:\/\/gitlab\.example\.com\/a\/b\/-\/merge_requests\/new\?merge_request\[source_branch\]=x&merge_request\[target_branch\]=main$/);
   assert.equal(url("C:/repos/elsewhere", { name: "x", kind: "local" }, null), null);
 });
+
+test("Open commit shows the commit asked for when it is not among the commits read", async () => {
+  const p = await mockHost(DIR, { mode: "panel", locale: "en-US" });
+  await p.settle();
+  p.run('GitScreen.act.tab("history")');
+  await p.settle();
+  const all = json(p, "GitScreen.state.hist.commits.map((c) => [c.id, c.subject])");
+  const [oldId, oldSubject] = all.at(-1);
+  // The list holds another commit alone (as when the one asked for is past the first hundred).
+  await wait(p, `await GitScreen.act.search("message", ${JSON.stringify(all[0][1])})`);
+  assert.ok(!json(p, "GitScreen.state.hist.commits.map((c) => c.id)").includes(oldId));
+  p.run(`GitScreen.act.commit("${oldId}")`);
+  await p.settle();
+  assert.equal(json(p, "GitScreen.state.hist.sel"), oldId, "not the newest one in its place");
+  assert.equal(json(p, "GitScreen.state.hist.detail.id"), oldId);
+  assert.equal(json(p, "GitScreen.state.hist.detail.message.split(\"\\n\")[0]"), oldSubject);
+  // A commit picked in the list after that is the one shown, and a reading keeps to the list again.
+  const first = json(p, "GitScreen.state.hist.commits[0].id");
+  p.run(`GitScreen.state.hist.sel = "${first}"`);
+  await wait(p, 'await GitScreen.act.search("message", "zzz-nothing")');
+  assert.equal(json(p, "GitScreen.state.hist.sel"), null);
+});

@@ -105,7 +105,7 @@ Fingerprint không phải bí mật: nó có trong mọi announce và `register`
 
 1. Máy A bấm *Ghép đôi* trên máy B trong danh sách.
 2. Cả hai màn hình hiện **cùng một mã 6 số**, tính từ hai fingerprint và hai số ngẫu nhiên đổi qua kênh TLS (kiểu so mã SAS: kẻ chen giữa không làm cho hai bên ra cùng một mã được).
-3. Người dùng thấy hai mã giống nhau thì bấm *Khớp* trên cả hai máy. Mỗi bên lưu fingerprint, tên và lúc ghép của bên kia.
+3. Người dùng thấy hai mã giống nhau thì bấm *Khớp* trên cả hai máy. Mỗi bên lưu fingerprint, tên và lúc ghép của bên kia. Bên được hỏi lưu ngay khi người dùng của nó bấm *Khớp*; nếu sau đó người dùng bên hỏi huỷ, hoặc để hết hai phút, bên hỏi báo lại (`POST /api/glyx/v1/pair/undo`, theo chứng chỉ của nó) và bên được hỏi bỏ đi, nên không bên nào giữ bên kia. Glyx cũ hơn route này thì vẫn giữ cái đã lưu.
 
 Gỡ ghép đôi ở một bên là đủ: bên kia sẽ gặp lời từ chối và hiện lại thành máy lạ.
 
@@ -131,7 +131,7 @@ Máy thấy được giữ trong bộ nhớ, không ghi xuống đĩa trừ máy
 
 | Route | Làm gì |
 |---|---|
-| `POST /api/localsend/v2/prepare-upload` | Nhận danh sách file (`id`, `fileName`, `size`, `fileType`, `sha256?`, `preview?`). Máy lạ: hỏi người dùng (thông báo có *Nhận* / *Từ chối*, và trong màn hình nếu đang mở), chờ tối đa 60 s. Đồng ý: trả `sessionId` và một `token` cho mỗi file. Từ chối: `403`. Đang có phiên khác với máy này: `409`. Quá nhiều lời hỏi: `429`. |
+| `POST /api/localsend/v2/prepare-upload` | Nhận danh sách file (`id`, `fileName`, `size`, `fileType`, `sha256?`, `preview?`). Máy lạ: hỏi người dùng (thông báo có *Nhận* / *Từ chối*, và trong màn hình nếu đang mở), chờ tối đa 60 s. Đồng ý: trả `sessionId` và một `token` cho mỗi file. Từ chối: `403`. Đang có phiên khác với máy này: `409`. Quá nhiều lời hỏi: `429`. Tối đa 3 câu hỏi loại này trên màn hình cùng lúc (và 3 câu hỏi ghép đôi): một hộp thoại giữ chỗ tới khi được trả lời hay đóng, dù lượt chờ nó đã hết, và lời hỏi thêm bị từ chối. Bấm *Nhận* trên hộp thoại không còn ai chờ thì được báo rõ. |
 | `POST /api/localsend/v2/upload?sessionId=&fileId=&token=` | Thân là nội dung file. Ghi thẳng vào file `.part` theo khúc, không giữ trong RAM. Sai token hay sai IP của phiên: `403`. Có `sha256` mà không khớp: `422`, xoá `.part`. |
 | `POST /api/localsend/v2/cancel?sessionId=` | Dừng, xoá các `.part` của phiên. |
 
@@ -160,7 +160,7 @@ Chữ không bao giờ được hiện như HTML: trang vẽ bằng `textContent
 
 Cho người không cài gì: người dùng chọn file, Glyx mở phiên download và hiện QR (dùng lại `qr.js` của app Mạng) cùng link `http://<ip>:<port>`. Trình duyệt bên kia mở trang tải nhỏ do Glyx phục vụ, gọi `POST /api/localsend/v2/prepare-download` rồi `GET /api/localsend/v2/download?sessionId=&fileId=`.
 
-- **HTTP thường**, không TLS: trình duyệt không chấp nhận chứng chỉ tự ký. Vì thế phiên download có **PIN 6 số mặc định** (`?pin=`), hiện cạnh QR, và tự tắt sau 15 phút hay khi người dùng bấm *Dừng chia sẻ*.
+- **HTTP thường**, không TLS: trình duyệt không chấp nhận chứng chỉ tự ký. Vì thế phiên download có **PIN 6 số mặc định** (`?pin=`), hiện cạnh QR, và tự tắt sau 15 phút hay khi người dùng bấm *Dừng chia sẻ*, lúc đó lượt tải đang chạy cũng bị cắt.
 - Chỉ những file đã chọn, chỉ trong phiên đó. Server HTTP này là một cổng riêng, chỉ mở trong lúc chia sẻ.
 
 ## 6. SDK: `host.lan.*`, quyền `lan`, nhật ký truy cập
@@ -226,7 +226,7 @@ Mỗi việc một plugin làm qua `lan` được ghi lại, để người dùn
 
 - **Không ghi nội dung**: không có chữ của tin, không có nội dung file; chỉ loại việc, máy, cỡ, kết quả.
 - **Gộp**: cùng plugin, cùng việc, cùng máy, cùng kết quả trong 10 phút là một dòng có đếm, để việc hỏi danh sách máy mỗi vài giây không làm đầy nhật ký.
-- **Giữ 30 ngày**, tối đa 5000 dòng, ở `state\access-log.jsonl` của máy này. Có nút *Xoá nhật ký*.
+- **Giữ 30 ngày**, tối đa 5000 dòng, ở `state\access-log.jsonl` của máy này. Có nút *Xoá nhật ký*. File được ghi lại trọn sau mỗi 10.000 dòng thêm vào, nên một plugin gọi lặp không làm nó phình ra; những gì một lệnh gọi nêu tên được giữ ngắn (tên 64 ký tự, chữ 200), và lệnh gọi một thứ manifest chưa từng khai báo thì không ghi.
 - Host ghi, không phải plugin: plugin không đọc, không sửa, không tắt được nhật ký.
 
 ### 6.5 Màn hình quyền và nhật ký

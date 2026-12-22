@@ -147,10 +147,13 @@ export async function openTable(env, { plugin, key, title }) {
       const del = row && tb.editable ? h("button", { class: "btn danger" }, t("Delete")) : "";
       save.onclick = async () => {
         const clean = Object.fromEntries(Object.entries(value).filter(([, v]) => v != null && v !== ""));
+        // Off while it writes: a second click made a second id, and the row was added twice.
+        save.disabled = true;
         try {
           await write([{ id: row?.id || newId(), ...clean }]);
           done();
         } catch (e) {
+          save.disabled = false;
           err.hidden = false;
           // "rows[0].qty: must be …": the field's own label.
           const m = /^rows\[\d+\]\.(\w+): (.*)$/.exec(e?.message || "");
@@ -184,9 +187,11 @@ export async function openTable(env, { plugin, key, title }) {
       save.onclick = async () => {
         const set = Object.fromEntries(Object.entries(value).filter(([, v]) => v != null && v !== "" && !(Array.isArray(v) && !v.length)));
         if (!Object.keys(set).length) return done();
-        const rows = tb.rows.filter((r) => ids.includes(r.id)).map((r) => Object.assign({}, r, set));
+        // The fields set here only, merged into each row as it is now: written as whole rows
+        // from the table as it was read, a field another computer or the widget changed since
+        // would be put back to what it was.
         try {
-          await write(rows);
+          await write(ids.map((id) => ({ id, ...set })), [], true);
           done();
         } catch (e) {
           err.hidden = false;

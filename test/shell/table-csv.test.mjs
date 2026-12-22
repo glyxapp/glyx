@@ -128,3 +128,42 @@ test("csv: numbers and dates as people write them", () => {
   assert.equal(parseDate("31/02/2026"), null);
   assert.deepEqual(parseCsv('a,"b,c"\n"d ""e"""\n'), [["a", "b,c"], ['d "e"']]);
 });
+
+test("csv: where ; is between cells the comma is the decimal mark, three digits after it or not", () => {
+  // Excel writes such a file where the decimal mark is a comma: 1,125 there is one and an eighth,
+  // and was read as eleven hundred and twenty-five.
+  const qty = (cell) => rowsFromCsv(FIELDS, `id;symbol;qty\na;GOLD;${cell}\n`).rows[0].qty;
+  assert.equal(qty("1,125"), 1.125);
+  assert.equal(qty("72,5"), 72.5);
+  assert.equal(qty("0,125"), 0.125);
+  assert.equal(qty("1.234,125"), 1234.125);
+  // Its dot is still the mark of thousands, and more than one comma can only be that.
+  assert.equal(qty("95.000"), 95000);
+  assert.equal(qty("1,234,567"), 1234567);
+  // In a file with commas between cells nothing says which mark is which: as before.
+  assert.equal(rowsFromCsv(FIELDS, 'symbol,qty\nFPT,"1,125"\n').rows[0].qty, 1125);
+  assert.equal(parseNumber("1,125", false, ","), 1.125);
+  assert.equal(parseNumber("1,125"), 1125);
+});
+
+test("csv: a text a spreadsheet would run as a formula is written as text, and comes back as it was", () => {
+  const rows = [
+    { id: "a", symbol: '=HYPERLINK("http://x","a")', qty: -2.5, note: "+84 912 345 678" },
+    { id: "b", symbol: "@SUM(1)", qty: 1, tags: ["-x", "y"], note: "'=kept as typed" },
+    { id: "c", symbol: "FPT", qty: 3, note: "a = b" },
+  ];
+  const text = toCsv(FIELDS, rows);
+  const cells = parseCsv(text).slice(1);
+  assert.equal(cells[0][3], `'=HYPERLINK("http://x","a")`);
+  assert.equal(cells[0][7], "'+84 912 345 678");
+  assert.equal(cells[1][3], "'@SUM(1)");
+  assert.equal(cells[1][6], "'-x;y");
+  assert.equal(cells[1][7], "''=kept as typed");
+  // A number stays a number, and a text that starts with none of those is as it was.
+  assert.equal(cells[0][4], "-2.5");
+  assert.equal(cells[2][7], "a = b");
+  for (const line of cells) for (const c of line) assert.ok(!/^[=+\-@]/.test(c) || /^-?\d/.test(c), c);
+  const back = rowsFromCsv(FIELDS, text, { have: new Set(rows.map((r) => r.id)) });
+  assert.deepEqual(back.problems, []);
+  assert.deepEqual(written(rows, back.rows), rows);
+});

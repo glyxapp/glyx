@@ -310,7 +310,7 @@ else {
 console.log("The title bar's ⋯, and light or dark from it saves");
 await click("#btnMore");
 const moreRows = await shell.run(`[...document.querySelectorAll(".act-menu [data-more]")].map((b) => b.dataset.more).join(" ")`);
-check(moreRows === "layout mode theme settings", "⋯ has Edit layout, the mode, light or dark, Settings, in that order", moreRows);
+check(moreRows === "layout mode autohide theme settings", "⋯ has Edit layout, the mode, Hide the title bar, light or dark, Settings, in that order", moreRows);
 await shot(shell, "more-menu");
 await escape();
 check(await until(async () => !(await overlay()), 5000), "and closes with Esc", await overlay());

@@ -114,7 +114,7 @@ addEventListener("message", (e) => {
   const m = e.data;
   if (!frame || e.source !== frame.contentWindow || !m || m.glyx !== 1) return;
   if (m.type === "rects") {
-    rects = Array.isArray(m.rects) ? m.rects.slice(0, 32).map((r) => ({ x: +r.x, y: +r.y, w: +r.w, h: +r.h })) : [];
+    rects = Array.isArray(m.rects) ? m.rects.slice(0, 32).filter((r) => r && typeof r === "object").map((r) => ({ x: +r.x, y: +r.y, w: +r.w, h: +r.h })) : [];
     return;
   }
   if (m.type === "hit") {

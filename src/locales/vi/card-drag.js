@@ -11,4 +11,5 @@ export default {
   "Let it scroll": "Cho cuộn",
   "Keep one screen": "Giữ một màn hình",
   "Undo": "Hoàn tác",
+  "That page is not where it was; nothing was put back.": "Trang đó không còn ở chỗ cũ; không có gì được đưa về.",
 };

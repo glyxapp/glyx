@@ -1191,7 +1191,10 @@ const NotesScreen = (() => {
   function say(text, action, detail) {
     if (host.surface !== "window") {
       if (detail) console.warn(`Notes: ${text}`, detail);
-      return host.toast(text, action ? { action } : undefined);
+      // A toast the host did not show (over its few a minute: null) is said on the line here when
+      // it asked something: read as "Undo not used", the sixth note deleted within a minute was
+      // gone for good at once, with no Undo anywhere.
+      return host.toast(text, action ? { action } : undefined).then((used) => (used === null && action ? sayHere(text, action, detail) : used));
     }
     return sayHere(text, action, detail);
   }

@@ -25,6 +25,8 @@ pub const CANCEL: &str = "/api/localsend/v2/cancel";
 /// Glyx's own routes on the same server (§3.3, §5.2): only between Glyx computers.
 pub const PAIR_START: &str = "/api/glyx/v1/pair/start";
 pub const PAIR_REVEAL: &str = "/api/glyx/v1/pair/reveal";
+/// The asker's user did not confirm after all: the answering side lets go of what it kept.
+pub const PAIR_UNDO: &str = "/api/glyx/v1/pair/undo";
 pub const MESSAGE: &str = "/api/glyx/v1/message";
 pub const PAIR_GROUP: &str = "/api/glyx/v1/pair/group";
 /// What a Glyx computer calls itself in `deviceModel`: it speaks the routes above.

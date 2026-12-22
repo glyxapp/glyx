@@ -51,8 +51,11 @@ fn mine(pid: &str, t: &lan_drop::node::Transfer) -> bool {
 fn check(c: &Call<'_>, scope: Option<&str>, action: &str) -> CallResult<Arc<Access>> {
     let a = access(c);
     if let Err(e) = perm::check_lan(c.plugin, &a, scope) {
-        let reason = if e.code == Code::Revoked { "turned off in Settings" } else { "not declared" };
-        a.record(&Did { plugin: c.pid(), perm: "lan", action, refused: Some(reason), ..Default::default() });
+        // One turned off is said in the log; a call of what the manifest never declared is the
+        // plugin's own mistake, and any plugin could fill the log with them (call.rs `logged`).
+        if e.code == Code::Revoked {
+            a.record(&Did { plugin: c.pid(), perm: "lan", action, refused: Some("turned off in Settings"), ..Default::default() });
+        }
         return Err(e);
     }
     Ok(a)
@@ -163,6 +166,8 @@ pub async fn ask_receive(c: &Call<'_>) -> CallResult<Value> {
         return Err(CallError::new(Code::Offline, "Windows calls this network Public: Glyx receives nothing on it"));
     }
     let name = lan_drop::settings(&root).name;
+    // One question of a plugin at a time (access.rs `asking`).
+    let Some(_asking) = a.asking(c.pid()) else { return Err(CallError::new(Code::Busy, "Glyx is already asking about this")) };
     let chosen = lan_drop::ask_receive(c.app, &c.plugin.manifest.name, &name).await;
     let Some(receive) = chosen else {
         a.record(&Did { plugin: c.pid(), perm: "lan", action: "askReceive", refused: Some("the user said no"), ..Default::default() });
@@ -478,6 +483,10 @@ const RUNS: &[&str] = &[
     "exe", "com", "scr", "pif", "cpl", "msi", "msp", "msix", "msixbundle", "appx", "appxbundle", "appinstaller", "application", "appref-ms", "bat", "cmd", "ps1", "psm1",
     "psd1", "vbs", "vbe", "js", "jse", "wsf", "wsh", "hta", "lnk", "url", "reg", "inf", "scf", "msc", "jar", "chm", "settingcontent-ms", "library-ms", "search-ms", "diagcab",
     "iso", "img", "vhd", "vhdx", "gadget", "xll", "sys", "dll",
+    // Scripts whose program, once installed, runs them when they are opened (Git for Windows'
+    // bash for `.sh`, Python's launcher for `.py`): the mark Windows puts on a file from another
+    // computer does not stop those.
+    "sh", "bash", "zsh", "py", "pyw", "pyz", "pyzw", "rb", "rbw", "pl", "php", "ws", "wsc", "sct", "ahk",
 ];
 
 /// Whether Windows would run `path` (by its extension) rather than open it in an app.
@@ -624,7 +633,7 @@ mod tests {
 
     #[test]
     fn a_received_program_is_shown_not_run() {
-        for name in ["setup.exe", "Run.BAT", "x.ps1", "a.lnk", "b.MSI", "c.js", "d.hta", "e.url", "f.iso"] {
+        for name in ["setup.exe", "Run.BAT", "x.ps1", "a.lnk", "b.MSI", "c.js", "d.hta", "e.url", "f.iso", "install.sh", "x.PY", "y.rb"] {
             assert!(super::runs(std::path::Path::new(name)), "{name}");
         }
         for name in ["photo.jpg", "notes.txt", "book.pdf", "song.mp3", "archive.zip", "noext", "x.json"] {

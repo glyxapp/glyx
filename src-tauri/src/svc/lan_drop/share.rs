@@ -70,6 +70,8 @@ pub struct Share {
     session: String,
     st: Mutex<St>,
     task: Mutex<Option<JoinHandle<()>>>,
+    /// The connections being served, each a task of its own: Stop ends them too.
+    conns: Mutex<Vec<tokio::task::AbortHandle>>,
     /// A device of this LAN (node.rs `near`).
     near: Near,
     name: String,
@@ -159,6 +161,7 @@ impl Share {
             session: proto::random_hex(16),
             st: Mutex::new(St { files, wrong: 0, ended: None }),
             task: Mutex::new(None),
+            conns: Mutex::default(),
             near,
             name: name.to_string(),
         });
@@ -179,10 +182,16 @@ impl Share {
         format!("{}?pin={}", self.url, self.pin)
     }
 
+    /// Ends the share: no new connection, and the ones being served are cut. Only the accepting
+    /// was stopped before, so a file being downloaded went on to its end after Stop sharing (the
+    /// wrong file, the wrong device, noticed at 5 %), the page saying the share had stopped.
     pub fn stop(&self, why: &'static str) {
         self.st.lock().unwrap().ended.get_or_insert(why);
         if let Some(t) = self.task.lock().unwrap().take() {
             t.abort();
+        }
+        for c in self.conns.lock().unwrap().drain(..) {
+            c.abort();
         }
     }
 
@@ -207,13 +216,17 @@ impl Share {
             // Ended: this one is told so (410), and the port closes.
             let done = self.ended().is_some();
             let me = self.clone();
-            tokio::spawn(async move {
+            let conn = tokio::spawn(async move {
                 let svc = hyper::service::service_fn(move |req| {
                     let me = me.clone();
                     async move { Ok::<_, Infallible>(me.route(req, addr).await) }
                 });
                 let _ = hyper::server::conn::http1::Builder::new().timer(TokioTimer::new()).header_read_timeout(Duration::from_secs(15)).serve_connection(TokioIo::new(tcp), svc).await;
             });
+            let mut conns = self.conns.lock().unwrap();
+            conns.retain(|c| !c.is_finished());
+            conns.push(conn.abort_handle());
+            drop(conns);
             if done {
                 return;
             }
@@ -393,6 +406,35 @@ mod tests {
         let port: u16 = s.url.rsplit(':').next().unwrap().trim_end_matches('/').parse().unwrap();
         assert!(tokio::net::TcpStream::connect((Ipv4Addr::LOCALHOST, port)).await.is_err());
         assert_eq!(s.ended(), Some("stopped"));
+        let _ = std::fs::remove_dir_all(&d);
+    }
+
+    #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+    async fn stopping_cuts_a_download_under_way() {
+        use tokio::io::{AsyncReadExt as _, AsyncWriteExt as _};
+        let d = std::env::temp_dir().join(format!("glyx-share-stop-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&d);
+        std::fs::create_dir_all(&d).unwrap();
+        let a = d.join("big.bin");
+        const SIZE: usize = 64 * 1024 * 1024;
+        std::fs::File::create(&a).unwrap().set_len(SIZE as u64).unwrap();
+        let s = Share::start(IpAddr::V4(Ipv4Addr::LOCALHOST), 0, "PC", vec![a], Arc::new(|_| true)).await.unwrap();
+        let u: hyper::Uri = s.url.parse().unwrap();
+        let mut tcp = tokio::net::TcpStream::connect((u.host().unwrap(), u.port_u16().unwrap())).await.unwrap();
+        tcp.write_all(format!("GET {DOWNLOAD}?sessionId={}&fileId=f0 HTTP/1.1\r\nHost: x\r\n\r\n", s.session).as_bytes()).await.unwrap();
+        // The first bytes came: it is under way, and the rest waits on this side reading.
+        let mut buf = vec![0u8; 64 * 1024];
+        let mut got = tcp.read(&mut buf).await.unwrap();
+        assert!(got > 0 && buf.starts_with(b"HTTP/1.1 200"), "{}", String::from_utf8_lossy(&buf[..got.min(40)]));
+        s.stop("stopped");
+        // What was already on its way is read, then the connection ends, far short of the file.
+        loop {
+            match tokio::time::timeout(Duration::from_secs(10), tcp.read(&mut buf)).await.expect("the connection ended") {
+                Ok(0) | Err(_) => break,
+                Ok(n) => got += n,
+            }
+        }
+        assert!(got < SIZE / 2, "{got} bytes came after Stop");
         let _ = std::fs::remove_dir_all(&d);
     }
 

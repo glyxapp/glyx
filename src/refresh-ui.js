@@ -110,7 +110,7 @@ export function refreshFeedback(deps) {
   }
 
   /** How a refresh button's refresh went (manualRefresh); none is waited for: nothing to do. */
-  const refreshed = (w, m) => RESULTS[m.result] && w.manual?.finish(m.result, m.message && String(m.message).slice(0, 300));
+  const refreshed = (w, m) => Object.hasOwn(RESULTS, m.result) && w.manual?.finish(m.result, m.message && String(m.message).slice(0, 300));
 
   return { manualRefresh, refreshAll, refreshed };
 }

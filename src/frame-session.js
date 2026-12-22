@@ -40,6 +40,20 @@ export const LEAVE_MS = 150;
 export const SETTLE_MS = 3500;
 /** How long settleFrames waits for each page to say it heard it is unseen (`unseen(true)`). */
 export const HEARD_MS = 1000;
+
+/**
+ * A context as text, to tell one from the one last told. A route's params come from the page
+ * (openPanel) and may hold what JSON has no word for (a BigInt, an object that holds itself):
+ * such a context is like no other, and is told each time, where the reading of it threw at every
+ * load of the dashboard while that panel was open.
+ */
+function keyOf(data) {
+  try {
+    return JSON.stringify(data);
+  } catch {
+    return Symbol("unlike any other");
+  }
+}
 let pings = 0;
 
 /** Every session not closed yet, a Widget lab card's too (which is in no registry). */
@@ -92,7 +106,7 @@ export function frameSession(o) {
   let gone = false;
 
   function post(msg) {
-    if (msg.event === "context") told = { data: msg.data, key: JSON.stringify(msg.data) };
+    if (msg.event === "context") told = { data: msg.data, key: keyOf(msg.data) };
     o.send({ glyx: 1, ...msg });
   }
   const context = () => ({ ...baseContext({ instance: o.instance(), frame: id, apiVersion: o.apiVersion?.() }), ...o.context?.() });
@@ -100,7 +114,7 @@ export function frameSession(o) {
   function tellContext(changed = false) {
     if (!ready) return;
     const data = context();
-    if (changed !== true || told?.key !== JSON.stringify(data)) post({ event: "context", data });
+    if (changed !== true || told?.key !== keyOf(data)) post({ event: "context", data });
   }
   const tellTheme = () => ready && post({ event: "theme", data: o.theme() });
   /**
@@ -117,7 +131,7 @@ export function frameSession(o) {
     if (!ask || !pongs || !entry) return Promise.resolve();
     const seq = `heard-${++pings}`;
     return new Promise((r) => {
-      heardBack.set(seq, r);
+      heardBack.set(seq, { run: r, entry });
       post({ event: "ping", data: seq });
       // A page that does not answer is not waited for (settleFrames), nor kept in the map.
       setTimeout(() => heardBack.delete(seq) && r(), HEARD_MS);

@@ -98,6 +98,9 @@ const LOGIN_WAIT_MOST_MS: u64 = 60_000;
 /// Accounts one address may make in ten minutes: a server open to sign-up on the Internet is not
 /// filled with logins from one place. Far past what a family signing up together needs.
 const SIGNUPS: u32 = 5;
+/// Groups made with no account from one address in that time: a group is kept in memory and
+/// on disk for good, and nothing else stands between the Internet and making one.
+const GROUPS: u32 = 10;
 /// How long a wrong guess counts.
 const GUESS_WINDOW_MS: u64 = 10 * 60 * 1000;
 
@@ -158,6 +161,12 @@ impl App {
     /// Whether `ip` may make one more account (`SIGNUPS` in ten minutes); counts it when so.
     pub fn may_sign_up(&self, ip: std::net::IpAddr) -> bool {
         self.guess(format!("signup {ip}"), true, SIGNUPS)
+    }
+
+    /// Whether `ip` may make one more group with no account (`GROUPS` in ten minutes); counts
+    /// it when so.
+    pub fn may_make_group(&self, ip: std::net::IpAddr) -> bool {
+        self.guess(format!("group {ip}"), true, GROUPS)
     }
 
     fn guess(&self, who: String, miss: bool, most: u32) -> bool {

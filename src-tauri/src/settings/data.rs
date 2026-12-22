@@ -323,8 +323,9 @@ pub fn storage_clean(app: AppHandle, state: State<'_, AppState>, id: String) -> 
     use tauri::Manager as _;
     let io = |e: std::io::Error| CallError::internal(e.to_string());
     let unknown = || CallError::bad_args("unknown item");
-    // Only plugin ids, which are file-name safe; anything else names no file.
-    let plugin_id = |p: &str| p.chars().all(|c| c.is_ascii_lowercase() || c.is_ascii_digit() || c == '.' || c == '-') && !p.is_empty();
+    // Only plugin ids, which are file-name safe; anything else names no file (`..` is made of
+    // an id's characters, and would name the folder above the data).
+    let plugin_id = crate::plugins::valid_id;
     if let Some((what, rest)) = id.split_once(':').filter(|(w, _)| ["cache", "state", "reset", "entry", "held", "all"].contains(w)) {
         let (plugin, arg) = rest.split_once(':').map_or((rest, None), |(p, a)| (p, Some(a)));
         if !plugin_id(plugin) {

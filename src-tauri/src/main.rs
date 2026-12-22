@@ -120,13 +120,13 @@ fn main() {
     if state::isolated_config_dir().is_none() {
         // Must be registered first so a second launch focuses the running instance.
         // A second launch carries any glyx:// link or file to import to the running instance.
-        builder = builder.plugin(tauri_plugin_single_instance::init(|app, args, _cwd| {
+        builder = builder.plugin(tauri_plugin_single_instance::init(|app, args, cwd| {
             // A mini app's shortcut opens its window, not the dashboard: app_launch::open shows
             // the dashboard itself only when the link ends there.
             if !args.iter().any(|a| a.starts_with("glyx://app")) {
                 window::show(app);
             }
-            import::handle_args(app, &args);
+            import::handle_args(app, &import::args_from(std::path::Path::new(&cwd), &args));
         }));
     }
     builder

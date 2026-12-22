@@ -19,6 +19,8 @@ const node = (tag) => {
 };
 const store = new Map();
 globalThis.localStorage = { getItem: (k) => store.get(k) ?? null, setItem: (k, v) => store.set(k, String(v)) };
+// Its dialog listens on the window for a key pressed with the focus on nothing (dom.js trapFocus).
+globalThis.addEventListener = () => {};
 globalThis.document = {
   createElement: node, createElementNS: (_, tag) => node(tag), documentElement: node("html"), querySelectorAll: () => [], activeElement: null,
   getElementById: () => node("div"),

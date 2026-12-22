@@ -23,7 +23,13 @@ import { loadCatalog, resetCatalog } from "./gallery.js";
 import { h, trapFocus } from "./dom.js";
 import { t } from "./i18n.js";
 import { updateErrorText } from "./status-text.js";
+import { notesView } from "./update-notes.js";
 import { developerGroup } from "./developer-settings.js";
+
+/** A color as the picker writes one. Only such a one goes into a style's text: an accent comes
+ *  from the file, which a template's look may have written, and `;` in it would start
+ *  declarations of its own on the swatch (one over the whole window, taking every click). */
+const isColor = (c) => /^#[0-9a-f]{3,8}$/i.test(c);
 
 const OVERLAY = { corner: "bottom-right", opacity: 0.92, hideFullscreen: true, hideFromCapture: false, detail: "full" };
 // Pill detail levels of older files: `notes` maps onto label.overlay.detail (tray-settings.js).
@@ -178,6 +184,8 @@ function panel(s, env, at = null) {
   const nav = h("nav", { class: "as-nav", "aria-label": t("Settings sections") }, ...navItems);
   const links = () => nav.querySelectorAll(".as-link");
   const btnSave = h("button", { class: "btn primary", disabled: true, onclick: () => save() }, t("Save"));
+  // Close while there is nothing to put back; Cancel once something waits for Save (dirty).
+  const btnCancel = h("button", { class: "btn", onclick: () => cancel() }, t("Close"));
   const status = h("span", { class: "d-note" });
   // A dialog centred over the dimmed dashboard; it fills a small window (tray popup) instead.
   const el = h("div", { class: "appset" }, h("div", { class: "as-dialog", role: "dialog", "aria-modal": "true", "aria-label": t("Settings") },
@@ -185,7 +193,7 @@ function panel(s, env, at = null) {
       h("button", { class: "ibtn", title: t("Close (Esc)"), "aria-label": t("Close"), onclick: () => cancel() }, "✕")),
     h("div", { class: "as-main" }, nav, content),
     h("footer", { class: "d-foot" }, status, h("span", { class: "spacer" }),
-      h("button", { class: "btn", onclick: () => cancel() }, t("Cancel")), btnSave),
+      btnCancel, btnSave),
   ));
   el.addEventListener("keydown", (e) => { if (e.key === "Escape" && !document.querySelector(".modal")) cancel(); });
   trapFocus(el);
@@ -246,6 +254,9 @@ function panel(s, env, at = null) {
 
   /** Search: keeps the rows whose name or description matches, or all rows of a matching group or page. */
   function found(section, pageLabel) {
+    // A page found by its own name is shown whole, as it is: Sync and Permissions fill in once
+    // their data is read, have no group yet to keep, and were never among the results.
+    if (pageLabel.toLowerCase().includes(query)) return section;
     const has = (...nodes) => nodes.some((n) => n?.textContent.toLowerCase().includes(query));
     let any = false;
     for (const g of section.querySelectorAll(".as-group")) {
@@ -273,6 +284,7 @@ function panel(s, env, at = null) {
   function dirty() {
     const n = ops().length + (slots.some(petKeysPending) ? 1 : 0);
     btnSave.disabled = !n;
+    btnCancel.textContent = n ? t("Cancel") : t("Close");
     // What waits for Save is on the Preferences pages; the others change things at once, and
     // the footer says so there rather than speak of a Save they have nothing for.
     status.textContent = n ? t("Unsaved changes")
@@ -329,11 +341,11 @@ function panel(s, env, at = null) {
     picker.onchange = () => build();
     const swatch = (value, title) => h("button", {
       type: "button", class: `as-swatch${value ? "" : " auto"}`, role: "radio", title, "aria-label": title,
-      "aria-checked": String((accent ?? null) === value), style: value ? `--c:${value}` : null,
+      "aria-checked": String((accent ?? null) === value), style: value && isColor(value) ? `--c:${value}` : null,
       onclick: () => { if (value) draft.theme.accent = value; else delete draft.theme.accent; build(); preview(); },
     });
     const accents = h("div", { class: "as-swatches", role: "radiogroup" }, swatch(null, t("Skin default")), ...ACCENTS.map((c) => swatch(c, c)),
-      h("label", { class: "as-swatch pick", title: t("Custom color"), "aria-checked": String(custom), style: custom ? `--c:${accent}` : null }, picker));
+      h("label", { class: "as-swatch pick", title: t("Custom color"), "aria-checked": String(custom), style: custom && isColor(accent) ? `--c:${accent}` : null }, picker));
     // The picture behind the dashboard (docs/themes.md §6): this computer's, so it applies at once
     // and is not in glyx.yml; its colours are offered as accents, which are saved as any other.
     const wall = env.wallpaper();
@@ -599,7 +611,7 @@ function panel(s, env, at = null) {
           env.invoke("update_check").catch((e) => env.notify(e?.message || String(e)));
           env.invoke("plugin_updates_check").catch(() => {});
         })),
-      u.state === "available" && u.notes ? h("pre", { class: "as-notes" }, u.notes) : "",
+      u.state === "available" && u.notes ? notesView(u.notes) : "",
       u.state === "downloading" && u.total ? h("progress", { max: u.total, value: u.downloaded }) : "",
     );
   }

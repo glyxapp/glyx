@@ -9,8 +9,8 @@
 //!   a plugin, with no content (no message text, no file bytes): who, what, with which device,
 //!   how it went. The same plugin doing the same thing with the same device and outcome within
 //!   MERGE_MS is one entry with a count; a merged entry is written again as a line with the same
-//!   id, and the later line wins when read back. The file is written whole once when opened: the
-//!   last KEEP_MS, at most MAX_ENTRIES.
+//!   id, and the later line wins when read back. The file is written whole when opened, and
+//!   again every REWRITE_AFTER lines added to it: the last KEEP_MS, at most MAX_ENTRIES.
 //!
 //! `lan` is held to this scope by scope; `net.lan`, `clipboard`, `media` and `keys` as a whole,
 //! under the scope `*` (WHOLE); `commands` command by command, each `<plugin>/<command>` a
@@ -117,11 +117,38 @@ pub struct Access {
     /// When the user last said no to a plugin asking a permission back (bridge/permissions.rs),
     /// by `<plugin>\0<perm>\0<scope>`; in memory only, a restart forgets it.
     refused: Mutex<HashMap<String, u64>>,
+    /// The plugins Glyx is asking the user something for now (`asking`).
+    asking: Mutex<std::collections::HashSet<String>>,
+}
+
+/// One question of a plugin on screen, until this goes (`Access::asking`).
+pub struct Asking(Arc<Access>, String);
+
+impl Drop for Asking {
+    fn drop(&mut self) {
+        self.0.asking.lock().unwrap().remove(&self.1);
+    }
 }
 
 struct Log {
     entries: VecDeque<Entry>,
     next_id: u64,
+    /// Lines added to the file since it was last written whole.
+    appended: usize,
+}
+
+/// How many lines are added to the log's file before it is written whole again, down to its
+/// entries. Each thing recorded is a line, also one merged into an entry, and the file was pruned
+/// only when Glyx started: a page calling in a loop grew it by gigabytes an hour, and the next
+/// start read all of it.
+const REWRITE_AFTER: usize = 2 * MAX_ENTRIES;
+/// The most kept of what a call names, in characters: a name (`perm`, `action`) and a longer
+/// text (`target`, `detail`). They come from the page, of any length.
+const NAME_CHARS: usize = 64;
+const TEXT_CHARS: usize = 200;
+
+fn clip(s: &str, max: usize) -> &str {
+    s.char_indices().nth(max).map_or(s, |(i, _)| &s[..i])
 }
 
 /// The one of this data folder (the app has one; tests make their own with `open`).
@@ -153,7 +180,7 @@ impl Access {
         let skip = entries.len().saturating_sub(MAX_ENTRIES);
         let entries: VecDeque<Entry> = entries.into_iter().skip(skip).collect();
         let next_id = entries.iter().map(|e| e.id).max().map_or(1, |m| m + 1);
-        let a = Access { dir: dir.to_path_buf(), grants: Mutex::new(grants), log: Mutex::new(Log { entries, next_id }), refused: Mutex::default() };
+        let a = Access { dir: dir.to_path_buf(), grants: Mutex::new(grants), log: Mutex::new(Log { entries, next_id, appended: 0 }), refused: Mutex::default(), asking: Mutex::default() };
         a.write_log_whole(&a.log.lock().unwrap());
         a
     }
@@ -261,6 +288,14 @@ impl Access {
         }
     }
 
+    /// Glyx is about to ask the user something a page of `plugin` asked for (a permission back,
+    /// receiving on the network): held until the answer, and None while another question of that
+    /// plugin is on screen. Each call opened a dialog of its own, so a page calling a hundred
+    /// times put up a hundred, and one Allow among them granted it over the refusals.
+    pub fn asking(self: &Arc<Self>, plugin: &str) -> Option<Asking> {
+        self.asking.lock().unwrap().insert(plugin.to_string()).then(|| Asking(self.clone(), plugin.to_string()))
+    }
+
     // ---- The log ----
 
     /// Records one thing done (or refused), merged with the same thing done within MERGE_MS.
@@ -269,6 +304,14 @@ impl Access {
     }
 
     pub fn record_at(&self, d: &Did<'_>, now: u64) {
+        let d = &Did {
+            plugin: d.plugin,
+            perm: clip(d.perm, NAME_CHARS),
+            action: clip(d.action, NAME_CHARS),
+            target: d.target.map(|t| clip(t, TEXT_CHARS)),
+            detail: d.detail.map(|t| clip(t, TEXT_CHARS)),
+            refused: d.refused,
+        };
         let mut log = self.log.lock().unwrap();
         let same = |e: &Entry| {
             e.plugin == d.plugin
@@ -305,7 +348,13 @@ impl Access {
             }
             e
         };
-        self.append(&line);
+        log.appended += 1;
+        if log.appended > REWRITE_AFTER {
+            log.appended = 0;
+            self.write_log_whole(&log);
+        } else {
+            self.append(&line);
+        }
     }
 
     /// The log, newest first, filtered.
@@ -463,6 +512,46 @@ mod tests {
         let log = a.log(&Filter { plugin: Some("p".into()), ..Default::default() });
         assert_eq!(log[0].action, "grant");
         assert_eq!(log[0].detail.as_deref(), Some("files off"));
+        let _ = std::fs::remove_dir_all(&d);
+    }
+
+    #[test]
+    fn one_question_of_a_plugin_is_on_screen_at_a_time() {
+        let d = dir("asking");
+        let a = Arc::new(Access::open(&d));
+        let first = a.asking("p");
+        assert!(first.is_some());
+        assert!(a.asking("p").is_none(), "a second dialog for the same plugin");
+        assert!(a.asking("q").is_some(), "another plugin's is its own");
+        drop(first);
+        assert!(a.asking("p").is_some(), "answered: it may ask again");
+        let _ = std::fs::remove_dir_all(&d);
+    }
+
+    #[test]
+    fn the_logs_file_stays_small_whatever_a_page_calls() {
+        let d = dir("bounded");
+        let a = Access::open(&d);
+        // What a call names is kept short, however long the page made it.
+        let long = "é".repeat(100_000);
+        a.record(&Did { plugin: "p", perm: &long, action: &long, target: Some(&long), detail: Some(&long), refused: Some("not declared") });
+        let e = &a.log(&Filter::default())[0];
+        assert_eq!((e.perm.chars().count(), e.action.chars().count()), (NAME_CHARS, NAME_CHARS));
+        assert_eq!((e.target.as_deref().unwrap().chars().count(), e.detail.as_deref().unwrap().chars().count()), (TEXT_CHARS, TEXT_CHARS));
+        // The same call in a loop is one entry, and its lines do not pile up in the file: it is
+        // written whole again every REWRITE_AFTER lines.
+        for _ in 0..(REWRITE_AFTER * 2 + 10) {
+            a.record(&Did { plugin: "p", perm: "lan", action: "status", ..Default::default() });
+        }
+        assert_eq!(a.log(&Filter::default()).len(), 2);
+        let lines = std::fs::read_to_string(d.join(LOG)).unwrap().lines().count();
+        assert!(lines <= REWRITE_AFTER + 2, "{lines} lines");
+        // Read back: the two entries, the loop's with its count.
+        drop(a);
+        let b = Access::open(&d);
+        let log = b.log(&Filter::default());
+        assert_eq!(log.len(), 2);
+        assert_eq!(log.iter().find(|e| e.action == "status").unwrap().count, (REWRITE_AFTER * 2 + 10) as u32);
         let _ = std::fs::remove_dir_all(&d);
     }
 }

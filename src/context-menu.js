@@ -53,7 +53,7 @@ export function watchRightClicks(env) {
       const id = el.closest(".widget[data-id]").dataset.id;
       const actions = env.actionsOf(id);
       if (actions) actions.openMenu(true, { x, y });
-      else showMenu([[t("Widget settings"), () => env.widgetSettings(id), "", "gear"]], x, y, el);
+      else showMenu([[t("Widget settings"), () => env.widgetSettings(id), "", "sliders"]], x, y, el);
     } else if (where === "page" && !env.pageOff()) {
       const mode = env.mode?.();
       showMenu([
@@ -144,7 +144,7 @@ export function showMenu(list, x, y, owner, { rightAlign = false, cls = "" } = {
     : h("div", { class: "am-sep" }));
   if (owner?.hasAttribute?.("aria-haspopup")) owner.setAttribute("aria-expanded", "true");
   // Esc closes the menu only, not what is behind it.
-  popMenu(items, { at: { x, y }, align: rightAlign ? "right" : "left", cls, returnTo: owner, stopEsc: true, onClose: () => owner?.removeAttribute?.("aria-expanded") });
+  popMenu(items, { at: { x, y }, align: rightAlign ? "right" : "left", cls, returnTo: owner, onClose: () => owner?.removeAttribute?.("aria-expanded") });
 }
 
 /**
@@ -175,9 +175,9 @@ export function menuPlace([mw, mh], [ww, wh], { at = null, box = null, align = "
  * element it opens under), `align`, `flip` (menuPlace); `cls`, a class of the menu; `first`, the
  * selector of the row focused when it opens (the first one); `returnTo`, the element (or a
  * function giving it when the menu closes) the focus goes back to when the menu had it: closed
- * from the keyboard, not by a click elsewhere; `stopEsc`, as holdMenu's; `onClose()`.
+ * from the keyboard, not by a click elsewhere; `onClose()`.
  */
-export function popMenu(items, { at = null, anchor = null, align = "left", flip = true, cls = "", first = "button", returnTo = null, stopEsc = false, onClose = null } = {}) {
+export function popMenu(items, { at = null, anchor = null, align = "left", flip = true, cls = "", first = "button", returnTo = null, onClose = null } = {}) {
   closeMenu();
   const menu = h("div", { class: `act-menu${cls ? ` ${cls}` : ""}`, role: "menu" }, ...items);
   // With an icon on any row, the rows without one keep its column, so the names line up.
@@ -193,7 +193,7 @@ export function popMenu(items, { at = null, anchor = null, align = "left", flip 
     onClose?.();
     const back = inside ? (typeof returnTo === "function" ? returnTo() : returnTo) : null;
     if (back?.isConnected) back.focus();
-  }, { stopEsc });
+  });
 }
 
 /** The close of the menu open now, whichever module drew it (holdMenu). */
@@ -210,16 +210,18 @@ export function closeMenu() {
  * calls `done()`, which takes it away. One menu is open at a time in the window, whichever module
  * drew it (this one's, a widget's ⋯ in actions.js, an item's in item-menu.js, the pet's): the
  * one before is closed first, and its window listeners go with it, not at the next click.
- * `stopEsc`: the Esc that closes it goes no further. Returns its close, which closeMenu calls too
- * until another menu opens; called again, or once the menu is closed, it does nothing.
+ * The Esc that closes it goes no further: it closed the menu and, heard by what was under it,
+ * that too (Focus was left, a widget's panel or the assistant's drawer closed with the menu).
+ * Returns its close, which closeMenu calls too until another menu opens; called again, or once
+ * the menu is closed, it does nothing.
  */
-export function holdMenu(menu, done, { stopEsc = false } = {}) {
+export function holdMenu(menu, done) {
   closeMenu();
   let open = true;
   let listening = false;
   const away = (e) => {
     if (e.type === "keydown" ? e.key !== "Escape" : menu.contains(e.target)) return;
-    if (e.type === "keydown" && stopEsc) (e.preventDefault(), e.stopPropagation());
+    if (e.type === "keydown") (e.preventDefault(), e.stopPropagation());
     close();
   };
   function close() {

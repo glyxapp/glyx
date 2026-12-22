@@ -172,10 +172,13 @@ test("a sign-in on the page shows its code field only once the server asks, then
   assert.equal(calls.filter(([c]) => c === "notify").length, 0, "said in the row, not as a notice");
   assert.equal(input("Password").value, "a long password", "the password stays for the next try");
   codeRow().querySelector("input").value = "123456";
+  const password = input("Password");
   signIn.click();
   await tick();
   const joins = calls.filter(([c]) => c === "sync_join").map(([, a]) => [a.how, a.code, a.second]);
   assert.deepEqual(joins, [["login", "owner", null], ["login", "owner", "123456"]]);
-  assert.equal(input("Password").value, "", "signed in: the password is let go of");
+  assert.equal(password.value, "", "signed in: the password is let go of");
+  // In the group, the forms start over: nothing typed to come in waits in a field for Leave….
+  assert.equal(input("Password"), undefined);
   root.remove();
 });

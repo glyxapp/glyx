@@ -2221,3 +2221,26 @@ fn an_import_brings_back_what_was_deleted_here() {
     assert_eq!(out, Outcome::Merged(Counts { added: 1, ..Counts::default() }));
     assert_eq!((t.1.get(P, "known"), gone(&t.1, "known")), (json!(["b", "a"]), Value::Null));
 }
+
+#[test]
+fn a_piece_named_as_a_path_is_neither_read_nor_deleted() {
+    let t = Temp::new("piece-path");
+    let map = decl("hist", Kind::User, Shape::Map);
+    let value: Map<String, Value> = (0..3000).map(|i| (format!("d{i:05}"), json!({ "pad": "p".repeat(80) }))).collect();
+    t.1.state_write(P, None, "hist", &map, Write::Set(Value::Object(value)), 1).unwrap();
+    let dir = t.0.join("data").join(P);
+    // A file of someone else's, outside the plugin's folder, and the group file naming it as a piece.
+    let outside = t.0.join("data").join("prefs.json");
+    std::fs::write(&outside, r#"{"secret":"of another"}"#).unwrap();
+    let piece = folder(&t, P).2[0].clone();
+    let group = std::fs::read_dir(&dir).unwrap().flatten().map(|e| e.path()).find(|p| std::fs::read_to_string(p).is_ok_and(|s| s.contains(&piece) && s.contains("\"pieces\""))).unwrap();
+    let text = std::fs::read_to_string(&group).unwrap();
+    for path in ["../prefs.json", "..\\\\prefs.json"] {
+        std::fs::write(&group, text.replace(&piece, path)).unwrap();
+        let s = t.reopen();
+        // Not read into the plugin's value, and a write does not go through to delete it.
+        assert!(!s.get(P, "hist").to_string().contains("of another"), "{path}");
+        let _ = s.state_write(P, None, "hist", &map, Write::Set(json!({ "a": 1 })), 1);
+        assert!(outside.is_file(), "{path}");
+    }
+}

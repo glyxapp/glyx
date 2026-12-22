@@ -752,6 +752,10 @@ const GitScreen = (() => {
     if (F.sel == null) (F.sel = ""), (F.entry = { kind: "dir" });
     const path = F.sel;
     const isDir = F.entry?.kind === "dir";
+    // An editor is its file's while that file is the one shown. Left for another (what was
+    // typed is a draft), it is not found open again later with the text read then: the file
+    // may have changed on disk since, and Save would write the old text over it.
+    if (F.editing != null && F.editing !== path) (F.editing = null), (F.edit = null);
     p.tools.replaceChildren();
     const sizeTag = el("span", "dv-d");
     drawCrumb(path, isDir, sizeTag);
@@ -1023,9 +1027,14 @@ const GitScreen = (() => {
     if (!hit) return;
     e.preventDefault();
     e.stopImmediatePropagation();
-    const sig = { tag: hit.tagName, cls: hit.classList[0], key: hit.dataset.key, title: hit.title, text: hit.textContent };
+    // A button of a row (Stage, Discard) is one of many that look alike: it is found again in
+    // the row of the same key, never as the first of its kind, which is another file's.
+    const row = hit.dataset.key == null ? hit.closest("[data-key]") : null;
+    const sig = { tag: hit.tagName, cls: hit.classList[0], key: hit.dataset.key, title: hit.title, text: hit.textContent, row: row?.dataset.key };
     if (!(await leaveEdit())) return;
-    const again = hit.isConnected ? hit : [...document.querySelectorAll(sig.tag)].find((n) => n.classList[0] === sig.cls && n.dataset.key === sig.key && n.title === sig.title && n.textContent === sig.text);
+    const same = (n) => n.classList[0] === sig.cls && n.dataset.key === sig.key && n.title === sig.title && n.textContent === sig.text
+      && (row ? n.closest("[data-key]")?.dataset.key === sig.row : n.dataset.key != null || !n.closest("[data-key]"));
+    const again = hit.isConnected ? hit : [...document.querySelectorAll(sig.tag)].find(same);
     if (!again) return;
     passing = true;
     try {
@@ -1243,7 +1252,7 @@ const GitScreen = (() => {
 
   /** Commits, at commit `id`. */
   function openCommit(id) {
-    Object.assign(V.hist, { sel: id, detail: null, all: true, loaded: false });
+    Object.assign(V.hist, { sel: id, want: id, detail: null, all: true, loaded: false });
     setTab("history");
   }
 
@@ -2160,7 +2169,10 @@ const GitScreen = (() => {
     P.history.count.textContent = H.id && H.loaded ? (H.commits.length ? T("idFound", { id: H.commits[0].id.slice(0, 7) }) : T("idNone")) : narrowed && H.loaded ? (H.commits.length ? T(H.more ? "foundMore" : H.commits.length === 1 ? "foundOne" : "foundN", { n: H.commits.length }) : T("foundNone")) : "";
     // A commit named by a short id (a branch's tip) is found by its start.
     const hit = H.sel && H.commits.find((c) => c.id === H.sel || c.id.startsWith(H.sel));
-    H.sel = hit ? hit.id : H.commits[0]?.id ?? null;
+    // The commit Open commit asked for (a line of Blame, a file's history, a branch's tip) stays
+    // the one shown when it is further back than the commits read so far: the newest one was
+    // shown in its place, and its menu (Revert, Reset to here) acted on that one.
+    H.sel = hit ? hit.id : H.sel && H.sel === H.want ? H.sel : H.commits[0]?.id ?? null;
     drawHistory();
     showCommit();
   }
@@ -2643,6 +2655,10 @@ const GitScreen = (() => {
   async function showBranch() {
     const B = V.br;
     const b = P.branches;
+    // A comparison still being read is no longer what is shown, unless this draw asks for the
+    // same one again: its answer came after the user had gone to History or back to the table,
+    // and drew the comparison over them.
+    B.asked = null;
     const x = (B.list || []).find((y) => y.name === B.sel);
     b.node.classList.toggle("tbl", !x);
     // A branch's page has the pane to itself: the table is the list of branches, its name a picker.
@@ -3330,6 +3346,12 @@ const GitScreen = (() => {
       Object.assign(V.st, { list: null, sel: null, shown: null, pane: false });
       V.fs.ref = null;
       V.fs.shown = null;
+      // Nor an editor open on a file of the same name there, with the other repository's text,
+      // nor a commit to amend with the other's last message.
+      V.fs.editing = null;
+      V.fs.edit = null;
+      if (V.amend) P.changes.msg.value = "";
+      V.amend = false;
       resetFiles(false);
       V.sel = null;
       // Nor on screen: a pane never shows one repository's file under another's name.
@@ -3459,6 +3481,7 @@ const GitScreen = (() => {
       return loadHistory(true);
     },
     filter: (o) => (Object.assign(V.hist, o), loadHistory(true)),
+    commit: (id) => openCommit(id),
     // What a right-click on `selector` would offer: the labels, "-" between groups.
     context: (selector, i = 0) => {
       const t = document.querySelectorAll(selector)[i];

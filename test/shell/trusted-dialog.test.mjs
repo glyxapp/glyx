@@ -55,6 +55,8 @@ const win = node("div");
 const banner = node("div");
 const styles = [{ disabled: false }, { disabled: false }];
 const rootAttrs = new Set();
+// A dialog listens on the window for a key pressed with the focus on nothing (dom.js trapFocus).
+globalThis.addEventListener = () => {};
 globalThis.document = {
   createElement: node,
   createElementNS: (ns, tag) => node(tag),

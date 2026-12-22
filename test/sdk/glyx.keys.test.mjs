@@ -157,3 +157,18 @@ test("Typing: the card keeps today's keys and words for the other computers, and
   assert.ok(kept?.[today] && Number.isFinite(kept[today].k) && Number.isFinite(kept[today].w), JSON.stringify(kept));
   assert.match(card.run(`document.getElementById("root").textContent`), /Other computers\s*OFFICE 1,234/);
 });
+
+test("Typing: the days of over a month ago leave `days` as today's is written, so the map never fills", async () => {
+  const key = (back) => {
+    const t = new Date(Date.now() - back * 86400000);
+    return `${t.getFullYear()}-${String(t.getMonth() + 1).padStart(2, "0")}-${String(t.getDate()).padStart(2, "0")}`;
+  };
+  // 399 days kept so far: with today's the map would be at the 400 the host allows, then past it.
+  const value = Object.fromEntries(Array.from({ length: 399 }, (_, i) => [key(i + 1), { k: i + 1, w: 1 }]));
+  const card = await mockHost("plugins/glyx.keys", { mode: "card", config: { range: "1d" }, store: { states: { days: { value, rev: 1, epoch: "dev", v: 1, devices: [] } } } });
+  await card.settle();
+  const kept = Object.keys(card.state("days")).sort();
+  assert.ok(kept.includes(key(0)), "today's is written");
+  assert.ok(kept.length <= 32, `${kept.length} days kept`);
+  assert.ok(kept.includes(key(20)) && !kept.includes(key(40)), "the last month stays, what is older goes");
+});

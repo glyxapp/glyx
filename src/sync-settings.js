@@ -215,9 +215,23 @@ export function syncPage(ctx) {
   /** Whether More (what syncs, the account, spaces, activity, leaving) is open: kept across a redraw. */
   let moreOpen = false;
   const said = (e) => env.notify(e?.message || String(e));
+  /**
+   * Once this computer is in a group: what was typed to come in is in no field of the page any
+   * more (an invite code, the recovery key, the group's code, a password, a storage's secret
+   * key), and the forms start over. The fields are kept across redraws, and Leave… showed the
+   * join form again with the recovery key in it, in clear.
+   */
+  const forget = () => {
+    for (const k of ["code", "groupCode", "password"]) if (kept[k]) kept[k].value = "";
+    if (kept.s3) kept.s3.secret_key.value = "";
+    if (kept.dav) kept.dav.password.value = "";
+    step = null;
+  };
+  const IN = new Set(["sync_join", "sync_start"]);
   const call = async (cmd, args, after = true) => {
     try {
       const out = await env.invoke(cmd, args);
+      if (IN.has(cmd)) forget();
       if (after) draw();
       return out ?? true;
     } catch (e) {
@@ -292,7 +306,9 @@ export function syncPage(ctx) {
     const second = codeStep(item);
     const signed = async (cmd, args) => {
       try {
-        return (await env.invoke(cmd, { ...args, second: second.value() })) ?? true;
+        const out = (await env.invoke(cmd, { ...args, second: second.value() })) ?? true;
+        if (IN.has(cmd)) forget();
+        return out;
       } catch (e) {
         if (!second.ask(e)) said(e);
         return null;

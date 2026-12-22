@@ -68,6 +68,10 @@ pub trait Kept: Send + Sync {
     fn get(&self, plugin: &str) -> Option<String>;
     fn put(&self, plugin: &str, value: Option<&str>) -> Result<(), String>;
     fn hello_name(&self, plugin: &str) -> String;
+    /// The most `put` takes, in bytes.
+    fn max(&self) -> usize {
+        usize::MAX
+    }
 }
 
 pub struct CredKept;
@@ -84,6 +88,9 @@ impl Kept for CredKept {
     }
     fn hello_name(&self, plugin: &str) -> String {
         super::secret::hello_name(plugin)
+    }
+    fn max(&self) -> usize {
+        super::secret::record_max()
     }
 }
 
@@ -231,13 +238,18 @@ impl<K: Kept, P: Presence> Locks<K, P> {
     }
 
     fn save(&self, plugin: &str, s: &State) -> Result<(), String> {
+        self.kept.put(plugin, Some(&Self::text(s, &s.items)))
+    }
+
+    /// The lock as it is kept, with `items` as its locked items.
+    fn text(s: &State, items: &BTreeSet<String>) -> String {
         let pin = s.pin.as_ref().map(|p| json!({ "salt": p.salt, "rounds": p.rounds, "blob": p.blob }));
         let v = json!({
-            "v": 3, "on": s.on, "autoLock": s.auto, "passSeconds": s.pass, "items": s.items,
+            "v": 3, "on": s.on, "autoLock": s.auto, "passSeconds": s.pass, "items": items,
             "check": s.check, "ways": { "hello": s.hello, "pin": pin },
             "fails": s.fails, "waitUntil": s.wait_until,
         });
-        self.kept.put(plugin, Some(&v.to_string()))
+        v.to_string()
     }
 
     /// Windows Hello's wrapping key, made the first time with two signatures that must be the
@@ -481,6 +493,16 @@ impl<K: Kept, P: Presence> Locks<K, P> {
             items.insert(item.to_string());
         } else {
             items.remove(item);
+        }
+        // Whether the lock still fits where it is kept, asked before anything is sealed: the list
+        // of items is part of one record of a few kilobytes. Found out after `apply`, the item
+        // was sealed and the list not saved, so after a restart it was locked with no lock of
+        // its own to open it by. What a vault just made adds is counted in.
+        let made = saved.check.as_ref().map_or(0, String::len)
+            + saved.hello.iter().flatten().map(String::len).sum::<usize>()
+            + saved.pin.iter().flatten().map(|p| p.salt.len() + p.blob.len() + 32).sum::<usize>();
+        if on && self.with(plugin, |s| Self::text(s, &items).len()) + made > self.kept.max() {
+            return Err("no more items can have a lock of their own: take one off another item first".into());
         }
         apply(&Change { key: &key, app, items: &items })?;
         self.with(plugin, |s| {

@@ -408,7 +408,17 @@ fn prune_at(backup_dir: &Path, here: Option<&Path>, now: u64) {
     let ymls: Vec<String> = std::fs::read_dir(backup_dir)
         .map(|rd| rd.flatten().filter_map(|e| stamp_of(&e.file_name().to_string_lossy())).collect())
         .unwrap_or_default();
-    let index = here.and_then(|r| read_json(&index_path(r))).unwrap_or(Value::Null);
+    // This computer's index there but not readable now (held, damaged): nothing is pruned this
+    // time. Read as none, this computer was nobody, no hold applied, and its own copies held for
+    // 30 days went (`snapshot_within` stops for the same reason).
+    let index = match here.map(|r| crate::files::read_opt(&index_path(r))) {
+        None | Some(Ok(None)) => Value::Null,
+        Some(Ok(Some(bytes))) => match serde_json::from_slice::<Value>(&bytes) {
+            Ok(v) if v.is_object() => v,
+            _ => return,
+        },
+        Some(Err(_)) => return,
+    };
     let (me, gaps) = (computer_of(&index), gaps(&index));
     let off = gaps.iter().any(|(_, to)| to.is_none());
     let computers: BTreeSet<&str> = snaps.iter().filter_map(|s| by(s)).collect();
@@ -426,6 +436,13 @@ fn prune_at(backup_dir: &Path, here: Option<&Path>, now: u64) {
         if mine {
             // Taken before something was deleted or merged (`safety`): kept until its time is up.
             keep.extend(holds(&index, now).into_iter().filter(|s| by(s) == Some(c)));
+        } else {
+            // Another computer's holds are in its own index, which this one does not see: any of
+            // its copies young enough to be held there stays. Pruned by the rules above alone, a
+            // copy that computer took before a delete went at this one's next save, and the sync
+            // client then took it away over there, days into the 30 it was promised for.
+            let young = |s: &&String| crate::stamp::stamp_secs(stamp_in(s)).is_some_and(|secs| secs.saturating_mul(1000).saturating_add(HOLD_MS) > now);
+            keep.extend(snaps.iter().filter(|s| by(s) == Some(c)).filter(young).cloned());
         }
     }
     let mut todo: Vec<String> = keep.iter().cloned().collect();
@@ -1349,6 +1366,26 @@ mod tests {
         save_index(s.root(), &t.backup(), index).unwrap();
         prune(&t.backup(), Some(s.root()));
         assert_eq!(stamps(&t.backup()), ["20261101-090100", "20261102-090100", "20261109-120000"]);
+        // Another computer on the same config folder holds none of this one's copies in its own
+        // index: it leaves those young enough to be held here, and prunes them once they are not.
+        index = read_json(&index_path(s.root())).unwrap();
+        s.state_write(TODO, None, "todo:Home", &items, insert("g"), 1).unwrap();
+        let again = safety(&s, &t.backup(), at("20261110-100000")).unwrap();
+        s.state_write(TODO, None, "todo:Home", &items, insert("h"), 1).unwrap();
+        assert!(take(&s, &t.backup(), at("20261110-110000")).unwrap());
+        let other = t.storage("other");
+        let ms = |stamp: &str| crate::stamp::stamp_secs(stamp).unwrap() * 1000;
+        prune_at(&t.backup(), Some(other.root()), ms("20261111-090000"));
+        assert!(stamps(&t.backup()).contains(&"20261110-100000".to_string()), "held on the computer that took it: {again}");
+        prune_at(&t.backup(), Some(other.root()), ms("20261220-090000"));
+        assert!(!stamps(&t.backup()).contains(&"20261110-100000".to_string()));
+        // This computer's index damaged: nothing of anyone's is pruned until it reads again.
+        let before = stamps(&t.backup());
+        std::fs::write(index_path(s.root()), "{ not json").unwrap();
+        s.state_write(TODO, None, "todo:Home", &items, insert("i"), 1).unwrap();
+        prune_at(&t.backup(), Some(s.root()), ms("20270301-090000"));
+        assert_eq!(stamps(&t.backup()), before);
+        save_index(s.root(), &t.backup(), index).unwrap();
         // Turned off in Settings: none of either.
         crate::prefs::write(s.root(), &json!({ "backupData": false }).as_object().unwrap().clone());
         s.state_write(TODO, None, "todo:Home", &items, insert("f"), 1).unwrap();

@@ -487,7 +487,7 @@ const LunarScreen = (() => {
     for (let r = 0; r < 6; r++) {
       const line = row();
       if (weeks) {
-        const w = el("div", "sc-wk", String(isoWeek(shown.cells[r * 7].date)));
+        const w = el("div", "sc-wk", String(rowWeek(shown.cells[r * 7].date)));
         w.setAttribute("role", "rowheader");
         line.append(w);
       }

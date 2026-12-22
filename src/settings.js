@@ -880,7 +880,7 @@ function drawer(id, s, env, opts = {}) {
       const own = !!a && !ACCENTS.includes(a);
       swatches.forEach((b, i) => b.setAttribute("aria-checked", String(i ? a === ACCENTS[i - 1] : !a)));
       custom.setAttribute("aria-checked", String(own));
-      custom.style.cssText = own ? `--c:${a}` : "";
+      custom.style.cssText = own && /^#[0-9a-f]{3,8}$/.test(a) ? `--c:${a}` : ""; // a color only: a preset's accent with `;` in it would style the swatch itself
       if (own && /^#[0-9a-f]{6}$/.test(a)) picker.value = a;
     };
     picker.value = "#7aa2f7";

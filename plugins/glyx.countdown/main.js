@@ -30,6 +30,8 @@ const STR = {
   empty: { en: "Add the dates to count down to in the widget's settings", vi: "Thêm các mốc cần đếm ngược trong cài đặt của widget" },
   bad: { en: "Not a date: {date}", vi: "Không hiểu mốc: {date}" },
   nowShort: { en: "Now", vi: "Nay" },
+  newYear: { en: "New Year", vi: "Năm mới" },
+  tet: { en: "Lunar New Year (Tết)", vi: "Tết Nguyên Đán" },
 };
 const T = host.strings(STR);
 const el = host.el;
@@ -37,6 +39,8 @@ const el = host.el;
 const DAY = 86400000;
 /** The host allows 16 alarms per widget; the nearest 14 reminders are set ahead. */
 const SLOTS = 14;
+/** How far ahead a reminder is set, ms: within what the host keeps (366 days). */
+const AHEAD = 365 * 86400000;
 
 // ---- Reading a date line ----
 
@@ -181,13 +185,22 @@ function wallNow(now = new Date()) {
 /** The instant of a wall time, from now's: what an alarm is set to. */
 const instantOf = (wall, nowWall, now = Date.now()) => now + (wall - nowWall);
 
+/**
+ * The name of a date left without one: the two the widget starts with (the manifest's default,
+ * which named them in Vietnamese in an English Glyx too) in the UI's language, any other as typed.
+ */
+function unnamed(p, date) {
+  const first = p.month === 1 && p.day === 1;
+  return first && p.kind === "yearly" ? T("newYear") : first && p.kind === "lunar" && p.year == null ? T("tet") : date;
+}
+
 /** The dates, each with its next occurrence, nearest first; ones that never come again left out. */
 function occurrences(now) {
   return (cfg.events || [])
     .map((e, i) => {
       const p = parse(e.date);
       const o = p && next(p, now);
-      return o && { i, p, label: String(e.label || e.date).trim(), remind: e.remind, ...o };
+      return o && { i, p, label: String(e.label || unnamed(p, e.date)).trim(), remind: e.remind, ...o };
     })
     .filter(Boolean)
     .sort((a, b) => a.at - b.at || a.i - b.i);
@@ -291,7 +304,9 @@ function reminders(now) {
       cur = after && { ...cur, ...after };
     }
   }
-  return out.sort((a, b) => a.at - b.at).slice(0, SLOTS);
+  // One over a year ahead waits (the host keeps no alarm further than that, and refused it):
+  // it is set once it is nearer.
+  return out.filter((r) => r.at - now <= AHEAD).sort((a, b) => a.at - b.at).slice(0, SLOTS);
 }
 
 const alarmSet = [];
@@ -307,7 +322,9 @@ function syncAlarms() {
     const key = r ? `${+r.at} ${r.title} ${r.body}` : "";
     if (alarmSet[i] === key) continue;
     alarmSet[i] = key;
-    (r ? host.alarm.set(`r${i}`, at, { title: r.title, body: r.body }) : host.alarm.cancel(`r${i}`)).catch(() => (alarms = false));
+    // One refused is tried again at the next look (its slot forgotten): a refusal used to end
+    // every reminder until the page was loaded again, the ones that repeat with it.
+    (r ? host.alarm.set(`r${i}`, at, { title: r.title, body: r.body }) : host.alarm.cancel(`r${i}`)).catch(() => alarmSet[i] === key && (alarmSet[i] = null));
   }
 }
 
@@ -397,6 +414,17 @@ host.widget({
   render({ config }) {
     cfg = Object.assign(cfg, config);
     draw();
+  },
+  // A reminder rang, or time went on while the card is not drawn (Glyx in the tray): the slots
+  // move on to the next ones. They were set only as the card drew, so Tuesday's 17:30 was never
+  // set after Monday's rang unseen.
+  onAlarm({ config, runner }) {
+    cfg = Object.assign(cfg, config);
+    if (runner) syncAlarms();
+  },
+  onTick({ config, runner }) {
+    cfg = Object.assign(cfg, config);
+    if (runner) syncAlarms();
   },
   glance({ config }) {
     cfg = Object.assign(cfg, config);

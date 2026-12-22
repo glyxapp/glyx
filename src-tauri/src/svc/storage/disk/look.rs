@@ -20,6 +20,15 @@ use std::collections::BTreeMap;
 
 use super::*;
 
+/// Whether `name` is a file name this store gives a piece of a key (`<stem>~<hex>.json`), in the
+/// folder itself: no path in it. The names of a key's pieces are read from its file, and one
+/// written as a path (`..\\..\\state\\prefs.json`, by whoever can put a file in a shared data
+/// folder) was read into the plugin's value, then deleted at the key's next write as a piece
+/// no longer named.
+pub(super) fn piece_name(name: &str) -> bool {
+    (name.starts_with("k_") || name.starts_with("h_")) && name.contains('~') && name.ends_with(".json") && !name.contains(['/', '\\', ':'])
+}
+
 /// What a look at the folder found that is not what this store read or wrote.
 #[derive(Default)]
 pub struct Found {

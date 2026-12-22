@@ -121,3 +121,14 @@ test("a value the user changed that glyx.yml does not have goes back at the next
   api.sync(cfg);
   assert.ok(reads > 0, "drawn again with the value of glyx.yml");
 });
+
+test("what a page sends for an action is kept plain, so the next reload reads it whatever it was", () => {
+  const { w, api } = card();
+  const loop = {};
+  loop.self = loop;
+  // Both survive postMessage; as they were, sync's JSON.stringify threw in the middle of the page's drawing.
+  api.update("a", { badge: 10n, text: loop, hidden: "yes" });
+  api.update("b", { value: { deep: 1 }, disabled: 0 });
+  api.update("c", { text: "x".repeat(5000) });
+  assert.doesNotThrow(() => api.sync({ title: "Mail", actions: JSON.parse(JSON.stringify(w.cfg.actions)) }));
+});

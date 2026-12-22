@@ -844,6 +844,8 @@ function othersToday() {
  * a minute went by since the last write, or the day is another. Only the card writes.
  */
 let kept = { day: "", k: -1, at: 0 };
+/** How many days of it this computer keeps in `days`. */
+const KEEP_DAYS = 31;
 function keepToday(s) {
   if (!widget || host.mode !== "card" || s.error) return;
   const t = todayOf(s);
@@ -851,7 +853,12 @@ function keepToday(s) {
   if (k === kept.k && day === kept.day) return;
   if (day === kept.day && Date.now() - kept.at < 60000) return;
   kept = { day, k, at: Date.now() };
-  widget.state.days.patch({ [day]: { k, w } }).catch(() => {});
+  // The days of over a month ago go in the same write. The others show today's alone, and the
+  // host refuses a write that takes the map past its 400 days: after 400 days of use every
+  // write was refused, and this computer left the others' row for good.
+  const cut = dateKey(new Date(Date.now() - KEEP_DAYS * 86400000));
+  const old = Object.keys(widget.state.days.value || {}).filter((d) => d < cut).map((d) => [d, null]);
+  widget.state.days.patch({ ...Object.fromEntries(old), [day]: { k, w } }).catch(() => {});
 }
 
 // host.widget's handle: the state `days`.

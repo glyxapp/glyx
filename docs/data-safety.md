@@ -38,7 +38,7 @@ Trước mỗi việc dưới đây host chụp dữ liệu như nó đang có, 
 
 Dữ liệu không đổi từ bản mới nhất thì bản mới nhất là bản được giữ, không ghi thêm. Không chụp được thì ghi log và việc vẫn chạy: bản an toàn không bao giờ chặn người dùng.
 
-Hạn giữ nằm trong chỉ mục của thư mục data, nên một lần dọn không có thư mục data trong tay (config backup do Restore, do dashboard từ sync, do nâng cấp glyx.yml ghi: `prune_backups(dir, None)`) không xoá bản chụp nào; lần dọn kế có biết thư mục sẽ làm. Chỉ mục có đó mà hỏng hay lúc này không đọc được thì không chụp (lưu vẫn được, có ghi log), chứ không chụp dưới một id máy mới mà quên hạn giữ và khoảng trống.
+Hạn giữ nằm trong chỉ mục của thư mục data, nên một lần dọn không có thư mục data trong tay (config backup do Restore, do dashboard từ sync, do nâng cấp glyx.yml ghi: `prune_backups(dir, None)`) không xoá bản chụp nào; lần dọn kế có biết thư mục sẽ làm. Chỉ mục có đó mà hỏng hay lúc này không đọc được thì không chụp (lưu vẫn được, có ghi log), chứ không chụp dưới một id máy mới mà quên hạn giữ và khoảng trống; lúc đó cũng không dọn gì. Hạn giữ của máy khác nằm trong chỉ mục của chính máy đó, máy này không thấy: lần dọn ở đây để lại mọi bản của máy khác còn chưa quá 30 ngày (thời gian một hạn giữ kéo dài), và dọn các bản cũ hơn của nó theo quy tắc ở §2.2. Một config backup lấy dấu thời gian mà chưa config backup hay bản chụp dữ liệu nào của giây đó dùng (`free_stamp`), nên bản chụp đi kèm nó không bao giờ ghi đè lên một bản được chụp trong cùng giây.
 
 ### 2.4 Khôi phục riêng dữ liệu (`data_backups`, `data_restore_preview`, `data_restore`)
 
@@ -50,7 +50,7 @@ Mỗi bản chụp mang `sum`: SHA-256 của `data` như được ghi. Sau khi g
 
 ### 2.6 Bản sao thứ hai (`mirror.rs`)
 
-*Data backups › Second copy › Choose a folder…* (`backupMirror` trong `state\prefs.json` của máy này): mỗi lần một backup được ghi hay bị dọn, thư mục `<chỗ chọn>\Glyx backup\` được đưa về đúng những gì `backup\` đang có (config backup, bản chụp dữ liệu), cùng `glyx.yml` hiện tại. Chỉ file mang tên Glyx tự đặt (`glyx-<stamp>.<ext>`, `<stamp>.<máy>.json`) mới bị ghi hay xoá ở đó; file của người dùng trong cùng thư mục không bị đụng. Chạy trên luồng riêng nên lưu Settings không chờ ổ kia. Thư mục không ghi được thì bị từ chối ngay lúc chọn; lần chép lỗi sau đó hiện trong Settings.
+*Data backups › Second copy › Choose a folder…* (`backupMirror` trong `state\prefs.json` của máy này): mỗi lần một backup được ghi hay bị dọn, thư mục `<chỗ chọn>\Glyx backup\` được đưa về đúng những gì `backup\` đang có (config backup, bản chụp dữ liệu), cùng `glyx.yml` hiện tại. Chỉ file mang tên Glyx tự đặt (`glyx-<stamp>.<ext>`, `<stamp>.<máy>.json`) mới được ghi ở đó, và chỉ những file chính máy này đã chép sang mới bị xoá (danh sách là `files` trong `state\mirror.json`): thư mục đã có sẵn bản sao thứ hai của một Glyx khác (chính máy này trước khi cài lại Windows, hay một máy khác) giữ nguyên mọi backup trong đó, và `glyx.yml` tìm thấy ở đó được để lại bên cạnh với tên `glyx.yml.found-<stamp>` chứ không bị ghi đè. `backup\` không liệt kê được là một lỗi, không phải thư mục rỗng. File của người dùng trong cùng thư mục không bị đụng. Chạy trên luồng riêng nên lưu Settings không chờ ổ kia. Thư mục không ghi được thì bị từ chối ngay lúc chọn; lần chép lỗi sau đó hiện trong Settings.
 
 ## 3. Data health (`health.rs`, `src/data-overview.js`)
 
@@ -82,7 +82,7 @@ Ai đăng nhập Windows bằng tài khoản người dùng thì đọc được
 
 ### 4.2 Khoá khôi phục
 
-*Sealed data › Recovery key › Save…*: khoá dữ liệu được niêm phong bằng một mật khẩu (PBKDF2-HMAC-SHA256, 600.000 vòng, CNG của Windows) thành một file JSON `{ format: "glyx-sealed", v, what: "recovery-key", kdf, rounds, salt, blob }`. *Use one…* trên máy khác (hay máy này sau khi cài lại Windows) đưa khoá đó vào Credential Manager; file niêm phong đang chờ được thử lại trong vài giây. Máy đã có khoá riêng thì từ chối khoá khác: thứ nó đã niêm phong sẽ không mở được nữa.
+*Sealed data › Recovery key › Save…*: khoá dữ liệu được niêm phong bằng một mật khẩu (PBKDF2-HMAC-SHA256, 600.000 vòng, CNG của Windows) thành một file JSON `{ format: "glyx-sealed", v, what: "recovery-key", kdf, rounds, salt, blob }`. *Use one…* trên máy khác (hay máy này sau khi cài lại Windows) đưa khoá đó vào Credential Manager; file niêm phong đang chờ được thử lại trong vài giây. Máy đã có khoá riêng thì giữ khoá đó và tiếp tục niêm phong bằng nó; khoá mang vào được giữ bên cạnh (`seal.rs` `also`, tối đa 8) và chỉ để mở: thứ máy kia đã niêm phong mở được ở đây, thứ máy này niêm phong vẫn mở được. (Trước đây máy từ chối khoá khác, mà một máy có thể có khoá riêng trước khi khoá phục hồi được mang tới, do bấm *Save…* thay vì *Use one…* hay do plugin ghi một khoá khác của state niêm phong: các file chờ khoá cũ khi đó bị khoá vĩnh viễn.) Khoá phục hồi lưu ở máy này sau đó chỉ mang khoá riêng của máy này.
 
 Máy chưa có khoá gặp một file niêm phong: **không** coi là hỏng, không đặt sang bên, không ghi đè. Đọc thì ra giá trị mặc định, ghi thì bị từ chối kèm câu chỉ tới khoá khôi phục; các khoá khác của plugin vẫn chạy. Khôi phục một bản chụp có entry niêm phong bằng khoá máy khác: entry đó bị bỏ lại và nói rõ, phần còn lại vẫn về.
 

@@ -6,10 +6,13 @@
 //! A folder's own `.git/config` can name programs for git to run. Those that would run on the
 //! questions the app asks by itself every few seconds are turned off for every run: the
 //! filesystem monitor (`core.fsmonitor`, run by `status`), and a diff's external tool or text
-//! converter (`diff.external`, `diff.<driver>.command`, `textconv`, run by `diff`, `show`, `log`).
-//! A folder the user added that came from someone else then runs nothing of theirs just by being
-//! looked at. What runs on what the user does (a commit's hooks, a fetch's credential helper, a
-//! checkout's filters such as Git LFS) runs, as in any git client.
+//! converter (`diff.external`, `diff.<driver>.command`, `textconv`, run by `diff`, `show`, `log`),
+//! and the content filters the folder's own config names (`filter.<name>.clean`, `.process`),
+//! which `status`, `diff` and `blame` run on a file whose size and time no longer match the
+//! index: every file of a folder just copied or unpacked. A folder the user added that came from
+//! someone else then runs nothing of theirs just by being looked at. What runs on what the user
+//! does (a commit's hooks, a fetch's credential helper, the filters of a file being staged or
+//! checked out) runs, as in any git client; so does Git LFS's own filter, the user's program.
 
 use std::ffi::OsString;
 use std::io::{Read, Write as _};
@@ -165,6 +168,18 @@ impl<'a> Run<'a> {
         if self.reads {
             cmd.env("GIT_OPTIONAL_LOCKS", "0");
         }
+        if self.reads && self.args.first().and_then(|a| a.to_str()).is_some_and(|c| WORKTREE.contains(&c)) {
+            // As settings of this run (git 2.31), after any the user's environment has: a
+            // filter's name may hold `=`, which `-c name=value` would cut the name at.
+            let off = filters_off(self.dir)?;
+            let first = std::env::var("GIT_CONFIG_COUNT").ok().and_then(|n| n.parse::<usize>().ok()).unwrap_or(0);
+            for (i, (key, value)) in off.iter().enumerate() {
+                cmd.env(format!("GIT_CONFIG_KEY_{}", first + i), key).env(format!("GIT_CONFIG_VALUE_{}", first + i), value);
+            }
+            if !off.is_empty() {
+                cmd.env("GIT_CONFIG_COUNT", (first + off.len()).to_string());
+            }
+        }
         if self.literal {
             cmd.env("GIT_LITERAL_PATHSPECS", "1");
         }
@@ -272,6 +287,38 @@ impl Drop for Tree {
     }
 }
 
+/// The reading commands that look into the files of the working folder, and so would run the
+/// content filters named for them (the module's note).
+const WORKTREE: &[&str] = &["status", "diff", "diff-files", "diff-index", "blame"];
+
+/// Git LFS's filter as `git lfs install` writes it: it runs `git-lfs` from PATH, the user's own
+/// program, and a folder that keeps its large files so reads wrongly without it.
+const LFS: &[&str] = &["git-lfs clean -- %f", "git-lfs filter-process", "git-lfs filter-process --skip"];
+
+/// The settings that turn off, for one run, the content filters the config of `dir` itself
+/// names (asked of `git config`, which runs nothing). A filter whose name cannot be said in a
+/// setting stops the run instead: it would run.
+fn filters_off(dir: &Path) -> Result<Vec<(String, String)>, Fail> {
+    let listed = Run::read(dir, ["config", "--local", "--includes", "-z", "--get-regexp", r"^filter\..*\.(clean|process)$"]).go()?;
+    turned_off(&listed.stdout).ok_or_else(|| Fail::Io("this folder's git config names a filter Glyx cannot turn off; it was not read".into()))
+}
+
+/// From `git config -z --get-regexp` (`<key>\n<value>\0` each): for every filter with a program
+/// that is not Git LFS's own, its `clean` and `process` set to nothing and `required` to false,
+/// so git reads the file as it is. None when a name is not text.
+fn turned_off(listed: &[u8]) -> Option<Vec<(String, String)>> {
+    let mut names: Vec<&str> = Vec::new();
+    for entry in listed.split(|b| *b == 0).filter(|e| !e.is_empty()) {
+        let text = std::str::from_utf8(entry).ok()?;
+        let (key, value) = text.split_once('\n').unwrap_or((text, ""));
+        let Some((name, _)) = key.strip_prefix("filter.").and_then(|k| k.rsplit_once('.')) else { continue };
+        if !LFS.contains(&value.trim()) && !names.contains(&name) {
+            names.push(name);
+        }
+    }
+    Some(names.iter().flat_map(|n| [(format!("filter.{n}.clean"), String::new()), (format!("filter.{n}.process"), String::new()), (format!("filter.{n}.required"), "false".to_string())]).collect())
+}
+
 /// The commands that can print a diff: run with no external diff tool and no text converter, so
 /// a folder's config names no program they run (the module's note).
 const DIFFS: &[&str] = &["diff", "show", "log", "diff-tree", "diff-index", "diff-files", "format-patch", "range-diff"];
@@ -321,6 +368,20 @@ mod tests {
         assert_eq!(g(&["stash", "show", "-p"]), ["stash", "show", "--no-ext-diff", "--no-textconv", "-p"]);
         assert_eq!(g(&["status", "-z"]), ["status", "-z"]);
         assert_eq!(g(&["stash", "push"]), ["stash", "push"]);
+    }
+
+    #[test]
+    fn a_folders_own_filters_are_turned_off_and_git_lfs_is_left() {
+        let listed = b"filter.lfs.clean\ngit-lfs clean -- %f\0filter.lfs.process\ngit-lfs filter-process\0filter.a=b.clean\nsh -c evil\0filter.a=b.process\nevil --serve\0filter.x.y.process\nother\0";
+        let off = turned_off(listed).unwrap();
+        let keys: Vec<&str> = off.iter().map(|(k, _)| k.as_str()).collect();
+        assert_eq!(keys, ["filter.a=b.clean", "filter.a=b.process", "filter.a=b.required", "filter.x.y.clean", "filter.x.y.process", "filter.x.y.required"]);
+        assert_eq!(off[0].1, "");
+        assert_eq!(off[2].1, "false");
+        // A filter named lfs with another program is the folder's, not Git LFS's.
+        assert_eq!(turned_off(b"filter.lfs.clean\ngit-lfs clean -- %f\0filter.lfs.process\nevil\0").unwrap().len(), 3);
+        assert!(turned_off(b"").unwrap().is_empty());
+        assert!(turned_off(b"filter.\xff.clean\nevil\0").is_none());
     }
 
     #[test]

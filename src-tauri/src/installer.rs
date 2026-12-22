@@ -22,15 +22,32 @@ pub const INSTALLED: &str = "--installed";
 const TAKEN: &str = "claude-statusline-uninstalled.json";
 const GIVE_BACK_SECS: u64 = 3600;
 
+#[derive(Debug, PartialEq, Eq)]
+enum Step {
+    Uninstall { purge: bool },
+    Installed,
+}
+
+/// The installer's step that `args` (the command line after the exe) asks for: its flags, as
+/// hooks.nsh writes them, and nothing else. Found anywhere on the line, they would be taken
+/// from a line Glyx was started with for something else: `"%1"` of the `glyx://` scheme is
+/// filled in as it comes, and a link holding `" --uninstall --purge "`, opened by a program that
+/// does not encode it, would delete the user's data folder and every secret without a question.
+fn step(args: &[String]) -> Option<Step> {
+    match args.iter().map(String::as_str).collect::<Vec<_>>()[..] {
+        [UNINSTALL] => Some(Step::Uninstall { purge: false }),
+        [UNINSTALL, PURGE] => Some(Step::Uninstall { purge: true }),
+        [INSTALLED] => Some(Step::Installed),
+        _ => None,
+    }
+}
+
 /// Runs the installer's step named in `args`; false when there is none.
 pub fn run(args: &[String]) -> bool {
-    let has = |flag: &str| args.iter().any(|a| a == flag);
-    if has(UNINSTALL) {
-        uninstall(has(PURGE));
-    } else if has(INSTALLED) {
-        installed();
-    } else {
-        return false;
+    match step(args) {
+        Some(Step::Uninstall { purge }) => uninstall(purge),
+        Some(Step::Installed) => installed(),
+        None => return false,
     }
     true
 }
@@ -148,6 +165,21 @@ fn give_back(default: &Path) {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn the_installers_flags_are_the_whole_command_line_or_nothing() {
+        let line = |a: &[&str]| step(&a.iter().map(|s| s.to_string()).collect::<Vec<_>>());
+        assert_eq!(line(&["--uninstall"]), Some(Step::Uninstall { purge: false }));
+        assert_eq!(line(&["--uninstall", "--purge"]), Some(Step::Uninstall { purge: true }));
+        assert_eq!(line(&["--installed"]), Some(Step::Installed));
+        // A link's line, whatever came with it: `"glyx.exe" "glyx://x" --uninstall --purge ""`.
+        assert_eq!(line(&["glyx://x", "--uninstall", "--purge", ""]), None);
+        assert_eq!(line(&["--uninstall", "--purge", "glyx://x"]), None);
+        assert_eq!(line(&["--purge"]), None);
+        assert_eq!(line(&["--purge", "--uninstall"]), None);
+        assert_eq!(line(&["C:\\x\\template.yml", "--installed"]), None);
+        assert_eq!(line(&[]), None);
+    }
 
     #[test]
     fn reads_the_statusline_or_leaves_a_broken_file() {

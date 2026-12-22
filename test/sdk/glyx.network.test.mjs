@@ -309,3 +309,20 @@ test("a long device list has a search, filters with their counts, and shows 40 a
   p.run('NetView.tools.devQ = ""; NetView.tools.devF = "named"');
   assert.match(text(p, "NetView.screen(r)"), /\d+ shown/);
 });
+
+test("a device another page of the plugin named keeps its name when this page writes a new one down", async () => {
+  const p = await mockHost(DIR, { mode: "panel", locale: "vi-VN" });
+  p.run('NetView.setTab("lan")');
+  await p.settle();
+  // The app's page named the NAS since this page read the list (each page has its own copy).
+  const kept = await p.host.storage.get("devs");
+  kept.list["00:11:32:AA:BB:CC"].n = "NAS trong kho";
+  await p.host.storage.set("devs", kept);
+  // A device never seen shows up: this page writes it down, into the list as it is kept now.
+  await p.host.netinfo.devices({ scan: true });
+  await p.run("NetView.refresh()");
+  await p.settle();
+  const devs = await p.host.storage.get("devs");
+  assert.equal(devs.list["DA:A1:19:44:55:66"].k, false, "the new one is written");
+  assert.equal(devs.list["00:11:32:AA:BB:CC"].n, "NAS trong kho", "the name given meanwhile is not written over");
+});

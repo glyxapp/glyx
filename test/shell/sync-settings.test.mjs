@@ -95,10 +95,16 @@ test("joining with a code still tells an invite from a recovery key, on the serv
   click(root, '[data-step="join"]');
   click(root, '[data-way="server"]');
   input(root, "Server address").value = "https://sync.example.com";
-  input(root, "Invite code or recovery key").value = "k7qf-m9xw-3ht8-x";
+  const code = input(root, "Invite code or recovery key");
+  code.value = "k7qf-m9xw-3ht8-x";
   press(root, "Join");
   await tick();
   assert.deepEqual(calls.find(([c]) => c === "sync_join")[1], { server: "https://sync.example.com", name: "OFFICE-PC", how: "invite", code: "k7qf-m9xw-3ht8-x" });
+  // In the group: the code is in no field any more (Leave… showed the form again with a recovery key in it).
+  assert.equal(code.value, "");
+  click(root, '[data-step="join"]');
+  click(root, '[data-way="server"]');
+  assert.equal(input(root, "Invite code or recovery key").value, "");
   assert.equal(kept.get("glyx-sync-server"), "https://sync.example.com", "the address is kept for next time");
 });
 

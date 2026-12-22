@@ -454,3 +454,20 @@ test("a card that is let go keeps its frame until its page's last write was answ
   assert.equal(frameOf(page), null);
   dom.window.removeEventListener("message", onMessage);
 });
+
+test("a page's ping is answered by that page only: one that guesses another's number is not heard for it", async () => {
+  const a = frame("card", { id: "notes-a", pongs: true });
+  const b = frame("card", { id: "notes-b", pongs: true });
+  let heard = false;
+  a.session.unseen(true).then(() => (heard = true));
+  const seq = a.told.find((m) => m.event === "ping").data;
+  b.session.common({ glyx: 1, type: "pong", seq });
+  await later(20);
+  assert.equal(heard, false, "its last save is still waited for");
+  a.session.common({ glyx: 1, type: "pong", seq });
+  await later(5);
+  assert.equal(heard, true);
+  a.session.close();
+  b.session.close();
+  await later(LEAVE_MS + 30);
+});

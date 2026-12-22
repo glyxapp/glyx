@@ -519,6 +519,24 @@ fn config_hosts(config: &Value, path: &str) -> Vec<String> {
 }
 
 /// Every URL found at `path` of the widget's options (dot-separated, arrays are mapped).
+/// The hosts a plugin reaches through its `$config.<option>` rules before anything is entered:
+/// those of the options' defaults, and of its ready-made setups (`presets`). In order, each once.
+pub fn default_hosts(m: &crate::plugins::Manifest) -> Vec<String> {
+    let defaults: serde_json::Map<String, Value> = m.config.iter().filter_map(|(k, spec)| spec.get("default").map(|d| (k.clone(), d.clone()))).collect();
+    let configs = std::iter::once(Value::Object(defaults)).chain(m.presets.iter().filter_map(|p| p.get("config").cloned()));
+    let mut out: Vec<String> = Vec::new();
+    for config in configs {
+        for path in m.permissions.net.iter().filter_map(|rule| rule.strip_prefix("$config.")) {
+            for host in config_urls(&config, path).iter().filter_map(|u| u.host_str().map(str::to_ascii_lowercase)) {
+                if !out.contains(&host) {
+                    out.push(host);
+                }
+            }
+        }
+    }
+    out
+}
+
 fn config_urls(config: &Value, path: &str) -> Vec<url::Url> {
     let mut values = vec![config];
     for key in path.split('.') {

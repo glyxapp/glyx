@@ -180,7 +180,9 @@ export async function leaveFocus() {
   await win.setShadow(true).catch(() => {});
   dash.appliedBackdrop = null;
   board.applyTheme();
-  for (const el of $("#dash").querySelectorAll(".widget.focused")) {
+  // The focused card wherever it is: on another page since, it is parked out of the dashboard
+  // (parked.js), and came back there still at its focused size.
+  for (const el of document.querySelectorAll(".widget.focused")) {
     el.classList.remove("focused");
     el.style.width = el.style.height = "";
     el.querySelector(".w-focus").title = t("Focus: shrink the window to this widget");

@@ -105,7 +105,7 @@ A fingerprint is no secret: it is in every announce and `register` a device send
 
 1. Computer A clicks *Pair* on computer B in the list.
 2. Both screens show **the same 6-digit code**, derived from both fingerprints and two random values exchanged over TLS (a short-authentication-string comparison: someone in the middle cannot make both sides get the same code).
-3. The user sees the codes match and clicks *Match* on both. Each side stores the other's fingerprint, name and when they paired.
+3. The user sees the codes match and clicks *Match* on both. Each side stores the other's fingerprint, name and when they paired. The answering side stores it as its own user clicks *Match*; when the asking side's user then cancels, or lets the two minutes pass, the asker tells it so (`POST /api/glyx/v1/pair/undo`, by its certificate) and the answering side lets go, so neither keeps the other. A Glyx older than this route keeps what it stored.
 
 Unpairing on one side is enough: the other gets refused and shows it as unknown again.
 
@@ -131,7 +131,7 @@ Devices found stay in memory; only paired ones are written to disk. Nothing is s
 
 | Route | Does |
 |---|---|
-| `POST /api/localsend/v2/prepare-upload` | Takes the file list (`id`, `fileName`, `size`, `fileType`, `sha256?`, `preview?`). Unknown device: ask the user (a notification with *Accept* / *Decline*, and on the screen if open), up to 60 s. Accepted: `sessionId` and a `token` per file. Declined: `403`. Another session with this device: `409`. Too many asks: `429`. |
+| `POST /api/localsend/v2/prepare-upload` | Takes the file list (`id`, `fileName`, `size`, `fileType`, `sha256?`, `preview?`). Unknown device: ask the user (a notification with *Accept* / *Decline*, and on the screen if open), up to 60 s. Accepted: `sessionId` and a `token` per file. Declined: `403`. Another session with this device: `409`. Too many asks: `429`. At most 3 of these questions are on screen at once (and 3 pairing questions): a dialog keeps its place until it is answered or closed, though the wait for it ended, and one more ask is declined. *Accept* clicked on a dialog nobody waits for any more says so. |
 | `POST /api/localsend/v2/upload?sessionId=&fileId=&token=` | The body is the file. Written to a `.part` file in chunks, never held in RAM. Wrong token or wrong IP for the session: `403`. `sha256` given and not matching: `422`, the `.part` deleted. |
 | `POST /api/localsend/v2/cancel?sessionId=` | Stops; deletes the session's `.part` files. |
 
@@ -160,7 +160,7 @@ Text is never shown as HTML: the page draws it with `textContent`; links open on
 
 For someone with nothing installed: the user picks files, Glyx opens a download session and shows a QR code (reusing the Network app's `qr.js`) and `http://<ip>:<port>`. The browser on the other side opens a small download page Glyx serves, which calls `POST /api/localsend/v2/prepare-download` then `GET /api/localsend/v2/download?sessionId=&fileId=`.
 
-- **Plain HTTP**, no TLS: browsers refuse self-signed certificates. So a download session has a **6-digit PIN by default** (`?pin=`), shown beside the QR, and closes after 15 minutes or on *Stop sharing*.
+- **Plain HTTP**, no TLS: browsers refuse self-signed certificates. So a download session has a **6-digit PIN by default** (`?pin=`), shown beside the QR, and closes after 15 minutes or on *Stop sharing*, which also cuts a download under way.
 - Only the chosen files, only in that session. This HTTP server is its own port, open only while sharing.
 
 ## 6. SDK: `host.lan.*`, the `lan` permission, the access log
@@ -226,7 +226,7 @@ Each thing a plugin does through `lan` is recorded, so the user can see which pl
 
 - **No content**: no message text, no file content; only the kind of action, the device, sizes, the outcome.
 - **Merged**: same plugin, action, device and outcome within 10 minutes is one line with a count, so asking for the list every few seconds does not fill the log.
-- **Kept 30 days**, at most 5000 lines, in this computer's `state\access-log.jsonl`. A *Clear log* button.
+- **Kept 30 days**, at most 5000 lines, in this computer's `state\access-log.jsonl`. A *Clear log* button. The file is written whole again every 10,000 lines added to it, so a plugin calling in a loop cannot grow it; what a call names is kept short (a name 64 characters, a text 200), and a call of something the manifest never declared is not logged.
 - The host writes it, not the plugin: a plugin cannot read, change or turn off the log.
 
 ### 6.5 The grants and log screens

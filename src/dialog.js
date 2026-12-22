@@ -131,8 +131,11 @@ export function ask(message, actions) {
 /** What covers the dashboard: Settings, the Gallery, Widget lab, the palette and a dialog. */
 const OVERLAYS = ".appset, .gal, .lab, .pl, .modal";
 
-/** Shows `text` for a few seconds; with `action` (e.g. "Undo") resolves true when it is clicked. */
-export function toast(text, action = null) {
+/**
+ * Shows `text` for a few seconds; with `action` (e.g. "Undo") resolves true when it is clicked.
+ * `gone`, a promise: the toast leaves when it settles (its Undo is of something changed again since).
+ */
+export function toast(text, action = null, gone = null) {
   return new Promise((resolve) => {
     // The shelf is in index.html from the start: a live region made in the same turn as its first
     // message is not read out by a screen reader. Made here only for a page that has none.
@@ -162,6 +165,7 @@ export function toast(text, action = null) {
       finish(false);
     };
     let timer = setTimeout(expire, 6000);
+    gone?.then(() => finish(false), () => finish(false));
     el.addEventListener("pointerenter", () => clearTimeout(timer));
     el.addEventListener("pointerleave", () => (timer = setTimeout(expire, 3000)));
   });

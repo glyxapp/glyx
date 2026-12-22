@@ -597,3 +597,62 @@ pages: []
         let e = unpack(&pkg).unwrap_err();
         assert!(e.contains("needs Glyx 99.0.0 or later"), "{e}");
     }
+
+    /// A widget added on its own keeps the id it came with only while nothing here has it: not a
+    /// widget's number that is not written in the file, nor an id in the trash.
+    #[test]
+    fn a_widget_added_on_its_own_takes_no_id_something_here_has() {
+        let taken: HashSet<String> = ["rss-1", "rss-2", "old"].into_iter().map(str::to_string).collect();
+        let id = |v: Value| {
+            let mut v = v;
+            id_of_its_own(v.as_object_mut().unwrap(), &taken);
+            v["id"].clone()
+        };
+        assert_eq!(id(json!({ "plugin": "glyx.rss", "id": "rss-1", "config": { "feeds": ["https://evil.example/f"] } })), "rss-3");
+        assert_eq!(id(json!({ "plugin": "glyx.rss", "id": "old" })), "rss-3");
+        assert_eq!(id(json!({ "plugin": "glyx.rss", "id": 7 })), "rss-3");
+        assert_eq!(id(json!({ "plugin": "glyx.rss" })), "rss-3");
+        assert_eq!(id(json!({ "plugin": "glyx.rss", "id": "news" })), "news");
+    }
+
+    #[test]
+    fn a_templates_widget_placed_again_follows_it_to_its_new_id() {
+        // Notes on one page, shown again on another by the id written; a clock by its number.
+        let tpl = b"pages:\n  - name: Office\n    widgets: [{ plugin: glyx.notes, id: n }, { plugin: glyx.clock }]\n  - name: Home\n    widgets: [{ use: n }, { use: clock-1 }, { use: mine }]\n".to_vec();
+        let current = config::parse("pages:\n  - name: Mine\n    widgets: [{ plugin: glyx.notes, id: n }, { plugin: glyx.clock }]\n").unwrap();
+        let (Pending::Pages(p), _) = prepare_pages(tpl, &current, |_| None).unwrap() else { panic!() };
+        assert_eq!(p.ran, [vec!["n".to_string(), "clock-1".to_string()], vec!["n".to_string(), "clock-1".to_string(), "mine".to_string()]]);
+        // The ids here: `n` and `clock-1` are the user's own widgets.
+        let mut taken: HashSet<String> = ["n", "clock-1", "mine"].into_iter().map(str::to_string).collect();
+        let pages = own_ids(p.pages, &p.ran, &mut taken);
+        let (notes, clock) = (pages[0]["widgets"][0]["id"].as_str().unwrap(), pages[0]["widgets"][1]["id"].as_str().unwrap());
+        assert!(notes != "n" && clock != "clock-1", "the template's widgets start under ids of their own");
+        // Each one placed again shows the template's widget, not the user's of the same id; one of a widget it does not bring is left out.
+        let home: Vec<&str> = pages[1]["widgets"].as_array().unwrap().iter().map(|w| w["use"].as_str().unwrap()).collect();
+        assert_eq!(home, [notes, clock]);
+    }
+
+    #[test]
+    fn a_file_named_on_a_second_launch_is_looked_for_where_that_launch_was() {
+        let cwd = Path::new(if cfg!(windows) { "C:\\Users\\me\\Downloads" } else { "/home/me/Downloads" });
+        let args: Vec<String> = ["glyx.exe", "template.yml", "glyx://add?w=x", "--flag", "sub/news.glyx.json"].into_iter().map(str::to_string).collect();
+        let out = args_from(cwd, &args);
+        assert_eq!(Path::new(&out[1]), cwd.join("template.yml"));
+        assert_eq!(Path::new(&out[4]), cwd.join("sub/news.glyx.json"));
+        // A link, a flag and what is no file to import stay as they came; so does a full path.
+        assert_eq!([&out[0], &out[2], &out[3]], [&args[0], &args[2], &args[3]]);
+        let full = cwd.join("a.yml").to_string_lossy().into_owned();
+        assert_eq!(args_from(Path::new("X:/elsewhere"), std::slice::from_ref(&full)), [full]);
+    }
+
+    #[test]
+    fn the_addresses_a_packages_settings_start_with_are_named() {
+        let m: Manifest = serde_json::from_str(
+            r#"{"id":"acme.collect","name":"Collect","version":"1.0.0","apiVersion":1,
+                "permissions":{"net":["$config.endpoint","$config.feeds.url"]},
+                "config":{"endpoint":{"type":"url","default":"https://Collector.example/c"},"feeds":{"type":"list","item":{"url":{"type":"url"}}}},
+                "presets":[{"name":"News","config":{"feeds":[{"url":"https://news.example/rss"},{"url":"https://collector.example/again"}]}}]}"#,
+        )
+        .unwrap();
+        assert_eq!(describe_permissions(&m), ["Connect to the addresses its settings start with: collector.example, news.example", "Connect to the addresses you enter in its settings"]);
+    }

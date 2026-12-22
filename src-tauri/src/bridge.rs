@@ -497,12 +497,17 @@ async fn produce(state: &AppState, plugin: &Plugin, job: &Job) -> CallResult<Val
     let now = crate::svc::storage::now_ms();
     match job.from {
         Provider::System => {
+            perm::check_system(plugin)?;
             // Waited for, and then read, outside Provided's lock, which the clock, keys and
             // AI-usage sources share (provided.rs `system`).
             let sys = probe(state).await;
             Ok(state.provided.system(&job.args, now, || sys.snapshot()))
         }
         Provider::Keys => {
+            // Asked again at each reading: a feed opened before the user turned `keys` off in
+            // Settings › Permissions kept being read for its page, on its period and at every
+            // step of typing, and a call that named the feed as another kind got its counts.
+            perm::check_keys(plugin, &crate::access::shared(&state.paths.data_root))?;
             let secs = now / 1000;
             let since = job.args.get("since").and_then(Value::as_u64).map(|s| s.clamp(secs.saturating_sub(90 * 86_400), secs));
             Ok(state.keys.snapshot_for(&plugin.manifest.id, since, key_days(&job.args)))

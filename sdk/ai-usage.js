@@ -416,7 +416,10 @@
     for (const w of p.windows) {
       if (w.usedPct == null || w.rolledOver || isStale(w)) continue;
       let s = next[w.kind];
-      if (!s || s.reset !== (w.resetsAt ?? null) || w.usedPct < s.at - 20) {
+      // The same window while its reset is the same one: the API's moves by a second or a minute
+      // between readings (sameReset), and compared exactly each such move told "at 85 %" again.
+      const same = s && (s.reset == null && w.resetsAt == null ? true : sameReset(s.reset, w.resetsAt, w.kind));
+      if (!same || w.usedPct < s.at - 20) {
         s = { reset: w.resetsAt ?? null, at: 0 };
         changed = true;
       }

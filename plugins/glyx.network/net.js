@@ -663,40 +663,67 @@ const NetView = (() => {
     if (Array.isArray(old)) for (const m of old) devs.list[m] = { f: 0, k: true };
     return devs;
   }
-  const saveDevs = () => host.storage.set("devs", devs).catch(() => {});
+  /**
+   * Changes the list as it is kept now, not as this page read it: `change(devs)` (false: nothing
+   * to write). Each page of the plugin has its own copy (the card beside the app), and one that
+   * wrote its whole copy put an older list over a name or a "known" the other had given since.
+   */
+  async function changeDevs(change) {
+    await loadDevs();
+    try {
+      const kept = await host.storage.get("devs");
+      if (kept && typeof kept === "object" && kept.list) devs = kept;
+    } catch {}
+    if (change(devs) === false) return;
+    await host.storage.set("devs", devs).catch(() => {});
+  }
+  // What another page wrote is this page's list too, at once.
+  host.storage.onChange?.((key) => {
+    if (key !== "devs" || !devs) return;
+    host.storage.get("devs").then((kept) => kept && typeof kept === "object" && kept.list && ((devs = kept), onChange())).catch(() => {});
+  });
   async function noteSeen(list) {
     if (!list) return;
     await loadDevs();
-    // `fresh`: when the first list was taken; nothing seen in it is new.
-    const first = !devs.fresh;
-    const now = Date.now();
-    let added = false;
-    for (const d of list) {
-      if (!d.mac || devs.list[d.mac]) continue;
-      devs.list[d.mac] = { f: now, k: first || !!d.role };
-      added = true;
-    }
-    if (first) devs.fresh = now;
-    // At most 500, the oldest seen go first.
-    const keys = Object.keys(devs.list);
-    if (keys.length > 500) for (const k of keys.sort((a, b) => devs.list[a].f - devs.list[b].f).slice(0, keys.length - 500)) delete devs.list[k];
-    if (added || first) saveDevs();
+    if (devs.fresh && !list.some((d) => d.mac && !devs.list[d.mac])) return;
+    await changeDevs((v) => {
+      // `fresh`: when the first list was taken; nothing seen in it is new.
+      const first = !v.fresh;
+      const now = Date.now();
+      let added = false;
+      for (const d of list) {
+        if (!d.mac || v.list[d.mac]) continue;
+        v.list[d.mac] = { f: now, k: first || !!d.role };
+        added = true;
+      }
+      if (first) v.fresh = now;
+      // At most 500: the oldest seen go first, one the user named only after every other.
+      const keys = Object.keys(v.list);
+      const over = keys.length - 500;
+      if (over > 0) for (const k of keys.sort((a, b) => !!v.list[a].n - !!v.list[b].n || v.list[a].f - v.list[b].f).slice(0, over)) delete v.list[k];
+      return added || first;
+    });
   }
   const isNew = (d) => !!d.mac && devs?.list[d.mac] && !devs.list[d.mac].k;
   const freshCount = (list) => (list || []).filter(isNew).length;
   function markKnown() {
-    for (const v of Object.values(devs?.list || {})) v.k = true;
-    saveDevs();
+    const all = (v) => Object.values(v?.list || {}).forEach((e) => (e.k = true));
+    // Here at once, then in the list as it is kept.
+    all(devs);
+    changeDevs(all);
     onChange();
   }
   function nameDevice(d, name) {
     if (!devs || !d.mac) return;
-    const e = (devs.list[d.mac] ||= { f: Date.now() });
     const n = String(name || "").trim().slice(0, 40);
-    if (n) e.n = n;
-    else delete e.n;
-    e.k = true;
-    saveDevs();
+    const named = (v) => {
+      const e = (v.list[d.mac] ||= { f: Date.now() });
+      if (n) e.n = n;
+      else delete e.n;
+      e.k = true;
+    };
+    named(devs);
+    changeDevs(named);
   }
 
   /** The line as it is now: a word, its kind (ok, warn, err, dim) and a second line. */

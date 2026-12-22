@@ -3113,7 +3113,7 @@
     /** A short message at the bottom of the dashboard; with { action: "Undo" } resolves true when it is clicked. */
     // One past the host's five a minute is let go (false), not thrown: a page saying "Saved" after
     // each of many quick writes would otherwise reject where nobody catches it.
-    toast: (text, opts = {}) => call("toast", { text: String(text), action: opts.action ?? null }).catch((e) => (e?.code === "RATE_LIMITED" ? false : Promise.reject(e))),
+    toast: (text, opts = {}) => call("toast", { text: String(text), action: opts.action ?? null }).catch((e) => (e?.code === "RATE_LIMITED" ? null : Promise.reject(e))),
     /** Asks in the host's own dialog; resolves true for yes. */
     confirm: (text, opts = {}) => call("confirm", { text: String(text), ok: opts.ok ?? "OK" }),
     /** Puts text on the clipboard. Needs the `clipboard` permission. */

@@ -6,9 +6,74 @@ All notable changes to Glyx. The release workflow publishes the section of a ver
 
 ### Security
 
+- *Git*: looking at a repository no longer runs the content filters its own config names. A folder from someone else with a `filter` in its `.git/config` had that program run by the status the app reads every few seconds. Staging or checking out a file still runs them, as any git client does, and Git LFS works as before.
+- A key or a private calendar link you typed in a widget's settings could come back to that widget's page: a `webcal://` link in the address an answer came from, a key with capital letters in the message that refuses an address. Both are replaced by their stand-in now.
+- A skin of a package could get a rule of its own past the check that keeps a skin's CSS to its own cards, through a picture's address written with a `)` inside its quotes.
+- A `glyx://` link can no longer be made to run Glyx's uninstall step: the installer's flags are taken only when they are the whole command line.
+- A template's look could carry an accent color that was no color and styled a part of Settings; such an accent is left out now.
+- A widget added from a link or a file takes a new id when the one it came with is in use here, also by a widget whose id is not written in glyx.yml, so it cannot take that widget's data or its pill.
+- *Send on LAN*: a paired computer's name changes only when that computer says so itself. Any device could rename it in an announce, and a text sent with no certificate under a paired computer's fingerprint is refused.
+- *Git* and *Send on LAN*: scripts that their program would run when opened (`.sh`, `.py`, `.rb`…) are shown in Explorer, not opened.
+- Sync server: groups made with no account are limited to a few per address, and a computer removed from a group always has the group's key moved on, also when the computer that removed it went offline right after.
+- Turning off *Keys* for a widget in *Settings › Permissions* stops its counts at once. A page already open kept receiving them.
+- A package whose options start with addresses of their own (a default, a ready-made setup) has those sites named when you install it. They were reached without the dialog ever saying so.
+- A widget can no longer grow Glyx's files without end: an alarm's text, the access log and the options a widget saves for itself are each kept to a size.
+- A file in a shared data folder could make Glyx read, and later delete, a file outside that folder by naming it as a piece of a widget's data.
+- *Send on LAN*: a device that opened connections and sent nothing could keep every one of them, so no phone or paired computer could send until Glyx was started again.
+- A widget's page could keep the others' last saves from being waited for when Glyx quits, and make the cards after it on the page disappear at the next reload, by sending the dashboard values it does not expect.
+- *Send on LAN*: *Stop sharing* also stops a download already under way. A device that asked to send and hung up, over and over, can no longer fill the screen with questions, and *Accept* on a question nobody waits for any more says so. Pairing that you cancel on the computer that asked is undone on the other one too.
+- A widget asking for a permission you turned off opens one question at a time, not one per call.
+- *Settings › Sync*: the invite code or recovery key you typed to join stayed in its field, and *Leave…* showed the form again with it in clear. It is cleared once you are in.
 - *Sync* (Preview), through a server: a computer removed with *Remove, and erase it there* erases only on an order one of your computers made. The server's word alone did it before, so a server someone took over could have had every computer erase what it synced. Update Glyx on every computer, and the server: an order given from a computer still on 1.5.1, or kept by a server not updated, removes an updated computer and leaves its data.
 - *Sync*, through a folder: a computer you removed that can still write to the folder can no longer mark another computer removed and have it erase what it synced, give the group a key it knows, or put a root key of its own in the group's file. It still holds the keys from before its removal; those no longer count once a computer has read the key that removal made. Take its access to the folder away all the same: it can still delete what is there.
 - *Sync*, through a server: a computer that joins a group marks only itself a member. Shown the group's keys in the form an older Glyx kept them, it marked every computer the server listed, so a server could have one of its own given the group's next key. A new key is also taken only when a holder of the newest one vouches for it.
+
+### Fixes
+
+- *Data backups › Second copy*: choosing a folder that already held a second copy (after Windows was installed again, or one another computer uses) deleted the backups in it. They stay now, and the `glyx.yml` found there is kept beside the new one.
+- A widget's saved secrets were deleted when its plugin failed to load once and anything was saved meanwhile. They go only when the widget is removed from glyx.yml.
+- Restoring glyx.yml while the file was missing left an empty backup, which *Restore last backup* could then put back, emptying the dashboard.
+- *Git*: staging or discarding one hunk went to the wrong file when your git config has `diff.noprefix` set.
+- *Git*: an editor left open on a file came back later with the text it had then, also in another repository; saving wrote that text over the file. *Stage* or *Discard* clicked beside a file while another had unsaved edits acted on the first file of the list.
+- *Git*: a branch's comparison that answered late drew itself over the branch's *History*, or over the table of branches.
+- Importing a CSV with `;` between cells read `1,125` as 1125. Exporting writes a text that Excel would run as a formula as plain text.
+- *Change N…* in a table of *Data & backups* wrote back fields another computer had changed since the table was opened.
+- *Portfolio*: writing down gold's prices, or a price typed with a transaction, erased that day's other prices.
+- Esc closes Settings, a widget's settings and *Add widget* after a click on their text too. It did nothing then, until a button inside was clicked.
+- One Esc closes one thing: with a menu open over a focused widget (*Focus*), over a widget's panel or over the assistant, Esc closed the menu and what was under it.
+- In a narrow window the *Close* button went past the window's edge (at the least width it could not be reached). The title bar now drops its logo, shortens the profile's name and, under 400 px, leaves *Minimize* to the taskbar. Over a mini app its tab stays in sight.
+- The keyboard's focus is shown in the accent color on the title bar's buttons, the tabs, switches and *Add widget*'s categories. On a dark window it was a near-black ring nobody could see.
+- A widget focused when you went to another page came back at its focused size, over its neighbours.
+- *About & updates* shows an update's notes with their headings and lists, not as raw Markdown.
+- Settings' left button reads *Close* until something waits for *Save*, then *Cancel*.
+- *Add widget*: the hint beside *Add* is no longer cut off, and small gray texts there, on a mini app's tab and in the command palette are easier to read.
+- *Countdown* in an English Glyx named the two dates it starts with in Vietnamese. They read *New Year* and *Lunar New Year (Tết)* there now; a name you typed stays as it is.
+- A card with actions in its title (a mini app's card, *Markets*) showed them apart, with empty places between them and after them. They stand together at the end of the title now, and the card's own buttons appear before them.
+- *RSS*: a feed in Japanese, Chinese, Russian, Arabic or Thai showed one story and counted the rest under it. Muting a word works in those too.
+- *Spending*: `2 bát phở 70k` was saved as 2 ₫ and `5 m vải 200k` as 5,000,000 ₫. The amount is the number with a unit.
+- *Countdown*: one reminder the system refused (a date more than a year ahead) stopped every reminder until Glyx was started again, and with Glyx in the tray the next day's reminder of a daily or weekly date was never set.
+- *Typing*: after 400 days of use this computer dropped out of *Other computers* on your other computers.
+- *Portfolio*: "today" for US shares and coins was the change over five days. Shares quoted in pence (London) counted a hundred times too much. `0.005 BTC` typed in a command was read as 5, and saving a row whose amount had three decimals (1.234) stored it a thousand times over.
+- *Git*: *Open commit* on an old commit (from Blame, a file's history, a branch) showed the newest commit instead when the one asked for was past the first hundred, and its menu acted on that one.
+- *Network*: a name you gave a device, or *Mark all as known*, could be undone by the card on the dashboard a moment later.
+- *Claude usage* and *ChatGPT usage*: a quota alert repeated each time the reset time moved by a second.
+- *Weather*, *Air*, *Scene*: opening the settings of one just added counted its default city as a change, so a click outside did not close them, and the default was then kept for this computer over what glyx.yml says.
+- A widget whose `y` in glyx.yml is a very large number froze the window on its page.
+- Moving a card, then another, then *Undo* on the first notice put both back. The earlier notice now leaves when a newer move is saved, and an *Undo* never goes to another page that took the first one's place.
+- A template whose pages show one of its widgets twice (`use:`) lost that second place when added, or showed one of your own widgets there.
+- `glyx template.yml` typed in a terminal while Glyx was running did nothing unless the path was a full one.
+- A backup of widget data taken before a delete, promised for 30 days, could be removed days later by another computer that shares the config folder, or be written over by a save in the same second.
+- *Settings* search finds the *Sync* and *Permissions* pages by their names.
+- *Data & backups*: double-clicking *Save* on a new row of a table added it twice.
+- A removed widget's data could end up in neither the trash nor its file when the trash could not be read for a moment, and *Undo* clicked as several removed widgets were going to the trash brought one back empty.
+- *Sealed data*: a recovery key was refused on a computer that had made a key of its own in the meantime, and the sealed files stayed locked. It is taken now, beside the computer's own key.
+- An option kept *Only on this computer* could not be emptied when glyx.yml has a value for it: the shared value came back. A text or a list now stays empty on this computer.
+- *Authenticator*: past about 90 accounts with a lock of their own, one more was locked and its lock then lost at the next start. It is refused before anything is locked.
+- *Notes*: the sixth note deleted within a minute was gone at once, with no *Undo*. It is offered on the page's own line.
+- *Portfolio*: one failed reading of prices replaced them with an error and emptied the total. The last price stays, marked with when it is of.
+- *RSS*: a widget of many full feeds said "~100 new" at every load.
+- *Calendar*: with weeks starting on Sunday, each week had the number of the week before.
+- Easier to press: the ✕ and ⧉ of a mini app's tab, a card's title actions, the setup chips of *Add widget*, and the names in *Settings › Permissions* are 24 px or more.
 
 ## [1.5.1] - 2026-12-22
 
