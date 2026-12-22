@@ -316,11 +316,8 @@ pub async fn screen_window(app: AppHandle, label: String, title: String, plugin:
         .initialization_script_for_all_frames(crate::window::NO_WEBRTC)
         // Only its own page: a file dropped on the app's frame would otherwise navigate the window to it.
         .on_navigation(move |url| own_page(url, origin.as_ref()));
-    // The same browser arguments as the main window: WebView2 refuses a second webview on the
-    // same data folder with other ones (HRESULT 0x8007139F, "not in the correct state").
-    if let Some(args) = app.config().app.windows.iter().find(|w| w.label == "main").and_then(|w| w.additional_browser_args.clone()) {
-        b = b.additional_browser_args(&args);
-    }
+    // The same browser arguments as the main window (window.rs browser_args).
+    b = b.additional_browser_args(&crate::window::browser_args(&app));
     if crate::state::offscreen() {
         // Dev builds driven by a tool: the user's app keeps the focus, and the window is moved
         // beyond every screen once open (window.rs move_offscreen).

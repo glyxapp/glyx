@@ -313,10 +313,32 @@ test("a static is for what the process has one of, and each is named here", () =
   assert.deepEqual(gone, [], "a static named in STATICS is gone: take it off the list");
 });
 
-test("a window Glyx builds has the main window's browser arguments", () => {
+test("every window Glyx builds has the same browser arguments", () => {
   // WebView2 refuses a second webview on the same data folder with other arguments (0x8007139F).
-  const bare = RUST.filter((p) => read(p).includes("WebviewWindowBuilder::new") && !read(p).includes("additional_browser_args"));
-  assert.deepEqual(bare, [], "pass the main window's additionalBrowserArgs (screen.rs)");
+  // window.rs browser_args: tauri.conf.json's, and the proxy the WebView goes out through.
+  const built = RUST.filter((p) => /WebviewWindowBuilder::(new|from_config)/.test(read(p)));
+  const bare = built.filter((p) => !/additional_browser_args(\(&| = Some\()(crate::window::)?browser_args\(/.test(read(p)));
+  assert.ok(built.length >= 3);
+  assert.deepEqual(bare, [], "give the window window::browser_args (screen.rs)");
+});
+
+test("the WebView goes out through the host's proxy only, and does not prerender", () => {
+  // A plugin page's CSP does not govern `<link rel="preconnect">` or `<link rel="prerender">`
+  // (docs/DESIGN.md §12, egress.rs; tools/smoke/egress.mjs tries it in the app). The proxy, for
+  // every window: nothing but this computer's own pages is reached without it.
+  assert.match(read("src-tauri/src/window.rs"), /fn browser_args[\s\S]{0,900}egress\.browser_args\(/);
+  const egress = read("src-tauri/src/egress.rs");
+  assert.match(egress, /"--proxy-server=http:\/\/127\.0\.0\.1:\{\} --proxy-bypass-list=<-loopback>\{direct\}"/);
+  // Every webview tells the proxy what its pages ask for, or its pages reach no site.
+  assert.match(read("src-tauri/src/webview_menu.rs"), /on_webview_ready\(\|wv\| \{[^}]*crate::egress::watch\(&wv\);/);
+  // No prerender: WebView2 does not tell of the request one makes, so the proxy would let it
+  // through to a host a page asked for. One --enable-features, as the last one is the one that counts.
+  const args = JSON.parse(read("src-tauri/tauri.conf.json")).app.windows.find((w) => w.label === "main").additionalBrowserArgs;
+  assert.deepEqual(args.match(/--enable-features=\S+/g), ["--enable-features=NoStatePrefetchHoldback"]);
+  // A tool that starts Glyx adds browser arguments of its own (WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS):
+  // one that names features to turn on would take that one's place.
+  const tools = files("tools").filter((p) => p.endsWith(".mjs") && /--enable-features=/.test(read(p)));
+  assert.deepEqual(tools, [], "a tool's --enable-features would replace the app's");
 });
 
 test("every window Glyx builds takes WebRTC away from all its frames", async () => {

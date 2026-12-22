@@ -54,11 +54,8 @@ pub async fn pet_window(app: AppHandle, open: bool) -> Result<(), String> {
         .disable_drag_drop_handler()
         .initialization_script_for_all_frames(crate::window::NO_WEBRTC)
         .on_navigation(move |url| crate::screen::shell_page(url, origin.as_ref(), "/pet.html"));
-    // The main window's browser arguments: WebView2 refuses a second webview on the same data
-    // folder with other ones (screen.rs).
-    if let Some(args) = app.config().app.windows.iter().find(|w| w.label == "main").and_then(|w| w.additional_browser_args.clone()) {
-        b = b.additional_browser_args(&args);
-    }
+    // The main window's browser arguments (window.rs browser_args).
+    b = b.additional_browser_args(&crate::window::browser_args(&app));
     if crate::state::offscreen() {
         // Moved beyond every screen once open (window.rs move_offscreen).
         b = b.inner_size(800.0, 600.0);

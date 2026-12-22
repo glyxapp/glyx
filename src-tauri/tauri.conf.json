@@ -22,7 +22,7 @@
         "transparent": true,
         "dragDropEnabled": false,
         "visible": false,
-        "additionalBrowserArgs": "--disable-features=msWebOOUI,msPdfOOUI,msSmartScreenProtection --disable-gpu --force-webrtc-ip-handling-policy=disable_non_proxied_udp"
+        "additionalBrowserArgs": "--disable-features=msWebOOUI,msPdfOOUI,msSmartScreenProtection --enable-features=NoStatePrefetchHoldback --disable-gpu --force-webrtc-ip-handling-policy=disable_non_proxied_udp"
       }
     ],
     "security": {

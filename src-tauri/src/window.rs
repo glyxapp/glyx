@@ -33,10 +33,22 @@ pub(crate) const NO_WEBRTC: &str = r#"(() => {
   }
 })();"#;
 
+/// The browser arguments of every window Glyx builds: tauri.conf.json's for the main window, and
+/// the proxy the WebView reaches the network through (egress.rs). The same for all of them:
+/// WebView2 refuses a second webview on the same data folder with other ones (HRESULT
+/// 0x8007139F, "not in the correct state").
+pub(crate) fn browser_args<R: Runtime>(app: &AppHandle<R>) -> String {
+    let conf = app.config().app.windows.iter().find(|w| w.label == "main").and_then(|w| w.additional_browser_args.clone()).unwrap_or_default();
+    // `tauri dev`: the shell's own pages come from its server on this computer.
+    let dev = app.config().build.dev_url.as_ref().filter(|_| tauri::is_dev()).and_then(|u| Some(format!("{}:{}", u.host_str()?, u.port_or_known_default()?)));
+    format!("{conf} {}", app.state::<AppState>().egress.browser_args(dev.as_deref())).trim().to_owned()
+}
+
 pub fn setup(app: &mut tauri::App) -> tauri::Result<()> {
     // Built here rather than from tauri.conf.json (`create: false` there), the one way to give
     // its frames a script before their own (NO_WEBRTC).
-    if let Some(cfg) = app.config().app.windows.iter().find(|w| w.label == "main").cloned() {
+    if let Some(mut cfg) = app.config().app.windows.iter().find(|w| w.label == "main").cloned() {
+        cfg.additional_browser_args = Some(browser_args(app.handle()));
         tauri::WebviewWindowBuilder::from_config(app.handle(), &cfg)?.initialization_script_for_all_frames(NO_WEBRTC).build()?;
     }
     let handle = app.handle();

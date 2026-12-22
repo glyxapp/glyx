@@ -160,6 +160,8 @@ pub struct AppState {
     pub paths: Paths,
     pub runtime: RwLock<Runtime>,
     pub net: Net,
+    /// The WebView's proxy and the hosts its pages asked for (egress.rs).
+    pub egress: Arc<crate::egress::Egress>,
     /// Shared with the thread that saves its batched writes (Storage::start).
     pub storage: Arc<Storage>,
     /// Sync between the user's computers (svc/sync, docs/sync.md): off until one is set up.
@@ -252,6 +254,12 @@ impl AppState {
             sdk,
         };
         let state = Self::with_paths(paths);
+        // The WebView's proxy, before the first window, whose browser arguments name its port.
+        // A copy on its own config folder (a tool's) takes any free port: it runs on a WebView2
+        // profile of its own too (WEBVIEW2_USER_DATA_FOLDER), as two Glyx cannot share one, their
+        // browser arguments being different.
+        let kept = if isolated_config_dir().is_none() { resolver.app_local_data_dir().ok().map(|d| d.join("webview-proxy-port")) } else { None };
+        state.egress.start(kept);
         // What a sync client changed in the data folder behind Glyx (another computer wrote it)
         // reaches the pages as a change by the host (svc/storage/outside.rs).
         let handle = app.clone();
@@ -292,6 +300,7 @@ impl AppState {
             paths,
             runtime: RwLock::new(Runtime::default()),
             net: Net::new(),
+            egress: Arc::default(),
             storage,
             sync,
             sources: Sources::new(),

@@ -9,6 +9,7 @@ mod catalog;
 mod config;
 mod developer;
 mod device_options;
+mod egress;
 mod error;
 mod feed_find;
 mod feedback;

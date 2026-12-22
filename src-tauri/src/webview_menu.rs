@@ -15,6 +15,7 @@ pub fn plugin<R: Runtime>() -> TauriPlugin<R> {
     Builder::new("webview-menu").on_webview_ready(|wv| {
         harden(&wv);
         crate::motion::watch(&wv);
+        crate::egress::watch(&wv);
     }).build()
 }
 
