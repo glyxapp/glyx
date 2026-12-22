@@ -128,7 +128,7 @@ Luật:
 Một cửa sổ ẩn trên luồng riêng nghe:
 
 - `WM_QUERYENDSESSION`: báo Windows là Glyx đang lưu (`ShutdownBlockReasonCreate`), hỏi các trang như lúc Quit (`settle.rs`, tối đa 1,5 giây; luồng chính vẫn chạy vì đây là luồng khác), lưu những gì host đang giữ (số phím, báo thức, AI usage, state ghi gộp), rồi trả lời *được*. Glyx không bao giờ chặn tắt máy.
-- `WM_ENDSESSION`: lưu thêm một lần; phiên không kết thúc (chương trình khác từ chối) thì báo các trang là chúng lại được nhìn thấy (`settle::back`).
+- `WM_ENDSESSION`: lưu thêm một lần, và xoá secret của các widget vừa bị gỡ (`delete_doomed_secrets`: danh sách của chúng chỉ nằm trong bộ nhớ, nên chúng ở lại Credential Manager mà không còn widget nào gọi tên); phiên không kết thúc (chương trình khác từ chối) thì báo các trang là chúng lại được nhìn thấy (`settle::back`).
 - `WM_POWERBROADCAST` / `PBT_APMSUSPEND`: lưu những gì host đang giữ.
 
 Không nghe được: tiến trình bị kill, mất điện. Đó là việc của "dữ liệu `user` ghi ngay".

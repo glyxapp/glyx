@@ -783,12 +783,18 @@ test("ticks: the host's clock and the page's timer tell a unit once; a tick that
   p.send({ event: "tick", data: { unit: "second", at: later + 60500 } });
   await frames();
   assert.deepEqual(ticks, [["minute", true], ["second", true]]);
+  // The clock set back two hours (one that ran ahead, put right) is a new time, not a late tick:
+  // the seconds go on from there. Nothing was told until the clock had passed where it had been.
+  p.send({ event: "tick", data: { unit: "second", at: later - 7200000 } });
+  p.send({ event: "tick", data: { unit: "second", at: later - 7199000 } });
+  await frames();
+  assert.deepEqual(ticks.slice(2), [["second", true], ["second", true]]);
   // No tick: no timer left behind (nor this test's process kept alive by it).
   w.state.timer.set({ off: true });
   await frames();
   p.send({ event: "tick", data: { unit: "minute", at: later + 200000 } });
   await frames();
-  assert.equal(ticks.length, 2);
+  assert.equal(ticks.length, 4);
 });
 
 test("a source's args follow the time: a new day is a new key", async () => {
@@ -1200,6 +1206,11 @@ test("the runner of ticks and alarms is the page the shell names; old onTick han
   p.send({ event: "tick", data: { unit: "minute", at } });
   p.send({ event: "tick", data: { unit: "minute", at: at + 10 } });
   assert.deepEqual(ticks, [at]);
+  // A minute a little older is a late message; one two hours older is the clock set back.
+  p.send({ event: "tick", data: { unit: "minute", at: at - 30000 } });
+  p.send({ event: "tick", data: { unit: "minute", at: at - 7200000 } });
+  p.send({ event: "tick", data: { unit: "minute", at: at - 7140000 } });
+  assert.deepEqual(ticks.splice(1), [at - 7200000, at - 7140000]);
   stop();
   p.send({ event: "tick", data: { unit: "minute", at: at + 60000 } });
   assert.deepEqual(ticks, [at]);

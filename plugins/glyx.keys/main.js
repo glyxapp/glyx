@@ -130,6 +130,19 @@ function buckets(slots, n, bucketOf) {
   return out;
 }
 
+/**
+ * The counts of the local day from `start` to `end` (epoch seconds), by the hour the clock
+ * showed. Counted in hours from midnight, every bar after a clock change sat one hour off the
+ * clock (the day is 23 or 25 hours long), and the bar marked as now was not the one filling.
+ */
+const byClockHour = (slots, start, end) => buckets(slots, 24, (t) => (t >= start && t < end ? new Date(t * 1000).getHours() : -1));
+/** `back` days before `now` (epoch seconds) at the same time on the clock. */
+function sameClock(now, back = 1) {
+  const d = new Date(now * 1000);
+  d.setDate(d.getDate() - back);
+  return d.getTime() / 1000;
+}
+
 const sumFrom = (slots, from, to = Infinity) => slots.reduce((a, [t, n]) => (t >= from && t < to ? a + n : a), 0);
 const sum = (list) => list.reduce((a, b) => a + b, 0);
 const hourName = (i) => `${String(i).padStart(2, "0")}:00`;
@@ -224,13 +237,13 @@ const ICON = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="
 function todayOf(s) {
   const start = midnight();
   const of = (slots) => {
-    const hours = buckets(slots, 24, (t) => Math.floor((t - start) / 3600));
+    const hours = byClockHour(slots, start, midnight(-1));
     return {
       hours,
-      prevHours: buckets(slots, 24, (t) => Math.floor((t - midnight(1)) / 3600)),
+      prevHours: byClockHour(slots, midnight(1), start),
       total: sum(hours),
-      // Yesterday up to the same time of day; DST days are close enough.
-      soFar: sumFrom(slots, midnight(1), midnight(1) + (s.now - start)),
+      // Yesterday up to the same time on the clock.
+      soFar: sumFrom(slots, midnight(1), Math.min(start, sameClock(s.now))),
       yesterday: sumFrom(slots, midnight(1), start),
     };
   };
@@ -252,8 +265,8 @@ function spanOf(s, r, off = 0) {
     const start = midnight(off), prevStart = midnight(off + 1);
     const of = (slots, x) => {
       if (!off) return { values: x.hours, prev: x.prevHours, total: x.total, before: x.soFar };
-      const values = buckets(slots, 24, (q) => Math.floor((q - start) / 3600));
-      return { values, prev: buckets(slots, 24, (q) => Math.floor((q - prevStart) / 3600)), total: sum(values), before: sumFrom(slots, prevStart, start) };
+      const values = byClockHour(slots, start, midnight(off - 1));
+      return { values, prev: byClockHour(slots, prevStart, start), total: sum(values), before: sumFrom(slots, prevStart, start) };
     };
     return {
       keys: of(s.slots, t.keys), words: of(s.words.slots, t.words), current: off ? -1 : new Date().getHours(), title: hourName,

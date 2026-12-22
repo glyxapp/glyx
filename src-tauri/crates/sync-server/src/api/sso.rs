@@ -29,7 +29,7 @@ use axum::response::{IntoResponse, Response};
 use axum::Json;
 use serde_json::{json, Value};
 
-use super::{account, bad, denied, internal, login_of, missing, parse, random_hex, sha256_hex, slow_down, text, unb64, web_bearer, who, Fail, Refusal, Shared};
+use super::{account, bad, denied, fresh_bearer, internal, login_of, missing, parse, random_hex, sha256_hex, slow_down, text, unb64, web_bearer, who, Fail, Refusal, Shared};
 use crate::sso::{self as flow, Back, Going, Provider};
 use crate::store::{now_ms, Account, SsoLink};
 use crate::App;
@@ -200,9 +200,20 @@ pub(super) async fn signup(State(app): Shared, ConnectInfo(from): ConnectInfo<So
     Ok(Json(json!({ "session": app.new_web_session(&login), "login": login })))
 }
 
+/// The login of a session that may change how the account signs in on the page: one made with
+/// the password, in the last ten minutes. A session a provider made is sent to the password:
+/// whoever holds that provider's account alone would else connect a provider of their own, and
+/// still come in once the account's owner has disconnected the first.
+fn by_password(app: &App, headers: &HeaderMap) -> Result<String, Fail> {
+    fresh_bearer(app, headers).map_err(|e| match web_bearer(app, headers, false) {
+        Ok(_) if super::bearer(app, headers).is_err() => denied("PASSWORD_NEEDED", "sign in with the password to change how this account signs in"),
+        _ => e,
+    })
+}
+
 /// Where the page sends the browser to connect a provider to the signed-in account.
 pub(super) async fn link(State(app): Shared, headers: HeaderMap, body: Bytes) -> Result<Response, Fail> {
-    let login = web_bearer(&app, &headers, true)?;
+    let login = by_password(&app, &headers)?;
     let v = parse(&body)?;
     let (p, redirect) = provider(&app, text(&v, "provider"))?;
     let (go, cookie) = going(&app, p, &redirect, Some(login)).await?;
@@ -210,7 +221,7 @@ pub(super) async fn link(State(app): Shared, headers: HeaderMap, body: Bytes) ->
 }
 
 pub(super) async fn unlink(State(app): Shared, headers: HeaderMap, Path(id): Path<String>) -> Result<Json<Value>, Fail> {
-    let login = web_bearer(&app, &headers, true)?;
+    let login = by_password(&app, &headers)?;
     let mut store = app.store.lock().unwrap();
     let account = store.accounts.get_mut(&login).ok_or_else(|| missing("no such account"))?;
     account.sso.retain(|l| l.provider != id);

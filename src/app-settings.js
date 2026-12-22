@@ -257,7 +257,7 @@ function panel(s, env, at = null) {
       const say = () => (none.hidden = [...content.children].some((s) => s !== none && !s.hidden));
       const hits = sections.map(([id, label, fn]) => {
         const section = h("section", { class: "as-page", id: `as-${id}` }, h("h3", { class: "as-title" }, label), ...fn());
-        return section.querySelector(".as-group") || label.toLowerCase().includes(query) ? found(section, label) : later(section, label, say);
+        return section.querySelector(".as-group") || label.toLowerCase().includes(query) ? found(section, label, say) : later(section, label, say);
       }).filter(Boolean);
       content.replaceChildren(...hits, none);
       say();
@@ -277,7 +277,7 @@ function panel(s, env, at = null) {
     section.hidden = true;
     const look = () => {
       if (!section.querySelector(".as-group")) return;
-      section.hidden = !found(section, label);
+      if (!found(section, label, say)) section.hidden = true;
       say();
     };
     const watch = new MutationObserver(look);
@@ -286,15 +286,56 @@ function panel(s, env, at = null) {
     return section;
   }
 
+  /**
+   * A group whose rows come later (Data & backups: Widget data and Clean up show "Loading…" until
+   * the folders are measured): kept out of sight and looked through as they come. Looked through
+   * at once, it had no row that matched and was dropped, so nothing in it was ever found. A row
+   * is kept or removed as in `found`; a list of rows of its own (a pager) is shown whole once
+   * something in it matches, and stays: paging it on is no reason to take it away.
+   */
+  function fills(g, section, say) {
+    const card = g.querySelector(".as-card");
+    const has = (n) => [...n.querySelectorAll(".as-label, .as-desc")].some((x) => x.textContent.toLowerCase().includes(query));
+    g.hidden = true;
+    g.dataset.fills = "1";
+    // The lists this search put out of sight, and the ones it found something in.
+    const out = new WeakSet(), kept = new WeakSet();
+    const look = () => {
+      let shown = 0;
+      for (const r of [...card.children]) {
+        const row = r.matches(".as-row");
+        if (kept.has(r) || has(r)) {
+          shown++;
+          if (!row) kept.add(r);
+          if (out.delete(r)) r.hidden = false;
+        } else if (row) r.remove();
+        else (r.hidden = true), out.add(r);
+      }
+      if (shown) g.classList.remove("as-shut");
+      g.hidden = !shown;
+      section.hidden = ![...section.querySelectorAll(".as-group")].some((x) => !x.hidden);
+      say();
+    };
+    const watch = new MutationObserver(look);
+    watch.observe(card, { childList: true, subtree: true });
+    watches.push(watch);
+  }
+
   /** Search: keeps the rows whose name or description matches, or all rows of a matching group or page. */
-  function found(section, pageLabel) {
+  function found(section, pageLabel, say) {
     // A page found by its own name is shown whole, as it is: Sync and Permissions fill in once
     // their data is read, have no group yet to keep, and were never among the results.
     if (pageLabel.toLowerCase().includes(query)) return section;
     const has = (...nodes) => nodes.some((n) => n?.textContent.toLowerCase().includes(query));
     let any = false;
     for (const g of section.querySelectorAll(".as-group")) {
+      // One waited for already (`fills`), on a page looked through again as it fills (`later`).
+      if (g.dataset.fills) {
+        any ||= !g.hidden;
+        continue;
+      }
       const whole = pageLabel.toLowerCase().includes(query) || has(g.querySelector("h4"), g.querySelector(".as-hint"));
+      const filling = !whole && !!g.querySelector(".as-card > .as-empty");
       let shown = 0;
       // Removed rather than hidden, so the dividers between the remaining rows stay right.
       for (const r of g.querySelectorAll(".as-card > .as-row")) {
@@ -303,16 +344,20 @@ function panel(s, env, at = null) {
       }
       // A folded group (Data & backups › Sealed data) opens to show what matched.
       if (shown) (any = true), g.classList.remove("as-shut");
+      else if (filling) fills(g, section, say);
       else g.remove();
     }
     for (const hint of section.querySelectorAll(":scope > :is(.as-hint, .tp-pv, .as-page-tabs)")) hint.remove();
     // A part's name stays only over a group of it that is left.
     for (const part of section.querySelectorAll(":scope > .as-part")) {
       let n = part.nextElementSibling;
-      while (n && !n.matches(".as-part, .as-group")) n = n.nextElementSibling;
+      while (n && !n.matches(".as-part, .as-group:not([hidden])")) n = n.nextElementSibling;
       if (!n?.matches(".as-group")) part.remove();
     }
-    return any ? section : null;
+    // With a group still to fill and nothing found yet, the page stays, out of sight (`fills`).
+    if (!any && !section.querySelector(".as-group")) return null;
+    section.hidden = !any;
+    return section;
   }
 
   function dirty() {

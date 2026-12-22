@@ -9,6 +9,27 @@ pub(super) const KEEP_BACKUPS: usize = 10;
 /// A widget's own edits of glyx.yml (`config.patch`) within this of the newest config backup add
 /// no other (`write_backed_up`).
 pub(super) const COALESCE: std::time::Duration = std::time::Duration::from_secs(5 * 60);
+/// The text the last of a widget's own small edits left in a config file, by its path (as a
+/// hash): the next one shares that run's backup only while the file still is that text. A
+/// save from Settings, a restore or an edit by hand in between left a text no backup held
+/// once the second small edit had written over glyx.yml.bak.
+static RUN_LEFT: Mutex<Vec<(PathBuf, u64)>> = Mutex::new(Vec::new());
+
+fn text_hash(text: &str) -> u64 {
+    use std::hash::{Hash, Hasher};
+    let mut h = std::collections::hash_map::DefaultHasher::new();
+    text.hash(&mut h);
+    h.finish()
+}
+
+/// Notes `new` as what a small edit left in `path` (`RUN_LEFT`), once it is written.
+fn run_left(path: &Path, new: &str, written: std::io::Result<()>) -> std::io::Result<()> {
+    written?;
+    let mut all = RUN_LEFT.lock().unwrap_or_else(|e| e.into_inner());
+    all.retain(|(p, _)| p != path);
+    all.push((path.to_path_buf(), text_hash(new)));
+    Ok(())
+}
 
 /// Earlier versions of the config, newest first: glyx.yml.bak and backup\glyx-*.
 #[tauri::command(async)]
@@ -355,14 +376,15 @@ pub fn write_with_backup(path: &Path, backup: Backup, old: &str, new: &str) -> s
     }
     crate::files::write_replace(&path.with_file_name(format!("{name}.bak")), old.as_bytes())?;
     let now = SystemTime::now();
-    if coalesce && newest_backup(backup_dir, now).is_some_and(|(_, age)| age < COALESCE) {
+    let in_run = coalesce && RUN_LEFT.lock().unwrap_or_else(|e| e.into_inner()).iter().any(|(p, h)| p == path && *h == text_hash(old));
+    if in_run && newest_backup(backup_dir, now).is_some_and(|(_, age)| age < COALESCE) {
         if let Some(storage) = data {
             if let Err(e) = crate::backup::snapshot(storage, backup_dir, &free_stamp(backup_dir, &crate::stamp::utc_stamp(now))) {
                 log::error!("cannot back up widget data: {e}");
             }
         }
         prune_backups(backup_dir, data.map(Storage::root));
-        return replace_unchanged(path, old, new);
+        return run_left(path, new, replace_unchanged(path, old, new));
     }
     // A stamp neither a config backup nor a data snapshot has: the data snapshot of this save
     // takes the same one, and written under the stamp of a copy taken in the same second (before
@@ -379,7 +401,8 @@ pub fn write_with_backup(path: &Path, backup: Backup, old: &str, new: &str) -> s
         }
     }
     prune_backups(backup_dir, data.map(Storage::root));
-    replace_unchanged(path, old, new)
+    let written = replace_unchanged(path, old, new);
+    if coalesce { run_left(path, new, written) } else { written }
 }
 
 /// What `write_with_backup` fails with when the file is no longer the text the change was made

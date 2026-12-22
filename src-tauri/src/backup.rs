@@ -39,6 +39,10 @@ const SNAPSHOTS: &str = "data";
 /// other computers, each with data and a switch of its own (§8.8), and one's revisions say
 /// nothing of another's data, nor one's time with the switch off of another's snapshots.
 const INDEX: &str = "backups.json";
+/// One read, change and write of the index at a time: a config save's snapshot and a step's
+/// `safety` run on threads of their own, and the later write was of what it had read before
+/// the other's (a snapshot held for 30 days was no longer noted as held, and could be pruned).
+static INDEX_TURN: std::sync::Mutex<()> = std::sync::Mutex::new(());
 /// How deep a chain of snapshots on top of each other may go before it counts as damaged.
 const CHAIN: usize = 64;
 /// How many snapshots in a row may build on the one before; the next is whole again.
@@ -74,6 +78,7 @@ fn snapshot_within(storage: &Storage, backup_dir: &Path, stamp: &str, limit: usi
     // What widgets wrote a moment ago is in memory and goes in either way; on disk it is too now.
     let _ = storage.flush();
     let dir = backup_dir.join(SNAPSHOTS);
+    let _turn = INDEX_TURN.lock().unwrap_or_else(|e| e.into_inner());
     // The index there but not readable now (held, damaged): no snapshot this time. Taken for none,
     // a new computer id was made and the holds and gaps dropped: this computer's snapshots became
     // another install's, and the ones held for 30 days could go.
@@ -560,6 +565,7 @@ pub fn safety(storage: &Storage, backup_dir: &Path, now: SystemTime) -> Option<S
     if let Err(e) = take(storage, backup_dir, now) {
         log::error!("cannot back up widget data before changing it: {e}");
     }
+    let _turn = INDEX_TURN.lock().unwrap_or_else(|e| e.into_inner());
     let name = newest_mine(backup_dir, storage.root())?;
     let mut index = read_json(&index_path(storage.root()))?;
     let ms = now.duration_since(SystemTime::UNIX_EPOCH).map_or(0, |d| d.as_millis() as u64);
@@ -608,6 +614,7 @@ pub fn drop_mine(backup_dir: &Path, data_root: &Path) -> Result<usize, String> {
         std::fs::remove_file(f).map_err(|e| format!("Cannot delete {}: {e}", f.display()))?;
     }
     // The index keeps no `hold` either: what it named is gone.
+    let _turn = INDEX_TURN.lock().unwrap_or_else(|e| e.into_inner());
     if let Some(me) = read_json(&index_path(data_root)).as_ref().and_then(computer_of) {
         save_index(data_root, backup_dir, json!({ "id": me }))?;
     }

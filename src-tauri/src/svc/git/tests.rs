@@ -369,6 +369,14 @@ fn a_push_and_a_pull_go_through_a_remote() {
     let all = branches(r.dir()).unwrap();
     assert_eq!(all["remotes"], json!(["origin"]));
     assert!(all["branches"].as_array().unwrap().iter().any(|b| b["kind"] == "remote" && b["name"] == "origin/main"));
+    // A branch of the remote is deleted there by its full name: one named `-x` after the
+    // remote's `/` (a name git allows) was read by git as an option of the push.
+    for name in ["topic", "-x"] {
+        r.git(&["push", "-q", "origin", &format!("HEAD:refs/heads/{name}")]);
+        assert!(remote.git(&["branch", "--list", "--", name]).contains(name), "{name} is on the remote");
+        branch(r.dir(), &json!({ "do": "deleteRemote", "name": format!("origin/{name}") })).unwrap();
+        assert_eq!(remote.git(&["branch", "--list", "--", name]).trim(), "", "{name} is gone from the remote");
+    }
 }
 
 #[test]

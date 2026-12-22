@@ -252,6 +252,14 @@ fn a_provider_is_connected_to_an_account_made_with_a_password_and_to_one_account
     let sent: HashMap<String, String> = reqwest::Url::parse(go["go"].as_str().unwrap()).unwrap().query_pairs().into_owned().collect();
     *host.seen.lock().unwrap() = Seen { nonce: sent["nonce"].clone(), challenge: sent["code_challenge"].clone(), sub: "s-1".into(), email: "sam@example.com".into() };
     assert_eq!(host.call("GET", &format!("/sso/oidc/back?state={}&code=good", sent["state"]), None, None).1, "/#sso-error=taken");
+    // The page signed in by the provider sees the account, and changes nothing of how it signs
+    // in: that takes the password.
+    let by_provider = host.call("POST", "/v1/sso/session", None, Some(json!({ "ticket": ticket(&host.sign_in_there("s-1", "sam@example.com", "/sso/oidc")) }))).2;
+    let by_provider = by_provider["session"].as_str().unwrap().to_string();
+    assert_eq!(host.call("GET", "/v1/account", Some(&by_provider), None).0, 200);
+    assert_eq!(host.call("DELETE", "/v1/account/sso/oidc", Some(&by_provider), None).2["code"], "PASSWORD_NEEDED");
+    assert_eq!(host.call("POST", "/v1/account/sso", Some(&by_provider), Some(json!({ "provider": "oidc" }))).2["code"], "PASSWORD_NEEDED");
+    assert_eq!(host.call("DELETE", "/v1/account/sso/oidc", Some("no such session"), None).2["code"], "SIGNED_OUT");
     // Disconnected: that person is nobody's again.
     assert_eq!(host.call("DELETE", "/v1/account/sso/oidc", Some(&session), None).0, 200);
     let t = ticket(&host.sign_in_there("s-1", "sam@example.com", "/sso/oidc"));

@@ -308,6 +308,7 @@ function showSso(sso) {
         }
       } catch (e) {
         if (e.code === "SIGNED_OUT") return signedOut("To change how you sign in here, sign in again: the server asks for a sign-in of the last ten minutes.");
+        if (e.code === "PASSWORD_NEEDED") return signedOut("To change how you sign in here, sign in with your login and password.");
         alert(e.message);
         act.disabled = false;
       }

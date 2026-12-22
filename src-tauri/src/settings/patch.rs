@@ -371,18 +371,38 @@ pub fn has_user_comments(text: &str) -> bool {
 }
 
 /// A `#` at the start of a line or after a space, outside quotes. URLs (`#frag`) and colors
-/// (`"#7aa2f7"`) are not comments.
+/// (`"#7aa2f7"`) are not comments. A quote opens a text only where a value begins (`at_start`):
+/// the apostrophe of `title: Don't forget  # mine` is a letter of the text, and the comment
+/// after it was not seen, so a save dropped it without asking.
 pub(super) fn line_has_comment(line: &str) -> bool {
     let mut quote: Option<char> = None;
     let mut prev = ' ';
-    for c in line.chars() {
+    let mut at_start = true;
+    let mut chars = line.chars().peekable();
+    while let Some(c) = chars.next() {
         match quote {
+            // `\"` in a double-quoted text and `''` in a single-quoted one are of the text.
+            Some('"') if c == '\\' => {
+                chars.next();
+            }
+            Some('\'') if c == '\'' && chars.peek() == Some(&'\'') => {
+                chars.next();
+            }
             Some(q) if c == q => quote = None,
             Some(_) => {}
-            None if c == '"' || c == '\'' => quote = Some(c),
+            None if (c == '"' || c == '\'') && at_start => quote = Some(c),
             None if c == '#' && prev.is_whitespace() => return true,
             None => {}
         }
+        // A value begins at the line's start, after `- `, after `key: `, and in a `[list]` or
+        // `{map}` after its bracket or a comma.
+        at_start = quote.is_none()
+            && match c {
+                '[' | '{' | ',' => true,
+                '-' | '?' => at_start,
+                c if c.is_whitespace() => at_start || prev == ':',
+                _ => false,
+            };
         prev = c;
     }
     false

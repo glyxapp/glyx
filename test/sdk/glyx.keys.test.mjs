@@ -172,3 +172,22 @@ test("Typing: the days of over a month ago leave `days` as today's is written, s
   assert.ok(kept.length <= 32, `${kept.length} days kept`);
   assert.ok(kept.includes(key(20)) && !kept.includes(key(40)), "the last month stays, what is older goes");
 });
+
+test("Typing: a day's bars are the hours of the clock on the days the clocks change, and yesterday so far ends at the same time on the clock", async () => {
+  const p = await mockHost("plugins/glyx.keys", { mode: "card" });
+  const at = (text) => new Date(text).getTime() / 1000;
+  // New York, 8 March 2026: 02:00 becomes 03:00, and the day is 23 hours long.
+  const start = at("2026-03-08T00:00:00-05:00"), end = at("2026-03-09T00:00:00-04:00");
+  assert.equal(end - start, 23 * 3600);
+  const slots = [[at("2026-03-08T01:30:00-05:00"), 1], [at("2026-03-08T03:30:00-04:00"), 10], [at("2026-03-08T23:45:00-04:00"), 100], [end, 7], [start - 1, 7]];
+  const hours = plain(p.run(`byClockHour(${JSON.stringify(slots)}, ${start}, ${end})`));
+  assert.deepEqual([hours[1], hours[2], hours[3], hours[23], hours.reduce((a, b) => a + b, 0)], [1, 0, 10, 100, 111]);
+  // 1 November 2026: 02:00 becomes 01:00, and both of its hours named 01 are that bar.
+  const back = at("2026-11-01T00:00:00-04:00"), backEnd = at("2026-11-02T00:00:00-05:00");
+  assert.equal(backEnd - back, 25 * 3600);
+  const twice = plain(p.run(`byClockHour(${JSON.stringify([[at("2026-11-01T01:15:00-04:00"), 3], [at("2026-11-01T01:15:00-05:00"), 4], [at("2026-11-01T23:59:00-05:00"), 5]])}, ${back}, ${backEnd})`));
+  assert.deepEqual([twice[1], twice[2], twice[23]], [7, 0, 5]);
+  // 10:00 on the day after the change: yesterday at 10:00 was 23 hours before, not 24.
+  assert.equal(p.run(`sameClock(${at("2026-03-09T10:00:00-04:00")})`), at("2026-03-08T10:00:00-04:00"));
+  assert.equal(p.run(`sameClock(${at("2026-03-10T10:00:00-04:00")})`), at("2026-03-09T10:00:00-04:00"));
+});

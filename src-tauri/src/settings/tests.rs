@@ -166,6 +166,13 @@ pages:
 fn comments() {
     assert!(has_user_comments("theme:\n  preset: dark   # dark | light\n"));
     assert!(has_user_comments("# my notes\ntheme: {}\n"));
+    // An apostrophe in a text with no quotes opens nothing: the comment after it is one.
+    assert!(has_user_comments("pages:\n  - title: Don't forget   # mine\n"));
+    assert!(has_user_comments("a: it's five o'clock # mine\n"));
+    assert!(has_user_comments("a: ['x', \"y # no\"] # mine\n"));
+    assert!(has_user_comments("a: 'it''s # no' # mine\n"));
+    assert!(has_user_comments("a: \"say \\\"hi\\\" # no\" # mine\n"));
+    assert!(!has_user_comments("a: 'it''s # no'\nb: \"say \\\"hi\\\" # no\"\nc: [ 'x # no', \"y # no\" ]\n- 'z # no'\n"));
     assert!(!has_user_comments("theme:\n  accent: \"#7aa2f7\"\nfeeds: [https://x.org/#top]\n"));
     let written = config::to_yaml(&json!({ "theme": { "preset": "dark" } })).unwrap();
     assert!(!has_user_comments(&written));
@@ -291,6 +298,18 @@ fn quick_edits_share_a_backup() {
     apply_to_file(&path, Backup::with_data(&backup, Some(&storage)), &rev(&text), &set, true).unwrap();
     assert_eq!(ymls().len(), 10);
     assert!(ymls().iter().filter(|n| n.starts_with("glyx-2020")).count() == 8, "the oldest went");
+    // And the text it left is kept by the first quick edit after it: the second one writes over
+    // glyx.yml.bak, and that text was then in no backup.
+    let saved = std::fs::read_to_string(&path).unwrap();
+    assert!(saved.contains("0.9"));
+    text = saved.clone();
+    for v in [0.3, 0.4] {
+        let set = ops(json!([{ "op": "set", "path": "/window/opacity", "value": v }]));
+        apply_to_file(&path, Backup { coalesce: true, ..Backup::with_data(&backup, Some(&storage)) }, &rev(&text), &set, true).unwrap();
+        text = std::fs::read_to_string(&path).unwrap();
+    }
+    let kept = ymls().iter().filter(|n| std::fs::read_to_string(backup.join(n)).unwrap() == saved).count();
+    assert_eq!(kept, 1, "the Settings save's text is in one backup, and the two edits after it added no more");
     let _ = std::fs::remove_dir_all(&dir);
 }
 

@@ -259,6 +259,7 @@ test("a static is for what the process has one of, and each is named here", () =
   // by its path), a counter for names. A new one is added here with which of those it is.
   const STATICS = {
     "app_launch.rs": { PENDING: "the app asked for on the command line", SHELL_UP: "whether the one main window's page is up", VIEW: "the view asked for on the command line", REMOVED: "shortcuts being removed, one run at a time" },
+    "backup.rs": { INDEX_TURN: "one read, change and write of backups.json at a time" },
     "bridge.rs": { NONE_SAVED: "a constant null to borrow" },
     "developer.rs": { ON: "Developer mode, one switch of the computer's that every webview reads" },
     "device_options.rs": { WRITE: "one write of device-config.json at a time" },
@@ -273,6 +274,7 @@ test("a static is for what the process has one of, and each is named here", () =
     "prefs.rs": { UNREADABLE: "prefs files that could not be read, by path", WRITING: "one write of a prefs file at a time" },
     "pet_window.rs": { GEN: "a counter of the one pet window's openings" },
     "screen.rs": { PLACES: "windows by label", BOUND: "windows by label", GEN: "a counter", OPENING: "windows by label", CLOSING: "windows by label", CANCELLED: "windows by label", COUNT: "a counter for names" },
+    "settings/backups.rs": { RUN_LEFT: "what a widget's last small edit left in a config file, by path" },
     "settings/mod.rs": { WRITE: "one write of glyx.yml at a time", DOOMED: "secrets of the user's Credential Manager waiting to go" },
     "shutdown.rs": { APP: "the app, for the one window that hears Windows end the session" },
     "svc/ai_usage/claude_account.rs": { LAST_RENEW: "one run of the user's Claude Code CLI at a time" },

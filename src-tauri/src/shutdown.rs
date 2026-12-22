@@ -94,6 +94,10 @@ mod win {
             WM_ENDSESSION => {
                 if w.0 != 0 {
                     super::save(app);
+                    // The session does end: the secrets of widgets removed a moment ago go now,
+                    // as at Glyx's own exit (main.rs). Their list is in memory alone, and they
+                    // stayed in the credential store with no widget to name them.
+                    crate::settings::delete_doomed_secrets(true);
                 } else {
                     // Another program kept the session: the pages are seen again.
                     crate::settle::back(app);

@@ -1386,13 +1386,17 @@ pub fn plugin_uninstall(app: AppHandle, state: State<'_, AppState>, plugin: Stri
             return Err("This widget comes with Glyx and cannot be uninstalled.".into());
         }
     }
-    let _writing = crate::locations::writing(&dir).map_err(|e| format!("Cannot uninstall {plugin}: {}", e.message))?;
-    // Renamed aside first, so a file held open (an antivirus, say) leaves no half plugin behind.
-    let aside = root.join(format!(".{plugin}.removing"));
-    let _ = std::fs::remove_dir_all(&aside);
-    std::fs::rename(&dir, &aside).map_err(|e| format!("Cannot uninstall {plugin}: {e}"))?;
-    if let Err(e) = std::fs::remove_dir_all(&aside) {
-        log::warn!("plugin {plugin}: uninstalled, but {} is left: {e}", aside.display());
+    {
+        // Let go before the reload below, which asks for it again: a folder made read-only
+        // between the two (it waits for the writes under way) would have both wait for good.
+        let _writing = crate::locations::writing(&dir).map_err(|e| format!("Cannot uninstall {plugin}: {}", e.message))?;
+        // Renamed aside first, so a file held open (an antivirus, say) leaves no half plugin behind.
+        let aside = root.join(format!(".{plugin}.removing"));
+        let _ = std::fs::remove_dir_all(&aside);
+        std::fs::rename(&dir, &aside).map_err(|e| format!("Cannot uninstall {plugin}: {e}"))?;
+        if let Err(e) = std::fs::remove_dir_all(&aside) {
+            log::warn!("plugin {plugin}: uninstalled, but {} is left: {e}", aside.display());
+        }
     }
     // What the user took back from it goes with it: installed again, it asks anew (docs/lan-drop.md §6.3).
     crate::access::shared(&state.paths.data_root).forget_plugin(&plugin);

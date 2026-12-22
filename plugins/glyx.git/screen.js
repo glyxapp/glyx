@@ -2710,6 +2710,9 @@ const GitScreen = (() => {
       bt.addEventListener("click", () => ((B.view = k), showBranch(), remember()));
       tabs.append(bt);
     }
+    // A comparison still being read is no longer waited for: its answer drew over the History
+    // or Content moved to meanwhile.
+    B.asked = null;
     if (view === "history") return branchLog(x, tabs);
     if (view === "content") return branchTree(x, tabs);
     if (!base) return b.body.replaceChildren(tabs, el("div", "dm", T("noUpstream")));

@@ -553,7 +553,9 @@ pub fn branch(dir: &Path, args: &Value) -> Res {
             if !remotes(dir).iter().any(|r| r == remote) {
                 return Err(Error::Bad(format!("no remote named {remote:?}")));
             }
-            Run::write(dir, ["push", remote, "--delete", branch]).timeout(run::NETWORK)
+            // By its full name: a branch may be named `-x` after the remote's `/`, which git
+            // read as an option of the push.
+            Run::write(dir, ["push", remote, "--delete", format!("refs/heads/{branch}").as_str()]).timeout(run::NETWORK)
         }
         _ => return Err(Error::Bad("do: create, rename, delete or deleteRemote".into())),
     };

@@ -128,7 +128,7 @@ Rules:
 A hidden window on its own thread listens for:
 
 - `WM_QUERYENDSESSION`: tells Windows that Glyx is saving (`ShutdownBlockReasonCreate`), asks the pages as on Quit (`settle.rs`, at most 1.5 seconds; the main thread keeps running because this is another thread), saves what the host holds (keystroke counts, alarms, AI usage, batched state), then answers *yes*. Glyx never blocks a shutdown.
-- `WM_ENDSESSION`: saves once more; if the session does not end (another program refused), tells the pages they are seen again (`settle::back`).
+- `WM_ENDSESSION`: saves once more, and deletes the secrets of the widgets removed a moment ago (`delete_doomed_secrets`: their list is in memory alone, and they stayed in Credential Manager with no widget to name them); if the session does not end (another program refused), tells the pages they are seen again (`settle::back`).
 - `WM_POWERBROADCAST` / `PBT_APMSUSPEND`: saves what the host holds.
 
 Not catchable: a killed process, a power cut. Those are covered by "`user` data is written at once".

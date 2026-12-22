@@ -335,10 +335,10 @@
   }
   // A handler that throws must not stop the others, nor the next tick. `at`: from the host's
   // clock (glyx:clock, while the window is hidden and the page's timers run late); each unit is
-  // told once, whichever comes first, never one older than the last.
+  // told once, never one older than the last, unless over a minute older: the clock was set back.
   function fire(t, at = Date.now()) {
     const unit = Math.floor(at / t.ms);
-    if (unit <= t.at) return;
+    if (unit === t.at || (unit < t.at && at > t.at * t.ms - 6e4)) return;
     t.at = unit;
     callEach(t.handlers, new Date(at));
   }
@@ -2642,7 +2642,7 @@
   }
   function fireTick(W, at = Date.now()) {
     const unit = W.tick;
-    if (!unit || !W.open || at <= W.tickedAt || unitOf(unit, at) === unitOf(unit, W.tickedAt)) return;
+    if (!unit || !W.open || (at <= W.tickedAt && at > W.tickedAt - 6e4) || unitOf(unit, at) === unitOf(unit, W.tickedAt)) return;
     W.tickedAt = at;
     W.now = new Date(at);
     change(W, "now");

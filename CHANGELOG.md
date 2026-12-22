@@ -28,6 +28,7 @@ All notable changes to Glyx. The release workflow publishes the section of a ver
 - *Settings › Sync*: the invite code or recovery key you typed to join stayed in its field, and *Leave…* showed the form again with it in clear. It is cleared once you are in.
 - *Sync* (Preview), through a server: a computer removed with *Remove, and erase it there* erases only on an order one of your computers made. The server's word alone did it before, so a server someone took over could have had every computer erase what it synced. Update Glyx on every computer, and the server: an order given from a computer still on 1.5.1, or kept by a server not updated, removes an updated computer and leaves its data.
 - *Sync*, through a folder: a computer you removed that can still write to the folder can no longer mark another computer removed and have it erase what it synced, give the group a key it knows, or put a root key of its own in the group's file. It still holds the keys from before its removal; those no longer count once a computer has read the key that removal made. Take its access to the folder away all the same: it can still delete what is there.
+- Sync server: connecting or disconnecting a provider on the account page takes a sign-in with the password. A sign-in through a provider was enough, so whoever held that provider's account could connect one of their own and stay.
 - *Sync*, through a server: a computer that joins a group marks only itself a member. Shown the group's keys in the form an older Glyx kept them, it marked every computer the server listed, so a server could have one of its own given the group's next key. A new key is also taken only when a holder of the newest one vouches for it.
 
 ### Fixes
@@ -88,6 +89,15 @@ All notable changes to Glyx. The release workflow publishes the section of a ver
 - *Portfolio*: one failed reading of prices replaced them with an error and emptied the total. The last price stays, marked with when it is of.
 - *RSS*: a widget of many full feeds said "~100 new" at every load.
 - *Calendar*: with weeks starting on Sunday, each week had the number of the week before.
+- *Settings* search finds the rows of *Data & backups* that come once its folders are measured (*Widget data*, *Clean up*).
+- A comment in glyx.yml after a text with an apostrophe (`title: Don't forget  # mine`) was dropped by a save without the question that asks first.
+- What a save from *Settings* wrote is kept in a backup when widgets then change glyx.yml themselves (a link dropped on *Bookmarks*). After two such changes it was in none.
+- A data backup kept for 30 days before a delete or an import could lose that mark when a save ran at the same moment.
+- The secrets of a widget removed just before Windows shuts down are deleted, as when Glyx quits.
+- Uninstalling a plugin could hang when its data folder became read-only at that moment.
+- *Typing*: on the days the clocks change, the hours after the change were drawn one bar off, and *so far yesterday* ended an hour off.
+- Clocks and timers in widgets stood still after the computer's clock was set back, until it passed the time it had shown.
+- *Git*: a comparison of two branches that answered late drew over the *History* or *Content* you had moved to. A branch of a remote named with a leading dash can be deleted.
 - Easier to press: the ✕ and ⧉ of a mini app's tab, a card's title actions, the setup chips of *Add widget*, and the names in *Settings › Permissions* are 24 px or more.
 
 ## [1.5.1] - 2026-12-22
