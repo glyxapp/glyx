@@ -749,6 +749,21 @@ test("a headless frame never draws; its glance and onData run, once per push", a
 
 test("ticks: the host's clock and the page's timer tell a unit once; a tick that follows a state moves the clock source", async () => {
   const p = page();
+  // The page's clock stands where the test puts it, and its ticks' timers go off when the test
+  // says: by the real ones, a second that began meanwhile was one more tick, of a time long
+  // before the ticks sent here (a clock set back, to the page). Always at the start of a second,
+  // so that no tick is due in less than one and goes by the real clock with the short timers.
+  let now = Math.floor(Date.now() / 60000) * 60000;
+  const later = now + 70000;
+  vm.runInContext("Date", p.win).now = () => now;
+  const due = new Set();
+  p.win.setTimeout = (f, ms, ...a) => {
+    if (ms < 1000 || ms > 61000) return pageTimeout(f, ms, ...a);
+    const t = { f };
+    due.add(t);
+    return t;
+  };
+  p.win.clearTimeout = (t) => due.delete(t) || pageClear(t);
   const ticks = [];
   const w = p.host.widget({
     source: { from: "clock" },
@@ -767,9 +782,14 @@ test("ticks: the host's clock and the page's timer tell a unit once; a tick that
   p.reply(await p.next("source.claim"), { decision: "skip", data: null, at: null, every: 0, next: null });
   await frames();
   // The host's clock while hidden: once per minute, however many ticks say so.
-  const later = Math.floor(Date.now() / 60000) * 60000 + 70000;
   p.send({ event: "tick", data: { unit: "minute", at: later } });
   p.send({ event: "tick", data: { unit: "second", at: later + 1000 } });
+  await frames();
+  assert.deepEqual(ticks, [["minute", true]]);
+  // The page's own timer, in the minute the host's clock told already: not told again.
+  assert.equal(due.size, 1, "the page set a timer for its next minute");
+  now = later + 5000;
+  for (const t of [...due]) due.delete(t), t.f();
   await frames();
   assert.deepEqual(ticks, [["minute", true]]);
   // It runs: the tick is by the second, and the host is told (a new clock key, the old let go).
@@ -777,6 +797,7 @@ test("ticks: the host's clock and the page's timer tell a unit once; a tick that
   const leave = await p.next("source.leave");
   const moved = await p.next("source.peek");
   assert.deepEqual([leave.args.args, moved.args.args], [{ tick: "minute" }, { tick: "second" }]);
+  assert.equal(due.size, 1, "the timer of the next second in place of the minute's");
   p.reply(moved, { data: null, at: null, error: null, every: 0, next: null, runner: true });
   p.send({ event: "tick", data: { unit: "second", at: later + 61000 } });
   // A tick of the host that comes late (an earlier second) is not told after a later one.
