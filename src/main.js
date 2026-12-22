@@ -1739,7 +1739,7 @@ function switchTheme() {
 watchMoreButton($("#btnMore"), {
   editing: isEditing, mode: () => dash.layout.window.mode, skin: () => skinOf(root.dataset.skin), dark: () => root.dataset.theme === "dark",
   settings: () => openAppSettings(appSettingsEnv), editLayout, cycleMode, switchTheme,
-  ...watchTitleBar({ save: (on) => saveApp("/window/autoHideTitle", on) }),
+  ...watchTitleBar({ dashboard: () => ext.dashboard(), save: (on) => saveApp("/window/autoHideTitle", on) }),
 });
 // Esc leaves full screen (its title bar hidden there) when nothing was open to take the key, noted
 // as it came in: a menu, dialog, drawer, screen or panel closes on it before it bubbles there.

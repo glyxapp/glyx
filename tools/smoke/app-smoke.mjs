@@ -428,6 +428,17 @@ await shot(shell, "mini-app");
 check(await until(async () => (await shell.run(`document.querySelector("#appTabs")?.hidden === false && document.querySelectorAll("#appTabs button").length > 0`)) === true, 5000), "and a tab among the open mini apps");
 const shownIds = () => shell.run(`["btnAdd", "sync"].filter((id) => document.getElementById(id)?.checkVisibility())`);
 check(((await shownIds()) || []).length === 0, "the title bar leaves out the page's Add and Updated over it", JSON.stringify(await shownIds()));
+// The logo, over an app opened on the second page: the first page, the app still in its tab.
+await shell.run(`[...document.querySelectorAll("#tabs .tab")].find((b) => b.textContent.trim() === "Second")?.click()`);
+await click("#appTabs .app-tab");
+await until(async () => (await shell.run(`document.getElementById("win").classList.contains("screen-open")`)) === true, 5000);
+const logo = await shell.run(`(() => { const r = document.getElementById("btnHome").getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2 }; })()`);
+await mouse("mousePressed", logo.x, logo.y);
+await mouse("mouseReleased", logo.x, logo.y, 0);
+check(await until(async () => (await shell.run(`!document.getElementById("win").classList.contains("screen-open") && document.querySelector("#tabs .tab.on")?.textContent.trim() === "Home"
+  && document.querySelectorAll("#appTabs .app-tab").length > 0`)) === true, 5000), "a click on the logo goes to the first page, the app still in its tab");
+await click("#appTabs .app-tab");
+await until(async () => (await shell.run(`document.getElementById("win").classList.contains("screen-open")`)) === true, 5000);
 // Edit layout from ⋯ over a mini app: the page it edits comes forward, not under the app.
 await more("layout");
 check(await until(async () => (await shell.run(`document.body.classList.contains("editing") && !document.getElementById("win").classList.contains("screen-open")`)) === true, 8000),

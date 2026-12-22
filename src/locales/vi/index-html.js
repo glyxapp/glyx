@@ -1,4 +1,5 @@
 export default {
+  "Back to the first page": "Về trang đầu",
   "Assistant (Ctrl+J)": "Trợ lý (Ctrl+J)",
   "Mini apps open": "Mini app đang mở",
   "Search and commands (Ctrl+K)": "Tìm kiếm và lệnh (Ctrl+K)",

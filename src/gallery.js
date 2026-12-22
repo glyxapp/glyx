@@ -238,7 +238,7 @@ export async function openGallery(tab = "templates", { query = "", tag = null } 
       h("button", { type: "button", class: "btn small gal-import", onclick: importFile }, t("Import a file…")), file),
     h("div", { class: "gal-pane" },
       h("header", { class: "gal-head" }, kind, chips,
-        h("button", { class: "ibtn", title: t("Close (Esc)"), "aria-label": t("Close"), onclick: () => close() }, "✕")),
+        h("button", { class: "ibtn gal-close", title: t("Close (Esc)"), "aria-label": t("Close"), onclick: () => close() }, "✕")),
       grid,
       h("footer", { class: "gal-foot" },
         h("span", { class: "gal-note-foot" }, t("From glyx.org. Glyx shows what changes before anything is applied.")))));

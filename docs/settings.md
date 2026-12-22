@@ -212,6 +212,7 @@ pages:
 - Widget không bao giờ chồng nhau: widget ghi chỗ đè lên widget trước đó thì bị đẩy xuống, và widget trôi lên khi phía trên còn trống. Widget thiếu `y` được đặt, theo thứ tự danh sách, vào chỗ cao nhất vừa với nó (từ `x` của nó nếu có). Nhờ vậy file viết tay hay widget import không cần toạ độ.
 - `x + cols` quá 24 thì widget được dời sang trái, kèm cảnh báo.
 - Cửa sổ hẹp tới mức widget 6 ô còn dưới 220 px thì mọi widget xếp chồng theo thứ tự đọc.
+- Bấm logo Glyx trên thanh tiêu đề (`title-bar.js watchLogo`) để về trang đầu của profile đang xem, cuộn lên đầu trang. Mini app hay lưới Mini apps đang hiện lùi ra sau (app vẫn mở ở tab của nó), Gallery và Widget lab đóng lại. Không có tác dụng khi đang sửa layout. Giữ và kéo logo vẫn dời cửa sổ.
 - Thanh tiêu đề ở cửa sổ hẹp (tới 360 px, bề rộng nhỏ nhất): dưới 600 px *Refresh all* (F5) và *Full screen* (F11) rời thanh, logo mất chữ; dưới 440 px logo ẩn và tên profile bị cắt ngắn; dưới 400 px *Minimize* ẩn (thanh tác vụ làm việc đó). *Close* luôn nằm trong cửa sổ. Khi đang ở một mini app, tab của nó giữ chỗ và được cuộn vào tầm nhìn; tab của các trang nhường chỗ, và dưới 440 px nút profile chỉ hiện ở dashboard.
 - Trang `fit`: Smart layout tự xếp lại (không ghi file) khi mở trang, khi đổi cỡ cửa sổ và khi nội dung đổi, để trang luôn đúng một màn hình.
 

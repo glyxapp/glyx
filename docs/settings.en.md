@@ -212,6 +212,7 @@ pages:
 - Widgets never overlap: a widget whose written place overlaps an earlier widget is pushed down, and widgets float up when there is space above. Widgets without `y` are placed, in list order, in the highest place that fits them (from their `x` if given). So hand-written files and imported widgets need no coordinates.
 - If `x + cols` exceeds 24, the widget is moved left, with a warning.
 - When the window is so narrow that a 6-cell widget is under 220 px, all widgets are stacked in reading order.
+- Click the Glyx logo in the title bar (`title-bar.js watchLogo`) to go to the first page of the profile shown, scrolled to its top. A mini app or the Mini apps grid shown steps behind (the app stays open in its tab), the Gallery and Widget lab close. It does nothing while the layout is edited. Held and dragged, the logo still moves the window.
 - The title bar in a narrow window (down to 360 px, the least width): under 600 px *Refresh all* (F5) and *Full screen* (F11) leave it and the logo loses its name; under 440 px the logo goes and the profile's name is cut short; under 400 px *Minimize* goes (the taskbar does it). *Close* always stays in the window. Over a mini app its tab keeps its room and is scrolled into sight; the pages' tabs give way, and under 440 px the profile's button waits on the dashboard.
 - A `fit` page: Smart layout rearranges it (without writing the file) when the page opens, when the window is resized and when content changes, so the page is always exactly one screen.
 
