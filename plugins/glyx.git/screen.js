@@ -2816,6 +2816,9 @@ const GitScreen = (() => {
       const row = el("button", `fd-r${isDir ? " dir" : ""}`, U.ico(isDir ? "folder" : e.kind === "link" ? "link" : e.kind === "module" ? "repo" : "file"), el("span", "fd-n", e.name), el("span", "fd-s", isDir ? "" : size(e.size)));
       row.type = "button";
       row.title = to;
+      // The branch the row is of, for its right-click menu (contextItems).
+      row.dataset.ref = x.name;
+      if (x.current) row.dataset.current = "";
       row.addEventListener("click", () => {
         if (isDir) return go(to);
         // In Files, on this branch, at this file.
@@ -3060,14 +3063,22 @@ const GitScreen = (() => {
   }
 
   /** A file or folder; `ref`: which version Copy file content takes (undefined: none offered, null: the working folder's). */
-  function pathItems(path, isDir, inFiles, ref) {
+  /**
+   * `at`: the branch Files is taken to before an item opens the path there (null: the one checked
+   * out; not given: Files stays where it is).
+   */
+  function pathItems(path, isDir, inFiles, ref, at) {
     const [name] = GitDiff.split(path);
+    const go = (it, dir) => {
+      if (at !== undefined) browse(at);
+      goFile(path, it, dir);
+    };
     return [
-      !inFiles && { label: T(isDir ? "openFolder" : "openFile"), icon: isDir ? "folder" : "file", run: () => goFile(path, "content", isDir) },
-      inFiles && !isDir && { label: T("fileContent"), icon: "file", run: () => goFile(path, "content") },
-      { label: T("fileHistory"), icon: "commit", run: () => goFile(path, "history", isDir) },
-      !isDir && { label: T("fileCompare"), icon: "compare", run: () => goFile(path, "compare") },
-      !isDir && { label: T("fileBlame"), icon: "blame", run: () => goFile(path, "blame") },
+      !inFiles && { label: T(isDir ? "openFolder" : "openFile"), icon: isDir ? "folder" : "file", run: () => go("content", isDir) },
+      inFiles && !isDir && { label: T("fileContent"), icon: "file", run: () => go("content") },
+      { label: T("fileHistory"), icon: "commit", run: () => go("history", isDir) },
+      !isDir && { label: T("fileCompare"), icon: "compare", run: () => go("compare") },
+      !isDir && { label: T("fileBlame"), icon: "blame", run: () => go("blame") },
       "-",
       copyItem(T("copyPath"), path),
       copyItem(T(isDir ? "copyName" : "copyFileName"), name),
@@ -3147,6 +3158,10 @@ const GitScreen = (() => {
     const inner = contentItems(t);
     if (inner) return inner;
     if ((n = row(".fs-l .tr"))) return pathItems(n.dataset.key, n.classList.contains("dir"), true, V.fs.ref || S.status?.branch || "HEAD");
+    // A row of a branch's Content is that branch's: its items open the path in Files on that
+    // branch, as a click on the row does. Taken for a row of Files, History, Compare and Blame
+    // opened the file as the branch checked out has it, and Copy content copied that one's.
+    if ((n = row(".bt-tree .fd-r:not(.fd-h)"))) return pathItems(n.title, n.classList.contains("dir"), true, n.dataset.ref, "current" in n.dataset ? null : n.dataset.ref);
     if ((n = row(".fd-r:not(.fd-h)"))) return pathItems(n.title, n.classList.contains("dir"), true, V.fs.ref || S.status?.branch || "HEAD");
     if ((n = row(".cl-lists .sb .cr"))) {
       const sv = (V.st.list || []).find((y) => String(y.index) === n.dataset.key);

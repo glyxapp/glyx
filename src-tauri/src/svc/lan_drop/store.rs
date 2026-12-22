@@ -103,10 +103,18 @@ impl Incoming {
     /// Makes `<name>.part` in `dir` (the folder made if it is not there).
     pub async fn create(dir: &Path, raw_name: &str) -> std::io::Result<Self> {
         tokio::fs::create_dir_all(dir).await?;
-        let target = unique(dir, &clean_name(raw_name));
-        let part = part_of(&target);
-        let file = tokio::fs::OpenOptions::new().write(true).create_new(true).open(&part).await?;
-        Ok(Incoming { part, target, file, hash: Sha256::new(), written: 0 })
+        // Two files of one name sent at the same moment both found the name free, and the second
+        // failed on the first's `.part` (which ended its transfer): it takes the next name.
+        let mut tries = 0;
+        loop {
+            let target = unique(dir, &clean_name(raw_name));
+            let part = part_of(&target);
+            match tokio::fs::OpenOptions::new().write(true).create_new(true).open(&part).await {
+                Ok(file) => return Ok(Incoming { part, target, file, hash: Sha256::new(), written: 0 }),
+                Err(e) if e.kind() == std::io::ErrorKind::AlreadyExists && tries < 8 => tries += 1,
+                Err(e) => return Err(e),
+            }
+        }
     }
 
     pub async fn write(&mut self, bytes: &[u8]) -> std::io::Result<()> {

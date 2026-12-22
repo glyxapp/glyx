@@ -53,7 +53,8 @@ const MOVED = {
 export async function openAppSettings(env, at = null) {
   if (open) return at && open.show(at);
   const s = await read(env);
-  if (!s) return;
+  // Asked for twice while the file was read (a double click): the one that came first is it.
+  if (!s || open) return;
   if (s.parseError) return env.notify(t("glyx.yml has an error, fix it in the file first:\n{error}", { error: s.parseError }));
   open = panel(s, env, at);
 }
@@ -149,14 +150,22 @@ function panel(s, env, at = null) {
   ];
   let page = sections[0][0];
   let query = "";
+  /** The watches of a search's pages that fill in later (`later`), ended at the next build. */
+  const watches = [];
   const content = h("div", { class: "as-content" });
   const search = h("input", { type: "search", placeholder: t("Search"), "aria-label": t("Search settings"), spellcheck: "false" });
+  // A moment after the last key: a search draws every page, and those that read their data
+  // (Sync asks its server, Data & backups measures the folders) did so at each letter typed.
+  let typing = 0;
   search.oninput = () => {
-    query = search.value.trim().toLowerCase();
-    for (const b of links()) b.toggleAttribute("aria-current", !query && b.dataset.for === page);
-    build();
-    dirty();
-    content.scrollTop = 0;
+    clearTimeout(typing);
+    typing = setTimeout(() => {
+      query = search.value.trim().toLowerCase();
+      for (const b of links()) b.toggleAttribute("aria-current", !query && b.dataset.for === page);
+      build();
+      dirty();
+      content.scrollTop = 0;
+    }, 180);
   };
   const navItems = [h("label", { class: "as-search" }, pageIcon("search"), search)];
   for (const [id, label, , group] of sections) {
@@ -242,14 +251,39 @@ function panel(s, env, at = null) {
 
   function build() {
     const top = content.scrollTop;
+    for (const w of watches.splice(0)) w.disconnect();
     if (query) {
-      const hits = sections.map(([id, label, fn]) => found(h("section", { class: "as-page", id: `as-${id}` }, h("h3", { class: "as-title" }, label), ...fn()), label)).filter(Boolean);
-      content.replaceChildren(...(hits.length ? hits : [h("p", { class: "as-none" }, t("No settings match “{query}”.", { query: search.value.trim() }))]));
+      const none = h("p", { class: "as-none", hidden: true }, t("No settings match “{query}”.", { query: search.value.trim() }));
+      const say = () => (none.hidden = [...content.children].some((s) => s !== none && !s.hidden));
+      const hits = sections.map(([id, label, fn]) => {
+        const section = h("section", { class: "as-page", id: `as-${id}` }, h("h3", { class: "as-title" }, label), ...fn());
+        return section.querySelector(".as-group") || label.toLowerCase().includes(query) ? found(section, label) : later(section, label, say);
+      }).filter(Boolean);
+      content.replaceChildren(...hits, none);
+      say();
     } else {
       const [, label, fn] = sections.find(([id]) => id === page);
       content.replaceChildren(h("section", { class: "as-page", id: `as-${page}` }, h("h3", { class: "as-title" }, label), ...fn()));
     }
     content.scrollTop = top;
+  }
+
+  /**
+   * A page with nothing to look through yet (Sync, Permissions: they fill in once their data is
+   * read): kept out of sight, looked through as it fills, and shown when something in it matches.
+   * Looked through at once, it had no group and was dropped, so nothing on it was ever found.
+   */
+  function later(section, label, say) {
+    section.hidden = true;
+    const look = () => {
+      if (!section.querySelector(".as-group")) return;
+      section.hidden = !found(section, label);
+      say();
+    };
+    const watch = new MutationObserver(look);
+    watch.observe(section, { childList: true, subtree: true });
+    watches.push(watch);
+    return section;
   }
 
   /** Search: keeps the rows whose name or description matches, or all rows of a matching group or page. */

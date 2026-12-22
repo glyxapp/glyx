@@ -35,6 +35,10 @@ fn head(n: u64) -> String {
 }
 
 fn parts(place: &str) -> (u64, &str) {
+    // A place is digits and letters of ASCII. One that is not (a file edited by hand, another
+    // computer's) is no place: cut by bytes as the others are, it was cut inside a character,
+    // which stops the program, and in a release build that ends Glyx at each write to the list.
+    let place = if place.is_ascii() { place } else { "" };
     let (h, tail) = place.split_at(place.len().min(HEAD));
     (h.bytes().fold(0, |n, c| n * 62 + digit(c)), tail)
 }
@@ -236,6 +240,18 @@ mod tests {
 
     fn ids(v: &[&str]) -> Vec<String> {
         v.iter().map(|s| s.to_string()).collect()
+    }
+
+    #[test]
+    fn a_place_that_is_no_place_is_read_as_none_and_stops_nothing() {
+        // As a hand-edited file or another computer may have it: not ASCII, cut anywhere.
+        for odd in ["đầu", "0000é", "é", "00000V日本", "\u{1F600}"] {
+            assert_eq!(parts(odd), (0, ""));
+            for other in [None, Some("000100"), Some(odd)] {
+                assert!(between(Some(odd), other).is_ascii());
+                assert!(between(other, Some(odd)).is_ascii());
+            }
+        }
     }
 
     #[test]

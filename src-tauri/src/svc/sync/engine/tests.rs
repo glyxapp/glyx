@@ -228,6 +228,10 @@ fn of_two_plain_values_the_later_stands_on_both_and_the_other_is_kept() {
     // A's lost. It is kept for a while on B, the computer that saw both and chose.
     assert_eq!(pc[1].get(&lost_key("draft"))["value"], json!("from A"));
     assert_eq!(pc[0].get(&lost_key("draft")), Value::Null);
+    // Kept on disk, not in memory alone: B's own value stood, so nothing of it was to save, and
+    // A's beside it went with the next start.
+    pc[1].s.flush().unwrap();
+    assert_eq!(Storage::new(pc[1].dir.clone()).get(P, &lost_key("draft"))["value"], json!("from A"));
     // B's user wants A's back: it stands again on both, and what stood is the one kept now.
     let decl = pc[1].decl("draft");
     assert!(pc[1].s.lost_restore(P, "draft", &decl, 34).unwrap().is_some());
@@ -1917,4 +1921,137 @@ fn a_note_a_page_puts_in_a_notebook_goes_where_the_notebook_is_and_says_so_where
     let all: Vec<(Value, Option<String>)> = pc.iter().map(|p| (p.get("note:1"), p.s.col(P, "note:1"))).collect();
     assert!(all.iter().all(|x| *x == all[0]) && all[0].1.as_deref() == Some("Work"), "{all:?}");
     assert!(pc[2].e.outside_data().is_empty());
+}
+
+#[test]
+fn two_computers_changing_a_spaces_members_at_once_both_end_with_every_key() {
+    use crate::svc::sync::crypto::AgreeKey;
+    let (_place, mut pc) = pcs("spaces-twice", &["a", "b", "w"]);
+    let agree: Vec<AgreeKey> = (0..3).map(|_| AgreeKey::new_random()).collect();
+    for (p, k) in pc.iter_mut().zip(&agree) {
+        p.e.spaces.agree = Some(k.clone());
+    }
+    let member = |i: usize| (["a", "b", "w"][i].to_string(), agree[i].public());
+    let all = [member(0), member(1), member(2)];
+    let id = pc[0].e.space_generation(None, "Personal", &all, 10).unwrap();
+    pc[0].e.assign(P, Some("Home"), Some(&id), 11).unwrap();
+    pc[0].write("todo:Home", insert("h1"), 12);
+    pc[0].round(20);
+    for t in 21..24 {
+        pc[1].round(t);
+        pc[2].round(t);
+    }
+    assert!(pc.iter().all(|p| p.e.spaces.held[&id].epochs.len() == 1));
+    // A and B each make a generation on the one they both hold: B has not taken A's key when it
+    // makes its own (it reads no keyring meanwhile), so both are vouched for by the first.
+    pc[0].e.space_generation(Some(&id), "Personal", &all, 30).unwrap();
+    let key = pc[1].e.spaces.agree.take();
+    pc[1].e.space_generation(Some(&id), "Personal", &all, 30).unwrap();
+    pc[1].e.spaces.agree = key;
+    assert_eq!(pc[1].e.spaces.held[&id].epochs.len(), 2, "B holds the first and its own");
+    for t in 31..36 {
+        for p in pc.iter_mut() {
+            p.round(t);
+        }
+    }
+    // Every computer holds both: whichever it took first, the other was vouched for by one it held.
+    for p in &pc {
+        assert_eq!(p.e.spaces.held[&id].epochs.len(), 3, "{}", p.e.device);
+    }
+    // What each writes in the space after that, the others read.
+    pc[1].write("todo:Home", insert("from-b"), 40);
+    pc[0].write("todo:Home", insert("from-a"), 41);
+    for t in 42..48 {
+        for p in pc.iter_mut() {
+            p.round(t);
+        }
+    }
+    for p in &pc {
+        let got = ids(&p.get("todo:Home"));
+        assert!(got.contains(&"from-a".to_string()) && got.contains(&"from-b".to_string()), "{}: {got:?}", p.e.device);
+    }
+}
+
+#[test]
+fn a_member_outside_a_space_cannot_hand_it_a_key_vouched_for_with_a_made_up_earlier_one() {
+    use crate::svc::sync::crypto::{self, AgreeKey, SpaceKey};
+    let (_place, mut pc) = pcs("spaces-forged", &["a", "b", "w"]);
+    let agree: Vec<AgreeKey> = (0..3).map(|_| AgreeKey::new_random()).collect();
+    for (p, k) in pc.iter_mut().zip(&agree) {
+        p.e.spaces.agree = Some(k.clone());
+    }
+    let member = |i: usize| (["a", "b", "w"][i].to_string(), agree[i].public());
+    // A and B share a space; W is in the group, not in the space.
+    let id = pc[0].e.space_generation(None, "Personal", &[member(0), member(1)], 10).unwrap();
+    pc[0].round(20);
+    for t in 21..24 {
+        pc[1].round(t);
+        pc[2].round(t);
+    }
+    let first = *pc[1].e.spaces.held[&id].epochs.keys().next().unwrap();
+    // W writes a generation of its own key for B: with it, an "earlier" key W made up, which
+    // vouches for the new one. And W names the generation in the list.
+    let (made_up, evil) = (SpaceKey::new_random(), SpaceKey::new_random());
+    let n = (((first >> 16) + 2) << 16) | 7;
+    let given = json!({ "key": crypto::b64(&evil.0), "names": crypto::b64(&[9u8; 32]) }).to_string();
+    let past = json!({ (first + 1).to_string(): crypto::b64(&made_up.0) }).to_string();
+    let doc = json!({
+        "f": 1, "plugin": spaces::SPACES, "key": format!("{id}/{n}"), "space": id, "gen": n, "by": "w",
+        "devices": { "b": crypto::b64(&crypto::wrap_to(&agree[1].public(), given.as_bytes())) },
+        "proof": crypto::b64(&crypto::vouch(&made_up, &evil)),
+        "past": crypto::b64(&evil.seal(&format!("past:{id}/{n}"), past.as_bytes())),
+    });
+    let block = pc[2].e.keys.name(spaces::SPACES, &format!("{id}/{n}"));
+    let body = pc[2].e.keys.seal(&block, &pack(&doc)).unwrap();
+    pc[2].e.transport.put(&block, &body, None).unwrap();
+    pc[2].e.spaces.list["spaces"][&id]["gens"].as_array_mut().unwrap().push(json!(n));
+    pc[2].e.send_list().unwrap();
+    for t in 30..34 {
+        pc[1].round(t);
+    }
+    // B takes a generation only on the word of one it holds itself: not this one.
+    assert!(!pc[1].e.spaces.held[&id].epochs.contains_key(&n), "B took W's key");
+    assert_eq!(pc[1].e.spaces.held[&id].epochs.len(), 1);
+}
+
+#[test]
+fn a_block_a_later_version_of_its_plugin_wrote_is_asked_for_again_once_the_plugin_here_is_updated() {
+    let (_place, mut pc) = pcs("too-new", &["home", "office"]);
+    // The plugin's own declarations (not ones that came with a block), at a version of the state.
+    let at = |v: u32| -> Vec<Decl> { crate::plugins::decls_from_raw(P, &raw()).into_iter().map(|d| Decl { plugin: P.into(), version: v, ..d }).collect() };
+    let set = |p: &mut Pc, v: u32| {
+        p.decls = at(v);
+        p.s.declare(HashMap::from([(P.to_string(), p.decls.clone())]));
+    };
+    // Both on version 1, with the same draft.
+    set(&mut pc[0], 1);
+    set(&mut pc[1], 1);
+    pc[0].write("draft", Write::Set(json!("as version 1 keeps it")), 5);
+    pc[0].round(6);
+    pc[1].round(7);
+    pc[1].round(8);
+    assert_eq!(pc[1].get("draft"), json!("as version 1 keeps it"));
+    // HOME's plugin is updated and writes as version 2; OFFICE, on version 1, cannot read it and leaves it.
+    set(&mut pc[0], 2);
+    let decl = pc[0].decl("draft");
+    pc[0].s.state_write_at(StateKey { plugin: P, lab: None, key: "draft" }, &decl, Write::Set(json!("as version 2 keeps it")), 2, 10).unwrap();
+    pc[0].e.note(P, &["draft".to_string()]);
+    pc[0].round(20);
+    pc[1].round(21);
+    pc[1].round(22);
+    assert_eq!(pc[1].get("draft"), json!("as version 1 keeps it"));
+    assert_eq!(pc[1].e.index.too_new.len(), 1);
+    // Noted with the index, which is what is kept across a restart.
+    assert_eq!(Index::from_json(&pc[1].e.index.to_json()), pc[1].e.index);
+    pc[1].restart();
+    pc[1].round(23);
+    assert_eq!(pc[1].get("draft"), json!("as version 1 keeps it"), "still version 1 here: not asked for again");
+    // OFFICE's plugin is updated: with no write of the key on either side, the block is asked
+    // for again and taken. Its own value is still as version 1 keeps it, so HOME's waits for a
+    // page of the plugin to bring that one up and merge the two (`@import/`), as an import's does.
+    set(&mut pc[1], 2);
+    pc[1].round(30);
+    assert!(pc[1].e.index.too_new.is_empty());
+    let waiting = crate::svc::storage::held_entries(Some(&pc[1].get("@import/draft")));
+    assert_eq!(waiting.iter().map(|e| (e["v"].clone(), e["value"].clone())).collect::<Vec<_>>(), [(json!(2), json!("as version 2 keeps it"))]);
 }

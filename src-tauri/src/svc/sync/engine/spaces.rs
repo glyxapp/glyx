@@ -300,7 +300,8 @@ impl Engine {
                 let bytes = |k: &str| -> Option<[u8; 32]> { crypto::unb64(given.get(k)?.as_str()?)?.try_into().ok() };
                 let (Some(key), Some(names)) = (bytes("key").map(SpaceKey), bytes("names")) else { continue };
                 // The earlier generations, sealed with this one's key.
-                let mut known: BTreeMap<u32, SpaceKey> = self.spaces.held.get(&id).map(|k| k.epochs.clone()).unwrap_or_default();
+                let held: BTreeMap<u32, SpaceKey> = self.spaces.held.get(&id).map(|k| k.epochs.clone()).unwrap_or_default();
+                let mut known = held.clone();
                 if let Some(past) = doc["past"].as_str().and_then(crypto::unb64).and_then(|b| key.open(&format!("past:{id}/{n}"), &b)) {
                     let earlier: Value = serde_json::from_slice(&past).unwrap_or(Value::Null);
                     for (g, k) in earlier.as_object().into_iter().flatten() {
@@ -310,13 +311,25 @@ impl Engine {
                     }
                 }
                 let mark = |k: &SpaceKey| self.keys.digest(&json!(crypto::b64(&k.0)));
-                // The first generation: the one the list names. A later one: vouched for by the
-                // newest one before it this computer knows.
-                let first_ok = known.iter().next().map_or(mark(&key) == first_mark, |(_, k)| mark(k) == first_mark);
+                // The first generation: the one the list names. A later one: vouched for by a
+                // holder of an earlier one. A computer in the space already takes that word from
+                // any earlier generation it holds itself, and from none it was only handed with
+                // this one (`past`). Held to the newest one before it, two computers changing the
+                // members at once each made a generation on the one before, and whoever took one
+                // refused the other: everything its maker then wrote stayed unread by the rest.
+                // And with `past` counted, a member of the group outside the space could hand a
+                // made-up earlier key with a generation of its own, vouch with that, and be read to.
+                // A computer new to the space has only what comes with the generation, as before.
+                let lowest = if held.is_empty() { known.iter().next() } else { held.iter().next() };
+                let first_ok = lowest.map_or(mark(&key) == first_mark, |(_, k)| mark(k) == first_mark);
                 let proof = doc["proof"].as_str().and_then(crypto::unb64);
-                let vouched = match known.range(..n).next_back() {
-                    None => mark(&key) == first_mark,
-                    Some((_, prev)) => proof.as_deref() == Some(&crypto::vouch(prev, &key)[..]),
+                let says = |prev: &SpaceKey| proof.as_deref() == Some(&crypto::vouch(prev, &key)[..]);
+                let vouched = if held.is_empty() {
+                    known.range(..n).next_back().map_or(mark(&key) == first_mark, |(_, prev)| says(prev))
+                } else if held.range(..n).next().is_none() {
+                    mark(&key) == first_mark
+                } else {
+                    held.range(..n).any(|(_, prev)| says(prev))
                 };
                 if !first_ok || !vouched {
                     log::warn!("sync: generation {n} of a space came with no word of a holder of the one before; not taken");

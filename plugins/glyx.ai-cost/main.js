@@ -94,7 +94,7 @@ async function openai(fetch, key, range) {
   return out;
 }
 
-async function load({ config, fetch, now = Date.now() }) {
+async function load({ config, fetch, prev, now = Date.now() }) {
   const range = rangeOf(now);
   const want = [];
   if (config.anthropicKey) want.push(["anthropic", anthropic(fetch, config.anthropicKey, range)]);
@@ -103,7 +103,11 @@ async function load({ config, fetch, now = Date.now() }) {
   const done = await Promise.allSettled(want.map((w) => w[1]));
   const out = { at: now, range, providers: {} };
   done.forEach((d, i) => {
-    out.providers[want[i][0]] = d.status === "fulfilled" ? d.value : { error: String(d.reason?.message || d.reason) };
+    // One that failed keeps the days read of it before, with why it failed: left out, a
+    // provider's failed request took its dollars off "this month" until its next answer.
+    const had = prev?.providers?.[want[i][0]];
+    const failed = { ...(had?.rows ? { rows: had.rows, asOf: had.asOf ?? prev.at } : {}), error: String(d.reason?.message || d.reason) };
+    out.providers[want[i][0]] = d.status === "fulfilled" ? d.value : failed;
   });
   // Every provider failed: the error, so the host keeps the last good data and says why.
   if (Object.values(out.providers).every((p) => p.error)) throw new Error(Object.values(out.providers).map((p) => p.error).join(" · "));
@@ -174,7 +178,7 @@ function draw(data, cfg) {
   document.getElementById("facts").textContent = facts.join(" · ");
   // Per provider, with its error when it failed.
   document.getElementById("prov").replaceChildren(...Object.entries(data.providers).map(([name, p]) =>
-    el("span", `pv ${name}${p.error ? " err" : ""}`, el("i"), `${name === "anthropic" ? "Anthropic" : "OpenAI"} `, el("b", "", p.error ? "!" : usd(s.month[name]))),
+    el("span", `pv ${name}${p.error ? " err" : ""}`, el("i"), `${name === "anthropic" ? "Anthropic" : "OpenAI"} `, el("b", "", p.error && !p.rows ? "!" : usd(s.month[name]))),
   ).map((n, i) => {
     const p = Object.values(data.providers)[i];
     if (p.error) n.title = p.error;

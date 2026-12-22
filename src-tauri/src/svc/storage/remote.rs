@@ -405,7 +405,8 @@ impl Storage {
                     }
                     // Whichever loses is kept here, on the computer that saw both: this one's
                     // when the other's is later, the other's when this one's stands.
-                    if plain && how == Take::Merge && differs && same_version {
+                    let kept_lost = plain && how == Take::Merge && differs && same_version;
+                    if kept_lost {
                         let (value, t) = if take { (mine.clone().unwrap_or(Value::Null), mine_t) } else { (theirs.clone(), s.t) };
                         m.insert(lost.clone(), json!({ "value": value, "t": t, "at": now, "mine": take }));
                         out.lost = take;
@@ -415,8 +416,11 @@ impl Storage {
                     let (outcome, written) = merge_in(m, key, decl, &inc, MergeOpts { take, newest, dry: false }, now)?;
                     out.held = outcome == Outcome::Held;
                     out.newer = outcome == Outcome::TooNew;
+                    // Nothing of the value changed (this computer's stands), but the other's was
+                    // just kept beside it: that is to save too, or it was in memory alone and
+                    // gone at the next start.
                     if written.is_none() {
-                        return Ok((out.clone(), out.held));
+                        return Ok((out.clone(), out.held || kept_lost));
                     }
                 }
             }

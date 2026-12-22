@@ -127,3 +127,19 @@ test("ai cost: the glance: this month in dollars, against the budget", async () 
   assert.ok(g.progress >= 0 && g.progress <= 100);
   assert.equal(run("glanceOf")({ none: true }, {}), null);
 });
+
+test("ai cost: a provider that fails keeps the days read of it before, with why it failed", async () => {
+  const { run } = load();
+  const config = { anthropicKey: "a", openaiKey: "o" };
+  const first = plain(await run("load")({ config, fetch: network().fetch, now: NOW }));
+  const month = (d) => plain(run("sums")(d, NOW)).month;
+  const whole = month(first);
+  assert.ok(whole.openai > 0 && whole.anthropic > 0);
+  // OpenAI's request fails: read as nothing, its dollars left "this month".
+  const half = plain(await run("load")({ config, fetch: network({ openai: 500 }).fetch, now: NOW }));
+  assert.equal(month(half).openai, 0);
+  const kept = plain(await run("load")({ config, fetch: network({ openai: 500 }).fetch, prev: first, now: NOW }));
+  assert.match(kept.providers.openai.error, /500/);
+  assert.equal(kept.providers.openai.asOf, first.at);
+  assert.deepEqual(month(kept), whole);
+});

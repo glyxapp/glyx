@@ -31,6 +31,7 @@ const STR = {
   today: { en: "today", vi: "hôm nay" },
   noPrice: { en: "No price", vi: "Không có giá" },
   oldPrice: { en: "Price of {when}: it could not be read just now", vi: "Giá lúc {when}: vừa rồi không đọc được" },
+  tooMany: { en: "Only {n} held on that day", vi: "Ngày đó chỉ đang giữ {n}" },
   unknown: { en: "Symbol not found", vi: "Không tìm thấy mã này" },
   empty: { en: "Add what you hold: open the app, or type dt: buy 100 FPT 95k in the command palette", vi: "Thêm tài sản: mở ứng dụng, hoặc gõ dt: mua 100 FPT 95k trong bảng lệnh" },
   asOf: { en: "{when} · DNSE, Yahoo, vang.today", vi: "{when} · DNSE, Yahoo, vang.today" },
@@ -641,6 +642,10 @@ host.commands?.on("add", async ({ text }) => {
   const cfg = bookCfg(widget.config || {}, widget.state);
   const item = parseCommand(text, cfg);
   if (item.error) return { ok: false, say: item.error };
+  // A sale of more than is held, as the form refuses it: the book sold what there was and the
+  // command said "sold", the rest of the quantity typed gone without a word.
+  const short = B.shortOf([...(cfg.holdings || []), item], item);
+  if (short != null) return { ok: false, say: T("tooMany", { n: qtyText(short) }) };
   try {
     await widget.state.txns.insert(item);
   } catch (e) {

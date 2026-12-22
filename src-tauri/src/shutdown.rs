@@ -32,6 +32,10 @@ fn save(app: &AppHandle) {
     state.keys.save();
     state.alarms.flush();
     state.ai.save();
+    // What widgets removed a moment ago stored goes to the trash before the save, as when Glyx
+    // exits by itself (main.rs): Windows may end the process before that is reached, and their
+    // keys then stayed in the data file, of no widget and in no trash.
+    state.trash_due(true);
     for left in (0..3).rev() {
         match state.storage.flush() {
             Ok(()) => break,

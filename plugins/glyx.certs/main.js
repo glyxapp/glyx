@@ -163,9 +163,12 @@ async function load({ config, fetch, prev, now = Date.now() }) {
       cert = wild ? pickCert(wild, h, now) : null;
       if (!wild) list = null;
     }
+    // The registry did not answer (or says no date now): the domain's end as last read, while
+    // that is still to come. One failed request took the date away, and its warning with it.
+    const until = before.get(h)?.domainEnds > now ? before.get(h).domainEnds : null;
     // crt.sh did not answer: what it said last time, while that certificate is still valid.
     const kept = !list && before.get(h)?.cert?.ends > now ? before.get(h).cert : null;
-    rows.push({ name: h, domain, cert: cert || kept || null, certError: cert || kept ? "" : list ? T("noCert") : T("notLogged"), domainEnds: ends.get(domain) ?? null });
+    rows.push({ name: h, domain, cert: cert || kept || null, certError: cert || kept ? "" : list ? T("noCert") : T("notLogged"), domainEnds: ends.get(domain) ?? until });
   }
   return { at: now, rows };
 }

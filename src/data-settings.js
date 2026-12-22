@@ -666,9 +666,10 @@ export function dataPage(ctx) {
         return env.notify(err?.message || String(err));
       }
     }
-    // glyx.yml changed: later saves from here start from it.
-    const fresh = await readHead(env);
-    if (fresh) s.rev = fresh.rev;
+    // glyx.yml changed, and what Settings read of it is left as it was read: a Save from here
+    // then meets the file changed, and asks before it writes its tray and pills over the ones
+    // the restore just put back (app-settings.js `retry`). Given the new revision alone, the
+    // Save went over them without a word.
     build();
   }
 

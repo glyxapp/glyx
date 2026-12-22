@@ -89,6 +89,7 @@ test("certs: a load: Cert Spotter first, crt.sh one request at a time when it fa
   let most = 0;
   let spotDown = false;
   let crtDown = false;
+  let rdapDown = false;
   const fetch = async (url) => {
     asked.push(url);
     const u = new URL(url);
@@ -106,7 +107,7 @@ test("certs: a load: Cert Spotter first, crt.sh one request at a time when it fa
       // crt.sh finds www.glyx.org only through *.glyx.org.
       return { status: 200, text: q === "glyx.org" || q === "*.glyx.org" ? CRT : "[]" };
     }
-    if (url.includes("publicinterestregistry")) return { status: 200, text: RDAP };
+    if (url.includes("publicinterestregistry")) return rdapDown ? { status: 502, text: "" } : { status: 200, text: RDAP };
     return { status: 404, text: "" };
   };
   const config = { domains: ["glyx.org", "www.glyx.org", "glyx.org", "tool.io", "nope"] };
@@ -131,6 +132,12 @@ test("certs: a load: Cert Spotter first, crt.sh one request at a time when it fa
   assert.equal(again.rows[0].cert.ends, data.rows[0].cert.ends);
   assert.equal(again.rows[0].certError, "");
   assert.equal(again.rows[2].certError, "The certificate logs did not answer");
+  // The registry down too: the domain's end as last read stays, and its warning with it; with
+  // nothing read before there is none to keep.
+  rdapDown = true;
+  const dark = plain(await run("load")({ config, fetch, prev: data, now: NOW }));
+  assert.equal(dark.rows[0].domainEnds, data.rows[0].domainEnds);
+  assert.equal(plain(await run("load")({ config, fetch, now: NOW })).rows[0].domainEnds, null);
 });
 
 test("certs: reminders at the start of the warning window, each end once", () => {

@@ -146,7 +146,9 @@ fn page_response(body: Vec<u8>, rel: &str, csp: &str) -> Response<Vec<u8>> {
         .header("permissions-policy", "autoplay=()")
         // No name looked up ahead for the page's links (`<a href>`, `<link rel=dns-prefetch>`):
         // CSP does not govern those lookups, and a name can carry what the page read to that
-        // domain's name server. "off" here cannot be turned on again by the page. WebRTC, which
+        // domain's name server. "off" here cannot be turned on again by the page. It does not
+        // cover `<link rel=preconnect>` nor `<link rel=prerender>`, which open a connection to
+        // the host they name (measured: docs/DESIGN.md §12, "not closed"). WebRTC, which
         // CSP does not govern either, loses UDP (STUN) by the browser arguments in tauri.conf.json;
         // a TURN server over TCP is still within its reach.
         .header("x-dns-prefetch-control", "off")

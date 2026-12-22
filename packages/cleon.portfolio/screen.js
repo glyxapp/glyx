@@ -1531,17 +1531,8 @@ const PortfolioScreen = (() => {
     // A sale of more than was held then: said, not saved (the book would sell only what there was).
     const list = (view.cfg.holdings || []).filter((r) => r.id !== f.id);
     list.push(item);
-    if (side === "sell") {
-      const key = Bk.keyOf(item);
-      const upTo = Bk.txnsOf(list).filter((x) => x.key === key && (!item.date || !x.date || x.date <= item.date));
-      const p = Bk.empty();
-      let short = null;
-      for (const x of upTo) {
-        if (x.t === item && x.qty > p.qty + 1e-9) short = p.qty;
-        Bk.apply(p, x, null);
-      }
-      if (short != null) return fail("fTooMany", "qty", { n: qtyText(short) });
-    }
+    const short = Bk.shortOf(list, item);
+    if (short != null) return fail("fTooMany", "qty", { n: qtyText(short) });
     // The table checks it as the host will (a field too long, a date that is none), then saves it.
     const txns = view.state?.txns;
     const why = txns?.check(item);

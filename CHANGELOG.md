@@ -21,6 +21,8 @@ All notable changes to Glyx. The release workflow publishes the section of a ver
 - A file in a shared data folder could make Glyx read, and later delete, a file outside that folder by naming it as a piece of a widget's data.
 - *Send on LAN*: a device that opened connections and sent nothing could keep every one of them, so no phone or paired computer could send until Glyx was started again.
 - A widget's page could keep the others' last saves from being waited for when Glyx quits, and make the cards after it on the page disappear at the next reload, by sending the dashboard values it does not expect.
+- Sync: a computer of the group that is not in a space could hand that space's computers a key of its own, and then read what they wrote in it.
+- Sync server: a sign-in with a provider on the account page belongs to the browser it began in. Its link, passed on to someone else, could have had them make an account tied to the sender's sign-in.
 - *Send on LAN*: *Stop sharing* also stops a download already under way. A device that asked to send and hung up, over and over, can no longer fill the screen with questions, and *Accept* on a question nobody waits for any more says so. Pairing that you cancel on the computer that asked is undone on the other one too.
 - A widget asking for a permission you turned off opens one question at a time, not one per call.
 - *Settings › Sync*: the invite code or recovery key you typed to join stayed in its field, and *Leave…* showed the form again with it in clear. It is cleared once you are in.
@@ -65,6 +67,19 @@ All notable changes to Glyx. The release workflow publishes the section of a ver
 - A backup of widget data taken before a delete, promised for 30 days, could be removed days later by another computer that shares the config folder, or be written over by a save in the same second.
 - *Settings* search finds the *Sync* and *Permissions* pages by their names.
 - *Data & backups*: double-clicking *Save* on a new row of a table added it twice.
+- Sync: two computers changing who is in a space at the same moment left the others unable to read what one of them wrote from then on.
+- Sync: a change written by a newer version of a widget is picked up once the widget is updated here. It waited until either computer changed that data again.
+- Sync: the other computer's version of a text both changed, kept for you to bring back, was gone after Glyx was started again.
+- *Certificates*, *Football*, *AI cost*: one failed request no longer takes away a domain's end date, a team's next match (and its reminder) or a provider's spending.
+- *Portfolio*: selling more than you hold is refused in the command too. It sold what there was and said nothing.
+- *RSS*: the *Tuoi Tre News* feed moved to another address and stopped loading.
+- A widget described by data alone asked its address with numbers written for reading (`hitsPerPage=1,000`).
+- *Agenda*: a calendar feed that names a time zone like a built-in word no longer breaks that calendar.
+- *Git*: right-clicking a file in a branch's *Content* opened it as the checked-out branch has it. *Blame* works in a repository that uses SHA-256.
+- *Settings* search finds the lines of *Sync* and *Permissions*, and no longer asks the sync server at each letter typed. A *Save* after restoring a widget from the trash asks before it writes its pills over the ones just put back.
+- A damaged data file could end Glyx at each write to a list.
+- *Send on LAN*: two files of the same name sent at once no longer end the transfer.
+- A widget removed just before Windows shuts down keeps its data in the trash.
 - A removed widget's data could end up in neither the trash nor its file when the trash could not be read for a moment, and *Undo* clicked as several removed widgets were going to the trash brought one back empty.
 - *Sealed data*: a recovery key was refused on a computer that had made a key of its own in the meantime, and the sealed files stayed locked. It is taken now, beside the computer's own key.
 - An option kept *Only on this computer* could not be emptied when glyx.yml has a value for it: the shared value came back. A text or a list now stays empty on this computer.

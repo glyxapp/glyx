@@ -315,7 +315,9 @@ function icsRule(v) {
 function icsParse(text) {
   const lines = icsUnfold(text);
   if (!lines.some((l) => /^BEGIN:VCALENDAR\s*$/i.test(l))) throw Object.assign(new Error("not an iCalendar file"), { code: "NOT_ICS" });
-  const cal = { name: "", tz: "", vtz: {}, events: [], zoneCache: new Map() };
+  // The feed's own zones by the name it gives them: a list with no names of its own, so a zone
+  // the feed calls "constructor" is found (or not) as any other, and breaks nothing.
+  const cal = { name: "", tz: "", vtz: Object.create(null), events: [], zoneCache: new Map() };
   const stack = [];
   let ev = null;
   let tz = null;

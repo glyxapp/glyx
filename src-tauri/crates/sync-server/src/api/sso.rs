@@ -10,6 +10,12 @@
 //! DELETE /v1/account/sso/{provider}    page session, fresh                 → { ok }
 //! ```
 //!
+//! A sign-in belongs to the browser it began in: the server gives it a cookie as it leaves for
+//! the provider (`COOKIE`: HttpOnly, SameSite=Lax, ten minutes), and takes the way back, and the
+//! ticket after it, from that browser alone. A ticket was a bearer in a link (`/#sso=…`): someone
+//! who signed in at the provider as themself could send it to another person, whose page then
+//! offered to make an account, connected to the sender's sign-in.
+//!
 //! A session made here is the page's only (lib.rs `web_sessions`). An account made here has a
 //! password as one made anywhere does: the page makes the key from it, as for signing up.
 
@@ -42,23 +48,42 @@ fn provider<'a>(app: &'a App, id: &str) -> Result<(&'a Provider, String), Fail> 
     Ok((p, format!("{}/sso/{}/back", base.trim_end_matches('/'), p.id)))
 }
 
+/// The cookie that says which browser a sign-in began in.
+const COOKIE: &str = "glyx_sso";
+
+/// `Set-Cookie` for a sign-in begun now: read by the server only, sent with the provider's
+/// redirect back (a navigation from another site, which Lax lets through) and with the page's
+/// own calls; over HTTPS only when the server's address is HTTPS.
+fn cookie_for(app: &App, browser: &str) -> String {
+    let secure = if app.cfg.url.as_deref().is_some_and(|u| u.starts_with("https://")) { "; Secure" } else { "" };
+    format!("{COOKIE}={browser}; Path=/; Max-Age={}; HttpOnly; SameSite=Lax{secure}", flow::GOING_MS / 1000)
+}
+
+/// The cookie the browser sent, when it sent one.
+fn browser_of(headers: &HeaderMap) -> Option<String> {
+    let all = headers.get_all("cookie").iter().filter_map(|v| v.to_str().ok());
+    all.flat_map(|v| v.split(';')).filter_map(|c| c.trim().strip_prefix(COOKIE)?.strip_prefix('=').map(str::to_string)).find(|v| !v.is_empty())
+}
+
 /// The browser, sent on: no referrer, nothing cached.
 fn to(url: &str) -> Response {
     (StatusCode::SEE_OTHER, [("location", url), ("referrer-policy", "no-referrer"), ("cache-control", "no-store")]).into_response()
 }
 
-/// Where the provider's page is, with a state, a nonce and a PKCE challenge kept for the way back.
-async fn going(app: &App, p: &Provider, redirect: &str, link: Option<String>) -> Result<String, Fail> {
+/// Where the provider's page is, with a state, a nonce and a PKCE challenge kept for the way
+/// back, and the cookie to give the browser that goes there.
+async fn going(app: &App, p: &Provider, redirect: &str, link: Option<String>) -> Result<(String, String), Fail> {
     let (auth, _) = app.sso.endpoints(p).await.map_err(|e| {
         log::warn!("sso {}: {e}", p.id);
         Fail(StatusCode::BAD_GATEWAY, "PROVIDER", format!("{} cannot be reached now", p.name))
     })?;
     let (state, nonce) = (random_hex(16), random_hex(16));
     let (verifier, challenge) = flow::pkce();
-    if !app.sso.start(state.clone(), Going { provider: p.id.clone(), verifier, nonce: nonce.clone(), link, at: now_ms() }) {
+    let browser = random_hex(16);
+    if !app.sso.start(state.clone(), Going { provider: p.id.clone(), verifier, nonce: nonce.clone(), link, browser: browser.clone(), at: now_ms() }) {
         return Err(Fail(StatusCode::SERVICE_UNAVAILABLE, "BUSY", "too many sign-ins on their way; try again in a while".into()));
     }
-    Ok(flow::authorize_url(&auth, p, redirect, &state, &nonce, &challenge))
+    Ok((flow::authorize_url(&auth, p, redirect, &state, &nonce, &challenge), cookie_for(app, &browser)))
 }
 
 pub(super) async fn go(State(app): Shared, Path(id): Path<String>) -> Response {
@@ -67,7 +92,7 @@ pub(super) async fn go(State(app): Shared, Path(id): Path<String>) -> Response {
         Err(f) => return f.into_response(),
     };
     match going(&app, p, &redirect, None).await {
-        Ok(url) => to(&url),
+        Ok((url, cookie)) => (StatusCode::SEE_OTHER, [("location", url.as_str()), ("referrer-policy", "no-referrer"), ("cache-control", "no-store"), ("set-cookie", cookie.as_str())]).into_response(),
         Err(_) => to("/#sso-error=provider"),
     }
 }
@@ -78,10 +103,14 @@ fn linked(app: &App, issuer: &str, sub: &str) -> Option<String> {
     store.accounts.values().find(|a| a.sso.iter().any(|l| l.issuer == issuer && l.sub == sub)).map(|a| a.login.clone())
 }
 
-pub(super) async fn back(State(app): Shared, Path(id): Path<String>, Query(q): Query<HashMap<String, String>>) -> Response {
+pub(super) async fn back(State(app): Shared, Path(id): Path<String>, headers: HeaderMap, Query(q): Query<HashMap<String, String>>) -> Response {
     let Some(going) = q.get("state").and_then(|s| app.sso.take_going(s)).filter(|g| g.provider == id) else {
         return to("/#sso-error=expired");
     };
+    // Back in another browser than it began in (the link passed on): not that browser's to end.
+    if browser_of(&headers).as_deref() != Some(going.browser.as_str()) {
+        return to("/#sso-error=expired");
+    }
     if q.contains_key("error") {
         return to("/#sso-error=cancelled");
     }
@@ -112,13 +141,15 @@ pub(super) async fn back(State(app): Shared, Path(id): Path<String>, Query(q): Q
         }
         return to(&format!("/#sso-linked={}", p.id));
     }
-    let ticket = app.sso.ticket(Back { provider: p.id.clone(), issuer: p.issuer.clone(), sub, email, at: now_ms() });
+    let ticket = app.sso.ticket(Back { provider: p.id.clone(), issuer: p.issuer.clone(), sub, email, browser: going.browser, at: now_ms() });
     to(&format!("/#sso={ticket}"))
 }
 
-fn ticket(app: &App, v: &Value) -> Result<(String, Back), Fail> {
+/// The ticket the page holds, for the browser the sign-in began in; from any other, as one run out.
+fn ticket(app: &App, headers: &HeaderMap, v: &Value) -> Result<(String, Back), Fail> {
     let t = text(v, "ticket").to_string();
-    let back = app.sso.peek(&t).ok_or_else(|| Fail(StatusCode::UNAUTHORIZED, "SSO_EXPIRED", "that sign-in has run out; start it again".into()))?;
+    let back = app.sso.peek(&t).filter(|b| browser_of(headers).as_deref() == Some(b.browser.as_str()));
+    let back = back.ok_or_else(|| Fail(StatusCode::UNAUTHORIZED, "SSO_EXPIRED", "that sign-in has run out; start it again".into()))?;
     Ok((t, back))
 }
 
@@ -130,7 +161,7 @@ pub(super) async fn session(State(app): Shared, ConnectInfo(from): ConnectInfo<S
     if !app.may_guess(who, false) {
         return Err(slow_down().into());
     }
-    let (t, back) = ticket(&app, &v)?;
+    let (t, back) = ticket(&app, &headers, &v)?;
     let Some(login) = linked(&app, &back.issuer, &back.sub) else {
         let name = app.cfg.sso.iter().find(|p| p.id == back.provider).map(|p| p.name.clone());
         return Ok(Json(json!({ "account": false, "email": back.email, "provider": name, "signup": app.cfg.signup })));
@@ -146,7 +177,7 @@ pub(super) async fn signup(State(app): Shared, ConnectInfo(from): ConnectInfo<So
     if !app.cfg.signup {
         return Err(denied("SIGNUP_CLOSED", "this server takes no new accounts"));
     }
-    let (t, back) = ticket(&app, &v)?;
+    let (t, back) = ticket(&app, &headers, &v)?;
     if linked(&app, &back.issuer, &back.sub).is_some() {
         return Err(Fail(StatusCode::CONFLICT, "LINKED", "that sign-in has an account already".into()));
     }
@@ -170,11 +201,12 @@ pub(super) async fn signup(State(app): Shared, ConnectInfo(from): ConnectInfo<So
 }
 
 /// Where the page sends the browser to connect a provider to the signed-in account.
-pub(super) async fn link(State(app): Shared, headers: HeaderMap, body: Bytes) -> Result<Json<Value>, Fail> {
+pub(super) async fn link(State(app): Shared, headers: HeaderMap, body: Bytes) -> Result<Response, Fail> {
     let login = web_bearer(&app, &headers, true)?;
     let v = parse(&body)?;
     let (p, redirect) = provider(&app, text(&v, "provider"))?;
-    Ok(Json(json!({ "go": going(&app, p, &redirect, Some(login)).await? })))
+    let (go, cookie) = going(&app, p, &redirect, Some(login)).await?;
+    Ok(([("set-cookie", cookie)], Json(json!({ "go": go }))).into_response())
 }
 
 pub(super) async fn unlink(State(app): Shared, headers: HeaderMap, Path(id): Path<String>) -> Result<Json<Value>, Fail> {

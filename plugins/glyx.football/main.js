@@ -115,8 +115,9 @@ function teamMatches(fixtures, results, league, now) {
 /** ESPN's day for a time: the date in UTC, "20261128". */
 const espnDay = (t) => new Date(t).toISOString().slice(0, 10).replace(/-/g, "");
 
-async function load({ config, fetchJson, now = Date.now() }) {
+async function load({ config, fetchJson, prev, now = Date.now() }) {
   const teams = (config.teams || []).filter((t) => String(t?.name || "").trim());
+  const before = new Map((prev?.teams || []).filter((t) => t.id).map((t) => [String(t.id), t]));
   const lists = new Map();
   const listOf = (league) => {
     if (!lists.has(league)) lists.set(league, fetchJson(`${API}/${league}/teams`, { cacheTtl: "1d" }));
@@ -133,7 +134,14 @@ async function load({ config, fetchJson, now = Date.now() }) {
         fetchJson(`${base}?fixture=true`, { cacheTtl: "5m" }).catch(() => null),
         fetchJson(base, { cacheTtl: "10m" }).catch(() => null),
       ]);
-      return { query, league, id: String(team.id), name: team.displayName, short: team.shortDisplayName || team.displayName, logo: logoOf(team), ...teamMatches(fixtures, results, league, now) };
+      const found = teamMatches(fixtures, results, league, now);
+      // A half of the schedule that did not come keeps what was read of it before: the match to
+      // come while it is still to come, the last result. Read as none, one failed request said
+      // "no match", and the reminder set for the match was taken away.
+      const had = before.get(String(team.id));
+      if (!fixtures && !found.next && had?.next?.at > now - 3 * HOUR) found.next = had.next;
+      if (!results && !found.last && had?.last) found.last = had.last;
+      return { query, league, id: String(team.id), name: team.displayName, short: team.shortDisplayName || team.displayName, logo: logoOf(team), ...found };
     } catch (e) {
       return { query, league, error: String(e?.message || e) };
     }

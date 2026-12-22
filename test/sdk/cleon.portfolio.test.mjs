@@ -470,3 +470,21 @@ test("portfolio: a reading that fails keeps the price and the rate read before, 
   const none = plain(await run("load")({ config: {}, view: held, ...down, prev: null }));
   assert.equal(none.quotes["yahoo:BTC-USD"].error, "HTTP 429");
 });
+
+test("book: a sale of more than was held then is told, by the form and by the command alike", () => {
+  const { run } = load();
+  const short = (list, item) => run("PortfolioBook.shortOf")(list, item);
+  const buy = { symbol: "FPT", source: "vn", qty: 100, cost: 95000, date: "2026-11-01" };
+  const sell = (qty, date) => ({ symbol: "FPT", source: "vn", side: "sell", qty, cost: 99000, date });
+  const ok = sell(100, "2026-11-10");
+  assert.equal(short([buy, ok], ok), null);
+  const more = sell(150, "2026-11-10");
+  assert.equal(short([buy, more], more), 100);
+  // Before the buy: nothing was held then.
+  const early = sell(10, "2026-10-01");
+  assert.equal(short([buy, early], early), 0);
+  // A buy is no sale; another symbol's holding does not count.
+  assert.equal(short([buy], buy), null);
+  const other = { symbol: "VNM", source: "vn", side: "sell", qty: 1, cost: 1, date: "2026-11-10" };
+  assert.equal(short([buy, other], other), 0);
+});

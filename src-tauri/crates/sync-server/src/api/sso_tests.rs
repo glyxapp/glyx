@@ -89,6 +89,8 @@ struct Host {
     dir: std::path::PathBuf,
     /// The test provider's address.
     base: String,
+    /// The browser's cookie: what the server last set, sent with every call after (`call`).
+    cookie: Mutex<Option<String>>,
 }
 
 impl Drop for Host {
@@ -126,7 +128,7 @@ impl Host {
             Provider { id: "oidc".into(), name: "Work".into(), issuer, client_id: "client-1".into(), secret: "s3cret".into(), kind: crate::sso::Kind::Oidc }
         }];
         let running = runtime.block_on(serve(cfg)).unwrap();
-        Host { addr: running.addr, runtime, running: Some(running), seen, dir, base }
+        Host { addr: running.addr, runtime, running: Some(running), seen, dir, base, cookie: Mutex::default() }
     }
 
     fn call(&self, method: &str, path: &str, session: Option<&str>, body: Option<Value>) -> Answer {
@@ -140,7 +142,13 @@ impl Host {
             if let Some(b) = body {
                 req = req.header("content-type", "application/json").body(b.to_string());
             }
+            if let Some(c) = self.cookie.lock().unwrap().clone() {
+                req = req.header("cookie", c);
+            }
             let res = req.send().await.unwrap();
+            if let Some(set) = res.headers().get("set-cookie").and_then(|v| v.to_str().ok()) {
+                *self.cookie.lock().unwrap() = set.split(';').next().map(str::to_string);
+            }
             let status = res.status().as_u16();
             let location = res.headers().get("location").and_then(|v| v.to_str().ok()).unwrap_or("").to_string();
             (status, location, res.json().await.unwrap_or(Value::Null))
@@ -267,4 +275,31 @@ fn github_signs_in_by_its_numeric_id_and_offers_its_primary_verified_email() {
     assert_eq!(sent["scope"], "read:user user:email");
     assert!(to.starts_with(&format!("{}/login/oauth/authorize?", host.provider_base())));
     assert_eq!(host.call("GET", &format!("/sso/oidc/back?state={}&code=bad", sent["state"]), None, None).1, "/#sso-error=provider");
+}
+
+#[test]
+fn a_sign_in_is_the_browsers_it_began_in() {
+    let host = Host::start("browser");
+    // The cookie the server gives as the browser leaves for the provider: its own to read only.
+    let url = format!("http://{}/sso/oidc", host.addr);
+    let set = host.runtime.block_on(async { crate::sso::client().get(url).send().await.unwrap().headers().get("set-cookie").unwrap().to_str().unwrap().to_string() });
+    assert!(set.starts_with("glyx_sso=") && set.contains("HttpOnly") && set.contains("SameSite=Lax") && set.contains("Max-Age=600"), "{set}");
+    // Someone signs in at the provider as themself, and passes the ticket's link on.
+    let t = ticket(&host.sign_in_there("mallory", "mallory@example.com", "/sso/oidc"));
+    let mine = host.cookie.lock().unwrap().take();
+    // Another browser (no cookie, or one of its own sign-in): the ticket is as one run out.
+    let body = json!({ "ticket": t, "login": "victim", "auth": auth(5), "kdf": kdf() });
+    assert_eq!(host.call("POST", "/v1/sso/session", None, Some(json!({ "ticket": t }))).2["code"], "SSO_EXPIRED");
+    assert_eq!(host.call("POST", "/v1/sso/signup", None, Some(body.clone())).2["code"], "SSO_EXPIRED");
+    *host.cookie.lock().unwrap() = Some("glyx_sso=0123456789abcdef0123456789abcdef".into());
+    assert_eq!(host.call("POST", "/v1/sso/signup", None, Some(body)).2["code"], "SSO_EXPIRED");
+    // The browser it began in still takes it up.
+    *host.cookie.lock().unwrap() = mine;
+    assert_eq!(host.call("POST", "/v1/sso/session", None, Some(json!({ "ticket": t }))).2["account"], json!(false));
+    // The way back from the provider, in another browser than the one that left for it: nothing.
+    let (_, to, _) = host.call("GET", "/sso/oidc", None, None);
+    let sent: HashMap<String, String> = reqwest::Url::parse(&to).unwrap().query_pairs().into_owned().collect();
+    *host.seen.lock().unwrap() = Seen { nonce: sent["nonce"].clone(), challenge: sent["code_challenge"].clone(), sub: "mallory".into(), email: "mallory@example.com".into() };
+    *host.cookie.lock().unwrap() = None;
+    assert_eq!(host.call("GET", &format!("/sso/oidc/back?state={}&code=good", sent["state"]), None, None).1, "/#sso-error=expired");
 }

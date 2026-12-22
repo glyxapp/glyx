@@ -144,3 +144,29 @@ test("football: kick-off in your zone, how long until it, in Vietnamese; the gla
   assert.equal(live.text, "2-1");
   assert.equal(live.sub, "Man Utd – Brentford\n67'");
 });
+
+test("football: a schedule that does not come keeps the match and the result read before", async () => {
+  const { run } = load();
+  let down = false;
+  const fetchJson = async (url) => {
+    if (url.endsWith("/eng.1/teams")) return fx("teams");
+    if (url.includes("/schedule")) {
+      if (down) throw new Error("HTTP 503");
+      return fx(url.includes("fixture=true") ? "fixtures" : "results");
+    }
+    return { events: [] };
+  };
+  const config = { teams: [{ name: "man utd", league: "eng.1" }], leagues: [] };
+  const now = Date.UTC(2026, 10, 25, 21);
+  const first = plain(await run("load")({ config, fetchJson, now }));
+  assert.ok(first.teams[0].next && first.teams[0].last);
+  down = true;
+  // Read as "no match", the reminder for it was taken away.
+  const none = plain(await run("load")({ config, fetchJson, now }));
+  assert.equal(none.teams[0].next, null);
+  const kept = plain(await run("load")({ config, fetchJson, prev: first, now }));
+  assert.deepEqual([kept.teams[0].next.id, kept.teams[0].last.id], [first.teams[0].next.id, first.teams[0].last.id]);
+  // Long after its kick-off the match kept is no longer the next one.
+  const later = plain(await run("load")({ config, fetchJson, prev: first, now: first.teams[0].next.at + 4 * 3600000 }));
+  assert.equal(later.teams[0].next, null);
+});

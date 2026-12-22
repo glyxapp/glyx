@@ -253,3 +253,22 @@ test("a request with a secret is the widget's own, and a new secret loads again 
   q.reply(await q.next("config"), config);
   assert.equal((await q.next("source.peek")).args.shared, true);
 });
+
+test("a number filled into the address or a header is written as it is, not as the card shows it", async () => {
+  const p = page({
+    name: "Search",
+    source: { url: "https://api.example.com/search?hitsPerPage={limit}&q={query}", headers: { "X-Limit": "{limit}" } },
+    glance: { value: "$.total", label: "{query}" },
+  });
+  p.send({ event: "refresh", data: "init" });
+  p.reply(await p.next("config"), { limit: 1000, query: "a b&c" });
+  p.reply(await p.next("source.peek"), { ...empty, data: { total: 41234567 }, at: Date.now() - 60000 });
+  p.reply(await p.next("source.claim"), { decision: "run", lease: "L1", every: 21600000 });
+  const fetch = await p.next("fetch");
+  // Shown, the option asked for `hitsPerPage=1,000` (the comma encoded), and sent "1,000" in the header.
+  assert.equal(fetch.args.url, "https://api.example.com/search?hitsPerPage=1000&q=a%20b%26c");
+  assert.deepEqual(fetch.args.headers, { "X-Limit": "1000" });
+  // On the card the number is still shown grouped.
+  await frames();
+  assert.equal(p.byId("value").textContent, "41,234,567");
+});

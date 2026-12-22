@@ -36,6 +36,7 @@
       "tinhte.vn",
       "tuoitre.vn",
       "tuoitrenews.vn",
+      "news.tuoitre.vn",
       "viblo.asia",
       "vietnamnet.vn",
       "vietstock.vn",
@@ -211,7 +212,7 @@
         { "value": "https://thethao247.vn/trang-chu.rss", "label": "Thể Thao 247", "detail": { "en": "Vietnam", "vi": "Việt Nam" } },
         { "value": "https://bongda24h.vn/RSS/1.rss", "label": "Bóng đá 24h", "detail": { "en": "Vietnam", "vi": "Việt Nam" } },
         { "value": "https://e.vnexpress.net/rss/news.rss", "label": "VnExpress International", "detail": { "en": "Vietnam", "vi": "Việt Nam" } },
-        { "value": "https://tuoitrenews.vn/rss", "label": "Tuoi Tre News", "detail": { "en": "Vietnam", "vi": "Việt Nam" } }
+        { "value": "https://news.tuoitre.vn/rss", "label": "Tuoi Tre News", "detail": { "en": "Vietnam", "vi": "Việt Nam" } }
       ],
       "when": {
         "source": "feeds"

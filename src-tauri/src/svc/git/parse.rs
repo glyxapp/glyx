@@ -376,7 +376,9 @@ pub fn blame(out: &[u8], max: usize) -> Blame {
             continue;
         }
         let first = line.split(' ').next().unwrap_or("");
-        if first.len() == 40 && first.bytes().all(|c| c.is_ascii_hexdigit()) {
+        // A commit's id: 40 hex digits, or 64 in a repository that names its objects by SHA-256
+        // (its blame had no line: none of them was taken for an id).
+        if matches!(first.len(), 40 | 64) && first.bytes().all(|c| c.is_ascii_hexdigit()) {
             cur = first.to_string();
             b.commits.entry(cur.clone()).or_default();
             continue;
@@ -472,6 +474,10 @@ mod tests {
         // Past the lines asked for, a commit no line kept is left out.
         let cut = blame(out.as_bytes(), 2);
         assert_eq!((cut.lines.len(), cut.commits.len()), (2, 1));
+        // A repository whose ids are SHA-256: 64 hex digits, read the same.
+        let long = "c".repeat(64);
+        let bl = blame(format!("{long} 1 1 1\nauthor Cat\nauthor-time 300\nsummary Third\nfilename f\n\tone\n").as_bytes(), 10);
+        assert_eq!((bl.lines, bl.commits[&long].author.as_str()), (vec![(long.clone(), "one".to_string())], "Cat"));
     }
 
     #[test]

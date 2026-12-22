@@ -45,17 +45,28 @@ let options = {};
 /** `path` with each "{key}" replaced by that option. */
 const at = (path) => String(path ?? "").replace(/\{([^{}]+)\}/g, (_, k) => show(pick(options, `$.${k}`)));
 
-/** `text` with each "{path}" filled from `data` (a path without "$" is relative to it), else the options. */
-function fill(text, data, encode = (s) => s) {
+/**
+ * `text` with each "{path}" filled from `data` (a path without "$" is relative to it), else the
+ * options. `say`: how a value is written, `show` for what is read on the card, `written` for an
+ * address or a header.
+ */
+function fill(text, data, encode = (s) => s, say = show) {
   if (text == null) return "";
   const s = String(host.t(text));
-  if (/^\$(?:$|[.[])/.test(s)) return show(pick(data, at(s)));
+  if (/^\$(?:$|[.[])/.test(s)) return say(pick(data, at(s)));
   return s.replace(/\{([^{}]+)\}/g, (_, p) => {
     const path = p.startsWith("$") ? p : `$.${p}`;
     const v = pick(data, path);
-    return encode(show(v === undefined && !p.startsWith("$") ? pick(options, path) : v));
+    return encode(say(v === undefined && !p.startsWith("$") ? pick(options, path) : v));
   });
 }
+
+/**
+ * A value as it goes into an address or a header: a number as it is, not as the card shows it.
+ * Shown, an option of 1000 asked for `hitsPerPage=1,000`, and an item's id of 41234567 linked to
+ * `?id=41,234,567`.
+ */
+const written = (v) => (typeof v === "number" ? String(v) : show(v));
 
 function show(v) {
   if (v == null) return "";
@@ -109,7 +120,7 @@ function model(data) {
     }
     out.items = (Array.isArray(list) ? list : []).slice(0, Math.max(1, Math.min(200, Number(c.max) || 50))).map((it) => {
       const row = { title: fill(c.title, it), value: fill(c.value, it), sub: fill(c.sub, it) };
-      const url = fill(c.url, it);
+      const url = fill(c.url, it, (s) => s, written);
       if (/^https?:\/\//i.test(url)) row.url = url;
       return row;
     });
@@ -286,10 +297,10 @@ function request(cfg) {
   // An option at the start of the URL is its base (`{base}/api`), taken as written; elsewhere
   // options are encoded.
   const url = String(src.url || "").replace(/^\{([^{}]+)\}/, (_, k) => String(pick(cfg, `$.${k}`) ?? "").replace(/\/+$/, ""));
-  const full = fill(url, cfg, encodeURIComponent);
+  const full = fill(url, cfg, encodeURIComponent, written);
   const headers = {};
   for (const [k, v] of Object.entries(src.headers || {})) {
-    const value = fill(v, cfg);
+    const value = fill(v, cfg, (s) => s, written);
     if (value.trim()) headers[k] = value;
   }
   return { url: full, headers };

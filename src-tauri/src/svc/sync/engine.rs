@@ -184,13 +184,28 @@ pub struct Index {
     /// with a page that comes after it, which would else be left at the end, and that order
     /// sent over the group's (board.rs `take_board_doc`).
     pub board_order: Option<Value>,
+    /// Blocks left where they are because a later version of their plugin wrote them than this
+    /// computer has, by block name: asked for again once the plugin here is another version
+    /// (`pull`). Kept with the index: the pull is past them, and nothing else would ask.
+    pub too_new: BTreeMap<String, TooNew>,
+}
+
+/// A block a later version of its plugin wrote (`Index::too_new`): whose it is, and the version
+/// of that state this computer's plugin had when it was left.
+#[derive(Debug, Clone, PartialEq)]
+pub struct TooNew {
+    pub plugin: String,
+    pub key: String,
+    pub version: u32,
 }
 
 impl Index {
     pub fn to_json(&self) -> Value {
         let blocks: Map<String, Value> = self.blocks.iter().map(|(n, e)| (n.clone(), json!({ "plugin": e.plugin, "key": e.key, "seq": e.seq, "rev": e.rev, "vector": e.vector }))).collect();
         let replaced: Vec<Value> = self.board_replaced.iter().map(|r| json!({ "key": r.key, "mine": r.mine, "by": r.by, "page": r.page, "how": r.how })).collect();
-        json!({ "cursor": self.cursor, "blocks": blocks, "dashboard": self.dashboard.as_ref().map(|(seq, hash)| json!({ "seq": seq, "hash": hash })), "replaced": replaced, "unfit": self.board_unfit, "order": self.board_order })
+        let newer: Map<String, Value> = self.too_new.iter().map(|(n, t)| (n.clone(), json!({ "plugin": t.plugin, "key": t.key, "v": t.version }))).collect();
+        let dashboard = self.dashboard.as_ref().map(|(seq, hash)| json!({ "seq": seq, "hash": hash }));
+        json!({ "cursor": self.cursor, "blocks": blocks, "dashboard": dashboard, "replaced": replaced, "unfit": self.board_unfit, "order": self.board_order, "newer": newer })
     }
 
     pub fn from_json(v: &Value) -> Self {
@@ -209,7 +224,11 @@ impl Index {
             Some(ReplacedPart { key: r.get("key")?.as_str()?.to_string(), mine: r.get("mine").cloned().unwrap_or(Value::Null), by: r.get("by")?.as_str()?.to_string(), page: r.get("page").and_then(Value::as_str).map(String::from), how })
         });
         let board_unfit = v.get("unfit").and_then(Value::as_object).into_iter().flatten().filter_map(|(n, s)| Some((n.clone(), s.as_u64()?))).collect();
-        Index { cursor: v.get("cursor").and_then(Value::as_u64).unwrap_or(0), blocks: blocks.collect(), dashboard, board_replaced: board_replaced.collect(), board_unfit, board_order: v.get("order").filter(|o| o.is_array()).cloned() }
+        let too_new = v.get("newer").and_then(Value::as_object).into_iter().flatten().filter_map(|(n, t)| {
+            Some((n.clone(), TooNew { plugin: t.get("plugin")?.as_str()?.to_string(), key: t.get("key")?.as_str()?.to_string(), version: u32::try_from(t.get("v")?.as_u64()?).ok()? }))
+        });
+        let order = v.get("order").filter(|o| o.is_array()).cloned();
+        Index { cursor: v.get("cursor").and_then(Value::as_u64).unwrap_or(0), blocks: blocks.collect(), dashboard, board_replaced: board_replaced.collect(), board_unfit, board_order: order, too_new: too_new.collect() }
     }
 }
 
@@ -798,6 +817,19 @@ impl Engine {
             self.take(&c.name, seq, &body, Some(&c.by), now, &mut round);
         }
         self.fetched.clear();
+        // What a later version of its plugin wrote, now that the plugin here is another version
+        // than the one that could not read it: fetched and taken as any block is.
+        let mut versions: HashMap<String, Vec<Decl>> = HashMap::new();
+        let again: Vec<String> = self.index.too_new.iter().filter(|(_, t)| {
+            let decls = versions.entry(t.plugin.clone()).or_insert_with(|| self.storage.decls(&t.plugin));
+            decl_for(&t.key, decls).is_some_and(|d| d.version != t.version)
+        }).map(|(name, _)| name.clone()).collect();
+        for name in again {
+            self.index.too_new.remove(&name);
+            if let Some((body, seq)) = self.transport.get(&name)? {
+                self.take(&name, seq, &body, None, now, &mut round);
+            }
+        }
         if self.spaces.due {
             self.refresh_spaces()?;
         }
@@ -1022,9 +1054,13 @@ impl Engine {
         if taken.newer {
             // Written by a later version of the plugin than this computer has. Left as it is:
             // the index still says the block's number before it, so what this computer writes
-            // of the key meets it (and merges) instead of going over it.
+            // of the key meets it (and merges) instead of going over it. Noted, to be asked for
+            // again once the plugin here is updated: the pull is past it by then, and with no
+            // write of the key on either side the old value stayed here, said to be in sync.
+            self.index.too_new.insert(name.to_string(), TooNew { plugin, key, version: decl.version });
             return;
         }
+        self.index.too_new.remove(name);
         self.allowed.remove(name);
         self.held.retain(|h| h.name != name);
         // The same here as there now: agreed. Else what is here is to send (a merge kept

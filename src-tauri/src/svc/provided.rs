@@ -69,6 +69,8 @@ const TYPING_MS: u64 = super::keys::STEP_SECS * 1000;
 const EVENT_DATA_BYTES: usize = 64 * 1024;
 /// The arguments of a source are a few options.
 const ARGS_BYTES: usize = 4096;
+/// How many feeds (a source of the host's, with its arguments) one plugin's pages use at once.
+const MAX_FEEDS: usize = 200;
 /// A page that went away is remembered this long, so a claim it sent just before is refused.
 const CLOSED_MS: u64 = 60_000;
 
@@ -244,6 +246,11 @@ impl Provided {
         // runner of its widget that never runs anything.
         if inner.closed.contains_key(c.frame) {
             return Err(CallError::new(Code::FrameClosed, "this page was closed"));
+        }
+        // So many of a plugin at once, no more: a key is the page's to make up, each feed keeps
+        // its arguments, and all of them are gone through at every tick of the clock.
+        if !inner.feeds.contains_key(&id) && inner.feeds.keys().filter(|k| k.plugin == id.plugin).count() >= MAX_FEEDS {
+            return Err(CallError::new(Code::QuotaExceeded, format!("a plugin's widgets read at most {MAX_FEEDS} of the host's sources at once")));
         }
         inner.watch(store, c, &id, Want { from, args: host_args, period, keep }, now);
         let f = inner.feeds.get_mut(&id).unwrap();
@@ -723,6 +730,22 @@ mod tests {
         // Back to 1 min 5 min later: what it has is older than that, so it is read at once.
         reply(f.call(&card, "source.peek", args.clone(), t0 + 20 * MIN));
         assert_eq!(f.p.due(t0 + 20 * MIN, true, &none, false).jobs.len(), 1);
+    }
+
+    #[test]
+    fn a_plugin_reads_so_many_of_the_hosts_sources_at_once() {
+        let f = Fixture::new("many");
+        let t0 = 60 * MIN * 1000;
+        let clock = page("glyx.clock", "clock-1", "card:5");
+        let peek = |key: String| json!({ "from": "clock", "source": "main", "key": key, "args": { "tick": "second" } });
+        for i in 0..MAX_FEEDS {
+            f.call(&clock, "source.peek", peek(format!("k{i}")), t0);
+        }
+        // One more is refused; one it has is still its to ask; another plugin has its own count.
+        let more = f.p.call(&f.store, &clock, "source.peek", &peek("one-more".into()), t0);
+        assert!(matches!(more, Err(e) if e.code == Code::QuotaExceeded));
+        f.call(&clock, "source.peek", peek("k0".into()), t0);
+        f.call(&page("glyx.timer", "timer-1", "card:6"), "source.peek", peek("k0".into()), t0);
     }
 
     #[test]

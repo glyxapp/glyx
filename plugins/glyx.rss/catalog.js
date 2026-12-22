@@ -26,7 +26,8 @@ const PAPERS = {
   thethao247: { name: "Thể Thao 247", home: "https://thethao247.vn/trang-chu.rss" },
   bongda24h: { name: "Bóng đá 24h", home: "https://bongda24h.vn/RSS/1.rss" },
   "vnexpress-intl": { name: "VnExpress International", home: "https://e.vnexpress.net/rss/news.rss" },
-  tuoitrenews: { name: "Tuoi Tre News", home: "https://tuoitrenews.vn/rss" },
+  // Its feed moved: tuoitrenews.vn/rss answers with a redirect to this address.
+  tuoitrenews: { name: "Tuoi Tre News", home: "https://news.tuoitre.vn/rss" },
 };
 
 // Sections most papers have, as [paper, feed URL].
@@ -166,7 +167,7 @@ const TOPICS = {
   "lap-trinh": [["viblo", "https://viblo.asia/rss"]],
   english: [
     ["vnexpress-intl", "https://e.vnexpress.net/rss/news.rss"],
-    ["tuoitrenews", "https://tuoitrenews.vn/rss"],
+    ["tuoitrenews", "https://news.tuoitre.vn/rss"],
   ],
 };
 

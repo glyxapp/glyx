@@ -45,7 +45,7 @@ export async function openWidgetSettings(id, env, opts = {}) {
   await current?.done();
   if (current) return;
   const s = await read(env);
-  if (s) current = drawer(id, s, env, opts);
+  if (s && !current) current = drawer(id, s, env, opts); // not a second one, asked for while this one read the file
 }
 
 /**
@@ -69,7 +69,7 @@ export function saveWidget(id, build, env, quick = false, pi = null) {
 /** Picker for a new widget on page `pi`: any plugin, blank, from a preset or from the gallery. It goes where it fits. */
 export async function openAddWidget(pi, env, query = "") {
   const s = await read(env);
-  if (!s) return;
+  if (!s || document.querySelector(".aw-modal")) return; // asked for twice (a double click): one picker
   const page = s.config?.pages?.[pi];
   if (!page) return env.notify(t("glyx.yml does not match the dashboard; reload it first."));
   const where = page.name ? t("To {page}", { page: page.name }) : "";

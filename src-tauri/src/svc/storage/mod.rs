@@ -1247,7 +1247,13 @@ impl Storage {
         self.edit(plugin, lab, key, decl.kind, quota, |m| {
             let out = write_in(m, key, decl, w, v, now)?;
             if decl.kind == Kind::Cache {
-                meta(m).entry("used").or_insert(json!({}))[key] = json!(now);
+                // `used` is a map; one that is not (a cache file damaged or edited) is made one
+                // again, where writing a key into it stopped the program.
+                let used = meta(m).entry("used").or_insert(json!({}));
+                if !used.is_object() {
+                    *used = json!({});
+                }
+                used[key] = json!(now);
             }
             Ok((out, true))
         })

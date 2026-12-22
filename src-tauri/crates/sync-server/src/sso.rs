@@ -67,6 +67,8 @@ pub(crate) struct Going {
     pub nonce: String,
     /// The account this connects the provider to, when that is what it is for.
     pub link: Option<String>,
+    /// The browser it began in, by the cookie it was given then (api/sso.rs `COOKIE`).
+    pub browser: String,
     pub at: u64,
 }
 
@@ -78,6 +80,8 @@ pub(crate) struct Back {
     pub sub: String,
     /// The email the provider gave, verified by it: offered as the login, and shown.
     pub email: Option<String>,
+    /// The browser the sign-in began in: the ticket is that browser's to take up.
+    pub browser: String,
     pub at: u64,
 }
 

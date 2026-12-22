@@ -67,7 +67,9 @@ const PortfolioBook = (() => {
       const made = got - avg * q;
       p.basis -= avg * q;
       p.qty -= q;
-      if (p.qty < 1e-12) {
+      // All sold: what is left of it is the arithmetic's dust (by the size of the sale: of a
+      // billion shares, more than of a fraction of a coin).
+      if (p.qty < Math.max(1e-12, x.qty * 1e-12)) {
         p.qty = 0;
         p.basis = 0;
       }
@@ -108,5 +110,23 @@ const PortfolioBook = (() => {
     return order.filter((k) => by.has(k)).map((k) => by.get(k));
   }
 
-  return { SIDES, symOf, coinOf, keyOf, sideOf, txnsOf, empty, apply, positions };
+  /**
+   * What was held of `item`'s symbol when it sells more than that (on its day, `list` being the
+   * transactions with it among them); null when it sells no more than was held, or is no sale.
+   * The book would sell only what there was, and say nothing.
+   */
+  function shortOf(list, item) {
+    if (sideOf(item) !== "sell") return null;
+    const key = keyOf(item);
+    const upTo = txnsOf(list).filter((x) => x.key === key && (!item.date || !x.date || x.date <= item.date));
+    const p = empty();
+    let short = null;
+    for (const x of upTo) {
+      if (x.t === item && x.qty > p.qty + 1e-9) short = p.qty;
+      apply(p, x, null);
+    }
+    return short;
+  }
+
+  return { SIDES, symOf, coinOf, keyOf, sideOf, txnsOf, empty, apply, positions, shortOf };
 })();
