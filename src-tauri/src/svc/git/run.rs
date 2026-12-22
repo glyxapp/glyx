@@ -14,11 +14,11 @@
 //! does (a commit's hooks, a fetch's credential helper, the filters of a file being staged or
 //! checked out) runs, as in any git client; so does Git LFS's own filter, the user's program.
 
-use std::ffi::OsString;
+use std::ffi::{OsStr, OsString};
 use std::io::{Read, Write as _};
-use std::path::Path;
+use std::path::{Path, PathBuf};
 use std::process::{Command, Stdio};
-use std::sync::mpsc;
+use std::sync::{mpsc, OnceLock};
 use std::time::{Duration, Instant};
 
 #[cfg(windows)]
@@ -147,7 +147,13 @@ impl<'a> Run<'a> {
     }
 
     pub fn go(self) -> Result<Out, Fail> {
-        let mut cmd = Command::new("git");
+        // A question goes to git's own program where it is known; a change by the launcher on
+        // PATH, as a terminal would run it.
+        let direct = if self.reads { direct() } else { None };
+        let mut cmd = Command::new(direct.map_or_else(|| "git".into(), |d| d.exe.clone().into_os_string()));
+        if let Some(d) = direct {
+            cmd.env("PATH", &d.path);
+        }
         // Paths as they are (not octal escapes), no colors, no pager, whatever the user's config
         // says; no filesystem monitor, whatever the folder's says (the module's note).
         cmd.args(["--no-pager", "-c", "core.quotepath=false", "-c", "color.ui=false", "-c", "core.fsmonitor=false", "-c", "log.showSignature=false"]).args(guarded(&self.args))
@@ -239,6 +245,49 @@ impl<'a> Run<'a> {
         let (stderr, _) = err_rx.recv_timeout(Duration::from_millis(500)).unwrap_or_default();
         Ok(Out { code: status.code().unwrap_or(-1), stdout, stderr: String::from_utf8_lossy(&stderr).into_owned(), cut })
     }
+}
+
+/// Git for Windows' own program, and the PATH its launcher gives it.
+struct Direct {
+    exe: PathBuf,
+    path: OsString,
+}
+
+/// The `git.exe` on PATH is Git for Windows' launcher (`cmd\git.exe`), which starts the real one
+/// (`mingw64\bin\git.exe`) and waits: two processes for each question, a third of the time of a
+/// short one. The real one, found once beside the launcher, so it is the git the user installed
+/// and no other; None (the launcher is run) where git is laid out in another way.
+fn direct() -> Option<&'static Direct> {
+    static FOUND: OnceLock<Option<Direct>> = OnceLock::new();
+    let found = FOUND.get_or_init(|| direct_of(&std::env::var_os("PATH")?)).as_ref()?;
+    // Git may be updated or removed while Glyx runs.
+    found.exe.is_file().then_some(found)
+}
+
+fn direct_of(path: &OsStr) -> Option<Direct> {
+    if !cfg!(windows) {
+        return None;
+    }
+    // The first on PATH, as Windows would take it: never one further down.
+    let first = std::env::split_paths(path).filter(|d| d.is_absolute()).find(|d| d.join("git.exe").is_file())?;
+    if !first.file_name()?.eq_ignore_ascii_case("cmd") {
+        return None;
+    }
+    let root = first.parent()?;
+    let (exe, bin) = ["mingw64", "clangarm64", "mingw32"].iter().map(|m| root.join(m).join("bin")).map(|b| (b.join("git.exe"), b)).find(|(e, _)| e.is_file())?;
+    // What the launcher puts first: Git LFS, ssh and the rest that git may start are there.
+    let path = std::env::join_paths([bin, root.join("usr").join("bin")].into_iter().chain(std::env::split_paths(path))).ok()?;
+    Some(Direct { exe, path })
+}
+
+/// Two questions asked at once: on Windows most of a short run is the start of the process, so
+/// two in turn take twice as long as two together.
+pub fn both<A: Send, B>(a: impl FnOnce() -> A + Send, b: impl FnOnce() -> B) -> (A, B) {
+    std::thread::scope(|s| {
+        let a = s.spawn(a);
+        let b = b();
+        (a.join().unwrap_or_else(|e| std::panic::resume_unwind(e)), b)
+    })
 }
 
 /// A run's processes, git's children included (a Windows job), to stop together. Nothing is
@@ -359,6 +408,24 @@ fn capped(mut pipe: impl Read, max: usize) -> (Vec<u8>, bool) {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[cfg(windows)]
+    #[test]
+    fn git_itself_is_found_beside_its_launcher_only_when_that_is_first_on_path() {
+        let root = std::env::temp_dir().join(format!("glyx-git-direct-{}", std::process::id()));
+        let (cmd, bin, other) = (root.join("Git").join("cmd"), root.join("Git").join("mingw64").join("bin"), root.join("other"));
+        for d in [&cmd, &bin, &other] {
+            std::fs::create_dir_all(d).unwrap();
+            std::fs::write(d.join("git.exe"), "").unwrap();
+        }
+        let path = |dirs: &[&PathBuf]| std::env::join_paths(dirs).unwrap();
+        let found = direct_of(&path(&[&cmd, &other])).unwrap();
+        assert_eq!(found.exe, bin.join("git.exe"));
+        assert_eq!(std::env::split_paths(&found.path).next().unwrap(), bin);
+        assert!(direct_of(&path(&[&other, &cmd])).is_none(), "another git comes first: it is the one to run");
+        assert!(direct_of(OsStr::new("cmd")).is_none(), "a folder by a relative name is not looked in");
+        let _ = std::fs::remove_dir_all(&root);
+    }
 
     #[test]
     fn a_command_that_prints_a_diff_runs_no_program_a_folder_names() {

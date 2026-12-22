@@ -21,6 +21,12 @@ Màn hình của một repository gồm một thanh trên (Home, repository, lù
 | **Commit** | Các commit và đồ thị nhánh; một commit đã đổi gì | Khi mở mục, và khi HEAD dịch chuyển |
 | **Nhánh** | Mọi nhánh và tag; một nhánh so với nhánh khác, như một pull request | Khi mở mục |
 
+Đổi repo, nhánh hoặc mục là một lần chuyển (`screen.js` `hold`, `lift`, `steady`): hình của màn hình đang có (`.g-hold`, bản sao không bấm được) nằm trên các khung trong lúc chúng được xoá và vẽ lại bên dưới, rồi mờ dần trong 160 ms. Khi git mất hơn 180 ms, hình đó tối đi và một vạch chạy dưới thanh trên cùng; quá 900 ms (400 ms khi đổi mục) thì hình được gỡ và các khung hiện *Đang đọc…*. Thanh trên cùng ghi tên repo mới ngay. Hàm đọc nào vẽ làm nhiều bước thì trả về promise của nó, để hình chờ tới bước cuối.
+
+Thời gian chờ là số lần chạy git nối tiếp nhau: trên Windows, mỗi lần khởi động mất 40 đến 100 ms, dù việc nhỏ tới đâu. Vì vậy những gì mục đang mở sẽ hỏi được hỏi cùng lúc với trạng thái, không đợi sau nó (`screen.js` `readAhead`, `ask`, `take`; mỗi câu trả lời chỉ dùng một lần, trong 4 giây), các thư mục được đọc cùng nhau (`inLanes`, sáu cái một lúc), và ở host, lệnh nào cần hai câu trả lời thì hỏi cả hai một lượt (`svc/git/run.rs` `both`). Lần chạy chỉ đọc thì gọi thẳng chương trình git thay vì `cmd\git.exe`, vốn khởi động thêm một tiến trình nữa (`run.rs` `direct`); lần chạy có thay đổi vẫn đi qua `cmd\git.exe`, như từ terminal.
+
+Trạng thái có thêm `stamp`: dấu của kích thước và thời gian sửa các tệp đã đổi (tối đa 500) và của index. Tệp được sửa tiếp thì trạng thái giữ nguyên nhưng `stamp` đổi, và chỉ khi đó diff mới được đọc lại.
+
 ### 1.1 Thẻ
 
 Tên repository, nhánh, `↓n ↑n`, một dòng đếm (`2 sẽ commit · 6 thay đổi`, hoặc *Sạch*), rồi các tệp khi còn chỗ: xung đột trước, tệp chưa thêm vào commit, rồi tệp đã thêm. Bấm vào thẻ để mở app. Option `repo` chọn repository theo tên thư mục; để trống thì thẻ theo repository đang mở trong app (storage `repo` của gói). Trên khay và pill: số tệp đã sửa, hoặc `✓`.

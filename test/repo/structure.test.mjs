@@ -280,6 +280,7 @@ test("a static is for what the process has one of, and each is named here", () =
     "svc/ai_usage/claude_account.rs": { LAST_RENEW: "one run of the user's Claude Code CLI at a time" },
     "svc/keys.rs": { COUNTER: "the one keyboard hook", TRACKER: "its thread's state" },
     "svc/git/mod.rs": { LOCKS: "one change to a repository at a time, by its folder" },
+    "svc/git/run.rs": { FOUND: "the git program of this computer, found once beside its launcher" },
     "svc/git/repos.rs": { FILE_LOCK: "one reader and writer of git-repos.json at a time" },
     "svc/lock/mod.rs": { LOCKS: "the apps' locks, open or not, which a new run starts closed" },
     "access.rs": { ALL: "the grants and the access log of each data folder, one file each, written under one lock" },

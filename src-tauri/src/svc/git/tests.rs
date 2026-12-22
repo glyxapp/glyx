@@ -682,3 +682,47 @@ fn a_hunk_goes_to_its_own_file_whatever_prefixes_the_users_config_asks_for() {
         r.git(&["config", "--unset", setting]);
     }
 }
+
+#[test]
+fn a_file_edited_again_keeps_its_status_and_changes_its_stamp() {
+    let Some(r) = Repo::new("stamp") else { return };
+    r.write("a.txt", "one\n");
+    r.commit_all("First");
+    r.write("a.txt", "one\ntwo\n");
+    let first = status(r.dir()).unwrap();
+    assert_eq!(status(r.dir()).unwrap(), first, "nothing moved: the same answer, the stamp too");
+    r.write("a.txt", "one\ntwo\nthree\n");
+    let again = status(r.dir()).unwrap();
+    assert_eq!(again["files"], first["files"]);
+    assert_ne!(again["stamp"], first["stamp"]);
+}
+
+#[test]
+fn a_merge_shows_what_it_brought_to_its_first_parent_and_a_remotes_head_is_the_base() {
+    let Some(r) = Repo::new("merge-show") else { return };
+    r.write("a.txt", "one\n");
+    r.commit_all("First");
+    checkout(r.dir(), &json!({ "create": "side" })).unwrap();
+    r.write("b.txt", "b\n");
+    r.commit_all("Side");
+    checkout(r.dir(), &json!({ "ref": "main" })).unwrap();
+    r.write("c.txt", "c\n");
+    r.commit_all("Main moves");
+    r.git(&["merge", "-q", "--no-edit", "side"]);
+    let c = show(r.dir(), &json!({ "commit": "HEAD" })).unwrap();
+    assert_eq!(c["parents"].as_array().unwrap().len(), 2);
+    let files: Vec<&str> = c["files"].as_array().unwrap().iter().map(|f| f["path"].as_str().unwrap()).collect();
+    assert_eq!(files, ["b.txt"], "against the first parent, not both");
+    assert!(show(r.dir(), &json!({ "commit": "nowhere" })).is_err());
+
+    // A remote whose HEAD is `side`: the base is that branch here, and the remote's once it is gone.
+    r.git(&["remote", "add", "origin", "https://example.invalid/x.git"]);
+    r.git(&["update-ref", "refs/remotes/origin/side", "side"]);
+    r.git(&["symbolic-ref", "refs/remotes/origin/HEAD", "refs/remotes/origin/side"]);
+    assert_eq!(branch_stats(r.dir(), &json!({})).unwrap()["base"], "side");
+    r.git(&["branch", "-D", "side"]);
+    let t = branch_stats(r.dir(), &json!({})).unwrap();
+    assert_eq!(t["base"], "origin/side");
+    let m = t["branches"].as_array().unwrap().iter().find(|b| b["name"] == "main").unwrap().clone();
+    assert_eq!((m["ahead"].as_u64(), m["behind"].as_u64()), (Some(2), Some(0)));
+}

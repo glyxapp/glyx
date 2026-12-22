@@ -430,3 +430,41 @@ test("Open commit shows the commit asked for when it is not among the commits re
   await wait(p, 'await GitScreen.act.search("message", "zzz-nothing")');
   assert.equal(json(p, "GitScreen.state.hist.sel"), null);
 });
+
+test("moving to another branch reads its files once, and Branches of another repository keeps no row of the one before", async () => {
+  let trees = 0;
+  let slow = false;
+  const p = await mockHost(DIR, { mode: "panel", locale: "en-US", slow: (m) => (m === "git.tree" && trees++, m === "git.branchStats" && slow ? 400 : 0) });
+  await p.settle();
+  trees = 0;
+  p.run('GitScreen.act.checkout("feature/sync-queue")');
+  await p.settle();
+  await p.settle();
+  assert.equal(json(p, "Git.state.status.branch"), "feature/sync-queue");
+  assert.equal(trees, 1, "the top folder, once: not again after the status said HEAD moved");
+  assert.ok(json(p, '[...document.querySelectorAll(".fs-l .tr")].map((r) => r.dataset.key)').includes("test"), "the files are that branch's");
+
+  p.run('GitScreen.act.tab("branches")');
+  await p.settle();
+  await p.settle();
+  assert.ok(json(p, 'document.querySelectorAll(".btr").length') > 1, "the table of the first repository's branches");
+  slow = true;
+  p.run("Git.select(Git.state.repos[1].id)");
+  await new Promise((r) => setTimeout(r, 150));
+  assert.equal(json(p, 'document.querySelectorAll(".btr").length'), 0, "no branch of the first repository under the second one's name");
+});
+
+test("commits still being read for one repository are not shown in the next", async () => {
+  let slow = 0;
+  const p = await mockHost(DIR, { mode: "panel", locale: "en-US", slow: (m) => (m === "git.log" ? slow : 0) });
+  await p.settle();
+  slow = 300;
+  p.run('GitScreen.act.tab("history")');
+  await new Promise((r) => setTimeout(r, 60));
+  slow = 0;
+  await wait(p, "await Git.select(Git.state.repos[1].id)");
+  await new Promise((r) => setTimeout(r, 450));
+  await p.settle();
+  const got = await wait(p, "return (await host.git.log({ repo: Git.state.repo, limit: 100 })).commits.map((c) => c.id)");
+  assert.deepEqual(json(p, "GitScreen.state.hist.commits.map((c) => c.id)"), got.v);
+});

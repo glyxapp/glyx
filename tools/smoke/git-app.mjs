@@ -123,6 +123,17 @@ const check = (ok, what, detail) => {
   console.log(`${ok ? "  ok  " : "  FAIL"} ${what}${ok || detail == null ? "" : `\n        ${typeof detail === "string" ? detail : JSON.stringify(detail)}`}`);
   if (!ok) failed++;
 };
+// A file of the repository written: Windows refuses it for the moment git has it open to compare.
+const put = async (file, text) => {
+  for (let i = 0; ; i++) {
+    try {
+      return fs.writeFileSync(file, text);
+    } catch (e) {
+      if (i === 20) throw e;
+      await sleep(100);
+    }
+  }
+};
 const until = async (test, ms = 15000) => {
   for (const end = Date.now() + ms; Date.now() < end; await sleep(200)) if (await test()) return true;
   return false;
@@ -177,6 +188,8 @@ const click = (sel, has) => page.run(`(() => { const n = [...document.querySelec
 const files = () => page.run(`JSON.stringify(Git.state.status.files.map((f) => f.x + f.y + " " + f.path).sort())`);
 const settled = () => until(async () => (await page.run(`!Git.state.busy`)) === true, 15000);
 const noted = () => text(".gnotes");
+// Where the screen is, for a check that failed.
+const screenNow = () => page.run(`JSON.stringify({ repo: Git.state.repo, busy: Git.state.busy, tab: GitScreen.state.tab, home: GitScreen.state.home, files: Git.state.status?.files.map((f) => f.x + f.y + " " + f.path), rows: [...document.querySelectorAll(".cl-lists .fr")].map((n) => n.textContent), diff: document.querySelector(".cols:not([hidden]) .dv-b")?.textContent.slice(0, 120), asks: document.querySelector("dialog.ga")?.textContent, held: !!document.querySelector(".g-hold"), visible: host.visible, hidden: document.hidden, sel: GitScreen.state.sel, edit: GitScreen.state.chEdit, pane: GitScreen.state.st.pane, stamp: Git.state.status?.stamp })`);
 const place = (tab) => click(`.gr-b[data-tab="${tab}"]`);
 // A right-click: the app's own menu at the pointer, never the webview's (Inspect).
 const rightClick = (sel, has) => page.run(`(() => { const n = [...document.querySelectorAll(${JSON.stringify(sel)})].find((x) => ${has ? `x.textContent.includes(${JSON.stringify(has)})` : "true"}); if (!n) return "none"; const r = n.getBoundingClientRect(); const e = new MouseEvent("contextmenu", { bubbles: true, cancelable: true, clientX: r.left + 10, clientY: r.top + 5 }); n.dispatchEvent(e); const m = [...document.querySelectorAll(".gm .g-mi")].map((b) => b.textContent); document.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape" })); return JSON.stringify({ taken: e.defaultPrevented, menu: m }); })()`);
@@ -430,7 +443,7 @@ await page.run(`(() => { const a = document.querySelector(".cols:not([hidden]) .
 check(await until(async () => /line 41/.test(fs.readFileSync(path.join(repo, "src/app.js"), "utf8")), 5000), "typed and Ctrl+S: written");
 check(await until(async () => (await page.run(`!document.querySelector(".cols:not([hidden]) .ch-ed:not([hidden])") && document.querySelectorAll(".cols:not([hidden]) .ch-m .dv-b .dl").length > 0`)) === true, 5000), "and back to its diff");
 await shot("git-change-edit");
-fs.writeFileSync(path.join(repo, "src/app.js"), appBefore);
+await put(path.join(repo, "src/app.js"), appBefore);
 await settled();
 
 console.log("Edit a file of the working folder");
@@ -448,7 +461,8 @@ await page.run(`[...document.querySelectorAll("dialog.ga button")].find((b) => b
 check(await until(async () => !(await page.run(`!!document.querySelector("dialog.ga")`)) && /A line typed here\./.test(await page.run(`document.querySelector(".cols:not([hidden]) .ed-t")?.value || ""`)), 5000), "Cancel: still editing, the edits kept");
 await page.run(`(() => { const a = document.querySelector(".cols:not([hidden]) .ed-t"); a.value = a.value + "Edited in Glyx.\\n"; a.dispatchEvent(new Event("input")); a.dispatchEvent(new KeyboardEvent("keydown", { key: "s", ctrlKey: true, bubbles: true })); })()`);
 check(await until(async () => /Edited in Glyx\./.test(fs.readFileSync(path.join(repo, "README.md"), "utf8")), 5000), "Ctrl+S writes it to the file", fs.readFileSync(path.join(repo, "README.md"), "utf8"));
-check(await until(async () => (await files()).includes(".M README.md"), 8000) && !(await page.run(`document.querySelector(".cols:not([hidden]) .ed-t")`)), "and Changes has it; the editor closes", await files());
+// The poll may tell of the file just before the editor has its own answer: both are waited for.
+check(await until(async () => (await files()).includes(".M README.md") && !(await page.run(`!!document.querySelector(".cols:not([hidden]) .ed-t")`)), 8000), "and Changes has it; the editor closes", await files());
 check(fs.readdirSync(repo).every((n) => !n.includes("glyx-edit")), "no file of the editor's left beside it");
 // Drop them: the tab clicked opens, the file as it was.
 const beforeDrop = fs.readFileSync(path.join(repo, "README.md"), "utf8");
@@ -498,6 +512,46 @@ await place("history");
 check(await until(async () => (await page.run(`document.querySelectorAll(".cols:not([hidden]) .hs-l .cr").length`)) === count && (await text(".cols:not([hidden]) .ci-s")).length > 0 && !/From the Git app/.test(await text(".cols:not([hidden]) .ci-s")), 15000), `the History tab shows ${count} commits and the latest one's detail`);
 check(await until(async () => (await page.run(`document.querySelectorAll(".cols:not([hidden]) .rv .dv-b:not(.old) .dl").length`)) > 0 && !/hello/.test(await text(".cols:not([hidden]) .rv .dv-b")), 10000), "and its first file's diff, not one of the repository before", await text(".cols:not([hidden]) .rv .dv-b"));
 await shot("git-own-history");
+// A file edited again has the same status: its stamp says so, and the diff on screen follows. While
+// nothing moves, the poll asks for the status alone.
+await page.run(`Git.select("try001")`);
+await until(async () => (await page.run(`Git.state.repo === "try001" && !!Git.state.status`)) === true, 10000);
+await place("changes");
+await put(path.join(repo, "again.txt"), "first words\n");
+check(await until(async () => (await click(".cl-lists .fr", "again.txt")) === true && /first words/.test(await text(".cols:not([hidden]) .dv-b")), 12000), "a new file shows its text", await screenNow());
+const files0 = await files();
+await put(path.join(repo, "again.txt"), "first words\nsecond words\n");
+check(await until(async () => /second words/.test(await text(".cols:not([hidden]) .dv-b")), 12000) && (await files()) === files0, "edited again, its status the same: the diff on screen follows", await screenNow());
+
+// From one repository to the other, at each place: every frame is looked at until the new one is
+// there. What was there stays (.g-hold) while it is read, for 0.9 s at most: no blank, no
+// Reading… and no rail gone before that; then nothing is left over the panes.
+await page.call("Emulation.setEmulatedMedia", { features: [{ name: "prefers-reduced-motion", value: "no-preference" }] });
+for (const tab of ["files", "branches", "history", "changes"]) {
+  const went = JSON.parse(await page.run(`(async () => {
+    GitScreen.act.tab("${tab}");
+    await new Promise((r) => setTimeout(r, 900));
+    const to = Git.state.repos.find((r) => r.id !== Git.state.repo).id;
+    const seen = (n) => !!n && n.getClientRects().length > 0;
+    const t0 = performance.now();
+    const at = () => Math.round(performance.now() - t0);
+    let blank = null, shown = null, frames = 0, dim = 1;
+    Git.select(to);
+    const drawn = at();
+    while (at() < 4000) {
+      await new Promise((r) => requestAnimationFrame(r));
+      frames++;
+      const held = document.querySelector(".g-hold:not(.out)");
+      if (held) dim = Math.min(dim, Number(getComputedStyle(held.firstElementChild).opacity));
+      const bare = !held && [...document.querySelectorAll(".gb > :not(.g-hold) .dm, .gblank .dm")].some((n) => seen(n) && /Reading|Đang đọc/.test(n.textContent));
+      if (blank == null && (bare || !seen(document.querySelector(".gr")))) blank = at();
+      if (!held && shown == null) shown = at();
+      if (shown != null && at() > shown + 400) break;
+    }
+    return JSON.stringify({ drawn, blank, shown, frames, dim, left: document.querySelectorAll(".g-hold").length, repo: Git.state.repo === to });
+  })()`));
+  check(went.repo && went.left === 0 && (went.blank == null || went.blank >= 880), `${tab}: to the other repository in one change, ${went.shown} ms (${went.frames} frames, the picture made in ${went.drawn} ms)`, went);
+}
 check(statusNow() === before && execFileSync("git", ["rev-parse", "HEAD"], { cwd: ROOT }).toString().trim() === headNow, "nothing in this repository was changed");
 
 const errors = [...shell.errors.map((e) => `shell: ${e}`), ...page.errors.map((e) => `screen: ${e}`), ...card.errors.map((e) => `card: ${e}`)]

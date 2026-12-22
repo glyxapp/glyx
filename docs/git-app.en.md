@@ -21,6 +21,12 @@ A repository's screen is a bar (Home, the repository, back, forward; the branch 
 | **Commits** | The commits and the graph of branches; what one commit changed | When the place opens, and when HEAD moves |
 | **Branches** | Every branch and tag; one branch against another, as a pull request | When the place opens |
 
+Going to another repository, branch or place is one change (`screen.js` `hold`, `lift`, `steady`): a still picture of what is on screen (`.g-hold`, copies nothing can press) stays over the panes while they are emptied and filled under it, then fades in 160 ms. It dims, and a line runs under the bar, once git has taken 180 ms; past 900 ms (400 ms for a place) it is lifted and the panes say *Reading…*. The bar names the new repository at once. A reader that draws in several steps returns its promise, so the picture waits for the last of them.
+
+What a wait is made of is runs of git in turn: starting one takes 40 to 100 ms on Windows, however little it does. So what the place in front will ask is asked beside the status, not after it (`screen.js` `readAhead`, `ask`, `take`; an answer is taken once, within 4 seconds), folders are read together (`inLanes`, six at a time), and in the host a call that needs two answers asks both at once (`svc/git/run.rs` `both`). Runs that only read start git's own program rather than its launcher `cmd\git.exe`, which starts a second process (`run.rs` `direct`); changes go through the launcher, as from a terminal.
+
+The status carries a `stamp` of the sizes and times of the changed files (500 at most) and of the index: a file edited again has the same status and another stamp, and only then is its diff read again.
+
 ### 1.1 The card
 
 The repository's name, the branch, `↓n ↑n`, a line that counts (`2 staged · 6 changed`, or *Clean*), then the files while there is room: conflicts first, files not staged yet, then staged ones. A click on the card opens the app. The option `repo` picks a repository by its folder's name; empty, the card follows the repository open in the app (the package's storage `repo`). In the tray and pills: the number of files changed, or `✓`.

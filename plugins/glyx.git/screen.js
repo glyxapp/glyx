@@ -48,17 +48,193 @@ const GitScreen = (() => {
   let P = null;
 
   // ---- Running a change, and saying how it went ----
+  /** The lists were read again since the last change (`op`) ran: stale() has nothing left to do. */
+  let fresh = false;
+  /** Changes under way, those that say nothing of themselves too: the line under the bar runs. */
+  let ops = 0;
   async function op(busy, fn, done) {
+    ops++;
+    drawRun();
     try {
-      const r = await Git.run(busy, fn);
+      const r = await Git.run(busy, async (id) => {
+        // What was asked before the change tells of what was.
+        AHEAD.clear();
+        try {
+          return await fn(id);
+        } finally {
+          fresh = false;
+        }
+      });
       if (done) U.note(typeof done === "function" ? done(r) : done);
       return r ?? true;
     } catch (e) {
       U.fail(e);
       return null;
+    } finally {
+      ops--;
+      drawRun();
     }
   }
+
+  // ---- From one look to the next ----
+  /**
+   * Going to another repository, branch or place reads git a few times, and each answer drew its
+   * part: a blank, "Reading…", the list, then what is picked in it. hold() lays a still picture of
+   * what is on screen over the panes while they are emptied and filled under it, and gives back
+   * what lifts it, once the new look is whole: one change, a short fade. A git slower than `max`
+   * is not waited for, and the panes say Reading… themselves. The bar over them is never covered:
+   * it names the new repository at once, its line running.
+   */
+  const HOLD = { node: null, turn: 0, timer: 0, painted: false };
+  const HOLD_MAX = 900;
+  function hold(max = HOLD_MAX) {
+    const turn = ++HOLD.turn;
+    const done = () => turn === HOLD.turn && lift();
+    if (!P?.body) return done;
+    clearTimeout(HOLD.timer);
+    HOLD.timer = setTimeout(done, max);
+    if (HOLD.node) return done;
+    // One still fading: what is under it is the look to keep now.
+    for (const n of [...P.body.children]) if (n.classList.contains("g-hold")) n.remove();
+    const picture = (HOLD.node = still(P.body));
+    HOLD.painted = false;
+    requestAnimationFrame(() => requestAnimationFrame(() => HOLD.node === picture && (HOLD.painted = true)));
+    drawRun();
+    return done;
+  }
+  function lift() {
+    const n = HOLD.node;
+    clearTimeout(HOLD.timer);
+    if (!n) return;
+    HOLD.node = null;
+    drawRun();
+    drawHead();
+    // Ready before the picture was ever seen: nothing to fade.
+    if (!HOLD.painted || matchMedia("(prefers-reduced-motion: reduce)").matches) return n.remove();
+    n.classList.add("out");
+    setTimeout(() => n.remove(), 180);
+  }
+  /** Runs `fn`, which draws and may read, with what is on screen kept until it is done. */
+  function steady(fn, max) {
+    // A repository not read yet is held for as a whole (changed): nothing is ready before it is.
+    if (!S.status) return fn();
+    const done = hold(max);
+    let r;
+    try {
+      r = fn();
+    } catch (e) {
+      done();
+      throw e;
+    }
+    return Promise.resolve(r).finally(done);
+  }
+
+  /** The most children copied whole: of a longer list, only those in sight. */
+  const STILL_MAX = 120;
+  /** A picture of what `box` shows, over it: copies that nothing can press or focus, scrolled as the originals are. */
+  function still(box) {
+    const at = box.getBoundingClientRect();
+    const scrolled = [];
+    const copy = (n) => {
+      if (n.nodeType !== 1) return n.cloneNode(false);
+      if (n.namespaceURI !== box.namespaceURI) return n.cloneNode(true);
+      const c = n.cloneNode(false);
+      c.removeAttribute("id");
+      if (n.scrollTop || n.scrollLeft) scrolled.push([c, n.scrollTop, n.scrollLeft]);
+      let kids = [...n.childNodes];
+      if (n.childElementCount > STILL_MAX) {
+        const all = [...n.children];
+        const seen = all.filter((k) => {
+          const r = k.getBoundingClientRect();
+          return r.bottom > at.top - 100 && r.top < at.bottom + 100;
+        });
+        // What is above those in sight, as one empty block: they stay where they were.
+        const gap = seen.length ? seen[0].getBoundingClientRect().top - all[0].getBoundingClientRect().top : 0;
+        if (gap > 0) c.append(Object.assign(document.createElement("div"), { style: `flex:none;height:${gap}px` }));
+        kids = seen;
+      }
+      for (const k of kids) if (!k.hidden) c.append(copy(k));
+      return c;
+    };
+    const pic = el("div", "g-hold");
+    pic.inert = true;
+    pic.setAttribute("aria-hidden", "true");
+    // As wide as it was, from the right: the rail coming beside the panes does not move it.
+    pic.style.width = `${at.width}px`;
+    for (const n of [...box.children]) if (!n.hidden) pic.append(copy(n));
+    box.append(pic);
+    for (const [c, top, left] of scrolled) (c.scrollTop = top), (c.scrollLeft = left);
+    return pic;
+  }
+  /** The line under the bar: something is under way (seen only once it takes a moment). */
+  function drawRun() {
+    P?.run?.classList.toggle("on", ops > 0 || !!HOLD.node);
+  }
   const repo = () => S.repo;
+  /** "Reading…", seen only once the wait has lasted a moment (screen.css .wait). */
+  const loading = () => el("div", "dm wait", T("loading"));
+  /** `box` while another thing is read into it: what it holds stays, dimmed; empty, it says Reading…. */
+  function waiting(box) {
+    if (box.firstChild && !box.firstChild.classList?.contains("dm")) box.classList.add("old");
+    else box.replaceChildren(loading());
+  }
+
+  // ---- Reading ahead ----
+  /**
+   * On Windows a question to git takes 50 to 100 ms however small, so what counts is how many
+   * are asked one after another. What the place in front will ask once the status is read is
+   * known before it: readAhead() asks it beside the status, and the reader takes the answer
+   * (`ask`, `take`) in place of asking. An answer is taken once, and not after AHEAD_FOR ms.
+   */
+  const AHEAD = new Map();
+  const AHEAD_FOR = 4000;
+  function put(key, answer) {
+    // One nobody takes fails in silence; who takes it hears of it.
+    answer.catch(() => {});
+    AHEAD.set(key, { answer, until: Date.now() + AHEAD_FOR });
+  }
+  const isAhead = (key) => Date.now() < (AHEAD.get(key)?.until ?? 0);
+  function take(key) {
+    const p = isAhead(key) ? AHEAD.get(key).answer : null;
+    AHEAD.delete(key);
+    return p;
+  }
+  const askKey = (method, args) => `${method} ${JSON.stringify(args)}`;
+  const ask = (method, args) => take(askKey(method, args)) || host.git[method](args);
+  function readAhead(id) {
+    AHEAD.clear();
+    if (V.home || !id) return;
+    const next = (method, args) => put(askKey(method, args), host.git[method](args));
+    const H = V.hist;
+    if (V.tab === "files") for (const path of ["", ...V.fs.open].slice(0, LANES)) next("tree", treeArgs(id, path));
+    if (V.tab === "history" && !filtered(H) && !H.all && !H.ref) {
+      next("log", { repo: id, skip: 0, limit: 100 });
+      put(`show ${id}`, host.git.show({ repo: id, commit: "HEAD" }));
+    }
+    if (V.tab === "branches") {
+      next("branches", { repo: id });
+      if (!V.br.sel) put(`table ${id}`, tableStats(id));
+    }
+    if (V.tab === "changes") next("stash", { repo: id, do: "list" });
+  }
+  /** A change that may move HEAD, done: what is on screen is asked for beside the status read after it. */
+  const thenAhead = (id) => (r) => (readAhead(id), r);
+
+  /** Questions to git at once: more would only wait for each other. */
+  const LANES = 6;
+  /** `fn` for each of `list`, `n` at a time; their answers in the list's order. */
+  async function inLanes(list, fn, n = LANES) {
+    const out = [];
+    let i = 0;
+    const lane = async () => {
+      while (i < list.length) {
+        const at = i++;
+        out[at] = await fn(list[at]);
+      }
+    };
+    await Promise.all(Array.from({ length: Math.min(n, list.length) }, lane));
+    return out;
+  }
   const said = (fallback) => (r) => (r && r.said ? `${fallback}\n${r.said}` : fallback);
 
   // ---- A diff's pane: the file's name, how to show it, and the diff ----
@@ -147,8 +323,11 @@ const GitScreen = (() => {
       }
       box.scrollTop = top;
     }
-    const again = (o) => show(target, o);
-    return { node, show, again, get target() { return target; } };
+    // The last drawing asked for, for who waits until the diff is there.
+    let drawing = null;
+    const draws = (t, o) => (drawing = show(t, o));
+    const again = (o) => draws(target, o);
+    return { node, show: draws, again, get target() { return target; }, get drawing() { return drawing; } };
   }
 
   const viewers = [];
@@ -197,7 +376,7 @@ const GitScreen = (() => {
       if (!files.some((f) => f.path === sel)) sel = files[0]?.path ?? null;
       draw();
       const f = files.find((x) => x.path === sel);
-      v.show(f ? make(f) : null);
+      return v.show(f ? make(f) : null);
     }
     return { node, set };
   }
@@ -264,6 +443,9 @@ const GitScreen = (() => {
       const on = b.dataset.tab === V.tab;
       b.setAttribute("aria-current", on ? "page" : "false");
     }
+    // While another repository is read the rail stays as it was: it neither goes and comes back
+    // nor drops its count between the two.
+    if (HOLD.node && !st) return;
     P.counts.changes.textContent = st?.files?.length ? String(st.files.length + (st.more || 0)) : "";
     const railed = !!r && !!st && !V.home;
     P.rail.hidden = !railed;
@@ -273,7 +455,7 @@ const GitScreen = (() => {
   async function syncNow(what, more = {}) {
     const busy = { fetch: T("fetching"), pull: T("pulling"), push: T("pushing") }[what];
     const done = { fetch: T("fetched"), pull: T("pulled"), push: T("pushed") }[what];
-    if (await op(busy, (id) => host.git.sync({ repo: id, do: what, ...more }), said(done))) stale();
+    if (await op(busy, (id) => host.git.sync({ repo: id, do: what, ...more }).then(thenAhead(id)), said(done))) stale();
   }
   async function forcePush() {
     const st = S.status;
@@ -404,7 +586,7 @@ const GitScreen = (() => {
     if (!V.br.list || force) {
       const id = repo();
       try {
-        const r = await host.git.branches({ repo: id });
+        const r = await ask("branches", { repo: id });
         // Another repository was put in front meanwhile: this answer is not its.
         if (id !== repo()) return V.br.list || [];
         V.br.list = r.branches || [];
@@ -424,7 +606,7 @@ const GitScreen = (() => {
       const local = x.name.slice(x.name.indexOf("/") + 1);
       args = (V.br.list || []).some((b) => b.kind === "local" && b.name === local) ? { ref: local } : { ref: x.name, track: true };
     } else if (x.kind === "tag") args = { ref: x.name, detach: true };
-    if (await op(null, (id) => host.git.checkout({ repo: id, ...args }), () => T("switched", { branch: args.track ? x.name.slice(x.name.indexOf("/") + 1) : args.ref }))) stale();
+    if (await op(null, (id) => host.git.checkout({ repo: id, ...args }).then(thenAhead(id)), () => T("switched", { branch: args.track ? x.name.slice(x.name.indexOf("/") + 1) : args.ref }))) stale();
   }
 
   /**
@@ -510,7 +692,7 @@ const GitScreen = (() => {
     if (!a) return;
     const track = a.track === undefined ? {} : { track: a.track };
     const ok2 = a.checkout
-      ? await op(null, (id) => host.git.checkout({ repo: id, create: a.name, ref: a.from, ...track }), () => T("switched", { branch: a.name }))
+      ? await op(null, (id) => host.git.checkout({ repo: id, create: a.name, ref: a.from, ...track }).then(thenAhead(id)), () => T("switched", { branch: a.name }))
       : await op(null, (id) => host.git.branch({ repo: id, do: "create", name: a.name, from: a.from, ...track }), () => T("branchMade", { branch: a.name }));
     if (ok2) stale();
   }
@@ -558,7 +740,7 @@ const GitScreen = (() => {
       b.type = "button";
       b.dataset.it = k;
       b.setAttribute("role", "tab");
-      b.addEventListener("click", () => ((V.fs.it = k), showTreeFile(), remember()));
+      b.addEventListener("click", () => showItem(k));
       itabs.append(b);
     }
     const hist = { list: el("div", "fh-l"), v: newViewer() };
@@ -579,6 +761,14 @@ const GitScreen = (() => {
   }
 
   const ITABS = ["content", "history", "compare", "blame"];
+  /** The file picked, seen as `k` (ITABS): what is there stays until that is read. */
+  function showItem(k) {
+    steady(() => {
+      V.fs.it = k;
+      return showTreeFile();
+    }, 400);
+    remember();
+  }
 
   /** The branches and tags whose files can be read, the one read checked. */
   async function refMenu(b) {
@@ -591,6 +781,8 @@ const GitScreen = (() => {
     U.menu(b, items, { wide: true });
   }
 
+  /** What asks for folder `path` of the branch read: HEAD's for the one checked out, whose name a status tells. */
+  const treeArgs = (id, path) => ({ repo: id, ref: V.fs.ref || "HEAD", ...(path ? { path } : {}) });
   /** Reads folder `path` ("" the top) of the branch read, once; `force` again. */
   async function readDir(path, force) {
     const F = V.fs;
@@ -599,7 +791,7 @@ const GitScreen = (() => {
     const id = repo();
     let got;
     try {
-      got = await host.git.tree({ repo: id, ref: fsRef(), ...(path ? { path } : {}) });
+      got = await ask("tree", treeArgs(id, path));
     } catch (e) {
       got = { entries: [], error: e?.message || String(e) };
     }
@@ -620,14 +812,16 @@ const GitScreen = (() => {
 
   async function loadFiles() {
     const F = V.fs;
+    let file = null;
     if (!F.dirs.has("")) {
       drawFiles();
-      if (!(await readDir(""))) return;
+      // The file picked needs none of the folders: read beside them.
+      if (F.sel && F.entry?.kind !== "dir") file = showTreeFile();
       // The folders that were open stay open, if the branch still has them.
-      for (const p of [...F.open].sort()) if (!(await readDir(p))) return;
+      if ((await inLanes(["", ...F.open], (p) => readDir(p))).some((got) => !got)) return;
     }
     drawFiles();
-    showTreeFile();
+    return file || showTreeFile();
   }
 
   function drawFiles() {
@@ -647,7 +841,7 @@ const GitScreen = (() => {
   function treeRows() {
     const F = V.fs;
     const top = F.dirs.get("");
-    if (!top) return [el("div", "dm", T("loading"))];
+    if (!top) return [loading()];
     if (top.error) return [el("div", "dm warn", top.error)];
     if (!top.entries.length) return [el("div", "dm", T("emptyTree"))];
     const rows = [];
@@ -721,15 +915,15 @@ const GitScreen = (() => {
     drawFiles();
     showTreeFile();
     remember();
-    for (let i = 1; i <= parts.length; i++) if (!(await readDir(parts.slice(0, i).join("/")))) return;
+    if ((await inLanes(parts.map((_, i) => parts.slice(0, i + 1).join("/")), (p) => readDir(p))).some((got) => !got)) return;
     drawFiles();
-    showTreeFile();
+    return showTreeFile();
   }
 
   function pickTreeFile(path, entry) {
     V.fs.sel = path;
     V.fs.entry = entry;
-    drawFiles();
+    if (!markPicked(P.files.list, ".tr", path)) drawFiles();
     showTreeFile();
     remember();
   }
@@ -738,10 +932,12 @@ const GitScreen = (() => {
   function browse(ref) {
     const F = V.fs;
     if (ref === F.ref) return void drawFiles();
-    F.ref = ref;
-    resetFiles(true);
-    remember();
-    return loadFiles();
+    return steady(() => {
+      F.ref = ref;
+      resetFiles(true);
+      remember();
+      return loadFiles();
+    });
   }
 
   /** The file picked, as the branch read has it, with its lines numbered. */
@@ -752,6 +948,8 @@ const GitScreen = (() => {
     if (F.sel == null) (F.sel = ""), (F.entry = { kind: "dir" });
     const path = F.sel;
     const isDir = F.entry?.kind === "dir";
+    // Dimmed for a folder or a file no longer waited for.
+    p.box.classList.remove("old");
     // An editor is its file's while that file is the one shown. Left for another (what was
     // typed is a draft), it is not found open again later with the text read then: the file
     // may have changed on disk since, and Save would write the old text over it.
@@ -869,9 +1067,12 @@ const GitScreen = (() => {
     const key = `dir|${repo()}|${fsRef()}|${path}`;
     let got = F.dirs.get(path);
     if (!got) {
-      p.box.replaceChildren(el("div", "dm", T("loading")));
+      // What is there stays, dimmed, until the folder came, as between two files.
+      if (p.box.firstChild) p.box.classList.add("old");
+      else p.box.replaceChildren(loading());
       got = await readDir(path);
       if (!got || F.sel !== path) return;
+      p.box.classList.remove("old");
       drawFiles();
     }
     if (F.shown === key && p.box.firstChild?.classList?.contains("fd")) return;
@@ -1195,12 +1396,12 @@ const GitScreen = (() => {
     if (F.histKey !== key) {
       F.histKey = key;
       F.hist = null;
-      h.list.replaceChildren(el("div", "dm", T("loading")));
+      waiting(h.list);
       let r;
       try {
         r = await host.git.log({ repo: repo(), ref: fsRef(), ...(path ? { paths: [path] } : {}), ...by, limit: 200 });
       } catch (e) {
-        if (F.histKey === key) h.list.replaceChildren(el("div", "dm warn", e?.message || String(e)));
+        if (F.histKey === key) (h.list.classList.remove("old"), h.list.replaceChildren(el("div", "dm warn", e?.message || String(e))));
         return;
       }
       if (F.histKey !== key) return;
@@ -1209,7 +1410,10 @@ const GitScreen = (() => {
       // The list alone at first: a commit's diff shows once one is clicked.
       F.histSel = null;
     }
-    const list = F.hist || [];
+    // Asked for again while it is read: the first asker draws it.
+    if (!F.hist) return;
+    h.list.classList.remove("old");
+    const list = F.hist;
     // A click opens its diff below; the same click again closes it.
     const pick = (c) => ((F.histSel = F.histSel === c.id ? null : c.id), fileHistory(path));
     const rows = list.map((c) => commitRow(c, null, 0, c.id === F.histSel, pick, { icons: true, subject: F.hq }));
@@ -1289,15 +1493,16 @@ const GitScreen = (() => {
     const key = `${repo()}|${fsRef()}|${path}`;
     if (F.blameKey === key && box.firstChild) return;
     F.blameKey = key;
-    box.replaceChildren(el("div", "dm", T("loading")));
+    waiting(box);
     let b;
     try {
       b = await host.git.blame({ repo: repo(), ref: fsRef(), path });
     } catch (e) {
-      if (F.blameKey === key) box.replaceChildren(el("div", "dm warn", e?.message || String(e)));
+      if (F.blameKey === key) (box.classList.remove("old"), box.replaceChildren(el("div", "dm warn", e?.message || String(e))));
       return;
     }
     if (F.blameKey !== key) return;
+    box.classList.remove("old");
     const times = Object.values(b.commits).map((c) => c.time);
     const [oldest, newest] = [Math.min(...times), Math.max(...times)];
     // Warmer is newer: the commits from the oldest to the newest on one scale.
@@ -1330,17 +1535,22 @@ const GitScreen = (() => {
   /** What each repository holds (host.git.summary), read when Home opens; the open one's status is live. */
   const sums = new Map();
   async function loadSummaries() {
-    await Promise.all(S.repos.filter((r) => !r.missing).map(async (r) => {
+    // Each asks git three things at a time (svc/git summary): a few repositories at once, and a
+    // card filled as its own is known, not when the slowest is.
+    await inLanes(S.repos.filter((r) => !r.missing), async (r) => {
+      const had = JSON.stringify(sums.get(r.id));
       try {
         sums.set(r.id, await host.git.summary({ repo: r.id }));
       } catch (e) {
         sums.set(r.id, { error: e?.message || String(e) });
       }
-    }));
-    if (V.home) draw();
+      if (V.home && JSON.stringify(sums.get(r.id)) !== had) draw();
+    }, 3);
   }
 
   function openHome(on) {
+    // Home needs nothing of a repository still being read.
+    if (on) lift();
     V.home = on;
     if (on) loadSummaries();
     draw();
@@ -1960,6 +2170,22 @@ const GitScreen = (() => {
     return seg;
   }
 
+  /**
+   * The row `key` of `list` picked, the one before no more: a pick changes two rows, and drawing
+   * a list of hundreds again for it was seen as a hitch. False when the row is not there.
+   */
+  function markPicked(list, rows, key) {
+    const all = [...list.querySelectorAll(rows)];
+    const now = all.find((r) => r.dataset.key === key);
+    if (!now) return false;
+    for (const r of all) {
+      const on = r === now;
+      if ((r.getAttribute("aria-selected") === "true") !== on) r.setAttribute("aria-selected", String(on));
+      if (r.tabIndex !== (on ? 0 : -1)) r.tabIndex = on ? 0 : -1;
+    }
+    return true;
+  }
+
   function commitRow(c, g, lanes, selected, onPick, hl = {}) {
     const id = c.id.slice(0, 7);
     const row = el(
@@ -2132,6 +2358,10 @@ const GitScreen = (() => {
     if (reset) P.history.node.classList.add("busy");
     // The list that is there stays until the new one came: a reading never blanks it.
     if (!H.commits.length) drawHistory();
+    // The commit shown under the list is nearly always known before it: asked beside it.
+    if (reset && !H.detail && !filtered(H) && !H.all && !isAhead(`show ${repo()}`)) {
+      put(`show ${repo()}`, host.git.show({ repo: repo(), commit: H.sel || H.ref || "HEAD" }));
+    }
     let r = null;
     try {
       if (H.id) {
@@ -2148,7 +2378,7 @@ const GitScreen = (() => {
           ...(H.until ? { until: H.until } : {}),
           ...(H.all ? { all: true } : H.ref ? { ref: H.ref } : {}),
         };
-        r = await host.git.log({ repo: repo(), ...by, skip: reset ? 0 : H.commits.length, limit: 100 });
+        r = await ask("log", { repo: repo(), ...by, skip: reset ? 0 : H.commits.length, limit: 100 });
       }
     } catch (e) {
       U.fail(e);
@@ -2174,7 +2404,7 @@ const GitScreen = (() => {
     // shown in its place, and its menu (Revert, Reset to here) acted on that one.
     H.sel = hit ? hit.id : H.sel && H.sel === H.want ? H.sel : H.commits[0]?.id ?? null;
     drawHistory();
-    showCommit();
+    return showCommit();
   }
 
   function drawHistory() {
@@ -2185,7 +2415,7 @@ const GitScreen = (() => {
     // The commit shown below marks what a new search matched too.
     const hk = JSON.stringify(hl);
     if (H.detail && H.detail.id === H.sel && h.info.dataset.hl !== hk) (h.info.dataset.hl = hk), commitInfo(h.info, H.detail, commitItems(H.detail), hl);
-    const rows = H.commits.map((c, i) => commitRow(c, H.rows[i], lanes, c.id === H.sel, (x) => ((H.sel = x.id), drawHistory(), showCommit(), remember()), hl));
+    const rows = H.commits.map((c, i) => commitRow(c, H.rows[i], lanes, c.id === H.sel, (x) => ((H.sel = x.id), markPicked(h.list, ".cr", x.id) || drawHistory(), showCommit(), remember()), hl));
     if (H.more) rows.push(U.btn(T("loadMore"), () => loadHistory(false), "hs-more"));
     if (!rows.length) rows.push(el("div", "dm", H.loading ? T("loading") : T("noHistory")));
     const top = h.list.scrollTop;
@@ -2226,7 +2456,9 @@ const GitScreen = (() => {
     if (H.detail?.id === id) return;
     let c = null;
     try {
-      c = await host.git.show({ repo: repo(), commit: id });
+      c = await take(`show ${repo()}`)?.catch(() => null);
+      if (H.sel !== id) return;
+      if (c?.id !== id) c = await host.git.show({ repo: repo(), commit: id });
     } catch (e) {
       U.fail(e);
     }
@@ -2234,7 +2466,7 @@ const GitScreen = (() => {
     H.detail = c;
     h.info.dataset.hl = JSON.stringify(histMarks());
     commitInfo(h.info, c, commitItems(c), histMarks());
-    h.rv.set(c.files, (f) => changeTarget(`c:${c.id}`, f, { of: "commit", commit: c.id }));
+    return h.rv.set(c.files, (f) => changeTarget(`c:${c.id}`, f, { of: "commit", commit: c.id }));
   }
 
   /** What can be done with commit `c` (`{ id }`): its ⋯ menu in Commits, and a right-click on it. */
@@ -2319,6 +2551,7 @@ const GitScreen = (() => {
   /** Set as compare branch, Set as default branch: kept for the repository (host.storage). */
   function setBase(which, name) {
     const B = V.br;
+    bases.set(repo(), Promise.resolve({ cmp: which === "cmp" ? name : B.cmpBase ?? null, def: which === "cmp" ? B.defBase ?? null : name }));
     B[which === "cmp" ? "cmpBase" : "defBase"] = name;
     host.storage.set(`${which}Base:${repo()}`, name).catch(() => {});
     B.statsKey = null;
@@ -2400,6 +2633,21 @@ const GitScreen = (() => {
     return { node: el("div", "cols", el("aside", "hs", el("div", "hs-h", find, U.btn(T("newBranch"), () => newBranch(null), "sm", "plus")), list), el("div", "hd", head, body), table), list, head, body, rv, commits, table, ttabs, tbody, tcount };
   }
 
+  /** The compare and default branches set for each repository, read once: `{ cmp, def }`. */
+  const bases = new Map();
+  function basesOf(id) {
+    if (!bases.has(id)) {
+      const get = (k) => host.storage.get(`${k}:${id}`).then((v) => (typeof v === "string" ? v : null), () => null);
+      bases.set(id, Promise.all([get("cmpBase"), get("defBase")]).then(([cmp, def]) => ({ cmp, def })));
+    }
+    return bases.get(id);
+  }
+  /** What the table of repository `id` shows (git.branchStats), counted from the branch set for it. */
+  async function tableStats(id) {
+    const { cmp, def } = await basesOf(id);
+    return host.git.branchStats({ repo: id, ...(cmp || def ? { base: cmp || def } : {}) });
+  }
+
   /** Back to the table of every branch. */
   function allBranches() {
     V.br.sel = null;
@@ -2428,21 +2676,19 @@ const GitScreen = (() => {
   async function drawTable() {
     const B = V.br;
     const b = P.branches;
-    // The compare and default branches set for this repository, read once.
-    if (B.baseRepo !== repo()) {
-      B.baseRepo = repo();
-      const [c, d] = await Promise.all([host.storage.get(`cmpBase:${repo()}`).catch(() => null), host.storage.get(`defBase:${repo()}`).catch(() => null)]);
-      B.cmpBase = typeof c === "string" ? c : null;
-      B.defBase = typeof d === "string" ? d : null;
-    }
+    const id = repo();
+    const set = await basesOf(id);
+    if (id !== repo() || B.sel) return;
+    B.cmpBase = set.cmp;
+    B.defBase = set.def;
     const want = B.cmpBase || B.defBase || null;
     const key = `${repo()}|${S.status?.oid || ""}|${want || ""}`;
     if (B.statsKey !== key) {
       B.statsKey = key;
       B.stats = null;
-      b.tbody.replaceChildren(el("div", "dm", T("loading")));
+      b.tbody.replaceChildren(loading());
       try {
-        const got = await host.git.branchStats({ repo: repo(), ...(want ? { base: want } : {}) });
+        const got = await (B.statsWait = take(`table ${id}`) || tableStats(id));
         // An answer for a repository or a base no longer looked at is dropped, not kept.
         if (B.statsKey !== key) return;
         B.stats = got;
@@ -2452,7 +2698,8 @@ const GitScreen = (() => {
       }
       if (B.statsKey !== key) return;
     }
-    if (!B.stats) return;
+    // Drawn again while it is read: done when that is.
+    if (!B.stats) return void (await B.statsWait?.catch(() => {}));
     const fmt = (n) => (host.format?.number ? host.format.number(n, { digits: 0 }) : String(n));
     const all = B.stats.branches || [];
     const base = B.stats.base;
@@ -2563,12 +2810,16 @@ const GitScreen = (() => {
   }
 
   async function loadBranches(force) {
-    await branches(force);
     const B = V.br;
+    // The table needs nothing of the list: asked for beside it.
+    if (!B.sel && !isAhead(`table ${repo()}`)) {
+      put(`table ${repo()}`, tableStats(repo()));
+    }
+    await branches(force);
     // Nothing picked, or what was picked gone: the table of every branch.
     if (B.sel && !B.list.some((b) => b.name === B.sel)) B.sel = null;
     drawBranches();
-    showBranch();
+    return showBranch();
   }
 
   function drawBranches() {
@@ -2652,7 +2903,9 @@ const GitScreen = (() => {
     return el("span", "bh-c", up, el("span", "bh-sl", "/"));
   }
 
-  async function showBranch() {
+  /** The branch picked, or the table of every branch, what is there kept until it is read. */
+  const showBranch = () => steady(drawBranch);
+  async function drawBranch() {
     const B = V.br;
     const b = P.branches;
     // A comparison still being read is no longer what is shown, unless this draw asks for the
@@ -2775,7 +3028,7 @@ const GitScreen = (() => {
       b.body.replaceChildren(tabs, b.commits);
     } else {
       b.body.replaceChildren(tabs, b.rv.node);
-      b.rv.set(cmp.files, (f) => changeTarget(`r:${against}:${head}:${B.mergeBase}`, f, { of: "range", base: against, head, mergeBase: B.mergeBase }));
+      return b.rv.set(cmp.files, (f) => changeTarget(`r:${against}:${head}:${B.mergeBase}`, f, { of: "range", base: against, head, mergeBase: B.mergeBase }));
     }
   }
 
@@ -2790,7 +3043,7 @@ const GitScreen = (() => {
     const path = B.path || "";
     const key = `${repo()}|${x.name}|${x.id}|${path}`;
     B.treeKey = key;
-    if (!b.body.querySelector(".fd")) b.body.replaceChildren(tabs, el("div", "dm", T("loading")));
+    if (!b.body.querySelector(".fd")) b.body.replaceChildren(tabs, loading());
     let got;
     try {
       got = await host.git.tree({ repo: repo(), ref: x.name, ...(path ? { path } : {}) });
@@ -2848,7 +3101,7 @@ const GitScreen = (() => {
       B.logKey = key;
       B.log = null;
       B.logSel = null;
-      keepBar(hbar, () => b.body.replaceChildren(tabs, el("div", "fh", hbar, el("div", "dm", T("loading")))));
+      keepBar(hbar, () => b.body.replaceChildren(tabs, el("div", "fh", hbar, loading())));
       let r;
       try {
         r = await host.git.log({ repo: repo(), ref: x.name, ...by, limit: 200 });
@@ -2903,14 +3156,14 @@ const GitScreen = (() => {
   async function deleteBranch(x) {
     if (!(await U.ask(T("deleteBranchQ", { name: x.name }), { ok: T("deleteOk"), danger: true }))) return;
     try {
-      await Git.run(null, (id) => host.git.branch({ repo: id, do: "delete", name: x.name }));
+      await Git.run(null, (id) => (AHEAD.clear(), host.git.branch({ repo: id, do: "delete", name: x.name })));
     } catch (e) {
       // Git keeps a branch whose commits are nowhere else, unless told twice.
       if (!/not fully merged/i.test(e?.message || "")) return U.fail(e);
       if (!(await U.ask(T("deleteForceQ", { name: x.name }), { ok: T("deleteOk"), danger: true }))) return;
       if (!(await op(null, (id) => host.git.branch({ repo: id, do: "delete", name: x.name, force: true })))) return;
     }
-    stale();
+    reread();
   }
 
   // ---- Stashes ----
@@ -2929,7 +3182,7 @@ const GitScreen = (() => {
     const Z = V.st;
     const id = repo();
     try {
-      const list = (await host.git.stash({ repo: id, do: "list" })).stashes || [];
+      const list = (await ask("stash", { repo: id, do: "list" })).stashes || [];
       // Another repository was put in front meanwhile: its stashes are not these.
       if (id !== repo()) return;
       Z.list = list;
@@ -3260,6 +3513,11 @@ const GitScreen = (() => {
       V.home = false;
       await Git.select(s.repo);
     }
+    // The picture waits for all of it; going back again does not wait for what is still read.
+    await new Promise((ok, no) => steady(() => putBack(s).then((rest) => (ok(), Promise.all(rest.of)), no)));
+  }
+  /** Puts place `s` back; `{ of }`: what is still being read for it. */
+  async function putBack(s) {
     V.home = s.home;
     if (s.home) loadSummaries();
     const F = V.fs;
@@ -3277,51 +3535,71 @@ const GitScreen = (() => {
     V.tab = s.tab;
     host.storage.set("tab", s.tab).catch(() => {});
     draw();
-    openTab();
-    if (s.home) return;
+    const of = [openTab()];
+    if (s.home) return { of };
     if (V.tab === "files") {
-      for (let k = 1; k < parts.length + (s.dir ? 1 : 0); k++) if (!(await readDir(parts.slice(0, k).join("/")))) return;
+      const folders = parts.slice(0, parts.length - (s.dir ? 0 : 1)).map((_, i) => parts.slice(0, i + 1).join("/"));
+      if ((await inLanes(folders, (p) => readDir(p))).some((got) => !got)) return { of };
       drawFiles();
-      showTreeFile();
+      of.push(showTreeFile());
     }
-    if (V.tab === "history" && V.hist.loaded) (drawHistory(), showCommit());
+    if (V.tab === "history" && V.hist.loaded) (drawHistory(), of.push(showCommit()));
+    return { of };
   }
 
   // ---- The screen whole ----
   /** HEAD moved, or a branch or a stash came or went: the lists that are not on screen are read when they are. */
   function stale() {
+    // The change that ran moved HEAD, and the status read after it had the lists read again
+    // (changed): a second time only emptied and filled them once more.
+    if (fresh) return;
+    reread();
+  }
+  function reread() {
+    steady(forget);
+  }
+  /** Drops what was read of the repository, and reads what the tab in front shows. */
+  function forget() {
     // The branch checked out moved: its files are read again; a branch picked by name too, as a
     // commit, a fetch or a pull may have moved it.
     resetFiles(true);
     V.fs.shown = null;
     V.br.list = null;
     V.br.statsKey = null;
-    V.hist.loaded = false;
+    dropLog();
     V.hist.detail = null;
     V.st.list = null;
     V.st.shown = null;
-    openTab();
+    return openTab();
+  }
+  /** The commits read are no longer the ones to show, nor those still being read. */
+  function dropLog() {
+    Object.assign(V.hist, { loaded: false, loading: false, asked: null });
+    P.history.node.classList.remove("busy");
   }
 
   function reloadAll() {
-    stale();
+    AHEAD.clear();
+    reread();
     return Git.load();
   }
 
-  /** Reads what the tab in front shows, unless it is read already. */
-  function openTab() {
+  /** Reads what the tab in front shows, unless it is read already. Done when it is on screen. */
+  async function openTab() {
     if (!S.status || V.home) return;
-    if (V.tab === "files") loadFiles();
-    if (V.tab === "history" && !V.hist.loaded && !V.hist.loading) loadHistory(true);
-    if (V.tab === "branches") V.br.list ? (drawBranches(), showBranch()) : loadBranches(true);
-    if (V.tab === "changes") V.st.list ? drawStashes() : loadStashes();
+    if (V.tab === "files") return loadFiles();
+    if (V.tab === "history" && !V.hist.loaded && !V.hist.loading) return loadHistory(true);
+    if (V.tab === "branches") return V.br.list ? (drawBranches(), showBranch()) : loadBranches(true);
+    if (V.tab === "changes") return Promise.all([V.st.list ? drawStashes() : loadStashes(), P.changes.v.drawing]);
   }
 
   function setTab(tab) {
-    V.tab = tab;
-    host.storage.set("tab", tab).catch(() => {});
-    draw();
-    openTab();
+    steady(() => {
+      V.tab = tab;
+      host.storage.set("tab", tab).catch(() => {});
+      draw();
+      return openTab();
+    }, 400);
     remember();
   }
 
@@ -3329,13 +3607,13 @@ const GitScreen = (() => {
   function blank() {
     const add = () => U.btn(T("addRepo"), addRepo, "primary", "plus");
     const empty = (icon, title, text, ...actions) => el("div", "g-empty", el("div", "g-empty-icon", U.ico(icon)), el("h2", "", title), el("p", "", text), el("div", "g-empty-actions", ...actions));
-    if (!S.ready) return el("div", "dm", T("loading"));
+    if (!S.ready) return loading();
     if (!S.git) return empty("warn", T("noGit"), T("noGitHint"), U.btn(T("getGit"), () => host.openUrl("https://git-scm.com/download/win").catch(() => {}), "primary"));
     if (V.home && S.repos.length) return drawHome();
     const r = Git.current();
     if (!r) return empty("repo", T("noRepos"), T("noReposHint"), add());
     if (r.missing) return empty("warn", T("missing"), r.path, U.btn(T("removeRepo"), () => removeRepo(r)), add());
-    if (!S.status) return S.error ? empty("warn", T("failed"), S.error.message || String(S.error), U.btn(T("refresh"), reloadAll)) : el("div", "dm", T("loading"));
+    if (!S.status) return S.error ? empty("warn", T("failed"), S.error.message || String(S.error), U.btn(T("refresh"), reloadAll)) : loading();
     return null;
   }
 
@@ -3355,9 +3633,12 @@ const GitScreen = (() => {
     const now = st ? `${S.repo}|${st.oid}|${st.branch}|${st.stashes}` : "";
     const moved = now !== seen;
     const other = seen.split("|")[0] !== String(S.repo);
+    // One repository to another: the first one's look stays until the second is read.
+    if (other && seen && !st) hold();
     seen = now;
     if (other) {
-      // Another repository: nothing of the one before is kept.
+      // Another repository: nothing of the one before is kept, nor an answer still to come of it.
+      dropLog();
       Object.assign(V.hist, { commits: [], rows: [], lanes: [], more: false, loaded: false, sel: null, detail: null, all: false, ref: null, search: "", author: "", file: "", since: "", until: "", id: "" });
       P.history.drawFilters?.();
       Object.assign(V.br, { list: null, sel: null, base: null, stats: null, statsKey: null, log: null, logKey: null });
@@ -3382,18 +3663,25 @@ const GitScreen = (() => {
       P.branches.list.replaceChildren();
       P.branches.head.replaceChildren();
       P.branches.body.replaceChildren();
+      for (const k of ["ttabs", "tbody"]) P.branches[k].replaceChildren();
     }
+    const r = Git.current();
     draw();
+    // Another repository, its status being read: what is on screen is asked for beside it.
+    if (other && !st && r && !r.missing && S.git) readAhead(S.repo);
     // Another repository, read: where the user now is.
     if (other && st) remember();
-    if (moved && st) stale();
+    if (moved && st) (fresh = true), reread();
+    // None to wait for: it could not be read, is gone, or was the last one.
+    else if (!st && (S.error || !r || r.missing || !S.git)) lift();
   }
 
   function tick() {
     if (host.visible === false || document.hidden || S.busy) return;
     Git.refresh();
-    // A file edited again changes no status, but its diff.
-    if (V.tab === "changes" && P.changes.v.target && P.blank.hidden && !V.chEdit) P.changes.v.again({ quiet: true });
+    // A file edited again changes no status, but its stamp (svc/git), and its diff is then read
+    // again (drawChanges). From a host that gives none, the diff is asked for each time.
+    if (S.status?.stamp == null && V.tab === "changes" && P.changes.v.target && P.blank.hidden && !V.chEdit) P.changes.v.again({ quiet: true });
   }
 
   function mount(node) {
@@ -3455,8 +3743,10 @@ const GitScreen = (() => {
     const stashes = buildStashes();
     const wrap = el("div", "gw");
     P = { home: homeBtn, back, fwd, files: buildFiles(), repo: repoBtn, branch: branchBtn, sync, rail, wrap, counts, blank: el("div", "gblank"), stashes, changes: buildChanges(stashes, branchBtn, sync), history: buildHistory(), branches: buildBranches() };
-    wrap.append(rail, el("div", "gb", P.blank, ...TABS.map((t) => P[t].node)));
-    root.replaceChildren(el("div", "gs", el("header", "gh", homeBtn, repoBtn, back, fwd), wrap, notes));
+    P.body = el("div", "gb", P.blank, ...TABS.map((t) => P[t].node));
+    P.run = el("i", "g-run");
+    wrap.append(rail, P.body);
+    root.replaceChildren(el("div", "gs", el("header", "gh", homeBtn, repoBtn, back, fwd, P.run), wrap, notes));
     Git.on(changed);
     // The host's clock, which stops while nobody sees the screen: every third second.
     let beat = 0;
@@ -3488,7 +3778,7 @@ const GitScreen = (() => {
       return f && openChangeEditor(f, line);
     },
     dir: (path) => pickDir(path),
-    item: (it) => ((V.fs.it = it), showTreeFile(), remember()),
+    item: showItem,
     homeView: (k) => ((V.homeView = k), draw()),
     // Filters for the tests: `search(scope, q)` puts q in that field, the others cleared.
     search: (scope, q) => {
@@ -3506,6 +3796,7 @@ const GitScreen = (() => {
       return t ? (contextItems(t) || []).filter(Boolean).map((it) => (it === "-" ? "-" : it.label)) : null;
     },
     browse,
+    checkout: async (name) => checkout((await branches()).find((x) => x.name === name)),
     fold: foldBranches,
     prUrl: (remote, x, base) => prUrl(remote, x, base),
     findBranch: (q) => ((V.br.filter = q.toLowerCase()), drawBranches()),

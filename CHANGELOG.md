@@ -9,6 +9,16 @@ All notable changes to Glyx. The release workflow publishes the section of a ver
 - Click the Glyx logo in the title bar to go back to the first page of the profile shown, also from a mini app, which stays open in its tab.
 - A page can have a grid of 36 or 48 columns instead of 24, for large screens: *Grid* in Edit layout. The cards get smaller where they are, and room opens for more; in a window too narrow for it the page is shown on 24 columns for the time being, its own layout kept.
 
+### Git
+
+- Going to another repository, branch or place is one change now. The window went blank, the icons on the left went away and came back, and each list said *Reading…* before it filled. Now what was there stays until the new one is read, then fades into it. When git takes a moment it dims, and a line runs under the bar.
+- The app asks git for less, and for several things at once: what a commit holds, a file, the counts of the *Branches* table and of a card of *Home* are read in about half the time.
+- Picking a commit or a file in a long list no longer hitches: the list was drawn again at each pick.
+- *Changes* reads the diff again only when a file changed, not every three seconds.
+- *Home* fills each repository's card as soon as it is read, not when the slowest one is.
+- Switching to another branch reads its files and commits once, not twice.
+- *Branches*, open while you go to another repository, no longer shows the first one's branches under the second one's name for a moment. *Commits* no longer shows the first one's commits when you leave while they are still being read.
+
 ## [1.6.0] - 2026-12-22
 
 ### Dashboard

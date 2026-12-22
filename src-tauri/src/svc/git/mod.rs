@@ -19,7 +19,7 @@ pub mod parse;
 pub mod repos;
 pub mod run;
 
-use run::{Fail, Out, Run};
+use run::{both, Fail, Out, Run};
 
 /// Files a status lists; a folder of build output that nobody ignored has more.
 const MAX_FILES: usize = 3000;
@@ -169,7 +169,33 @@ pub fn status(dir: &Path) -> Res {
     let out = need(Run::read(dir, ["status", "--porcelain=v2", "--branch", "--show-stash", "-z", "--untracked-files=all"]).go()?)?;
     let mut v = serde_json::to_value(parse::status(&out.stdout, MAX_FILES)).unwrap_or_default();
     v["doing"] = json!(doing(dir));
+    v["stamp"] = json!(stamp(dir, &v));
     Ok(v)
+}
+
+/// Files looked at for `stamp`.
+const MAX_STAMP: usize = 500;
+
+/// What the changed files and the index are now (their sizes and times), as one short text: a file
+/// edited again has the same status and another stamp, so a page that polls the status knows when
+/// a diff it shows is old, and asks for it then only.
+fn stamp(dir: &Path, status: &Value) -> String {
+    use std::hash::{Hash, Hasher};
+    let mut h = std::collections::hash_map::DefaultHasher::new();
+    let mut look = |p: &Path| {
+        let m = std::fs::symlink_metadata(p).ok();
+        m.as_ref().map(std::fs::Metadata::len).hash(&mut h);
+        m.and_then(|m| m.modified().ok()).hash(&mut h);
+    };
+    if let Some(g) = git_dir(dir) {
+        look(&g.join("index"));
+    }
+    for f in status["files"].as_array().into_iter().flatten().take(MAX_STAMP) {
+        if let Some(p) = f["path"].as_str() {
+            look(&dir.join(p));
+        }
+    }
+    format!("{:016x}", h.finish())
 }
 
 /// The patch of one file (or of a rename's two): `{ of, paths, commit?, base?, head?, mergeBase?,
@@ -409,17 +435,38 @@ pub fn authors(dir: &Path, args: &Value) -> Res {
     Ok(json!({ "authors": list }))
 }
 
+/// Every branch here and on the remotes: its full name, its commit, and for a remote's HEAD the
+/// branch it stands for.
+struct Refs(Vec<(String, String, String)>);
+
+impl Refs {
+    fn read(dir: &Path) -> Res<Refs> {
+        let out = need(Run::read(dir, ["for-each-ref", "--format=%(refname)%1f%(objectname)%1f%(symref)", "refs/heads", "refs/remotes"]).go()?)?;
+        let part = |l: &str| {
+            let mut f = l.split('\x1f').map(str::to_string);
+            Some((f.next()?, f.next()?, f.next().unwrap_or_default()))
+        };
+        Ok(Refs(out.text().lines().filter_map(part).collect()))
+    }
+
+    fn full(&self, name: &str) -> Option<&(String, String, String)> {
+        self.0.iter().find(|r| r.0 == name)
+    }
+
+    /// The commit of branch `name`, here or on a remote.
+    fn commit(&self, name: &str) -> Option<&str> {
+        self.full(&format!("refs/heads/{name}")).or_else(|| self.full(&format!("refs/remotes/{name}"))).map(|r| r.1.as_str())
+    }
+}
+
 /// The branch the repository counts from: the remote's own HEAD (`origin/main`), its branch here
 /// when there is one; else `main`, `master`, or the branch checked out.
-fn default_branch(dir: &Path) -> Option<String> {
-    let local = |n: &str| Run::read(dir, ["rev-parse", "--verify", "-q", &format!("refs/heads/{n}")]).go().is_ok_and(|o| o.ok());
-    let remote = remotes(dir).into_iter().find(|r| r == "origin").or_else(|| remotes(dir).into_iter().next()).unwrap_or_else(|| "origin".into());
-    if let Ok(o) = Run::read(dir, ["symbolic-ref", "-q", "--short", &format!("refs/remotes/{remote}/HEAD")]).go() {
-        let r = o.text().trim().to_string();
-        if o.ok() && !r.is_empty() {
-            let short = r.split_once('/').map_or(r.as_str(), |(_, b)| b).to_string();
-            return Some(if local(&short) { short } else { r });
-        }
+fn default_branch(dir: &Path, refs: &Refs, remotes: &[String]) -> Option<String> {
+    let local = |n: &str| refs.full(&format!("refs/heads/{n}")).is_some();
+    let remote = remotes.iter().find(|r| *r == "origin").or(remotes.first()).map_or("origin", String::as_str);
+    if let Some(r) = refs.full(&format!("refs/remotes/{remote}/HEAD")).and_then(|r| r.2.strip_prefix("refs/remotes/")) {
+        let short = r.strip_prefix(remote).and_then(|r| r.strip_prefix('/')).unwrap_or(r);
+        return Some(if local(short) { short } else { r }.to_string());
     }
     for n in ["main", "master"] {
         if local(n) {
@@ -435,19 +482,26 @@ fn default_branch(dir: &Path) -> Option<String> {
 /// `{ base, branches: [{ name, kind, id, author, time, behind, ahead }] }`; `behind` and `ahead`
 /// count from `{ base }` (the default branch when left out; null where git cannot count).
 pub fn branch_stats(dir: &Path, args: &Value) -> Res {
-    if !has_head(dir) {
+    let asked = opt_rev(args, "base")?;
+    let (refs, names) = both(|| Refs::read(dir), || if asked.is_some() { Vec::new() } else { remotes(dir) });
+    let refs = refs?;
+    if refs.0.is_empty() {
         return Ok(json!({ "base": null, "branches": [] }));
     }
-    let base = match opt_rev(args, "base")? {
+    let base = match asked {
         Some(b) => Some(b.to_string()),
-        None => default_branch(dir),
+        None => default_branch(dir, &refs, &names),
     };
     // The base as its commit's hex id: a name goes into a format git reads, and a name may hold
     // `%(…)` (a branch named `x)%(signature)` would make git run the repository's gpg.program).
+    let hex = |id: &str| id.len() >= 40 && id.chars().all(|c| c.is_ascii_hexdigit());
     let oid = base.as_deref().and_then(|b| {
+        if let Some(id) = refs.commit(b).filter(|id| hex(id)) {
+            return Some(id.to_string());
+        }
         let o = Run::read(dir, ["rev-parse", "--verify", "-q", "--end-of-options", &format!("{b}^{{commit}}")]).go().ok().filter(Out::ok)?;
         let id = o.text().trim().to_string();
-        (id.len() >= 40 && id.chars().all(|c| c.is_ascii_hexdigit())).then_some(id)
+        hex(&id).then_some(id)
     });
     let fmt = |ab: bool| {
         let mut f = String::from("--format=%(refname)%1f%(objectname:short)%1f%(authorname)%1f%(authordate:unix)");
@@ -494,8 +548,8 @@ pub fn branch_stats(dir: &Path, args: &Value) -> Res {
 /// The branches here and on the remotes, the tags, and the remotes' names: `{ branches, remotes }`,
 /// the latest commit first.
 pub fn branches(dir: &Path) -> Res {
-    let out = need(Run::read(dir, ["for-each-ref", "--sort=-committerdate", parse::REF_FORMAT, "refs/heads", "refs/remotes", "refs/tags"]).go()?)?;
-    Ok(json!({ "branches": parse::refs(&out.stdout), "remotes": remotes(dir) }))
+    let (out, remotes) = both(|| Run::read(dir, ["for-each-ref", "--sort=-committerdate", parse::REF_FORMAT, "refs/heads", "refs/remotes", "refs/tags"]).go(), || remotes(dir));
+    Ok(json!({ "branches": parse::refs(&need(out?)?.stdout), "remotes": remotes }))
 }
 
 /// Moves the working folder to `{ ref }`: a branch; a remote's branch with `{ track: true }` (a
@@ -641,9 +695,6 @@ pub fn sync(dir: &Path, args: &Value) -> Res {
 /// those that touched `paths`, or a file whose path holds `file` (any case, part of a name or a
 /// folder: the search field's); only those whose message holds `search`. `{ commits, more }`.
 pub fn log(dir: &Path, args: &Value) -> Res {
-    if !has_head(dir) {
-        return Ok(json!({ "commits": [], "more": false }));
-    }
     let limit = args.get("limit").and_then(Value::as_u64).unwrap_or(100).clamp(1, MAX_LOG);
     let skip = args.get("skip").and_then(Value::as_u64).unwrap_or(0);
     let mut a = os(["log", parse::LOG_FORMAT, "--date-order"]);
@@ -696,8 +747,12 @@ pub fn log(dir: &Path, args: &Value) -> Res {
             Run::read(dir, a)
         }
     };
-    let out = need(run.go()?)?;
-    let mut commits = parse::log(&out.stdout);
+    let out = run.go()?;
+    // Before the first commit there is no HEAD to start from: no commits, not an error.
+    if !out.ok() && !has_head(dir) {
+        return Ok(json!({ "commits": [], "more": false }));
+    }
+    let mut commits = parse::log(&need(out)?.stdout);
     let more = commits.len() as u64 > limit;
     commits.truncate(limit as usize);
     Ok(json!({ "commits": commits, "more": more }))
@@ -743,14 +798,12 @@ fn pattern<'a>(args: &'a Value, key: &str) -> Res<Option<&'a str>> {
 /// first parent.
 pub fn show(dir: &Path, args: &Value) -> Res {
     let c = rev_arg(args, "commit")?;
-    let out = need(Run::read(dir, ["show", "-s", parse::SHOW_FORMAT, c, "--"]).go()?)?;
-    let shown = parse::shown(&out.stdout).ok_or_else(|| Error::Git("git gave no commit".into()))?;
-    let files = if shown.parents.is_empty() {
-        Run::read(dir, ["diff-tree", "--root", "--no-commit-id", "-r", "--raw", "--numstat", "-z", "-M", c, "--"])
-    } else {
-        Run::read(dir, ["diff", "--raw", "--numstat", "-z", "-M", &format!("{c}^1"), c, "--"])
-    };
-    let files = parse::changes(&need(files.go()?)?.stdout);
+    let (out, files) = both(
+        || Run::read(dir, ["show", "-s", parse::SHOW_FORMAT, c, "--"]).go(),
+        || Run::read(dir, ["diff-tree", "--root", "--no-commit-id", "-r", "--diff-merges=first-parent", "--raw", "--numstat", "-z", "-M", c, "--"]).go(),
+    );
+    let shown = parse::shown(&need(out?)?.stdout).ok_or_else(|| Error::Git("git gave no commit".into()))?;
+    let files = parse::changes(&need(files?)?.stdout);
     // A stash keeps its new files in a third parent of their own (`stash push -u`): `{ stash:
     // true }` lists them too, as `untracked`, seen as `<commit>^3`. Shown without them, a stash of
     // new files alone looked empty, and was dropped as such.
@@ -781,8 +834,9 @@ pub fn compare(dir: &Path, args: &Value) -> Res {
         (None, false) => a.push(base.into()),
     }
     a.push("--".into());
-    let files = parse::changes(&need(Run::read(dir, a).go()?)?.stdout);
-    let counts = need(Run::read(dir, ["rev-list", "--left-right", "--count", &format!("{base}...{}", head.unwrap_or("HEAD")), "--"]).go()?)?.text();
+    let (files, counts) = both(|| Run::read(dir, a).go(), || Run::read(dir, ["rev-list", "--left-right", "--count", &format!("{base}...{}", head.unwrap_or("HEAD")), "--"]).go());
+    let files = parse::changes(&need(files?)?.stdout);
+    let counts = need(counts?)?.text();
     let mut n = counts.split_whitespace().map(|n| n.parse::<u64>().unwrap_or(0));
     let (behind, ahead) = (n.next().unwrap_or(0), n.next().unwrap_or(0));
     Ok(json!({ "files": files, "ahead": ahead, "behind": behind }))
@@ -840,10 +894,11 @@ fn at(args: &Value, path: Option<&str>) -> Res<String> {
 pub fn tree(dir: &Path, args: &Value) -> Res {
     let path = text_arg(args, "path");
     let what = at(args, path)?;
-    if opt_rev(args, "ref")?.is_none() && !has_head(dir) {
+    let out = Run::read(dir, ["ls-tree", "-z", "-l", &what]).go()?;
+    if !out.ok() && path.is_none() && matches!(opt_rev(args, "ref")?, None | Some("HEAD")) && !has_head(dir) {
         return Ok(json!({ "entries": [], "more": false }));
     }
-    let out = need(Run::read(dir, ["ls-tree", "-z", "-l", &what]).go()?)?;
+    let out = need(out)?;
     let mut entries = parse::tree(&out.stdout);
     let more = entries.len() > MAX_FILES || out.cut;
     entries.truncate(MAX_FILES);
@@ -860,8 +915,9 @@ pub fn file(dir: &Path, args: &Value) -> Res {
     }
     let path = text_arg(args, "path").ok_or_else(|| Error::Bad("path: a file of the repository".into()))?;
     let what = at(args, Some(path))?;
-    let size = need(Run::read(dir, ["cat-file", "-s", &what]).go()?)?.text().trim().parse::<u64>().unwrap_or(0);
     let out = need(Run::read(dir, ["cat-file", "blob", &what]).max(MAX_DIFF).go()?)?;
+    // Its size is that of the text, unless it was cut.
+    let size = if out.cut { need(Run::read(dir, ["cat-file", "-s", &what]).go()?)?.text().trim().parse::<u64>().unwrap_or(0) } else { out.stdout.len() as u64 };
     let head = &out.stdout[..out.stdout.len().min(8000)];
     if head.contains(&0) {
         return Ok(json!({ "text": null, "size": size, "binary": true, "cut": false, "exact": true }));
@@ -893,47 +949,58 @@ pub fn blame(dir: &Path, args: &Value) -> Res {
 /// `origin` is, without a user or a password. Each part that fails is left out.
 pub fn summary(dir: &Path, _args: &Value) -> Res {
     let read = |a: &[&str]| Run::read(dir, a.iter().copied()).go().ok().filter(Out::ok);
+    // Three at a time, each lane one question after another. Those about HEAD give nothing before
+    // the first commit.
+    let ((tree, last), ((refs, count, branch), (disk, url))) = both(
+        || (read(&["ls-tree", "-r", "-l", "-z", "HEAD"]), read(&["log", "-1", parse::LOG_FORMAT])),
+        || {
+            both(
+                || (read(&["for-each-ref", "--format=%(refname)", "refs/heads", "refs/remotes", "refs/tags"]), read(&["rev-list", "--count", "HEAD"]), read(&["symbolic-ref", "-q", "--short", "HEAD"])),
+                || {
+                    let disk = read(&["count-objects", "-v"]);
+                    // Where it is pushed: origin, else its first remote.
+                    let names = remotes(dir);
+                    let remote = names.iter().find(|r| *r == "origin").or(names.first());
+                    (disk, remote.and_then(|r| read(&["remote", "get-url", r.as_str()])))
+                },
+            )
+        },
+    );
     let mut v = json!({});
-    let head = has_head(dir);
-    v["branch"] = json!(read(&["symbolic-ref", "-q", "--short", "HEAD"]).map(|o| o.text().trim().to_string()).filter(|b| !b.is_empty()));
-    if let Some(o) = read(&["for-each-ref", "--format=%(refname)", "refs/heads", "refs/remotes", "refs/tags"]) {
+    v["branch"] = json!(branch.map(|o| o.text().trim().to_string()).filter(|b| !b.is_empty()));
+    if let Some(o) = refs {
         let t = o.text();
         let n = |p: &str| t.lines().filter(|l| l.starts_with(p) && !l.ends_with("/HEAD")).count();
         v["branches"] = json!(n("refs/heads/"));
         v["remotes"] = json!(n("refs/remotes/"));
         v["tags"] = json!(n("refs/tags/"));
     }
-    if head {
-        if let Some(o) = read(&["ls-tree", "-r", "-l", "-z", "HEAD"]) {
-            let (mut files, mut size) = (0u64, 0u64);
-            for rec in o.stdout.split(|b| *b == 0) {
-                let rec = String::from_utf8_lossy(rec);
-                let Some((meta, _)) = rec.split_once('\t') else { continue };
-                let mut f = meta.split_whitespace();
-                if f.nth(1) == Some("blob") {
-                    files += 1;
-                    size += f.nth(1).and_then(|s| s.parse::<u64>().ok()).unwrap_or(0);
-                }
+    if let Some(o) = tree {
+        let (mut files, mut size) = (0u64, 0u64);
+        for rec in o.stdout.split(|b| *b == 0) {
+            let rec = String::from_utf8_lossy(rec);
+            let Some((meta, _)) = rec.split_once('\t') else { continue };
+            let mut f = meta.split_whitespace();
+            if f.nth(1) == Some("blob") {
+                files += 1;
+                size += f.nth(1).and_then(|s| s.parse::<u64>().ok()).unwrap_or(0);
             }
-            v["files"] = json!(files);
-            v["size"] = json!(size);
-            v["more"] = json!(o.cut);
         }
-        if let Some(o) = read(&["rev-list", "--count", "HEAD"]) {
-            v["commits"] = json!(o.text().trim().parse::<u64>().unwrap_or(0));
-        }
-        if let Some(o) = read(&["log", "-1", parse::LOG_FORMAT]) {
-            v["last"] = json!(parse::log(&o.stdout).into_iter().next());
-        }
+        v["files"] = json!(files);
+        v["size"] = json!(size);
+        v["more"] = json!(o.cut);
     }
-    if let Some(o) = read(&["count-objects", "-v"]) {
+    if let Some(o) = count {
+        v["commits"] = json!(o.text().trim().parse::<u64>().unwrap_or(0));
+    }
+    if let Some(o) = last {
+        v["last"] = json!(parse::log(&o.stdout).into_iter().next());
+    }
+    if let Some(o) = disk {
         let kib: u64 = o.text().lines().filter_map(|l| l.strip_prefix("size: ").or_else(|| l.strip_prefix("size-pack: "))).filter_map(|n| n.trim().parse::<u64>().ok()).sum();
         v["disk"] = json!(kib * 1024);
     }
-    // Where it is pushed: origin, else its first remote.
-    let names = remotes(dir);
-    let remote = names.iter().find(|r| *r == "origin").or(names.first());
-    if let Some(o) = remote.and_then(|r| read(&["remote", "get-url", r.as_str()])) {
+    if let Some(o) = url {
         v["remote"] = json!(parse::bare_url(&o.text()));
     }
     Ok(v)
