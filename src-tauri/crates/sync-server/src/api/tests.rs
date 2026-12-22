@@ -375,3 +375,51 @@ fn a_session_past_its_first_minutes_removes_no_computer_and_still_carries_the_co
         assert_eq!(begun == Some("SIGNED_OUT"), !fresh);
     }
 }
+
+/// An order to erase goes to the removed computer with the proof the computer that gave it made
+/// of it, as it came: the server keeps it, and cannot make one (it holds no key of the space).
+#[test]
+fn an_order_to_erase_is_handed_over_with_the_proof_a_computer_of_the_group_made_of_it() {
+    use ring::signature::KeyPair as _;
+    let mut host = Host::start("erase-proof", |_| {});
+    let one = Computer::make_group(&host);
+    let join = |host: &Host, id: &str, seed: u8| {
+        let key = ring::signature::Ed25519KeyPair::from_seed_unchecked(&[seed; 32]).unwrap();
+        let device = json!({ "id": id, "name": id, "sign_pub": b64(key.public_key().as_ref()), "agree_pub": b64(&[5u8; 32]) });
+        let joined = host.call("POST", &format!("/v1/g/{}/devices", one.group), &[], &json!({ "via": "recovery", "proof": "rec1", "device": device }));
+        assert_eq!(joined.0, 200, "{:?}", joined.2);
+        Computer { group: one.group.clone(), id: id.into(), key }
+    };
+    let (two, three) = (join(&host, "d2", 21), join(&host, "d3", 22));
+    let coded = |v: &Value| base64::engine::general_purpose::URL_SAFE_NO_PAD.encode(v.to_string());
+    // An order with no proof (a Glyx before proofs): said, with none.
+    assert_eq!(one.call(&host, "DELETE", "/devices/d2?erase=1", b"").0, 200);
+    let told = two.call(&host, "GET", "/changes?since=0", b"");
+    assert_eq!((told.0, told.1["code"].as_str(), &told.1["proof"]), (403, Some("ERASE"), &Value::Null));
+    // With one: given as it came, to that computer, at any of its calls.
+    let said = json!({ "at": 5, "tags": { "1": "abc", "2": "def" } });
+    assert_eq!(one.call(&host, "DELETE", &format!("/devices/d3?erase=1&proof={}", coded(&said)), b"").0, 200);
+    for path in ["/changes?since=0", "/devices", "/keyring"] {
+        let told = three.call(&host, "GET", path, b"");
+        assert_eq!((told.0, told.1["code"].as_str(), &told.1["proof"]), (403, Some("ERASE"), &said), "{path}");
+    }
+    // Said again with another (the key moved on meanwhile): that one stands; an order with none
+    // leaves it; and it is kept when the server starts again.
+    let again = json!({ "at": 6, "tags": { "3": "ghi" } });
+    assert_eq!(one.call(&host, "DELETE", &format!("/devices/d3?erase=1&proof={}", coded(&again)), b"").0, 200);
+    assert_eq!(one.call(&host, "DELETE", "/devices/d3?erase=1", b"").0, 200);
+    assert_eq!(three.call(&host, "GET", "/devices", b"").1["proof"], again);
+    host.again(|_| {});
+    assert_eq!(three.call(&host, "GET", "/devices", b"").1["proof"], again);
+    // What is not a proof is refused, and so is one far larger than any Glyx makes.
+    let large = json!({ "at": 7, "tags": { "1": "x".repeat(super::MAX_ERASE_PROOF) } });
+    for bad in ["not-base64!", &coded(&json!("a word")), &coded(&large)] {
+        let refused = one.call(&host, "DELETE", &format!("/devices/d2?erase=1&proof={bad}"), b"");
+        assert_eq!((refused.0, refused.1["code"].as_str()), (400, Some("BAD_REQUEST")), "{bad:.40}");
+    }
+    // A removal with no order to erase carries none, whatever comes with it.
+    let four = join(&host, "d4", 23);
+    assert_eq!(one.call(&host, "DELETE", &format!("/devices/d4?proof={}", coded(&said)), b"").0, 200);
+    let told = four.call(&host, "GET", "/devices", b"");
+    assert_eq!((told.1["code"].as_str(), told.1.get("proof")), (Some("REMOVED"), None));
+}

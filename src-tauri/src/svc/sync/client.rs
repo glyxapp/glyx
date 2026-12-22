@@ -48,8 +48,10 @@ pub struct Server {
     /// What the server last said of the group beside its blocks: the count of the changes of
     /// who is in it, and whether its key is to move on (a computer was removed from the web).
     news: std::sync::Mutex<(Option<u64>, bool)>,
-    /// The server said this computer was removed and asked to erase what it synced (`ERASE`).
-    erase: AtomicBool,
+    /// The server said this computer was removed and asked to erase what it synced (`ERASE`):
+    /// the proof of that order it gave with it, Null when it gave none. The server's word alone
+    /// erases nothing: the member checks the proof (`Member::erase_asked`).
+    erase: std::sync::Mutex<Option<Value>>,
 }
 
 /// What signs this computer's calls.
@@ -142,7 +144,7 @@ impl Server {
         let builder = || trusting(crate::svc::net::client_builder().connect_timeout(Duration::from_secs(10)));
         let http = builder().read_timeout(SILENT).build().map_err(|e| e.to_string())?;
         let patient = builder().build().map_err(|e| e.to_string())?;
-        Ok(Arc::new(Server { base: address(base)?, http, patient, offset: AtomicI64::new(0), measured: AtomicBool::new(false), settle: AtomicI64::new(0), news: std::sync::Mutex::default(), erase: AtomicBool::new(false) }))
+        Ok(Arc::new(Server { base: address(base)?, http, patient, offset: AtomicI64::new(0), measured: AtomicBool::new(false), settle: AtomicI64::new(0), news: std::sync::Mutex::default(), erase: std::sync::Mutex::default() }))
     }
 
     pub fn base(&self) -> &str {
@@ -192,7 +194,7 @@ impl Server {
     fn signed(&self, method: &str, path: &str, body: Option<Vec<u8>>, signer: &Signer, extra: &[(&str, String)]) -> Result<Reply, Failure> {
         let first = self.call(method, path, body.clone(), Some(signer), extra)?;
         if first.status == 403 && first.json().get("code").and_then(Value::as_str) == Some("ERASE") {
-            self.erase.store(true, Ordering::Relaxed);
+            *self.erase.lock().unwrap() = Some(first.json().get("proof").cloned().unwrap_or(Value::Null));
         }
         if first.status == 401 && first.json().get("code").and_then(Value::as_str) == Some("CLOCK") {
             self.info()?;
@@ -230,9 +232,10 @@ impl Server {
         *self.news.lock().unwrap()
     }
 
-    /// Whether the server asked this computer, removed, to erase what it synced.
-    pub fn erase_asked(&self) -> bool {
-        self.erase.load(Ordering::Relaxed)
+    /// What the server gave as the proof of an order to erase what this computer synced, if it
+    /// said there was one (Null: it gave none).
+    fn erase_said(&self) -> Option<Value> {
+        self.erase.lock().unwrap().clone()
     }
 
     fn note_news(&self, v: &Value) {
@@ -246,6 +249,11 @@ impl Server {
         self.offset.load(Ordering::Relaxed)
     }
 }
+
+/// How many of the newest generations of the key a proof of an order to erase is made with
+/// (`Member::erase_proof`): it travels in the call's address, and the computer it is for holds
+/// one of the newest, unless it missed this many changes of key.
+const ERASE_TAGS: usize = 32;
 
 /// The blocks of a group, over signed calls.
 pub struct HttpTransport {
@@ -400,6 +408,11 @@ pub struct Member {
     /// them itself: from then on a new generation of the key goes only to marked computers,
     /// whatever the keyring the server gives says. Kept with the membership.
     pub marked: bool,
+    /// This membership was read from a state file of a Glyx before marks (it says nothing of
+    /// `marked`): such a computer, and no other, takes a keyring that marks nobody with the
+    /// computers the server lists as the group, once (`mark`, `rotate`). A computer that comes
+    /// in now marks itself alone, whatever keyring the server shows it.
+    pub from_before_marks: bool,
 }
 
 impl std::fmt::Debug for Member {
@@ -433,10 +446,13 @@ pub(super) fn unwrap_all(keyring: &Value, key: &AgreeKey, device: Option<&str>) 
             None => e.get("root"),
         };
         let Some(plain) = blob.and_then(Value::as_str).and_then(unb64).and_then(|b| key.unwrap(&b)) else { continue };
-        let v: Value = serde_json::from_slice(&plain).ok()?;
+        // One that does not read is passed over: anyone can wrap anything to a public key, and
+        // one such entry must not keep the others from being read.
+        let Ok(v) = serde_json::from_slice::<Value>(&plain) else { continue };
         let bytes = |k: &str| -> Option<[u8; 32]> { unb64(v.get(k)?.as_str()?)?.try_into().ok() };
-        out.epochs.insert(v.get("epoch")?.as_u64()? as u32, SpaceKey(bytes("key")?));
-        out.names = bytes("names")?;
+        let (Some(epoch), Some(k), Some(names)) = (v.get("epoch").and_then(Value::as_u64).and_then(|e| u32::try_from(e).ok()), bytes("key"), bytes("names")) else { continue };
+        out.epochs.insert(epoch, SpaceKey(k));
+        out.names = names;
     }
     (!out.epochs.is_empty()).then_some(out)
 }
@@ -580,7 +596,7 @@ impl Member {
         }
         server.open("POST", "/v1/groups", Some(&body)).map_err(say)?;
         let login = session.and_then(|(s, _)| s["login"].as_str().map(String::from));
-        let member = Member { server, group, signer: Arc::new(Signer { device, key: sign }), name: name.to_string(), agree, keys, root_pub: root.public(), login, session: None, marked: true };
+        let member = Member { server, group, signer: Arc::new(Signer { device, key: sign }), name: name.to_string(), agree, keys, root_pub: root.public(), login, session: None, marked: true, from_before_marks: false };
         Ok((member, crypto::code_of(&recovery, 5)))
     }
 
@@ -610,9 +626,11 @@ impl Member {
             }
             (None, None) => return Err("Nothing to open the group's keys with.".into()),
         };
-        let mut member = Member { server, group: group.to_string(), signer: Arc::new(Signer { device, key: sign }), name: name.to_string(), agree, keys, root_pub, login, session: None, marked: false };
+        let mut member = Member { server, group: group.to_string(), signer: Arc::new(Signer { device, key: sign }), name: name.to_string(), agree, keys, root_pub, login, session: None, marked: false, from_before_marks: false };
         // Marked a member at once, so a computer that moves the key on wraps it to this one. Not
-        // marked now (the line dropped), it is at its first look (service.rs).
+        // marked now (the line dropped), it is at its first look (service.rs). Itself alone: the
+        // computers the server lists are the server's word, and a keyring it shows with no
+        // marks would otherwise have this one mark them all, one of the server's own included.
         if let Err(e) = member.mark() {
             log::warn!("sync: this computer could not mark itself a member of the group yet: {e}");
         }
@@ -770,17 +788,20 @@ impl Member {
         let v = self.server.signed("GET", &format!("/v1/g/{}/keyring", self.group), None, &self.signer, &[]).and_then(Reply::ok)?;
         let Some(mine) = unwrap_all(&v["keyring"], &self.agree, Some(&self.signer.device)) else { return Ok(false) };
         let before = self.keys.epochs.len();
-        // In order, each taken only when a holder of a generation this computer has vouched
-        // for it (`rotate`): the keyring comes from the server, and anyone can wrap a key to
-        // this computer's public key.
+        // In order, each taken only when a holder of the newest generation this computer has
+        // vouched for it (`rotate` vouches with the newest the mover holds, and a server lets
+        // one computer move the key at a time): the keyring comes from the server, and anyone
+        // can wrap a key to this computer's public key. A holder of an earlier generation only
+        // is not enough: a computer removed since still has those, and with the server could
+        // hand the group a key of its own making.
         for (n, k) in mine.epochs {
             if self.keys.epochs.contains_key(&n) {
                 continue;
             }
             let proof = v["keyring"]["epochs"][n.to_string()]["proof"].as_str().and_then(unb64);
-            let vouched = self.keys.epochs.range(..n).any(|(_, prev)| proof.as_deref() == Some(&crypto::vouch(prev, &k)[..]));
+            let vouched = self.keys.latest().is_some_and(|(newest, prev)| newest < n && proof.as_deref() == Some(&crypto::vouch(prev, &k)[..]));
             if !vouched {
-                log::warn!("sync: generation {n} of the group's key came with no word of a computer that held the one before; not taken");
+                log::warn!("sync: generation {n} of the group's key came with no word of a computer that held the newest one this computer has; not taken");
                 continue;
             }
             self.keys.epochs.insert(n, k);
@@ -795,9 +816,49 @@ impl Member {
         if device == self.signer.device {
             return Err("To take this computer out, leave the group on it.".into());
         }
-        let erase = if erase { "?erase=1" } else { "" };
-        self.call("DELETE", &format!("/v1/g/{}/devices/{device}{erase}", self.group), None)?;
-        self.rotate()
+        if !erase {
+            self.call("DELETE", &format!("/v1/g/{}/devices/{device}", self.group), None)?;
+            return self.rotate();
+        }
+        // The order to erase goes with a proof the removed computer checks (`erase_asked`): the
+        // server keeps it and hands it over, and can make none itself. Made with the keys as
+        // they are now; should this computer learn of a generation it lacked while it moves the
+        // key on (another computer moved it a moment before), the proof is said again with it.
+        self.refresh_keys().map_err(say)?;
+        let had = self.keys.epochs.len();
+        self.call("DELETE", &format!("/v1/g/{}/devices/{device}?erase=1&proof={}", self.group, self.erase_proof(device)), None)?;
+        self.rotate()?;
+        if self.keys.epochs.len() > had + 1 {
+            self.call("DELETE", &format!("/v1/g/{}/devices/{device}?erase=1&proof={}", self.group, self.erase_proof(device)), None)?;
+        }
+        Ok(())
+    }
+
+    /// The proof of an order to erase what computer `device` synced, as the address of the
+    /// removal carries it: when, and for each of the newest generations of the key this
+    /// computer holds, what only a holder of it can say of that order (`crypto::removal_tag`).
+    /// The removed computer holds one of them, whichever it last read.
+    fn erase_proof(&self, device: &str) -> String {
+        use base64::Engine as _;
+        let at = now_ms();
+        let tags: Map<String, Value> = self.keys.epochs.iter().rev().take(ERASE_TAGS).map(|(n, k)| (n.to_string(), json!(b64(&crypto::removal_tag(k, device, at, true))))).collect();
+        base64::engine::general_purpose::URL_SAFE_NO_PAD.encode(json!({ "at": at, "tags": tags }).to_string())
+    }
+
+    /// Whether this computer, removed, was asked to erase what it synced by a computer of its
+    /// group: the server said so (`ERASE`) and gave a proof made with the newest generation of
+    /// the key this computer holds. The server has no key of the space, and a computer removed
+    /// before this one read that generation has not this one: neither can give the order. An
+    /// order with no proof, or one that does not check, is a removal and no more: the data stays.
+    pub fn erase_asked(&self) -> bool {
+        let Some(proof) = self.server.erase_said() else { return false };
+        let (Some(at), Some((n, key))) = (proof.get("at").and_then(Value::as_u64), self.keys.latest()) else { return false };
+        let said = proof.get("tags").and_then(|t| t.get(n.to_string())).and_then(Value::as_str).and_then(unb64);
+        let checks = said.as_deref() == Some(&crypto::removal_tag(key, &self.signer.device, at, true)[..]);
+        if !checks {
+            log::warn!("sync: the server said this computer is to erase what it synced, with no proof a computer of the group made; nothing is erased");
+        }
+        checks
     }
 
     /// A new generation of the space's key for the computers that are members now. Tried again
@@ -805,8 +866,9 @@ impl Member {
     ///
     /// The server lists the computers, and could list one of its own: the key goes only to those
     /// a holder of the generation before marked as members (`members_of`), this one always. A
-    /// keyring from before marks (none in the newest generation this computer holds, and it has
-    /// never seen any) still takes the list as it is, once: the new generation marks them.
+    /// keyring from before marks (none in the newest generation this computer holds, and this
+    /// computer, a member since before marks, has never seen any) still takes the list as it
+    /// is, once: the new generation marks them.
     pub fn rotate(&mut self) -> Result<(), String> {
         for _ in 0..4 {
             // A generation another computer made a moment ago is read first: the new one is
@@ -825,8 +887,8 @@ impl Member {
             }
             let members = match members_of(&keyring, held_n, held, &listed) {
                 Some(marked) => Some(marked),
-                None if self.marked => Some(std::collections::HashSet::new()),
-                None => None,
+                None if self.from_before_marks && !self.marked => None,
+                None => Some(std::collections::HashSet::new()),
             };
             let key = SpaceKey::new_random();
             let (mut to, mut marks) = (Map::new(), Map::new());
@@ -855,14 +917,15 @@ impl Member {
     /// The computers of `group` (as `devices` gives it) the newest generation of the key this
     /// computer holds marks as members, to choose from when a space is made or changed (the
     /// server lists them, and could list one of its own). None for a keyring from before marks
-    /// this computer has never seen marked: every computer listed is one.
+    /// that this computer, a member since before them, has never seen marked: every computer
+    /// listed is one.
     pub fn marked_of(&mut self, group: &Value) -> Result<Option<std::collections::HashSet<String>>, String> {
         self.refresh_keys().map_err(say)?;
         let Some((n, key)) = self.keys.latest() else { return Ok(None) };
         let ring = self.call("GET", &format!("/v1/g/{}/keyring", self.group), None)?;
         let found = members_of(&ring["keyring"], n, key, &listed(group));
         Ok(match found {
-            None if !self.marked => None,
+            None if self.from_before_marks && !self.marked => None,
             None => Some(std::collections::HashSet::from([self.signer.device.clone()])),
             Some(mut m) => {
                 m.insert(self.signer.device.clone());
@@ -872,11 +935,12 @@ impl Member {
     }
 
     /// Marks this computer a member in the newest generation of the key it holds, so the next
-    /// generation is wrapped to it (`rotate`). The first time a computer does it in a group whose
-    /// keyring marks nobody yet (one made before marks), it marks every computer the group has
-    /// now too, as the server lists them: the group as it is then is taken as the group. From
-    /// then on (`marked`) a computer is marked only by itself, with the key, or by the one that
-    /// moves the key on.
+    /// generation is wrapped to it (`rotate`). Itself alone, but for a computer that was a member
+    /// before marks (`from_before_marks`): the first time it does it in a group whose keyring
+    /// marks nobody yet, it marks every computer the group has now too, as the server lists
+    /// them: the group as it is then is taken as the group. From then on (`marked`), and for
+    /// any computer that came in since, a computer is marked only by itself, with the key, or by
+    /// the one that moves the key on.
     pub fn mark(&mut self) -> Result<(), String> {
         for _ in 0..4 {
             self.refresh_keys().map_err(say)?;
@@ -893,7 +957,7 @@ impl Member {
                 return Ok(());
             }
             let mut list = vec![me];
-            if marked.is_none() && !self.marked {
+            if marked.is_none() && self.from_before_marks && !self.marked {
                 list.extend(listed(&self.devices().map_err(say)?));
             }
             let entry = &mut keyring["epochs"][n.to_string()];
@@ -917,7 +981,12 @@ impl Member {
     /// What is kept of this computer's membership, in two parts: `public` for the state file
     /// (where and who), `secret` for Credential Manager (the keys).
     pub fn to_json(&self) -> (Value, Value) {
-        let public = json!({ "server": self.server.base(), "group": self.group, "device": self.signer.device, "name": self.name, "login": self.login, "root_pub": b64(&self.root_pub), "marked": self.marked });
+        let mut public = json!({ "server": self.server.base(), "group": self.group, "device": self.signer.device, "name": self.name, "login": self.login, "root_pub": b64(&self.root_pub) });
+        // Not said by a member from before marks that has not marked yet: read again, it is
+        // still one from before marks (`from_json`).
+        if self.marked || !self.from_before_marks {
+            public["marked"] = json!(self.marked);
+        }
         let secret = json!({ "sign": b64(self.signer.key.pkcs8()), "agree": b64(&self.agree.to_bytes()), "keys": self.keys.to_json() });
         (public, secret)
     }
@@ -931,6 +1000,7 @@ impl Member {
             server, group: text(public, "group")?, signer: Arc::new(Signer { device: text(public, "device")?, key }), name: text(public, "name").unwrap_or_default(), agree,
             keys: SpaceKeys::from_json(secret.get("keys")?)?, root_pub: unb64(&text(public, "root_pub")?)?.try_into().ok()?, login: text(public, "login"), session: None,
             marked: public.get("marked").and_then(Value::as_bool).unwrap_or(false),
+            from_before_marks: public.get("marked").is_none(),
         })
     }
 }

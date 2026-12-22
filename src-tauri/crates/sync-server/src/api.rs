@@ -29,6 +29,13 @@ pub struct Fail(StatusCode, &'static str, String);
 
 impl IntoResponse for Fail {
     fn into_response(self) -> Response {
+        // An order to erase carries, in place of its sentence, the proof a computer of the group
+        // made of it (`gone`): the computer it is for checks that, not the server's word.
+        if self.1 == "ERASE" {
+            let proof: Value = serde_json::from_str(&self.2).unwrap_or(Value::Null);
+            let message = "this computer was removed from the group, and asked to erase what it synced";
+            return (self.0, Json(json!({ "code": self.1, "message": message, "proof": proof }))).into_response();
+        }
         (self.0, Json(json!({ "code": self.1, "message": self.2 }))).into_response()
     }
 }
@@ -41,10 +48,12 @@ fn denied(code: &'static str, msg: &str) -> Fail {
     Fail(StatusCode::FORBIDDEN, code, msg.into())
 }
 
-/// What a removed computer is told: that it was removed, and with `erase`, to erase what it synced.
+/// What a removed computer is told: that it was removed, and with `erase`, to erase what it
+/// synced, with the proof of that order as the computer that gave it made it (none from a Glyx
+/// before proofs: the removed computer then keeps its data).
 fn gone(d: &crate::store::Device) -> Fail {
     if d.erase {
-        denied("ERASE", "this computer was removed from the group, and asked to erase what it synced")
+        Fail(StatusCode::FORBIDDEN, "ERASE", d.erase_proof.as_ref().map(Value::to_string).unwrap_or_default())
     } else {
         denied("REMOVED", "this computer was removed from the group")
     }
@@ -180,7 +189,7 @@ fn device_of(v: &Value, via: &str) -> Result<Device, Fail> {
     if !safe(id) || name.is_empty() || name.chars().count() > 80 {
         return Err(bad("the device needs an id and a name of at most 80 characters"));
     }
-    Ok(Device { id: id.into(), name: name.into(), sign_pub, agree_pub, joined: now_ms(), seen: now_ms(), via: via.into(), removed: None, cursor: 0, mark: None, erase: false })
+    Ok(Device { id: id.into(), name: name.into(), sign_pub, agree_pub, joined: now_ms(), seen: now_ms(), via: via.into(), removed: None, cursor: 0, mark: None, erase: false, erase_proof: None })
 }
 
 async fn info(State(app): Shared) -> Json<Value> {
@@ -452,20 +461,30 @@ async fn account_remove_device(State(app): Shared, headers: HeaderMap, Path(devi
     let login = web_bearer(&app, &headers, true)?;
     let mut store = app.store.lock().unwrap();
     let g = store.accounts.get(&login).and_then(|a| a.group.clone()).ok_or_else(|| missing("the account has no group"))?;
-    remove_device(&mut store, &g, &device, "the account", "web", false)?;
+    remove_device(&mut store, &g, &device, "the account", "web", None)?;
     drop(store);
     app.wake(&g).notify_waiters();
     Ok(Json(json!({ "ok": true })))
 }
 
-fn remove_device(store: &mut crate::store::Store, g: &str, device: &str, by: &str, from: &str, erase: bool) -> Result<(), Fail> {
+/// `erase`: the computer is asked to erase what it synced as well (Some), with the proof of the
+/// order when the computer that asks gave one.
+fn remove_device(store: &mut crate::store::Store, g: &str, device: &str, by: &str, from: &str, erase: Option<Option<Value>>) -> Result<(), Fail> {
     let group = store.groups.get_mut(g).ok_or_else(|| missing("no such group"))?;
     let d = group.devices.get_mut(device).ok_or_else(|| missing("no such computer"))?;
-    // Asked to erase as well, now or when it was removed before.
-    if erase && !d.erase {
+    // Asked to erase as well, now or when it was removed before. A proof said again (the key
+    // moved on meanwhile, and the removed computer may hold the newer one) takes the place of
+    // the one before; an order with none leaves a proof there as it is.
+    if let Some(proof) = erase {
+        let first = !d.erase;
         d.erase = true;
-        let name = d.name.clone();
-        group.note(&format!("asked {name} to erase what it synced"), by, from);
+        if proof.is_some() {
+            d.erase_proof = proof;
+        }
+        if first {
+            let name = d.name.clone();
+            group.note(&format!("asked {name} to erase what it synced"), by, from);
+        }
     }
     let d = group.devices.get_mut(device).ok_or_else(|| missing("no such computer"))?;
     if d.removed.is_none() {
@@ -650,15 +669,26 @@ async fn device_patch(State(app): Shared, Path((g, d)): Path<(String, String)>, 
 }
 
 /// `?erase=1` on a removal: the computer is asked to erase what it synced (in the address, which
-/// is signed).
+/// is signed). `&proof=`: what the removed computer checks that order by, JSON in URL-safe
+/// base64, which the server keeps and gives it with `ERASE`.
 #[derive(serde::Deserialize)]
 struct EraseToo {
     erase: Option<String>,
+    proof: Option<String>,
 }
+
+/// The most a proof of an order to erase may be, as JSON.
+const MAX_ERASE_PROOF: usize = 8 * 1024;
 
 async fn device_delete(State(app): Shared, Path((g, d)): Path<(String, String)>, Query(q): Query<EraseToo>, method: Method, uri: Uri, headers: HeaderMap) -> Result<Json<Value>, Fail> {
     let by = signed(&app, &g, &method, &uri, &headers, b"")?;
-    remove_device(&mut app.store.lock().unwrap(), &g, &d, &by, "a computer of the group", q.erase.as_deref() == Some("1"))?;
+    let read = |p: &str| {
+        let json = base64::engine::general_purpose::URL_SAFE_NO_PAD.decode(p).ok().filter(|b| b.len() <= MAX_ERASE_PROOF);
+        json.and_then(|b| serde_json::from_slice::<Value>(&b).ok()).filter(Value::is_object).ok_or_else(|| bad("the proof of the order to erase is not one"))
+    };
+    let proof = q.proof.as_deref().map(read).transpose()?;
+    let erase = (q.erase.as_deref() == Some("1")).then_some(proof);
+    remove_device(&mut app.store.lock().unwrap(), &g, &d, &by, "a computer of the group", erase)?;
     app.wake(&g).notify_waiters();
     Ok(Json(json!({ "ok": true })))
 }

@@ -350,3 +350,55 @@ fn the_lan_key_is_said_while_a_round_holds_the_service() {
     drop(a);
     let _ = std::fs::remove_dir_all(&root);
 }
+
+/// A computer that was off while another was removed comes back to a folder that one has written
+/// to since: a removal mark for it with an order to erase, tagged with the key from before. It
+/// reads the keyring before it stops for a mark, and passes that one over; a member's own order
+/// it obeys.
+#[test]
+fn a_computer_back_from_being_away_obeys_no_mark_a_removed_one_wrote_and_does_a_members() {
+    use crate::svc::sync::crypto::{b64, removal_tag};
+    let root = std::env::temp_dir().join(format!("glyx-sync-service-forged-{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&root);
+    let folder = root.join("shared").to_string_lossy().into_owned();
+    let (a, b, x) = (Pc::new("forged", "a"), Pc::new("forged", "b"), Pc::new("forged", "x"));
+    a.write(json!({ "x": 1 }));
+    let code = a.service.start_folder(&folder, "OFFICE", None).unwrap();
+    a.service.round();
+    for (pc, name) in [(&b, "HOME"), (&x, "LOST")] {
+        pc.service.join_folder(&folder, name, "recovery", &code, None).unwrap();
+        pc.service.pause(false);
+        pc.service.round();
+    }
+    a.service.round();
+    assert_eq!(b.notes(), json!({ "x": 1 }));
+    let held = |pc: &Pc| {
+        let inner = pc.service.inner.lock().unwrap();
+        let m = inner.member.as_ref().unwrap();
+        (m.device().to_string(), m.keys().clone())
+    };
+    let ((b_id, _), (x_id, x_keys)) = (held(&b), held(&x));
+    // The office removes the lost computer while home is off. The lost one still has the folder
+    // and the key from before.
+    a.service.device_remove(&x_id, false).unwrap();
+    let (n, key) = x_keys.latest().unwrap();
+    let at = now_ms();
+    let mark = json!({ "at": at, "by": x_id, "erase": true, "tags": { n.to_string(): b64(&removal_tag(key, &b_id, at, true)) } });
+    std::fs::write(Path::new(&folder).join("r").join(format!("{b_id}.json")), mark.to_string()).unwrap();
+    // Home comes back: not removed, nothing erased, and it says once what it found.
+    b.service.round();
+    assert_eq!((b.service.status()["state"].as_str(), b.notes()), (Some("error"), json!({ "x": 1 })));
+    assert!(b.service.status()["error"].as_str().unwrap().contains("no computer of the group made"));
+    a.write(json!({ "y": 2 }));
+    a.service.round();
+    b.service.round();
+    assert_eq!((b.service.status()["state"].as_str(), b.notes()), (Some("ok"), json!({ "x": 1, "y": 2 })));
+    assert!(held(&b).1.latest().unwrap().0 > n, "home has the key the removal made");
+    // The office's own order to home is one: home stops, and what it synced is gone from it.
+    a.service.device_remove(&b_id, true).unwrap();
+    b.service.round();
+    assert_eq!(b.service.status()["state"], "removed");
+    assert!(b.service.status()["error"].as_str().unwrap().contains("erase what it synced") && b.notes().is_null());
+    assert!(b.said().iter().any(|l| l.starts_with("erased ")), "{:?}", b.said());
+    let _ = std::fs::remove_dir_all(&root);
+}

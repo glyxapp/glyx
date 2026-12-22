@@ -79,6 +79,11 @@ pub struct Device {
     /// only that it was removed.
     #[serde(default)]
     pub erase: bool,
+    /// What the computer that gave that order made of it with the space's key, which the server
+    /// has not: the removed computer erases only when this checks (docs/sync.md §5.3). Kept and
+    /// given back as it came; the server cannot read it, nor make one.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub erase_proof: Option<serde_json::Value>,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]

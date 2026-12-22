@@ -4,6 +4,12 @@ All notable changes to Glyx. The release workflow publishes the section of a ver
 
 ## [Unreleased]
 
+### Security
+
+- *Sync* (Preview), through a server: a computer removed with *Remove, and erase it there* erases only on an order one of your computers made. The server's word alone did it before, so a server someone took over could have had every computer erase what it synced. Update Glyx on every computer, and the server: an order given from a computer still on 1.5.1, or kept by a server not updated, removes an updated computer and leaves its data.
+- *Sync*, through a folder: a computer you removed that can still write to the folder can no longer mark another computer removed and have it erase what it synced, give the group a key it knows, or put a root key of its own in the group's file. It still holds the keys from before its removal; those no longer count once a computer has read the key that removal made. Take its access to the folder away all the same: it can still delete what is there.
+- *Sync*, through a server: a computer that joins a group marks only itself a member. Shown the group's keys in the form an older Glyx kept them, it marked every computer the server listed, so a server could have one of its own given the group's next key. A new key is also taken only when a holder of the newest one vouches for it.
+
 ## [1.5.1] - 2026-12-22
 
 ### Dashboard

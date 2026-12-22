@@ -637,6 +637,127 @@ fn whoever_can_write_to_the_folder_cannot_take_a_member_out_have_it_erase_or_be_
     }
 }
 
+/// A computer removed from the group still has the folder, its own device key, and the
+/// generations of the group's key from before its removal: what it writes with those is nobody's
+/// word. (Run on a folder and a place in memory, and on a WebDAV share and an S3 bucket.)
+pub(in crate::svc::sync) fn removed_forger(s: &Spot) {
+    let place = s.place("folder");
+    let (mut a, code) = FolderMember::create_at(place.clone(), &s.kept("a"), "A").unwrap();
+    let mut b = FolderMember::join_code_at(place.clone(), &s.kept("b"), &code, "B").unwrap();
+    let mut c = FolderMember::join_code_at(place.clone(), &s.kept("c"), &code, "C").unwrap();
+    let x = FolderMember::join_code_at(place.clone(), &s.kept("x"), &code, "X").unwrap();
+    // A removes X, and B hears of it: it reads the new key, and with it where the floor is now.
+    a.remove(&x.device, false).unwrap();
+    assert!(b.refresh_keys().unwrap());
+    let cut = a.keys.latest().unwrap().0;
+    assert_eq!((b.floor, b.keys.latest().unwrap().0), (cut, cut));
+    let (old_n, old) = x.keys.latest().map(|(n, k)| (n, k.clone())).unwrap();
+    assert!(old_n < cut && !x.keys.epochs.contains_key(&cut));
+    let live = |m: &mut FolderMember| who(m).into_iter().filter(|(_, _, l)| *l).map(|(n, _, _)| n).collect::<Vec<_>>();
+
+    // 1. A removal mark for B with an order to erase, tagged as a member's is, with the
+    // generation X holds. B goes on and erases nothing, also as Glyx has it once started again;
+    // A still counts B a member.
+    let mark = format!("{REMOVED_DIR}/{}.json", b.device);
+    let at = now_ms();
+    let forged = json!({ "at": at, "by": x.device, "erase": true, "tags": { old_n.to_string(): b64(&crypto::removal_tag(&old, &b.device, at, true)) } });
+    place.write(&mark, forged.to_string().as_bytes(), "x").unwrap();
+    assert!(!b.erase_asked() && b.transport().still_in().is_ok());
+    let mut b = kept_and_back(s, "b", b);
+    assert!(!b.erase_asked() && b.transport().still_in().is_ok());
+    assert_eq!(live(&mut a), ["A", "B", "C"]);
+    assert!(!a.stale_ring());
+    place.remove(&mark).unwrap();
+
+    // 2. A generation of X's own making, newer than any, wrapped to every member and the root,
+    // and vouched for with the generation X holds: as a Glyx before makers wrote one, in X's own
+    // name, and in A's. Neither A nor B takes any of them.
+    let to = [(a.device.clone(), a.agree.public()), (b.device.clone(), b.agree.public()), (c.device.clone(), c.agree.public())];
+    let theirs = |n: u32, by: Option<&str>| {
+        let key = SpaceKey::new_random();
+        let wraps: Map<String, Value> = to.iter().map(|(id, public)| (id.clone(), json!(wrapped(n, &key, &x.keys.names, public)))).collect();
+        let mut e = json!({ "root": wrapped(n, &key, &x.keys.names, &x.root_pub), "devices": wraps, "proof": b64(&crypto::vouch(&old, &key)), "cut": b64(&crypto::cut(&key)) });
+        if let Some(by) = by {
+            e["by"] = json!(by);
+            e["gone"] = json!({ &to[0].0: 5 });
+            let said = said_with(&e);
+            let made: Map<String, Value> = to.iter().map(|(id, public)| (id.clone(), json!(b64(&crypto::made_tag(&x.agree.pair(public).unwrap(), n, &key, &said))))).collect();
+            e["made"] = json!(made);
+        }
+        e
+    };
+    let high = ((cut >> 16) + 5) << 16;
+    for (i, by) in [None, Some(x.device.clone()), Some(a.device.clone())].into_iter().enumerate() {
+        place.write(&format!("{KEYRING_DIR}/{}.json", high + i as u32), theirs(high + i as u32, by.as_deref()).to_string().as_bytes(), "x").unwrap();
+        assert!(!b.refresh_keys().unwrap() && !a.refresh_keys().unwrap(), "made by {by:?}");
+        assert_eq!((b.keys.latest().unwrap().0, b.floor, a.keys.latest().unwrap().0, a.floor), (cut, cut, cut, cut));
+        assert_eq!(live(&mut b), ["A", "B", "C"]);
+    }
+
+    // 3. A root of X's own in the group's file, tagged with the generation X holds. The key
+    // still moves on, past the numbers X took: to the group's own root, never to X's, and to no
+    // generation of X's making. A takes B's.
+    let root = AgreeKey::new_random();
+    let mut group = group_of(&*place).unwrap();
+    let ours = group["root_pub"].clone();
+    group["root_pub"] = json!(b64(&root.public()));
+    group["root_epoch"] = json!(old_n);
+    group["root_tag"] = json!(b64(&crypto::root_tag(&old, &root.public())));
+    place.write(GROUP_FILE, group.to_string().as_bytes(), "x").unwrap();
+    b.rotate().unwrap();
+    let moved = b.keys.latest().unwrap().0;
+    let ring = keyring(&place);
+    assert!(moved > cut && moved < high && ring["epochs"][moved.to_string()]["devices"].get(&x.device).is_none());
+    assert!(unwrap_all(&json!({ "epochs": { moved.to_string(): ring["epochs"][moved.to_string()].clone() } }), &root, None).is_none(), "not wrapped to X's root");
+    assert_eq!(json!(b64(&b.root_pub)), ours);
+    assert!(a.refresh_keys().unwrap());
+    assert_eq!((a.keys.latest().unwrap().0, json!(b64(&a.root_pub))), (moved, ours.clone()));
+    group["root_pub"] = ours;
+    place.write(GROUP_FILE, group.to_string().as_bytes(), "x").unwrap();
+
+    // 4. X takes its own removal mark out of the folder and writes its record as a member's
+    // again. C, which has not looked since before X was removed, learns that X is gone from the
+    // generation that removal made: its maker said so with it.
+    place.remove(&format!("{REMOVED_DIR}/{}.json", x.device)).unwrap();
+    let again = json!({ "id": x.device, "agree_pub": b64(&x.agree.public()), "joined": 1, "via": "code", "removed": null, "name": "", "epoch": old_n, "tag": b64(&crypto::member_tag(&old, &x.device, &x.agree.public())) });
+    place.write(&FolderMember::record_path(&x.device), again.to_string().as_bytes(), "x").unwrap();
+    // And X writes a mark for C itself with an order to erase, which by the floor C came with
+    // would pass. C reads the keyring before it stops for a mark (`still_removed`, as the
+    // service has it do), and then the mark says nothing.
+    let mine = format!("{REMOVED_DIR}/{}.json", c.device);
+    let forged = json!({ "at": at, "by": x.device, "erase": true, "tags": { old_n.to_string(): b64(&crypto::removal_tag(&old, &c.device, at, true)) } });
+    place.write(&mine, forged.to_string().as_bytes(), "x").unwrap();
+    assert!(c.transport().still_in().is_err(), "by the floor from before the removal");
+    assert!(!c.still_removed() && !c.erase_asked() && c.transport().still_in().is_ok());
+    place.remove(&mine).unwrap();
+    assert_eq!((c.keys.latest().unwrap().0, live(&mut c)), (moved, vec!["A".to_string(), "B".into(), "C".into()]));
+    let mut c = kept_and_back(s, "c", c);
+    assert_eq!(live(&mut c), ["A", "B", "C"]);
+    c.rotate().unwrap();
+    assert!(keyring(&place)["epochs"][c.keys.latest().unwrap().0.to_string()]["devices"].get(&x.device).is_none());
+
+    // 5. A generation as a Glyx before makers writes it (vouched for with the newest, nothing
+    // said of who made it) is still taken from a member; and a member's own removal mark still
+    // counts, with its order to erase.
+    assert!(a.refresh_keys().unwrap() && b.refresh_keys().unwrap());
+    let (newest, held) = a.keys.latest().map(|(n, k)| (n, k.clone())).unwrap();
+    let (plain_n, plain) = (next_epoch(newest, &a.device).unwrap(), SpaceKey::new_random());
+    let wraps: Map<String, Value> = [(&a.device, a.agree.public()), (&b.device, b.agree.public()), (&c.device, c.agree.public())].into_iter().map(|(id, public)| (id.clone(), json!(wrapped(plain_n, &plain, &a.keys.names, &public)))).collect();
+    let entry = json!({ "root": wrapped(plain_n, &plain, &a.keys.names, &a.root_pub), "devices": wraps, "proof": b64(&crypto::vouch(&held, &plain)), "cut": b64(&crypto::cut(&plain)) });
+    place.write(&format!("{KEYRING_DIR}/{plain_n}.json"), entry.to_string().as_bytes(), "a").unwrap();
+    assert!(b.refresh_keys().unwrap() && a.refresh_keys().unwrap());
+    assert_eq!((b.keys.latest().unwrap().0, b.floor), (plain_n, plain_n));
+    a.remove(&c.device, true).unwrap();
+    assert!(c.erase_asked() && c.transport().still_in().is_err(), "C, removed by A, stops and erases");
+}
+
+#[test]
+fn a_computer_removed_from_a_folders_group_that_still_writes_to_the_folder_forges_no_removal_key_or_root() {
+    for s in Spot::both("foldergroup-removed-forger") {
+        removed_forger(&s);
+    }
+}
+
 fn a_plugin_put_in_a_space(s: &Spot) {
     let (a, code) = FolderMember::create_at(s.place("folder"), &s.kept("a"), "A").unwrap();
     let b = FolderMember::join_code_at(s.place("folder"), &s.kept("b"), &code, "B").unwrap();

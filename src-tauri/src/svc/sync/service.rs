@@ -1219,6 +1219,18 @@ impl Service {
                 looked = true;
                 r.pushed + r.pulled > 0
             }
+            // A removal mark in the folder that is no member's word once the keyring was read
+            // (one a computer removed before could tag): passed over, and said once.
+            Err(Failure::Removed) if inner.member.as_mut().is_some_and(|m| !m.still_removed()) => {
+                // The keyring was read for it: the keys it gave are the engine's from now on.
+                if let Inner { member: Some(member), engine: Some(engine), .. } = &mut *inner {
+                    keys_to(engine, member);
+                    let _ = self.vault.set(&member.to_json().1.to_string());
+                }
+                status.state = "error".into();
+                status.error = Some("The sync folder holds a removal mark for this computer that no computer of the group made. It was passed over.".into());
+                false
+            }
             Err(Failure::Removed) => {
                 // Removed by another computer: this one stops and forgets its keys. Its data
                 // stays, unless it was asked to erase what it synced (§5.3).

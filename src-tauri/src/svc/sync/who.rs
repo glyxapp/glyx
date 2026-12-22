@@ -142,10 +142,21 @@ impl Who {
         }
     }
 
-    /// Whether this computer, removed, was asked to erase what it synced.
+    /// Whether this computer, told it was removed, is: a server's refusal is final (it takes no
+    /// more calls); a folder's removal mark is judged again once the keyring was read
+    /// (folder/member.rs `still_removed`).
+    pub fn still_removed(&mut self) -> bool {
+        match self {
+            Who::Server(_) => true,
+            Who::Folder(m) => m.still_removed(),
+        }
+    }
+
+    /// Whether this computer, removed, was asked to erase what it synced, by a computer of its
+    /// group: the server's word alone, or a mark anyone could write in the folder, is not one.
     pub fn erase_asked(&self) -> bool {
         match self {
-            Who::Server(m) => m.server.erase_asked(),
+            Who::Server(m) => m.erase_asked(),
             Who::Folder(m) => m.erase_asked(),
         }
     }

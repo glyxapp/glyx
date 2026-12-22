@@ -534,8 +534,8 @@ fn a_group_from_before_marks_is_taken_as_it_is_once_then_marked() {
         e.as_object_mut().unwrap().remove("members");
     }
     a.call("PUT", &path, Some(&json!({ "keyring": old, "version": ring["version"] }))).unwrap();
-    a.marked = false;
-    b.marked = false;
+    (a.marked, a.from_before_marks) = (false, true);
+    (b.marked, b.from_before_marks) = (false, true);
     // The first to look marks itself and the group as it is now; the key then goes to both.
     b.mark().unwrap();
     assert!(b.marked);
@@ -645,9 +645,125 @@ fn a_computer_removed_with_an_order_to_erase_is_told_so_and_one_removed_without_
     a.remove(&lost.signer.device.clone(), true).unwrap();
     a.remove(&old.signer.device.clone(), false).unwrap();
     // Both are refused as removed; only the lost one is asked to erase.
-    assert!(matches!(lost.devices(), Err(Failure::Removed)) && lost.server.erase_asked());
-    assert!(matches!(old.devices(), Err(Failure::Removed)) && !old.server.erase_asked());
+    assert!(matches!(lost.devices(), Err(Failure::Removed)) && lost.erase_asked());
+    assert!(matches!(old.devices(), Err(Failure::Removed)) && !old.erase_asked());
     // Asked later of one removed before: it is told at its next call.
     a.remove(&old.signer.device.clone(), true).unwrap();
-    assert!(matches!(old.devices(), Err(Failure::Removed)) && old.server.erase_asked());
+    assert!(matches!(old.devices(), Err(Failure::Removed)) && old.erase_asked());
+}
+
+#[test]
+fn an_order_to_erase_is_obeyed_only_with_a_members_proof_never_on_the_servers_word() {
+    let host = Host::start("erase-proof", |_| {});
+    let (mut a, _) = Member::create(host.server(), "A", None).unwrap();
+    let mut join = |name: &str| {
+        let (code, _) = a.invite(1).unwrap();
+        Member::join_invite(host.server(), &code, name).unwrap()
+    };
+    let (early, mut kept, lost, other) = (join("EARLY"), join("KEPT"), join("LOST"), join("OTHER"));
+    let removal = |a: &Member, device: &str, more: &str| a.call("DELETE", &format!("/v1/g/{}/devices/{device}?erase=1{more}", a.group), None).unwrap();
+    // The server's bare word, as a server taken over would give it (and as a Glyx before proofs
+    // asked for it): removed, and nothing to erase by.
+    removal(&a, &lost.signer.device, "");
+    assert!(matches!(lost.devices(), Err(Failure::Removed)));
+    assert_eq!((lost.server.erase_said(), lost.erase_asked()), (Some(Value::Null), false));
+    // A proof made of nothing, and one a member made for another computer.
+    use base64::Engine as _;
+    let coded = |v: Value| base64::engine::general_purpose::URL_SAFE_NO_PAD.encode(v.to_string());
+    removal(&a, &lost.signer.device, &format!("&proof={}", coded(json!({ "at": 5, "tags": { "1": b64(&[7u8; 32]) } }))));
+    assert!(matches!(lost.devices(), Err(Failure::Removed)) && !lost.erase_asked());
+    removal(&a, &lost.signer.device, &format!("&proof={}", a.erase_proof(&other.signer.device)));
+    assert!(matches!(lost.devices(), Err(Failure::Removed)) && !lost.erase_asked());
+    // A computer removed before, which still holds the key from then, has the server say its
+    // order to one that read the key made since: that one holds a newer key, and erases nothing.
+    a.remove(&early.signer.device.clone(), false).unwrap();
+    assert!(kept.refresh_keys().unwrap() && kept.keys.latest().unwrap().0 > early.keys.latest().unwrap().0);
+    removal(&a, &kept.signer.device, &format!("&proof={}", early.erase_proof(&kept.signer.device)));
+    assert!(matches!(kept.devices(), Err(Failure::Removed)) && !kept.erase_asked());
+    // A member's own order is one: for the computer it names, whichever generation that one read.
+    a.remove(&other.signer.device.clone(), true).unwrap();
+    assert!(matches!(other.devices(), Err(Failure::Removed)) && other.erase_asked());
+    a.remove(&kept.signer.device.clone(), true).unwrap();
+    assert!(matches!(kept.devices(), Err(Failure::Removed)) && kept.erase_asked());
+}
+
+#[test]
+fn a_key_vouched_for_with_one_from_before_a_removal_is_not_taken_and_holds_nothing_up() {
+    let host = Host::start("old-voucher", |_| {});
+    let (mut a, _) = Member::create(host.server(), "A", None).unwrap();
+    let (code, _) = a.invite(1).unwrap();
+    let mut b = Member::join_invite(host.server(), &code, "B").unwrap();
+    let (code, _) = a.invite(1).unwrap();
+    let gone = Member::join_invite(host.server(), &code, "GONE").unwrap();
+    a.remove(&gone.signer.device.clone(), false).unwrap();
+    assert!(b.refresh_keys().unwrap());
+    assert_eq!(b.keys.latest().unwrap().0, 2);
+    // The removed computer still holds generation 1. With the server (which wraps nothing
+    // itself, but keeps the keyring and gives it out), it makes generation 3: wrapped to A and
+    // B, vouched for with the key it has. Written here by A's call, as the server would put it.
+    let path = format!("/v1/g/{}/keyring", a.group);
+    let ring = a.call("GET", &path, None).unwrap();
+    let (mut forged, theirs) = (ring["keyring"].clone(), SpaceKey::new_random());
+    forged["epochs"]["3"] = json!({
+        "root": wrapped(3, &theirs, &gone.keys.names, &gone.root_pub), "proof": b64(&crypto::vouch(&gone.keys.epochs[&1], &theirs)),
+        "devices": { &a.signer.device: wrapped(3, &theirs, &gone.keys.names, &a.agree.public()), &b.signer.device: wrapped(3, &theirs, &gone.keys.names, &b.agree.public()) },
+        "members": { &a.signer.device: member_mark(&theirs, &a.signer.device, &a.agree.public()), &b.signer.device: member_mark(&theirs, &b.signer.device, &b.agree.public()) },
+    });
+    a.call("PUT", &path, Some(&json!({ "keyring": forged, "version": ring["version"] }))).unwrap();
+    // Neither takes it: nobody who held their newest key vouched for it.
+    assert!(!b.refresh_keys().unwrap() && !a.refresh_keys().unwrap());
+    assert_eq!((a.keys.latest().unwrap().0, b.keys.latest().unwrap().0), (2, 2));
+    // And the key still moves on past it, on the word of a holder of the newest.
+    a.rotate().unwrap();
+    assert!(b.refresh_keys().unwrap());
+    assert_eq!((a.keys.latest().unwrap().0, b.keys.latest().unwrap().0), (4, 4));
+    assert!(!b.keys.epochs.contains_key(&3));
+    assert_eq!(b.keys.digest(&json!(1)), a.keys.digest(&json!(1)));
+}
+
+#[test]
+fn a_computer_that_comes_in_marks_itself_alone_whatever_keyring_the_server_shows_it() {
+    let host = Host::start("join-marks", |_| {});
+    let (mut a, recovery) = Member::create(host.server(), "A", None).unwrap();
+    // The server lists a computer of its own, and shows the keyring with no marks in it, as one
+    // from before marks would be (written here by A's call, as the server would give it).
+    let spy = listed_unmarked(&host, &mut a, "Laptop");
+    let path = format!("/v1/g/{}/keyring", a.group);
+    let strip = |a: &Member| {
+        let ring = a.call("GET", &path, None).unwrap();
+        let mut bare = ring["keyring"].clone();
+        for (_, e) in bare["epochs"].as_object_mut().unwrap() {
+            e.as_object_mut().unwrap().remove("members");
+        }
+        a.call("PUT", &path, Some(&json!({ "keyring": bare, "version": ring["version"] }))).unwrap();
+    };
+    strip(&a);
+    let marks = |a: &Member, n: u32| -> Vec<String> { a.call("GET", &path, None).unwrap()["keyring"]["epochs"][n.to_string()]["members"].as_object().map(|m| m.keys().cloned().collect()).unwrap_or_default() };
+    // By an invite, and by the recovery key: each marks itself, and nobody the server lists.
+    let (code, _) = a.invite(1).unwrap();
+    let mut j = Member::join_invite(host.server(), &code, "J").unwrap();
+    assert!(j.marked && !j.from_before_marks);
+    assert_eq!(marks(&a, 1), std::slice::from_ref(&j.signer.device));
+    strip(&a);
+    let r = Member::join_recovery(host.server(), &recovery, "R").unwrap();
+    assert_eq!(marks(&a, 1), std::slice::from_ref(&r.signer.device));
+    // Asked to move the key on while the keyring it is shown marks nobody, the new computer
+    // wraps it to itself (and the root), never to the list: the server's own computer gets none.
+    strip(&a);
+    j.rotate().unwrap();
+    let to: Vec<String> = a.call("GET", &path, None).unwrap()["keyring"]["epochs"]["2"]["devices"].as_object().unwrap().keys().cloned().collect();
+    assert_eq!(to, std::slice::from_ref(&j.signer.device));
+    assert!(!to.contains(&spy));
+    assert_eq!(j.marked_of(&j.devices().unwrap()).unwrap(), Some(std::collections::HashSet::from([j.signer.device.clone()])));
+    // One whose mark did not reach the server as it came in (`marked` false, as kept) is still
+    // no member from before marks when Glyx starts again; only a state file that says nothing
+    // of marks is one.
+    j.marked = false;
+    let (mut public, secret) = j.to_json();
+    assert_eq!(public["marked"], json!(false));
+    assert!(!Member::from_json(&public, &secret).unwrap().from_before_marks);
+    public.as_object_mut().unwrap().remove("marked");
+    let old = Member::from_json(&public, &secret).unwrap();
+    assert!(old.from_before_marks && !old.marked);
+    assert!(old.to_json().0.get("marked").is_none(), "kept as it was until it marks");
 }

@@ -33,6 +33,17 @@
 //!   file (its code changed) is taken only with a tag a holder of the key made
 //!   (`crypto::root_tag`). Who can write to the folder can then hold things up, not take a
 //!   member out, have it erase what it synced, or be handed the key.
+//! - A computer removed from the group can still write to the folder, and still holds the
+//!   generations of the key from before its removal. So a generation from before the step of
+//!   the last removal this computer knows of (`floor`) says nothing: a removal mark and a new
+//!   root count only tagged with one from that step on, and a new generation is taken only
+//!   from a computer this one counts a member, which says so with a key the two of them alone
+//!   can make (`made`, `crypto::made_tag`), or with the word of a holder of a generation from
+//!   that step on (`proof`). The floor alone would not do for a new generation: two members
+//!   that move the key on at once both vouch with the generation before, as a removed computer
+//!   would. With a generation its maker says who is gone from the group and which root is the
+//!   group's (`said_with`), so a computer that gets the key before the removal mark, or after
+//!   the floor moved again, still knows.
 //!
 //! Who can read the folder can still read what was written before a removal, and who can
 //! write to it can still delete it all: that is the folder's own sharing to settle.
@@ -61,17 +72,19 @@ const REMOVED_DIR: &str = "r";
 
 /// When computer `id` was removed, and whether it was asked to erase what it synced, as a member
 /// said so: its mark (`r/<id>.json`) with the tag a holder of the key made for it
-/// (`crypto::removal_tag`), checked with a generation this computer holds. A mark without one
-/// (anyone who can write to the folder can write it, as a Glyx before tags did) says nothing
-/// here; `records` takes one only for a computer it never knew as a member.
-fn removal(id: &str, mark: Option<&Value>, keys: &SpaceKeys) -> Option<(u64, bool)> {
+/// (`crypto::removal_tag`), checked with a generation this computer holds from the step of
+/// `floor` on (the last removal it knows of): an earlier one is held by whoever was removed
+/// then too, which could tag a mark for any member with it, and have it erase what it synced.
+/// A mark without a tag (anyone who can write to the folder can write it, as a Glyx before tags
+/// did) says nothing here; `records` takes one only for a computer it never knew as a member.
+fn removal(id: &str, mark: Option<&Value>, keys: &SpaceKeys, floor: u32) -> Option<(u64, bool)> {
     let m = mark?;
     let (at, erase) = (m.get("at").and_then(Value::as_u64)?, m.get("erase").and_then(Value::as_bool) == Some(true));
     // Tagged with every generation the remover held, so the removed computer, whichever of them
     // it has, can check it.
     let tags = m.get("tags").and_then(Value::as_object)?;
     let said = tags.iter().any(|(n, tag)| {
-        let key = n.parse::<u32>().ok().and_then(|n| keys.epochs.get(&n));
+        let key = n.parse::<u32>().ok().filter(|n| n >> 16 >= floor >> 16).and_then(|n| keys.epochs.get(&n));
         key.is_some_and(|k| tag.as_str().and_then(unb64).as_deref() == Some(&crypto::removal_tag(k, id, at, erase)[..]))
     });
     said.then_some((at, erase))
@@ -170,6 +183,16 @@ pub struct FolderMember {
     /// The keys and the floor as the line to the blocks reads them (`FolderLine::still_in`),
     /// to tell a member's removal mark from one anyone could have written.
     line: Arc<std::sync::Mutex<(SpaceKeys, u32)>>,
+    /// The computers this one knows were removed by a member's word (id → when): by a mark it
+    /// checked, or as the maker of a generation said with it (`heed`). For good: the floor moves
+    /// on past the generations a mark was tagged with, and the mark alone then says nothing.
+    gone: std::sync::Mutex<std::collections::BTreeMap<String, u64>>,
+    /// The generation of the key the group's root came with (`new_code`); 0 for the root the
+    /// group was made with. A root said with a generation is taken only when it is a later one.
+    root_at: u32,
+    /// The generations wrapped to this computer that it did not take (`refresh_keys`): made by
+    /// no member it knows. They do not count as the group's newest when the key moves on.
+    refused: std::collections::BTreeSet<u32>,
 }
 
 impl std::fmt::Debug for FolderMember {
@@ -228,9 +251,35 @@ fn write_generation(place: &dyn Place, device: &str, epoch: u32, entry: &Value) 
 /// The number of the generation after `latest`, as `device` makes it: the next step in the high
 /// bits, and in the low 16 bits a number of `device`'s own. Two computers that move the key on
 /// at once take two numbers, not one (the same 16 bits for two computers: one time in 65,536).
-fn next_epoch(latest: u32, device: &str) -> u32 {
+fn next_epoch(latest: u32, device: &str) -> Result<u32, String> {
     let own = u32::from_str_radix(&crypto::sha256_hex(device.as_bytes())[..4], 16).unwrap_or(0) & 0xffff;
-    (((latest >> 16) + 1) << 16) | own
+    // Never back to a low number: a generation is the newest by its number.
+    if latest >> 16 >= 0xffff {
+        return Err("The group's key has no later number to move on to.".into());
+    }
+    Ok((((latest >> 16) + 1) << 16) | own)
+}
+
+/// What the maker of a generation says with it beside the key, as its entry in the keyring
+/// carries it: the computers removed from the group (`gone`: id → when), those in it (`members`:
+/// id → public key, the maker's own among them), and the group's root with the generation it
+/// came with (`root_pub`, `root_at`). In one fixed order, to be bound to the maker's word
+/// (`crypto::made_tag`): changed by anyone else, the word no longer checks.
+fn said_with(entry: &Value) -> Vec<u8> {
+    let listed = |k: &str| entry.get(k).and_then(Value::as_object).into_iter().flatten();
+    let mut gone: Vec<(&String, u64)> = listed("gone").map(|(id, at)| (id, at.as_u64().unwrap_or(0))).collect();
+    gone.sort();
+    let mut members: Vec<(&String, &str)> = listed("members").map(|(id, public)| (id, public.as_str().unwrap_or(""))).collect();
+    members.sort();
+    let mut out = String::new();
+    for (id, at) in gone {
+        out.push_str(&format!("gone\0{id}\0{at}\n"));
+    }
+    for (id, public) in members {
+        out.push_str(&format!("in\0{id}\0{public}\n"));
+    }
+    out.push_str(&format!("root\0{}\0{}", entry.get("root_pub").and_then(Value::as_str).unwrap_or(""), entry.get("root_at").and_then(Value::as_u64).unwrap_or(0)));
+    out.into_bytes()
 }
 
 /// The group a folder holds, or why it holds none that can be joined.
@@ -296,7 +345,7 @@ impl FolderMember {
         let blocks = Self::blocks_of(&place, kept, &device)?;
         write_generation(at, &device, epoch, &first)?;
         let line = Arc::new(std::sync::Mutex::new((keys.clone(), 0)));
-        let me = FolderMember { folder: shown(at), place: place.clone(), kept: kept.to_path_buf(), group, device, name: name.to_string(), agree, keys, root_pub: root.public(), floor: 0, blocks, known: Default::default(), line };
+        let me = FolderMember { folder: shown(at), place: place.clone(), kept: kept.to_path_buf(), group, device, name: name.to_string(), agree, keys, root_pub: root.public(), floor: 0, blocks, known: Default::default(), line, gone: Default::default(), root_at: 0, refused: Default::default() };
         me.write_record(&me.device, name, &me.agree.public(), ("first", now_ms()), None)?;
         // Last: with it the folder holds a group, whole.
         write_json(at, GROUP_FILE, &me.device, &doc)?;
@@ -304,21 +353,29 @@ impl FolderMember {
     }
 
     /// Comes in with the keys in hand: a new computer of the group, its record written.
-    fn enroll(place: Arc<dyn Place>, kept: &Path, group: &Value, keys: SpaceKeys, name: &str, via: &str) -> Result<FolderMember, String> {
+    /// `said`: the floor and the generation the root came with, as the computer that made the
+    /// invite knew them (none by the group's code: the folder is all there is to go by).
+    fn enroll(place: Arc<dyn Place>, kept: &Path, group: &Value, keys: SpaceKeys, (name, via): (&str, &str), said: Option<(u32, u32)>) -> Result<FolderMember, String> {
         let root_pub = bytes32(group, "root_pub").ok_or("The group's file in this folder is damaged.")?;
         let keyring = read_keyring(&*place).map_err(unread)?.unwrap_or(Value::Null);
         let device = crypto::hex(&crypto::random::<8>());
         let _ = std::fs::remove_file(kept);
         let blocks = Self::blocks_of(&place, kept, &device)?;
-        let floor = floor_of(&keyring, &keys);
-        let me = FolderMember {
+        // The floor an invite names stands whatever the folder's keyring shows now: who can
+        // write to the folder can take the generation of the last removal out of it.
+        let floor = floor_of(&keyring, &keys).max(said.map_or(0, |s| s.0));
+        let root_at = said.map_or_else(|| group.get("root_epoch").and_then(Value::as_u64).and_then(|e| u32::try_from(e).ok()).unwrap_or(0), |s| s.1);
+        let mut me = FolderMember {
             folder: shown(&*place), place, kept: kept.to_path_buf(), group: group["group"].as_str().unwrap_or("").to_string(), device, name: name.to_string(),
             agree: AgreeKey::new_random(), line: Arc::new(std::sync::Mutex::new((keys.clone(), floor))), keys, root_pub, floor, blocks, known: Default::default(),
+            gone: Default::default(), root_at, refused: Default::default(),
         };
         me.place.make_dir("d").map_err(unwritten)?;
         me.write_record(&me.device, name, &me.agree.public(), (via, now_ms()), None)?;
-        // Who the members are as it comes in, before any change of key moves the floor.
+        // Who the members are as it comes in, before any change of key moves the floor, and
+        // who the makers of the generations it holds said is gone.
         let _ = me.records();
+        me.heed_held(&keyring);
         Ok(me)
     }
 
@@ -340,7 +397,7 @@ impl FolderMember {
         if Some(root.public()) != bytes32(&group, "root_pub") || !vouched(&keyring, &keys, &root) {
             return Err("The keys in this folder are not ones a computer of the group made. Do not sync through it.".into());
         }
-        Self::enroll(place, kept, &group, keys, name, "code")
+        Self::enroll(place, kept, &group, keys, (name, "code"), None)
     }
 
     /// Comes in by an invite code a computer of the group made.
@@ -364,7 +421,8 @@ impl FolderMember {
         if inside.get("root_pub").and_then(Value::as_str).is_some_and(|r| group.get("root_pub").and_then(Value::as_str) != Some(r)) {
             return Err("The group's file in this folder names another key than the invite. Do not sync through it.".into());
         }
-        let me = Self::enroll(place, kept, &group, keys, name, "invite")?;
+        let number = |k: &str| inside.get(k).and_then(Value::as_u64).and_then(|n| u32::try_from(n).ok()).unwrap_or(0);
+        let me = Self::enroll(place, kept, &group, keys, (name, "invite"), Some((number("floor"), number("root_at"))))?;
         // Used: taken out, so far as a folder lets one be.
         let _ = me.place.remove(&file);
         Ok(me)
@@ -400,6 +458,12 @@ impl FolderMember {
     /// The computers' records. An error when the place could not be read whole: a change of key
     /// made from part of them would leave the others out.
     fn records(&self) -> io::Result<Vec<Record>> {
+        self.records_by(Some(self.floor))
+    }
+
+    /// `records`, with the removal marks judged by `marks` as the floor (`removal`); None: no
+    /// mark is judged by its tags, and only who is known to be gone already counts as removed.
+    fn records_by(&self, marks: Option<u32>) -> io::Result<Vec<Record>> {
         let place = &*self.place;
         let removals: std::collections::BTreeSet<String> = listed(place, REMOVED_DIR)?.into_iter().map(|(id, _, _)| id).collect();
         let mut out = Vec::new();
@@ -430,7 +494,14 @@ impl FolderMember {
             // to the folder could otherwise take its tag off and mark it.
             let unsaid = mark.as_ref().and_then(|m| m.get("at").and_then(Value::as_u64)).or(doc.get("removed").and_then(Value::as_u64));
             let was_known = known.get(&id) == Some(&pubkey);
-            let removed = removal(&id, mark.as_ref(), &self.keys).map(|(at, _)| at).or(unsaid.filter(|_| !tagged && !was_known));
+            // A member's word once is its word for good (`gone`): the floor moves on past the
+            // generations its mark was tagged with.
+            let mut gone = self.gone.lock().unwrap();
+            if let Some((at, _)) = marks.and_then(|floor| removal(&id, mark.as_ref(), &self.keys, floor)) {
+                gone.entry(id.clone()).or_insert(at);
+            }
+            let removed = gone.get(&id).copied().or(unsaid.filter(|_| !tagged && !was_known));
+            drop(gone);
             if removed.is_some() {
                 known.remove(&id);
             } else if tagged {
@@ -507,7 +578,7 @@ impl FolderMember {
         let secret = crypto::random::<{ crypto::INVITE_BYTES }>();
         let carried = crypto::carried(&secret, "invite");
         let expires = now_ms() + days.clamp(1, 7) * DAY_MS;
-        let blob = crypto::seal(&carried.key, b"invite", json!({ "group": self.group, "keys": self.keys.to_json(), "expires": expires, "root_pub": b64(&self.root_pub) }).to_string().as_bytes());
+        let blob = crypto::seal(&carried.key, b"invite", json!({ "group": self.group, "keys": self.keys.to_json(), "expires": expires, "root_pub": b64(&self.root_pub), "floor": self.floor, "root_at": self.root_at }).to_string().as_bytes());
         self.place.make_dir("i").map_err(unwritten)?;
         write_json(&*self.place, &format!("i/{}.json", carried.id), &self.device, &json!({ "blob": b64(&blob), "expires": expires, "by": self.device, "made": now_ms() }))?;
         Ok((crypto::code_of(&secret, 4), expires))
@@ -521,31 +592,148 @@ impl FolderMember {
         Ok(())
     }
 
-    /// The generations of the key this computer lacks, from the keyring, each taken only when
-    /// a holder of one it has vouched for it; and the generation the last removal made. True
-    /// when it got one.
+    /// Whether generation `n` of the key, `k`, was made by a computer this one counts a member
+    /// (`known`: tagged by a member, and not removed since), as its entry in the keyring says to
+    /// this computer with the key the two of them alone can make (`crypto::made_tag`), together
+    /// with what the maker said with it (`said_with`). A removed computer, which holds only keys
+    /// of the space, cannot say it in a member's name, and is none itself.
+    fn made_by_member(&self, n: u32, k: &SpaceKey, entry: &Value) -> bool {
+        let Some(by) = entry.get("by").and_then(Value::as_str) else { return false };
+        let theirs = self.known.lock().unwrap().get(by).cloned();
+        theirs.is_some_and(|t| self.made_with(n, k, entry, &t))
+    }
+
+    /// Whether the entry of generation `n` says to this computer that the holder of the device
+    /// key whose public half is `theirs` (base64) made it, with what is said with it.
+    fn made_with(&self, n: u32, k: &SpaceKey, entry: &Value, theirs: &str) -> bool {
+        let Some(pair) = unb64(theirs).and_then(|b| <[u8; 32]>::try_from(b).ok()).and_then(|t| self.agree.pair(&t)) else { return false };
+        let said = entry.get("made").and_then(|m| m.get(&self.device)).and_then(Value::as_str).and_then(unb64);
+        said.as_deref() == Some(&crypto::made_tag(&pair, n, k, &said_with(entry))[..])
+    }
+
+    /// The maker of a generation taken on the word of a holder of a generation from the floor's
+    /// step on (`refresh_keys`) is a member on that word, as a computer whose record such a
+    /// holder tagged is: known from now on by the key the entry gives for it, when the maker's
+    /// own word in the entry checks with that key, and it is not gone.
+    fn meet_maker(&self, n: u32, k: &SpaceKey, entry: &Value) {
+        let Some(by) = entry.get("by").and_then(Value::as_str) else { return };
+        let Some(theirs) = entry.get("members").and_then(|m| m.get(by)).and_then(Value::as_str) else { return };
+        if self.made_with(n, k, entry, theirs) && !self.gone.lock().unwrap().contains_key(by) {
+            self.known.lock().unwrap().entry(by.to_string()).or_insert_with(|| theirs.to_string());
+        }
+    }
+
+    /// What a member said with a generation it made (`said_with`), taken as its word: the
+    /// computers gone from the group are gone here too, for good; those in it are known here
+    /// (so the next generation one of them makes is taken, should its record not have come, or
+    /// be tagged with a generation that has not); the group's root is the one it names, when
+    /// that came with a later generation than the one this computer has.
+    fn heed(&mut self, entry: &Value) {
+        let (mut gone, mut known) = (self.gone.lock().unwrap(), self.known.lock().unwrap());
+        for (id, at) in entry.get("gone").and_then(Value::as_object).into_iter().flatten().filter(|(id, _)| **id != self.device) {
+            gone.entry(id.clone()).or_insert(at.as_u64().unwrap_or(1));
+            known.remove(id);
+        }
+        for (id, public) in entry.get("members").and_then(Value::as_object).into_iter().flatten().filter(|(id, _)| !gone.contains_key(*id)) {
+            if let Some(public) = public.as_str().filter(|p| unb64(p).is_some_and(|b| b.len() == 32)) {
+                known.entry(id.clone()).or_insert_with(|| public.to_string());
+            }
+        }
+        drop((gone, known));
+        let at = entry.get("root_at").and_then(Value::as_u64).and_then(|e| u32::try_from(e).ok()).unwrap_or(0);
+        if let Some(root) = bytes32(entry, "root_pub").filter(|_| at > self.root_at) {
+            self.root_pub = root;
+            self.root_at = at;
+        }
+    }
+
+    /// `heed`, for each generation this computer holds from the floor's step on that a member
+    /// made: at each look, so what was said with one is not lost when Glyx closed between
+    /// keeping the key and keeping the rest.
+    fn heed_held(&mut self, keyring: &Value) {
+        let held: Vec<(u32, SpaceKey)> = self.keys.epochs.iter().filter(|(n, _)| **n >> 16 >= self.floor >> 16).map(|(n, k)| (*n, k.clone())).collect();
+        for (n, k) in held {
+            let entry = &keyring["epochs"][n.to_string()];
+            if self.made_by_member(n, &k, entry) {
+                self.heed(entry);
+            }
+        }
+    }
+
+    /// The root as the group's file says now, when a Glyx before roots were said with a
+    /// generation changed the group's code: taken only with the tag a holder of the key made
+    /// with it (`crypto::root_tag`), under a generation from the floor's step on and later than
+    /// the one this computer's root came with. Who can write to the folder could put a root of
+    /// their own there, and be wrapped every generation from then on; a computer removed from
+    /// the group, which can tag it with a generation from before its removal, as well.
+    fn take_root(&mut self) {
+        let Ok(g) = group_of(&*self.place) else { return };
+        let Some(now) = bytes32(&g, "root_pub").filter(|now| *now != self.root_pub) else { return };
+        let at = g.get("root_epoch").and_then(Value::as_u64).and_then(|e| u32::try_from(e).ok()).filter(|e| e >> 16 >= self.floor >> 16 && *e > self.root_at);
+        let tag = g.get("root_tag").and_then(Value::as_str).and_then(unb64);
+        match at.filter(|e| self.keys.epochs.get(e).is_some_and(|k| tag.as_deref() == Some(&crypto::root_tag(k, &now)[..]))) {
+            Some(e) => (self.root_pub, self.root_at) = (now, e),
+            None => log::warn!("sync: the folder's group names a root no computer of the group vouched for; the key stays wrapped to the one this computer knows"),
+        }
+    }
+
+    /// The generations of the key this computer lacks, from the keyring, each taken only from a
+    /// computer it counts a member (`made_by_member`) or on the word of a holder of a generation
+    /// from the floor's step on; and the generation the last removal made. True when it got one.
     pub fn refresh_keys(&mut self) -> Result<bool, Failure> {
         let Some(keyring) = read_keyring(&*self.place).map_err(|e| Failure::Offline(unread(e)))? else { return Ok(false) };
         let before = self.keys.epochs.len();
-        if let Some(mine) = unwrap_all(&keyring, &self.agree, Some(&self.device)) {
-            // In order, so a generation vouched for by one taken a moment ago is taken too.
-            for (n, k) in mine.epochs {
-                if self.keys.epochs.contains_key(&n) {
-                    continue;
-                }
-                // Vouched for by a holder of an earlier one: not always the one just before it,
-                // when two computers moved the key on from the same generation at once.
-                let proof = keyring["epochs"][n.to_string()]["proof"].as_str().and_then(unb64);
-                if self.keys.epochs.range(..n).any(|(_, prev)| proof.as_deref() == Some(&crypto::vouch(prev, &k)[..])) {
-                    self.keys.epochs.insert(n, k);
-                } else {
-                    log::warn!("sync: generation {n} of the group's key in the folder came with no word of a computer that held an earlier one; not taken");
-                }
+        let mine = unwrap_all(&keyring, &self.agree, Some(&self.device)).map(|m| m.epochs).unwrap_or_default();
+        let new: Vec<(u32, SpaceKey)> = mine.iter().filter(|(n, _)| !self.keys.epochs.contains_key(n)).map(|(n, k)| (*n, k.clone())).collect();
+        if !new.is_empty() {
+            // Who is a member, as the folder says now, before a generation is taken from one.
+            // No removal mark is judged yet: this computer may have been away while one was
+            // removed, and a mark that one tagged with what it holds would pass by the floor
+            // as it stood then.
+            let _ = self.records_by(None);
+            self.take_root();
+        }
+        self.heed_held(&keyring);
+        // The floor as it moves in this look, and whether a generation that moved it was made
+        // by a Glyx before makers said who is gone with one.
+        let (mut floor, mut plain_cut) = (self.floor, false);
+        // In order, so a generation vouched for by one taken a moment ago is taken too, and one
+        // made by a computer an earlier one says is gone is not.
+        for (n, k) in new {
+            let entry = &keyring["epochs"][n.to_string()];
+            let mut by_member = self.made_by_member(n, &k, entry);
+            // Or vouched for by a holder of a generation from the floor's step on (a Glyx before
+            // makers said so; a member this computer has not met). Not by one of an earlier
+            // generation alone: a computer removed since holds those. (Two members that moved
+            // the key on at once both vouch with the one before: those are told by their makers.)
+            let proof = entry["proof"].as_str().and_then(unb64);
+            let vouched = self.keys.epochs.range(..n).any(|(held, prev)| held >> 16 >= floor >> 16 && proof.as_deref() == Some(&crypto::vouch(prev, &k)[..]));
+            if !by_member && !vouched {
+                log::warn!("sync: generation {n} of the group's key in the folder was made by no computer this one counts a member; not taken");
+                continue;
+            }
+            self.keys.epochs.insert(n, k.clone());
+            if !by_member {
+                self.meet_maker(n, &k, entry);
+                by_member = self.made_by_member(n, &k, entry);
+            }
+            if by_member {
+                self.heed(entry);
+            }
+            // A removal made it: the next ones in this look are judged by it, not by the floor
+            // this computer came with (it may have been away since before that removal).
+            if entry["cut"].as_str() == Some(b64(&crypto::cut(&k)).as_str()) && n > floor {
+                (floor, plain_cut) = (n, plain_cut || !by_member);
             }
         }
+        self.refused = mine.keys().filter(|n| !self.keys.epochs.contains_key(n)).copied().collect();
         // The members as they stand before the floor moves: one whose record is tagged with a
-        // generation from before it is trusted (`known`) before it would stop counting.
-        let _ = self.records();
+        // generation from before it is trusted (`known`) before it would stop counting. The
+        // removal marks are judged by the floor as it is now: who was removed before is told by
+        // the generations' makers (`heed`). But for a generation of a Glyx before makers said
+        // so: its removal's mark is tagged with the generations from before it only, and is
+        // read by the floor this computer came with, this once.
+        let _ = self.records_by(Some(if plain_cut { self.floor } else { floor }));
         self.floor = self.floor.max(floor_of(&keyring, &self.keys));
         let got = self.keys.epochs.len() > before;
         self.share();
@@ -568,22 +756,12 @@ impl FolderMember {
     fn rotate_with(&mut self, root: Option<&AgreeKey>) -> Result<(), String> {
         self.refresh_keys().map_err(|_| "The sync folder cannot be read.".to_string())?;
         // The root as the group's file says now: its code may have been changed on another
-        // computer. Taken only with the tag a holder of the key made with it (`new_code`): who
-        // can write to the folder could put a root of their own there, and be wrapped every
-        // generation from then on.
-        if let Ok(g) = group_of(&*self.place) {
-            if let Some(now) = bytes32(&g, "root_pub").filter(|now| *now != self.root_pub) {
-                let at = g.get("root_epoch").and_then(Value::as_u64).and_then(|e| u32::try_from(e).ok());
-                let tag = g.get("root_tag").and_then(Value::as_str).and_then(unb64);
-                if at.and_then(|e| self.keys.epochs.get(&e)).is_some_and(|k| tag.as_deref() == Some(&crypto::root_tag(k, &now)[..])) {
-                    self.root_pub = now;
-                } else {
-                    log::warn!("sync: the folder's group names a root no computer of the group vouched for; the key stays wrapped to the one this computer knows");
-                }
-            }
-        }
+        // computer, by a Glyx that did not say so with the generation it made (`heed`).
+        self.take_root();
         let keyring = read_keyring(&*self.place).map_err(unread)?.ok_or("The group's keys are not in the folder.")?;
-        let latest = keyring["epochs"].as_object().into_iter().flatten().filter_map(|(n, _)| n.parse::<u32>().ok()).max().unwrap_or(0);
+        // The newest generation there is, but for those wrapped to this computer that it did not
+        // take: made by no member, they hold nothing up and their numbers count for nothing.
+        let latest = keyring["epochs"].as_object().into_iter().flatten().filter_map(|(n, _)| n.parse::<u32>().ok()).filter(|n| !self.refused.contains(n)).max().unwrap_or(0);
         let Some((held_at, held)) = self.keys.latest().map(|(n, k)| (n, k.clone())) else { return Err("This computer has no key of the space.".into()) };
         let records = self.records().map_err(unread)?;
         // A record tagged with a generation not here yet: the sync program is still carrying
@@ -595,17 +773,32 @@ impl FolderMember {
         if held_at < latest {
             return Err("This computer lacks the group's newest key. Let it sync first.".into());
         }
-        let (epoch, key) = (next_epoch(latest, &self.device), SpaceKey::new_random());
+        let (epoch, key) = (next_epoch(latest, &self.device)?, SpaceKey::new_random());
         let live: Vec<Record> = records.into_iter().filter(Record::live).collect();
         let to: Map<String, Value> = live.iter().map(|r| (r.id.clone(), json!(wrapped(epoch, &key, &self.keys.names, &r.agree_pub)))).collect();
         let root_pub = root.map_or(self.root_pub, AgreeKey::public);
+        // Said with it (`said_with`): who is gone from the group as this computer knows it, the
+        // one being removed now included; who is in it, with their keys; and the root, when it
+        // is not the one the group was made with. A computer that takes this generation knows
+        // them from it alone.
+        let root_at = if root.is_some() { epoch } else { self.root_at };
+        let members: Map<String, Value> = live.iter().map(|r| (r.id.clone(), json!(b64(&r.agree_pub)))).collect();
         let mut entry = json!({
             "root": wrapped(epoch, &key, &self.keys.names, &root_pub), "devices": to,
             "proof": b64(&crypto::vouch(&held, &key)), "cut": b64(&crypto::cut(&key)),
+            "by": self.device, "gone": self.gone.lock().unwrap().clone(), "members": members,
         });
+        if root_at > 0 {
+            entry["root_pub"] = json!(b64(&root_pub));
+            entry["root_at"] = json!(root_at);
+        }
         if let Some(root) = root {
             entry["first"] = json!(b64(&crypto::vouch_first(root, &key)));
         }
+        // And to each computer it is wrapped to, that this computer made it (`made_by_member`).
+        let said = said_with(&entry);
+        let made: Map<String, Value> = live.iter().filter_map(|r| Some((r.id.clone(), json!(b64(&crypto::made_tag(&self.agree.pair(&r.agree_pub)?, epoch, &key, &said)))))).collect();
+        entry["made"] = json!(made);
         // A file of its own: whatever another computer wrote meanwhile stays.
         write_generation(&*self.place, &self.device, epoch, &entry)?;
         self.keys.epochs.insert(epoch, key);
@@ -641,7 +834,7 @@ impl FolderMember {
         doc["recovery_wrap"] = json!(b64(&crypto::seal(&carried.key, b"root", &root.to_bytes())));
         doc["coded"] = json!(now_ms());
         write_json(&*self.place, GROUP_FILE, &self.device, &doc)?;
-        self.root_pub = root.public();
+        (self.root_pub, self.root_at) = (root.public(), epoch);
         Ok(crypto::code_of(&secret, 5))
     }
 
@@ -670,12 +863,13 @@ impl FolderMember {
         let r = self.records().map_err(unread)?.into_iter().find(|r| r.id == device).ok_or("no such computer")?;
         let mark = format!("{REMOVED_DIR}/{device}.json");
         let was = read_json(&*self.place, &mark).ok().flatten();
-        let asked = removal(device, was.as_ref(), &self.keys).is_some_and(|(_, e)| e);
+        let asked = removal(device, was.as_ref(), &self.keys, self.floor).is_some_and(|(_, e)| e);
         if r.removed.is_none() || (erase && !asked) {
             let at = r.removed.unwrap_or_else(now_ms);
             let erase = erase || asked;
             // Tagged with every generation this computer holds (`removal`): the removed one can
-            // check it with whichever of them it has.
+            // check it with whichever of them it has from its floor's step on. The others learn
+            // of the removal for good from the generation made next (`rotate_with`, `heed`).
             let tags: Map<String, Value> = self.keys.epochs.iter().map(|(n, k)| (n.to_string(), json!(b64(&crypto::removal_tag(k, device, at, erase))))).collect();
             self.place.make_dir(REMOVED_DIR).map_err(unwritten)?;
             write_json(&*self.place, &mark, &self.device, &json!({ "at": at, "by": self.device, "erase": erase, "tags": tags }))?;
@@ -687,10 +881,23 @@ impl FolderMember {
         self.rotate()
     }
 
+    /// Whether this computer's removal mark is a member's word still, once the keyring was read
+    /// again: asked before this computer stops for it (service.rs). A computer that was away
+    /// while another was removed still has the floor from before, and a mark that one tagged
+    /// with what it holds passes by it; the generation that removal made, read first, moves the
+    /// floor past it. A place that cannot be read says nothing: not removed, until it can.
+    pub fn still_removed(&mut self) -> bool {
+        if self.refresh_keys().is_err() {
+            return false;
+        }
+        let mark = read_json(&*self.place, &format!("{REMOVED_DIR}/{}.json", self.device)).ok().flatten();
+        removal(&self.device, mark.as_ref(), &self.keys, self.floor).is_some()
+    }
+
     /// Whether this computer's removal mark asks it to erase what it synced, as a member said so.
     pub fn erase_asked(&self) -> bool {
         let mark = read_json(&*self.place, &format!("{REMOVED_DIR}/{}.json", self.device)).ok().flatten();
-        removal(&self.device, mark.as_ref(), &self.keys).is_some_and(|(_, erase)| erase)
+        removal(&self.device, mark.as_ref(), &self.keys, self.floor).is_some_and(|(_, erase)| erase)
     }
 
     /// The keys and the floor, for the line to the blocks.
@@ -704,7 +911,7 @@ impl FolderMember {
     /// `"folder"` as it is shown), its password or keys in the secret part (`"place"`).
     pub fn to_json(&self) -> (Value, Value) {
         let known = self.known.lock().unwrap().clone();
-        let mut public = json!({ "folder": self.folder.to_string_lossy(), "group": self.group, "device": self.device, "name": self.name, "root_pub": b64(&self.root_pub), "floor": self.floor, "known": known });
+        let mut public = json!({ "folder": self.folder.to_string_lossy(), "group": self.group, "device": self.device, "name": self.name, "root_pub": b64(&self.root_pub), "floor": self.floor, "known": known, "gone": self.gone.lock().unwrap().clone(), "root_at": self.root_at });
         let mut secret = json!({ "agree": b64(&self.agree.to_bytes()), "keys": self.keys.to_json() });
         if self.place.local().is_none() {
             let (address, credentials) = self.place.to_json();
@@ -727,6 +934,9 @@ impl FolderMember {
             kept: kept.to_path_buf(), group: text(public, "group")?, name: text(public, "name").unwrap_or_default(), agree: AgreeKey::from_bytes(bytes32(secret, "agree")?),
             line: Arc::new(std::sync::Mutex::new((keys.clone(), floor))), keys, root_pub: bytes32(public, "root_pub")?, floor, folder: shown(&*place), place, device, blocks,
             known: std::sync::Mutex::new(public.get("known").and_then(Value::as_object).into_iter().flatten().filter_map(|(id, k)| Some((id.clone(), k.as_str()?.to_string()))).collect()),
+            gone: std::sync::Mutex::new(public.get("gone").and_then(Value::as_object).into_iter().flatten().filter_map(|(id, at)| Some((id.clone(), at.as_u64()?))).collect()),
+            root_at: public.get("root_at").and_then(Value::as_u64).and_then(|e| u32::try_from(e).ok()).unwrap_or(0),
+            refused: Default::default(),
         })
     }
 
@@ -748,12 +958,13 @@ pub struct FolderLine {
 
 impl FolderLine {
     /// Another computer marked this one removed: it stops, as one a server refuses does.
-    /// Only by a member's word (`removal`): a mark anyone could write holds nothing up. (Removed
-    /// by a Glyx before tags, it goes on, lacking the new key, and says so.)
+    /// Only by a member's word (`removal`): a mark anyone could write, or one a computer
+    /// removed before could tag, holds nothing up. (Removed by a Glyx before tags, it goes on,
+    /// lacking the new key, and says so.)
     fn still_in(&self) -> Result<(), Failure> {
         let Some(mark) = read_json(&*self.place, &format!("{REMOVED_DIR}/{}.json", self.device)).ok().flatten() else { return Ok(()) };
-        let keys = self.keys.lock().unwrap().0.clone();
-        if removal(&self.device, Some(&mark), &keys).is_some() {
+        let (keys, floor) = self.keys.lock().unwrap().clone();
+        if removal(&self.device, Some(&mark), &keys, floor).is_some() {
             return Err(Failure::Removed);
         }
         Ok(())

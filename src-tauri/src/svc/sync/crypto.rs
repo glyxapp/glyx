@@ -291,6 +291,17 @@ impl AgreeKey {
         let shared = self.0.diffie_hellman(&x25519_dalek::PublicKey::from(eph));
         open(&derive(shared.as_bytes(), &[b"wrap", &eph[..], &self.public()[..]].concat()), b"wrap", body)
     }
+
+    /// The key this computer and the one whose public half is `theirs` both can make, and nobody
+    /// else: what one of the two says to the other with it (`made_tag`) is that computer's word,
+    /// not that of whoever holds a key of the space. None for a public half that is no key
+    /// (one any private half agrees with on the same thing).
+    pub fn pair(&self, theirs: &[u8; 32]) -> Option<[u8; 32]> {
+        let shared = self.0.diffie_hellman(&x25519_dalek::PublicKey::from(*theirs));
+        let mine = self.public();
+        let (low, high) = if mine <= *theirs { (mine, *theirs) } else { (*theirs, mine) };
+        shared.was_contributory().then(|| derive(shared.as_bytes(), &[b"pair".as_slice(), &low, &high].concat()))
+    }
 }
 
 /// `plain` for whoever holds the private half of `to`: a key used this once agrees with `to`, and
@@ -465,6 +476,15 @@ pub fn root_tag(key: &SpaceKey, root_pub: &[u8]) -> [u8; 32] {
     derive(&key.0, &[b"root:".as_slice(), root_pub].concat())
 }
 
+/// What the computer that makes generation `epoch` of a folder group's key says of it to one
+/// computer it wraps it to (folder/member.rs), with the key the two of them alone can make
+/// (`AgreeKey::pair`): that it made this key under this number, and `said` with it (who is gone
+/// from the group, the group's root). A key of the space does not make it: a computer removed
+/// from the group still holds the generations from before, and no member's device key.
+pub fn made_tag(pair: &[u8; 32], epoch: u32, key: &SpaceKey, said: &[u8]) -> [u8; 32] {
+    derive(pair, &[b"made:".as_slice(), &epoch.to_be_bytes(), &key.0, &sha256(said)].concat())
+}
+
 /// The generation of the key a block was sealed with, read from its first bytes.
 pub fn epoch_of(block: &[u8]) -> Option<u32> {
     (block.len() >= 5 && block[0] == 1).then(|| u32::from_be_bytes([block[1], block[2], block[3], block[4]]))
@@ -557,6 +577,24 @@ mod tests {
         assert!(b.unwrap(&wrapped).is_none());
         assert_eq!(AgreeKey::from_bytes(a.to_bytes()).unwrap(&wrapped).unwrap(), b"space key");
         assert!(a.unwrap(&wrapped[..40]).is_none());
+    }
+
+    #[test]
+    fn two_devices_make_one_key_nobody_else_can_and_what_one_says_with_it_is_bound_to_what_it_said() {
+        let (a, b, c) = (AgreeKey::new_random(), AgreeKey::new_random(), AgreeKey::new_random());
+        let pair = a.pair(&b.public()).unwrap();
+        assert_eq!(b.pair(&a.public()).unwrap(), pair);
+        assert!(c.pair(&a.public()).unwrap() != pair && c.pair(&b.public()).unwrap() != pair);
+        // A public half that is no key (every private half agrees with it on zero) makes none.
+        assert!(a.pair(&[0u8; 32]).is_none());
+        let key = SpaceKey::new_random();
+        let tag = made_tag(&pair, 7, &key, b"gone: nobody");
+        assert_eq!(made_tag(&b.pair(&a.public()).unwrap(), 7, &key, b"gone: nobody"), tag);
+        // Another number, another key, another word said with it, another pair: another tag.
+        assert_ne!(made_tag(&pair, 8, &key, b"gone: nobody"), tag);
+        assert_ne!(made_tag(&pair, 7, &SpaceKey::new_random(), b"gone: nobody"), tag);
+        assert_ne!(made_tag(&pair, 7, &key, b"gone: somebody"), tag);
+        assert_ne!(made_tag(&c.pair(&a.public()).unwrap(), 7, &key, b"gone: nobody"), tag);
     }
 
     #[test]

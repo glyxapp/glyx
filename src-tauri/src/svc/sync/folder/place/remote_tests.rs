@@ -80,6 +80,7 @@ fn places_remote_webdav_holds_a_group() {
     assert!(s.is_remote());
     group::join(&s);
     group::removed(&webdav("removed"));
+    group::removed_forger(&webdav("removed-forger"));
     group::new_code(&webdav("new-code"));
 }
 
@@ -105,6 +106,7 @@ fn places_remote_s3_keeps_blocks() {
 fn places_remote_s3_holds_a_group() {
     group::join(&s3("join"));
     group::removed(&s3("removed"));
+    group::removed_forger(&s3("removed-forger"));
     group::new_code(&s3("new-code"));
 }
 
