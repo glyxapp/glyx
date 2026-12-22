@@ -4,6 +4,8 @@ All notable changes to Glyx. The release workflow publishes the section of a ver
 
 ## [Unreleased]
 
+## [1.7.0] - 2026-12-22
+
 ### Dashboard
 
 - Click the Glyx logo in the title bar to go back to the first page of the profile shown, also from a mini app, which stays open in its tab.
