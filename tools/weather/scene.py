@@ -1,5 +1,8 @@
-"""Builds the pictures of the Weather scene widget (plugins/glyx.scene/scene/) from the paintings
-in docs/weather-scene/src/ (docs/weather-scene/gpt-brief.md says how those are made).
+"""Builds the first set of pictures of the Weather scene widget from the paintings in
+docs/weather-scene/src/ (docs/weather-scene/gpt-brief.md says how those are made): the land as one
+picture. The widget now has the land in five distances, painted anew (the brief, "Bản chia lớp"),
+and keeps of this set the sun, the moon and the swans. So this writes to src/built/, never over the
+widget's own pictures (plugins/glyx.scene/scene/): copy from there what is wanted.
 
     python tools/weather/scene.py
 
@@ -27,7 +30,7 @@ from PIL import Image, ImageChops, ImageEnhance, ImageFilter, ImageOps
 
 ROOT = Path(__file__).resolve().parents[2]
 SRC = ROOT / "docs" / "weather-scene" / "src"
-OUT = ROOT / "plugins" / "glyx.scene" / "scene"
+OUT = SRC / "built"
 LIGHTS = ["day", "dawn", "golden", "night", "snow-day", "snow-night"]
 HALF = (768, 512)
 PANO = (HALF[0] * 2, HALF[1])

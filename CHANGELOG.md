@@ -4,6 +4,12 @@ All notable changes to Glyx. The release workflow publishes the section of a ver
 
 ## [Unreleased]
 
+### Widgets and apps
+
+- *Weather scene* is painted anew, sharper and in richer light: fuller trees in place of the twin firs, a cherry by the cabin, and a lake whose water moves and carries the sun's or the moon's path of light.
+- *Weather scene*: more goes by. Clouds drift, sailboats and a tour boat put out and grow small until they are gone, an airliner crosses the sky, a hot-air balloon floats on days of little wind, and more shooting stars fall on clear nights. The tour boat and the airliner go lit after dark. Nothing jumps back to a start: when one boat is gone, another is on its way.
+- *Weather scene*: a rainy day has faint lightning far off now and then, rings on the lake and drops off the roof; a storm has bolts behind the hills.
+
 ## [1.7.0] - 2026-12-22
 
 ### Dashboard

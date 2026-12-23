@@ -141,7 +141,8 @@ test("the land is painted for the hour: day, the low sun's light (dawn or sunset
 test("every painting the picture can name is in the package", () => {
   const there = (path) => assert.ok(existsSync(new URL(`${DIR}scene/${path}.webp`, import.meta.url)), path);
   assert.deepEqual([...paintings], ["day", "dawn", "golden", "night", "snow-day", "snow-night"]);
-  for (const name of paintings) there(`land/${name}`);
+  // The land in its five distances: the lake, and what stands behind and before it.
+  for (const name of paintings) for (const far of ["", "mtn-", "hill-", "isle-", "near-"]) there(`land/${far}${name}`);
   for (const name of ["day", "dawn", "golden", "night", "overcast"]) there(`sky/${name}`);
   for (const name of ["sun", "sun-low", "moon", "cloud-1", "cloud-6", "swan-1", "swan-2"]) there(name);
 });
@@ -204,6 +205,25 @@ test("the lake by day: a fish now and then, a sailboat; mist among the peaks, mo
   const light = of(11, { kind: "rain", code: 61, intensity: 0.35 });
   assert.ok(light.boat && !light.fish);
   assert.ok(of(6.5).mist > of(13).mist && of(13, { kind: "fog", code: 45 }).mist > of(6.5).mist);
+});
+
+test("who passes by: a tour boat day and night, an airliner in a sky not closed, a balloon in little wind", () => {
+  const of = (hour, more) => state(sky(hour, { kind: "clear", code: 0, wind: 6, temp: 24, ...more }));
+  assert.ok(of(11).tour && of(11).plane && of(11).balloon);
+  // By night the tour boat and the airliner go lit; the balloon is down.
+  assert.ok(of(23).tour && of(23).plane && !of(23).balloon);
+  assert.ok(!of(11, { wind: 30 }).balloon && of(11, { wind: 30 }).plane);
+  // Nothing to see above a grey sky or in the rain; the tour boat stays in from hard rain, snow and storms.
+  assert.ok(!of(11, { kind: "clouds", code: 3 }).plane && !of(11, { kind: "clouds", code: 3 }).balloon);
+  assert.ok(!of(11, { kind: "rain", code: 61, intensity: 0.35 }).plane && of(11, { kind: "rain", code: 61, intensity: 0.35 }).tour);
+  for (const bad of [{ kind: "storm", code: 95, intensity: 1 }, { kind: "rain", code: 65, intensity: 0.8 }, { kind: "snow", code: 73 }]) assert.ok(!of(11, bad).tour, bad.kind);
+});
+
+test("lightning: a storm's own; far and faint in rain, none in a drizzle, snow or a dry sky", () => {
+  const of = (kind, code, more) => state(sky(13, { kind, code, ...more }));
+  assert.ok(of("rain", 63).thunder && !of("rain", 63).storm);
+  assert.ok(of("storm", 95).storm && !of("storm", 95).thunder);
+  for (const [kind, code] of [["drizzle", 53], ["snow", 73], ["clouds", 3], ["clear", 0], ["fog", 45]]) assert.ok(!of(kind, code).thunder, kind);
 });
 
 test("each kind of weather has its own picture", () => {

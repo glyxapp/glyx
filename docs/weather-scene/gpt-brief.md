@@ -1,5 +1,7 @@
 # Brief vẽ tranh cho widget Weather scene (`glyx.scene`)
 
+**Đất, trời và mây đang dùng là bộ vẽ lại, chia năm lớp: xem [Bản chia lớp](#bản-chia-lớp) ở cuối.** Các mục trước đó là bộ đầu tiên; widget còn giữ của bộ ấy mặt trời, mặt trăng và hai con thiên nga.
+
 Mọi hình trong `plugins/glyx.scene/scene/` là tranh vẽ bằng Codex CLI (`codex exec`, tính năng tạo ảnh) từ các prompt dưới đây, rồi `python tools/weather/scene.py` cắt, ghép và đổi sang WebP. Vẽ bằng ChatGPT cũng được: dán từng prompt, đính kèm đúng ảnh ghi ở tiêu đề. Ảnh gốc (PNG) nằm ở `docs/weather-scene/src/`, ngoài thư mục plugin nên không đóng gói theo app. Thư mục đó **không có trong git** (chỉ giữ trên máy người vẽ, cũng như `src-painted/`): repo chỉ có kết quả, các WebP trong `plugins/glyx.scene/scene/`. Vì vậy một bản clone mới không chạy được `tools/weather/scene.py` (nó đọc mọi ảnh từ `src/`); muốn dựng lại thì phải vẽ lại ảnh gốc theo các prompt dưới đây, hoặc lấy bản sao từ máy người vẽ. Sửa widget mà không đổi tranh thì không cần chạy script.
 
 Cách chạy một prompt: lưu nó thành file, thêm lên đầu một dòng bảo Codex dùng công cụ tạo ảnh và lưu kết quả vào đúng đường dẫn ghi ở tiêu đề, rồi `codex exec -s workspace-write -i <ảnh đính kèm> < prompt.txt` trong `docs/weather-scene/`.
@@ -397,4 +399,24 @@ A sprite sheet of 6 separate clouds for the same widget, in the same hand-painte
 
 ## Sau đó
 
-Chạy `python tools/weather/scene.py`, chép những gì nó in ra vào `plugins/glyx.scene/scene.js`: `ground` vào `GROUND`, `clouds` vào `CLOUDS`, `swans` vào tỉ lệ của `CABIN.swans`. Vẽ lại căn nhà thì xem lại các toạ độ trong `CABIN` (ống khói, bếp lửa, dây đèn, cửa sổ, đèn bến thuyền, chỗ cú đậu) theo bản đêm. Thiếu bản ánh sáng nào cảnh vẫn chạy (`plates()` lấy bản gần nhất); chỉ bản ngày là bắt buộc.
+(Của bộ đầu tiên. Script nay ghi vào `src/built/`, không ghi đè tranh của widget.) Chạy `python tools/weather/scene.py`, chép những gì nó in ra vào `plugins/glyx.scene/scene.js`: `ground` vào `GROUND`, `clouds` vào `CLOUDS`, `swans` vào tỉ lệ của `CABIN.swans`. Vẽ lại căn nhà thì xem lại các toạ độ trong `CABIN` (ống khói, bếp lửa, dây đèn, cửa sổ, đèn bến thuyền, chỗ cú đậu) theo bản đêm. Thiếu bản ánh sáng nào cảnh vẫn chạy (`plates()` lấy bản gần nhất); chỉ bản ngày là bắt buộc.
+
+## Bản chia lớp
+
+Bộ đang dùng: vẽ lại toàn cảnh bằng Codex (model `gpt-6.3-astra`, công cụ tạo ảnh) ở sáu ánh sáng, khổ 2172 × 724, rồi cắt thành năm lớp theo độ xa để thuyền, mây và sương đi vào giữa các lớp.
+
+| Tệp trong `scene/land/` | Lớp | Hàng của toàn cảnh 1536 × 512 |
+|---|---|---|
+| `mtn-<ánh sáng>.webp` | núi tuyết | 224–336 |
+| `hill-<ánh sáng>.webp` | đồi và thành phố | 224–336 |
+| `<ánh sáng>.webp` | mặt hồ, liền, không có gì trên đó | 320–480 |
+| `isle-<ánh sáng>.webp` | đảo | 288–370 |
+| `near-<ánh sáng>.webp` | bờ gần, cây, căn nhà | 240–512 |
+
+- Đường chân nước ở hàng 326. Đổi hàng cắt của một lớp thì đổi cả chỗ đặt nó trong `scene.css` (`.sc-l-<lớp>`).
+- Mọi tệp rộng 2304 px và đã làm nét sẵn, vì trình duyệt thu nhỏ về cỡ thẻ sẽ làm mềm đi. Riêng mặt hồ được khử hạt.
+- Cây là chín cây vẽ rời, chọn ba (thông đỏ, phong tán tròn, anh đào), đổi màu theo cảnh rồi đặt vào. Sáu ánh sáng lấy màu theo bảng đo từ sáu bức toàn cảnh.
+- Mặt đất đứng yên: đã thử cho các lớp trượt lệch nhau (thị sai) và đong đưa, nhìn chóng mặt nên bỏ. Chỉ những gì tự nó đi mới chuyển động, và chỉ bằng `transform` và `opacity`.
+- Thuyền, tàu, máy bay, khinh khí cầu, tia chớp là SVG viết trong `scene.js`. Các chuyến thuyền chung một chu kỳ và bắt đầu lệch nhau, để hồ không lúc nào trống. Đổi một chuyến thì xem lại các chuyến kia.
+
+Prompt, ảnh gốc và script cắt lớp (`paint_scene.py`, `lights.py`, `blend_big.py`, `depth.py`, `detail.py`) cũng **không có trong git**, chỉ giữ trên máy người vẽ, trong `src-layers/`. `depth.py` dựng lại toàn bộ năm lớp trong khoảng 40 giây.
