@@ -13,7 +13,10 @@ const bar = dom.el("div", { class: "titlebar", box: { top: 0, height: 44 } });
 const use = dom.el("use");
 const logo = dom.el("button", { id: "btnHome" });
 const dashEl = dom.el("main", { id: "dash" });
-document.body.append(dom.el("div", { id: "win" }, bar, logo, dashEl, dom.el("button", { id: "btnFull" }, dom.el("svg", {}, use))));
+const btnFull = dom.el("button", { id: "btnFull" }, dom.el("svg", {}, use));
+const winctl = dom.el("div", { class: "winctl" }, btnFull);
+bar.append(winctl);
+document.body.append(dom.el("div", { id: "win" }, bar, logo, dashEl));
 const heard = {};
 let full = false;
 globalThis.window = Object.assign(dom.window, { __TAURI__: {
@@ -27,7 +30,8 @@ globalThis.dispatchEvent = (e) => (e.type === "resize" && resized++, true);
 
 const { underTitleBar } = await import("../../src/dom.js");
 const { dash, board } = await import("../../src/dash-state.js");
-const { watchTitleBar } = await import("../../src/title-bar.js");
+const { watchTitleBar, placeButtons, toggleFullscreen } = await import("../../src/title-bar.js");
+board.toggleFullscreen = toggleFullscreen;
 const saved = [];
 let themed = 0;
 board.applyTheme = () => themed++;
@@ -44,17 +48,48 @@ test("what lies under the bar starts at its bottom as laid out, also while it is
   drawnAt = null;
 });
 
-test("F11 told by the host: full screen and back, an open app told its new size", async () => {
+test("F11 told by the host: full, max and back to the window, an open app told its new size each time", async () => {
+  const is = (c) => document.body.classList.contains(c);
   resized = 0;
   await told(false);
-  assert.ok(document.body.classList.contains("fullscreen"));
+  assert.deepEqual([is("fullscreen"), is("fullmax"), full], [true, false, true]);
   assert.equal(use.getAttribute("href"), "#shrink");
-  // Full screen hides the bar anyway: nothing to switch unseen.
+  // F11 hides the bar in full screen: Hide the title bar is not switched there.
   await told(true);
   assert.deepEqual(saved, []);
   await told(false);
-  assert.ok(!document.body.classList.contains("fullscreen"));
-  assert.equal(resized, 2);
+  assert.deepEqual([is("fullscreen"), is("fullmax"), full], [true, true, true]);
+  await told(false);
+  assert.deepEqual([is("fullscreen"), is("fullmax"), full], [false, false, false]);
+  assert.equal(use.getAttribute("href"), "#expand");
+  assert.equal(resized, 3);
+});
+
+test("⤡, as Esc, goes from max straight back to the window", async () => {
+  await told(false);
+  await told(false);
+  await board.toggleFullscreen();
+  assert.ok(!document.body.matches(".fullscreen") && !document.body.matches(".fullmax"));
+});
+
+test("the window's own buttons are out of the bar while Hide the title bar hides it, the focus kept; in it in full screen and the tray popup", async () => {
+  const is = document.body.classList;
+  btnFull.focus();
+  is.add("title-auto");
+  placeButtons();
+  assert.equal(winctl.parentNode, bar.parentNode);
+  assert.equal(document.activeElement, btnFull);
+  await told(false);
+  assert.equal(winctl.parentNode, bar);
+  await board.toggleFullscreen();
+  assert.equal(winctl.parentNode, bar.parentNode);
+  is.add("mode-tray");
+  placeButtons();
+  assert.equal(winctl.parentNode, bar);
+  is.remove("mode-tray", "title-auto");
+  placeButtons();
+  assert.equal(winctl.parentNode, bar);
+  assert.equal(document.activeElement, btnFull);
 });
 
 test("Shift+F11 hides the title bar and shows it, kept; not in the tray popup nor while the layout is edited", async () => {

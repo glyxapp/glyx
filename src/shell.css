@@ -141,29 +141,39 @@ body.editing .brand{cursor:default;background:none}
 .sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
 .winctl{display:flex;margin-left:4px;padding-left:6px;border-left:1px solid var(--border)}
 .winctl .close:hover{background:#e5484d;color:#fff}
-/* Full screen (title-bar.js toggleFullscreen): square edges, no frame line, and the title bar out of
-   the way. It lies over the page, slid up, and comes down while the mouse is at the screen's top
-   edge (.fs-edge, a strip a few pixels high) or over it, while the keyboard's focus is in it, and while
-   one of its menus is open; F11 and Esc leave full screen. Its background is the window's unless
-   a skin gives it its own (:where keeps this one below the skins'). Only full screen hides it:
-   pinned to the desktop it stays (below), and the page's right-click menu changes the mode too. */
-.fs-edge{display:none}
-/* The ⋯ menu's Hide the title bar (window.autoHideTitle, title-auto) does the same in every mode;
-   a window not at the screen's edge gets a strip easier to find. Not in the tray popup. */
-:is(body.fullscreen,body.title-auto:not(.mode-tray)) .fs-edge{display:block;position:absolute;top:0;left:0;right:0;height:4px;z-index:9}
-body.title-auto:not(.fullscreen) .fs-edge{height:10px}
+/* Full screen (title-bar.js), two steps of F11: "full" (fullscreen), square edges and no frame line,
+   the title bar as ever but for Minimize and Close; "max" (fullscreen fullmax), the title bar out of
+   the way too. Hidden, it lies over the page, slid up, and comes down while the mouse is at the top
+   edge (.fs-edge, a few pixels high) or over it, while the keyboard's focus is in it, and while
+   one of its menus is open; Esc leaves full screen from either. Its background is the window's unless
+   a skin gives it its own (:where keeps this one below the skins'). */
 body.fullscreen .window{border-radius:0;border-color:transparent}
-:is(body.fullscreen,body.title-auto:not(.mode-tray)) .titlebar{position:absolute;top:0;left:0;right:0;z-index:9;opacity:0;transform:translateY(calc(-100% - 12px));
+body.fullscreen :is(#btnMin,#btnClose){display:none}
+.fs-edge{display:none}
+/* The ⋯ menu's Hide the title bar (window.autoHideTitle, title-auto) hides it as "max" does in every
+   mode of the window; not at the screen's edge, it gets a strip easier to find. Not in the tray popup. */
+:is(body.fullmax,body.title-auto:not(.mode-tray,.fullscreen)) .fs-edge{display:block;position:absolute;top:0;left:0;right:0;height:4px;z-index:9}
+body.title-auto:not(.fullscreen) .fs-edge{height:10px}
+:is(body.fullmax,body.title-auto:not(.mode-tray,.fullscreen)) .titlebar{position:absolute;top:0;left:0;right:var(--ctl-room,0px);z-index:9;opacity:0;transform:translateY(calc(-100% - 12px));
   transition:transform .18s ease .25s,opacity .18s ease .25s}
-:where(body.fullscreen,body.title-auto:not(.mode-widget)) .titlebar{background:var(--bg-solid);box-shadow:0 6px 18px rgb(0 0 0 / .18)}
-:is(body.fullscreen,body.title-auto:not(.mode-tray)) :is(.fs-edge:hover + .titlebar,.titlebar:hover,.titlebar:has(:focus-visible,[aria-expanded="true"])){opacity:1;transform:none;transition-delay:0s}
-@media (prefers-reduced-motion:reduce){:is(body.fullscreen,body.title-auto:not(.mode-tray)) .titlebar{transition:opacity .1s linear .25s}}
+:where(body.fullmax,body.title-auto:not(.mode-widget,.fullscreen)) .titlebar{background:var(--bg-solid);box-shadow:0 6px 18px rgb(0 0 0 / .18)}
+:is(body.fullmax,body.title-auto:not(.mode-tray,.fullscreen)) :is(.fs-edge:hover + .titlebar,.titlebar:hover,.titlebar:has(:focus-visible,[aria-expanded="true"])){opacity:1;transform:none;transition-delay:0s}
+@media (prefers-reduced-motion:reduce){:is(body.fullmax,body.title-auto:not(.mode-tray,.fullscreen)) .titlebar{transition:opacity .1s linear .25s}}
+/* With Hide the title bar the window's own buttons (.winctl) stay in sight: title-bar.js puts them after
+   the bar, in a strip at the top that nothing else lies in, so they cover no card's or app's buttons.
+   The bar comes down beside them, and the pointer on them does not bring it. On a ground of their own:
+   a skin's backdrop, or the desktop behind bare cards, may be of their colour. */
+body.title-auto:not(.mode-tray,.fullscreen,.focus-mode){--ctl-strip:24px;--ctl-w:36px;--ctl-n:3;--ctl-room:calc(var(--ctl-n)*var(--ctl-w))}
+body.title-auto:not(.mode-tray,.fullscreen,.focus-mode) .window{padding-top:var(--ctl-strip)}
+.window>.winctl{position:absolute;top:0;right:0;z-index:10;margin:0;padding:0;border:0;border-radius:0 0 0 8px;overflow:hidden;background:var(--bg-solid)}
+.window>.winctl .ibtn{width:var(--ctl-w);height:var(--ctl-strip);border-radius:0}
+body.focus-mode .window>.winctl{display:none}
 /* What starts under the title bar takes its room too while it is hidden (!important: their top is
    set on them, dom.js underTitleBar), and the bar comes down over them: over the Gallery and Widget
    lab (z 15), the Mini apps grid and an app's screen (z 35, 40), under their dialogs (z 42). */
-:is(body.fullscreen,body.title-auto:not(.mode-tray)) :is(.wscreen,.lnv,.gal,.lab,.wp-scrim){top:0!important;border-top:0}
-:is(body.fullscreen,body.title-auto:not(.mode-tray)) .window:has(>:is(.gal,.lab))>:is(.fs-edge,.titlebar){z-index:16}
-:is(body.fullscreen,body.title-auto:not(.mode-tray)) .window:is(.screen-open,.apps-open)>:is(.fs-edge,.titlebar){z-index:41}
+:is(body.fullmax,body.title-auto:not(.mode-tray,.fullscreen)) :is(.wscreen,.lnv,.gal,.lab,.wp-scrim){top:var(--ctl-strip,0px)!important;border-top:0}
+:is(body.fullmax,body.title-auto:not(.mode-tray,.fullscreen)) .window:has(>:is(.gal,.lab))>:is(.fs-edge,.titlebar,.winctl){z-index:16}
+:is(body.fullmax,body.title-auto:not(.mode-tray,.fullscreen)) .window:is(.screen-open,.apps-open)>:is(.fs-edge,.titlebar,.winctl){z-index:41}
 
 .banner{display:flex;align-items:flex-start;gap:8px;margin:12px 14px 0;padding:10px 6px 10px 12px;border-radius:8px;background:var(--err-soft);color:var(--err);font-size:13px;white-space:pre-wrap;user-select:text}
 #toast>span{flex:1;min-width:0;overflow-wrap:anywhere}
@@ -277,6 +287,7 @@ body.mode-tray .tab-add,body.mode-tray #btnFull{display:none}
   .brand{font-size:0;gap:0}
   .tabs{margin-left:4px}
   #btnRefresh,#btnFull{display:none}
+  body.title-auto:not(.mode-tray,.fullscreen,.focus-mode){--ctl-n:2}
   .winctl{margin-left:0;padding-left:4px}
 }
 /* Narrower still, the window's own buttons stay in the window (at 360 px Close was 58 px past
@@ -291,7 +302,7 @@ body.mode-tray .tab-add,body.mode-tray #btnFull{display:none}
   #win.screen-open #tabs{min-width:44px;flex-shrink:3}
   #win.screen-open #appTabs{min-width:min(96px,22vw)}
 }
-@media (max-width:400px){#btnMin{display:none}}
+@media (max-width:400px){#btnMin{display:none}body.title-auto:not(.mode-tray,.fullscreen,.focus-mode){--ctl-n:1}}
 @media (prefers-reduced-motion:reduce){
   *{animation:none!important;transition:none!important}
 }

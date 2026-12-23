@@ -1,4 +1,4 @@
 export default {
-  "Exit full screen (F11)": "Thoát toàn màn hình (F11)",
+  "Exit full screen (Esc)": "Thoát toàn màn hình (Esc)",
   "Full screen (F11)": "Toàn màn hình (F11)",
 };

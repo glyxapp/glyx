@@ -36,7 +36,7 @@ import { watchErrors } from "./error-report.js";
 import { invoke, listen, notify, appWindow, LOCALE, TIME_ZONE } from "./host.js";
 import { t } from "./i18n.js";
 import { toggleFocus, refocus, toggleFocusOnTop, enterFocus, leaveFocus, inFocus, watchFocusDrag } from "./focus.js";
-import { toggleFullscreen, watchTitleBar } from "./title-bar.js";
+import { placeButtons, toggleFullscreen, watchTitleBar } from "./title-bar.js";
 import { renderTabs, setPageSkin, renamePage, tabOf } from "./tabs.js";
 import { dragToResize, dragToMove, savePlaces } from "./card-drag.js";
 import { cardBars, waitBars } from "./card-bars.js";
@@ -190,6 +190,7 @@ function applyTheme() {
   paintAccent(root, look.accent, true);
   document.body.classList.toggle("mode-widget", win.mode === "widget"); document.body.classList.toggle("title-auto", !!win.autoHideTitle);
   document.body.classList.toggle("mode-tray", win.mode === "tray");
+  placeButtons();
   for (const w of [...byId.values(), ...headless.values()]) if (w.ready) tellTheme(w);
   // The line of a card in alert is the skin's (themes/index.js flavor).
   for (const w of byId.values()) if (w.el.dataset.alert) alarmLine(w);
@@ -1739,7 +1740,7 @@ watchMoreButton($("#btnMore"), {
   settings: () => openAppSettings(appSettingsEnv), editLayout, cycleMode, switchTheme,
   ...watchTitleBar({ dashboard: () => ext.dashboard(), save: (on) => saveApp("/window/autoHideTitle", on) }),
 });
-// Esc leaves full screen (its title bar hidden there) when nothing was open to take the key, noted
+// Esc leaves full screen, from either of its steps, when nothing was open to take the key, noted
 // as it came in: a menu, dialog, drawer, screen or panel closes on it before it bubbles there.
 let escOver = false;
 addEventListener("keydown", (e) => e.key === "Escape"

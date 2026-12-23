@@ -4,6 +4,11 @@ All notable changes to Glyx. The release workflow publishes the section of a ver
 
 ## [Unreleased]
 
+### Dashboard
+
+- Full screen has two steps, and F11 goes round them: first the title bar stays, without Minimize and Close; F11 again hides the title bar too, as full screen did before; once more is back to the window. Esc goes back to the window from either.
+- With *Hide the title bar* on, the window's buttons (full screen, minimize, close) stay in the top right corner. They were out of sight with it.
+
 ## [1.8.0] - 2026-12-23
 
 ### Widgets and apps

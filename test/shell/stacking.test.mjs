@@ -38,10 +38,10 @@ test("with a screen open, the confirm and page dialogs dim it and draw over it",
 const shell = readFileSync(new URL("../../src/shell.css", import.meta.url), "utf8");
 
 test("the title bar hidden, what starts under it takes its room, and the bar comes down over it", () => {
-  const OVER = ":is(body.fullscreen,body.title-auto:not(.mode-tray))";
+  const OVER = ":is(body.fullmax,body.title-auto:not(.mode-tray,.fullscreen))";
   // !important: their top is set on the elements (dom.js underTitleBar).
-  assert.ok(shell.includes(`${OVER} :is(.wscreen,.lnv,.gal,.lab,.wp-scrim){top:0!important;`));
-  const bar = Number(shell.split(`${OVER} .window:is(.screen-open,.apps-open)>:is(.fs-edge,.titlebar){z-index:`)[1]?.split("}")[0]);
+  assert.ok(shell.includes(`${OVER} :is(.wscreen,.lnv,.gal,.lab,.wp-scrim){top:var(--ctl-strip,0px)!important;`));
+  const bar = Number(shell.split(`${OVER} .window:is(.screen-open,.apps-open)>:is(.fs-edge,.titlebar,.winctl){z-index:`)[1]?.split("}")[0]);
   assert.ok(bar > z(".wscreen") && bar > z(".lnv"), "over an app and the grid");
   assert.ok(bar < z(".window.screen-open .scrim.top") && bar < z(".window.screen-open .appset"), "under their dialogs");
 });

@@ -1,4 +1,4 @@
-// The title bar: its logo, back to the first page, and the bar out of the way: full screen (⤢, F11) and Hide the title bar in every window mode
+// The title bar: its logo, back to the first page, and the bar out of the way: full screen (⤢; F11 goes window, full, max) and Hide the title bar in every window mode
 // (the ⋯ menu, Shift+F11; window.autoHideTitle). shell.css hides it by the body's classes, and
 // brings it down at the window's top edge.
 
@@ -11,15 +11,41 @@ import { profileOf, pagesIn } from "./profiles.js";
 /** What lies under the bar has its room now, or gave it back: an open app is told its new size. */
 const roomChanged = () => dispatchEvent(new Event("resize"));
 
-/** The whole window over the screen, or back; the button shows which way it goes. */
+/**
+ * The window's own buttons where they belong now: in the bar, or with Hide the title bar out of it,
+ * in the strip shell.css keeps for them at the top, so they stay in sight. In full screen they are
+ * the bar's (only ⤡ is shown). Called at each change of the body's classes that says which
+ * (main.js applyTheme, toggleFullscreen). The focus goes with them: a node moved loses it.
+ */
+export function placeButtons() {
+  const buttons = document.querySelector(".winctl"), bar = document.querySelector(".titlebar"), is = document.body.classList;
+  const out = is.contains("title-auto") && !is.contains("mode-tray") && !is.contains("fullscreen");
+  if (out !== bar.contains(buttons)) return;
+  const had = buttons.contains(document.activeElement) ? document.activeElement : null;
+  if (out) bar.after(buttons);
+  else bar.append(buttons);
+  had?.focus({ preventScroll: true });
+}
+
+/** The whole window over the screen with its title bar ("full"), or back from "full" or "max"; the button shows which way it goes. */
 export async function toggleFullscreen() {
   if (dash.focusId) await leaveFocus();
   const on = (await invoke("window_action", { action: "fullscreen" })) === "on";
   document.body.classList.toggle("fullscreen", on);
+  document.body.classList.remove("fullmax");
+  placeButtons();
   roomChanged();
   const b = document.getElementById("btnFull");
-  b.title = on ? t("Exit full screen (F11)") : t("Full screen (F11)");
+  b.title = on ? t("Exit full screen (Esc)") : t("Full screen (F11)");
   b.querySelector("use").setAttribute("href", on ? "#shrink" : "#expand");
+}
+
+/** F11: from the window to "full", to "max" (the title bar hidden too), and back to the window. */
+function nextFullscreen() {
+  const is = document.body.classList;
+  if (!is.contains("fullscreen") || is.contains("fullmax")) return void toggleFullscreen();
+  is.add("fullmax");
+  roomChanged();
 }
 
 /**
@@ -59,9 +85,9 @@ export function watchTitleBar({ dashboard, save }) {
     roomChanged();
     save(on);
   }
-  // With Shift, Hide the title bar: where the ⋯ menu has it, and not in full screen, which hides the bar anyway.
+  // With Shift, Hide the title bar: where the ⋯ menu has it, and not in full screen, where F11 hides the bar.
   const key = (shift) => {
-    if (!shift) return void toggleFullscreen();
+    if (!shift) return nextFullscreen();
     if (dash.layout && !isEditing() && dash.layout.window.mode !== "tray" && !document.body.classList.contains("fullscreen")) toggleAutoHide();
   };
   document.getElementById("btnFull").onclick = toggleFullscreen;
