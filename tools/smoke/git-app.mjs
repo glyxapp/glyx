@@ -348,7 +348,7 @@ check(await until(async () => (await page.run(`document.querySelectorAll(".cols:
 await page.run(`(() => { const q = document.querySelector(".cols:not([hidden]) .fh .hb .fb-q"); q.value = ""; q.dispatchEvent(new Event("input")); })()`);
 await until(async () => (await page.run(`document.querySelectorAll(".cols:not([hidden]) .fh-l .cr").length`)) === 2, 8000);
 // Who, when and which after their icons; then a commit a line, and back.
-check((await page.run(`document.querySelectorAll(".cols:not([hidden]) .fh-l .cr .cr-mi svg").length`)) === 6, "History's rows: who, when and which after their icons");
+check((await page.run(`document.querySelectorAll(".cols:not([hidden]) .fh-l .cr .cr-mi svg").length`)) === 4 && (await page.run(`document.querySelectorAll(".cols:not([hidden]) .fh-l .cr .cr-mi .av").length`)) === 2, "History's rows: who after their initials, when and which after their icons");
 await shot("git-file-history");
 await page.run(`document.querySelector(".cols:not([hidden]) .fh-v button[data-dense='1']").click()`);
 const dense = JSON.parse(await page.run(`JSON.stringify({ on: document.querySelector(".cols:not([hidden]) .fh-l").classList.contains("dense"), h: Math.round(document.querySelector(".cols:not([hidden]) .fh-l .cr").getBoundingClientRect().height) })`));

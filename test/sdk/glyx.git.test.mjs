@@ -468,3 +468,66 @@ test("commits still being read for one repository are not shown in the next", as
   const got = await wait(p, "return (await host.git.log({ repo: Git.state.repo, limit: 100 })).commits.map((c) => c.id)");
   assert.deepEqual(json(p, "GitScreen.state.hist.commits.map((c) => c.id)"), got.v);
 });
+
+/** A repository whose branch `dev` has one commit to push and two to pull, and a branch here with a / in its name. */
+function apartStore() {
+  const c = (id, parents, subject, author, n) => ({ id: id.repeat(40), parents: parents.map((x) => x.repeat(40)), author, email: "x@example.com", time: 1765700000 + n * 3600, subject, files: [{ path: "a.js", status: "M", added: 1, deleted: 1 }] });
+  const id = (x) => x.repeat(40);
+  return { git: { list: [{ id: "r1", name: "apart", path: "C:\\dev\\apart" }], data: { r1: {
+    commits: [c("f", ["e"], "Theirs, second", "An", 6), c("e", ["b"], "Theirs, first", "An", 5), c("d", ["b"], "Mine, not pushed", "Cleon", 4), c("b", ["a", "9"], "Merge branch 'x'", "An", 3), c("9", ["a"], "On x", "An", 2), c("a", [], "First", "Cleon", 1)],
+    branches: { dev: id("d"), aaa: id("a"), "team/dev": id("b"), main: id("a") },
+    remote: { "origin/dev": id("f"), "origin/main": id("a"), "origin/team/dev": id("b") },
+    upstream: { dev: "origin/dev", main: "origin/main", "team/dev": "origin/team/dev" },
+    tags: { "v1": id("a") }, current: "dev", behind: 2, files: [], stashes: [], doing: null,
+  } } } };
+}
+
+test("Commits says what waits to be pulled and what is not pushed, and after a push says neither", async () => {
+  const asked = [];
+  const p = await mockHost(DIR, { mode: "panel", locale: "en-US", store: apartStore(), slow: (m, a) => (m === "git.log" && asked.push(a), 0) });
+  await p.settle();
+  p.run("GitScreen.state.hist.inOpen = true");
+  await wait(p, 'await GitScreen.act.tab("history")');
+  await p.settle();
+  const texts = (sel) => json(p, `[...document.querySelectorAll("${sel}")].map((n) => n.textContent)`);
+  assert.deepEqual(texts(".hs-g"), ["2 to pullPull", "On this computer1 to pushPush"]);
+  assert.deepEqual(json(p, "GitScreen.state.hist.inc.map((c) => c.subject)"), ["Theirs, second", "Theirs, first"]);
+  assert.equal(texts(".hs-l .cr").length, 6, "the two to pull over the four of the branch");
+  assert.equal(texts(".cr-up").length, 1, "one commit marked as not pushed");
+  assert.deepEqual(json(p, "[...GitScreen.state.hist.out]"), ["d".repeat(40)]);
+  // A search finds commits of the branch: the two sides say nothing of it.
+  await wait(p, 'await GitScreen.act.search("message", "mine")');
+  assert.equal(texts(".hs-g").length, 0);
+  await wait(p, 'await GitScreen.act.search("message", "")');
+  assert.equal(texts(".hs-g").length, 2);
+  // Nothing to pull nor push: git is asked for the branch's commits alone.
+  await wait(p, 'await host.git.sync({ repo: "r1", do: "pull" }); await host.git.sync({ repo: "r1", do: "push" }); await Git.refresh(true)');
+  await p.settle();
+  assert.equal(texts(".hs-g").length, 0);
+  assert.equal(texts(".cr-up").length, 0);
+  asked.length = 0;
+  await wait(p, "await GitScreen.act.filter({})");
+  assert.equal(asked.filter((a) => (a?.base ?? a?.[0]?.base) != null).length, 0);
+});
+
+test("a commit's branches: one here with a / is not a remote's, and the remote's twin is said by it", async () => {
+  const p = await mockHost(DIR, { mode: "panel", locale: "en-US", store: apartStore() });
+  await p.settle();
+  await wait(p, 'await GitScreen.act.tab("history")');
+  await p.settle();
+  const chips = json(p, '[...document.querySelectorAll(".hs-l .rc")].map((n) => [n.className, n.textContent, n.title])');
+  assert.deepEqual(chips[0], ["rc head", "dev", "dev"]);
+  assert.deepEqual(chips[1], ["rc local", "team/dev", "team/dev\nAlso on origin/team/dev"]);
+  assert.ok(!chips.some(([, text]) => text === "origin/team/dev"));
+});
+
+test("the table of branches: the one checked out first, then the default one, the remote's last", async () => {
+  const p = await mockHost(DIR, { mode: "panel", locale: "en-US", store: apartStore() });
+  await p.settle();
+  await wait(p, 'await GitScreen.act.tab("branches")');
+  await p.settle();
+  const keys = json(p, '[...document.querySelectorAll(".btr")].map((n) => n.dataset.key).filter(Boolean)');
+  assert.deepEqual(keys, ["dev", "main", "aaa", "team/", "team/dev", "origin/", "origin/dev", "origin/main", "origin/team/", "origin/team/dev"]);
+  assert.deepEqual(json(p, '[...document.querySelectorAll(".btr")].find((n) => n.dataset.key === "dev").querySelectorAll(".sy").map((n) => n.textContent)'), ["↓2", "↑1"]);
+  assert.equal(p.run('[...document.querySelectorAll(".btr")].find((n) => n.dataset.key === "dev").querySelector(".btc-m").textContent'), "Mine, not pushed");
+});

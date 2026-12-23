@@ -37,7 +37,7 @@ const GitScreen = (() => {
     // Changes: the file picked, `{ path, staged }`.
     sel: null,
     amend: false,
-    hist: { all: false, search: "", commits: [], rows: [], lanes: [], more: false, loading: false, loaded: false, sel: null, detail: null, turn: 0 },
+    hist: { all: false, search: "", commits: [], rows: [], lanes: [], inc: [], out: new Set(), sides: null, sidesAsked: null, inOpen: false, more: false, loading: false, loaded: false, sel: null, detail: null, turn: 0 },
     br: { list: null, remotes: [], filter: "", fold: new Set(), sel: null, base: null, mergeBase: true, part: "files", cmp: null, commits: null },
     // Stashes, under Changes: `pane` while the one picked is shown on the right.
     st: { list: null, sel: null, pane: false },
@@ -440,7 +440,7 @@ const GitScreen = (() => {
       // stays one line; what is under way or failed stays in sight under it.
       P.branch.title = state ? `${Git.branchOf(st)}\n${state}` : Git.branchOf(st);
       const fetch = U.btn(T("fetch"), () => syncNow("fetch"), "quiet", "fetch");
-      const pull = U.btn(st.behind ? `${T("pull")} ${st.behind}` : T("pull"), () => syncNow("pull"), st.behind ? "hot" : "quiet", "down");
+      const pull = U.btn(st.behind ? `${T("pull")} ${st.behind}` : T("pull"), () => syncNow("pull"), st.behind ? "in" : "quiet", "down");
       const push = U.btn(!st.upstream && st.branch ? T("publish") : st.ahead ? `${T("push")} ${st.ahead}` : T("push"), () => syncNow("push"), st.ahead || (!st.upstream && st.branch) ? "hot" : "quiet", "up");
       pull.disabled = busy || !st.upstream || st.gone;
       push.disabled = busy || !st.branch || !st.oid;
@@ -540,6 +540,11 @@ const GitScreen = (() => {
     return parts;
   }
 
+  /** A branch here, a remote's, a tag: each its icon, and its colour with it (screen.css). */
+  const KIND_ICON = { local: "branch", remote: "cloud", tag: "tag" };
+  /** How far branch `x` is from the one it follows: ↓ to pull, ↑ to push; nothing when they agree. */
+  const apart = (x) => [x?.behind ? el("span", "sy in", `↓${x.behind}`) : null, x?.ahead ? el("span", "sy out", `↑${x.ahead}`) : null].filter(Boolean);
+
   /**
    * A field that narrows a list of branches as it is typed, the list in tabs as Visual Studio's
    * (Local | Remote | Tags), so a branch here and the remote's of the same name are not taken one
@@ -598,8 +603,10 @@ const GitScreen = (() => {
         tab[k].b.tabIndex = k === kind ? 0 : -1;
       }
       const rows = hit(kind).slice(0, 200).map((x) => {
-        const item = el("button", "g-mi", o.checked(x) ? U.ico("check") : el("span", "gm-gap"), marked("gm-l", x.name, q), el("span", "gm-h", U.rel(x.time)));
+        const on = !!o.checked(x);
+        const item = el("button", `g-mi${on ? " on" : ""}`, U.ico(KIND_ICON[x.kind] || "branch"), marked("gm-l", x.name, q), ...apart(x), el("span", "gm-h", U.rel(x.time)), on ? U.ico("check") : null);
         item.type = "button";
+        if (on) item.setAttribute("aria-current", "true");
         item.title = x.name;
         item.setAttribute("role", "menuitem");
         item.addEventListener("click", () => (U.closeMenu(), o.pick(x)));
@@ -1685,7 +1692,7 @@ const GitScreen = (() => {
         const n = st.files.length + (st.more || 0);
         pills.push(el("span", `pl ${n ? "warn" : "ok"}`, n ? T("cardChanged", { n }) : T("cardClean")));
         if (st.ahead) pills.push(el("span", "pl hot", `↑${st.ahead}`));
-        if (st.behind) pills.push(el("span", "pl hot", `↓${st.behind}`));
+        if (st.behind) pills.push(el("span", "pl warn", `↓${st.behind}`));
         if (st.doing) pills.push(el("span", "pl err", T("doing", { what: st.doing })));
       }
       // Where it is pushed, read as a person would: no scheme, user or .git, %2F and the like decoded.
@@ -1701,7 +1708,7 @@ const GitScreen = (() => {
         ], { right: true }),
       );
       const letter = el("span", "hm-i", (r.name[0] || "?").toUpperCase());
-      letter.style.setProperty("--hue", String([...r.name].reduce((a, c) => (a * 31 + c.charCodeAt(0)) % 360, 7)));
+      letter.style.setProperty("--hue", U.hueOf(r.name));
       const name = el("div", "hm-tt", el("b", "", r.name), el("div", "hm-p", where));
       name.title = where;
       let row;
@@ -1880,7 +1887,7 @@ const GitScreen = (() => {
         // Edited where it is read: a double-click on a line opens the editor there.
         t.hint = T("dblEdit");
       }
-      t.actions = [U.btn(T("discard"), () => discard([f]), "sm quiet", "undo"), U.btn(T("stage"), () => stage([f]), "sm primary", "plus")];
+      t.actions = [U.btn(T("discard"), () => discard([f]), "sm quiet", "undo"), U.btn(T("stage"), () => stage([f]), "sm hot", "plus")];
       if (!untracked) {
         t.hunkActions = (file, h) => [
           { label: T("discardHunk"), icon: "undo", danger: true, run: async () => (await U.ask(T("discardHunkQ", { name: f.path }), { ok: T("discardOk"), danger: true })) && op(null, () => hunk("work", true)(file, h)) },
@@ -1964,10 +1971,10 @@ const GitScreen = (() => {
       drawChanges();
     };
     const row = (f, stagedSide, letter, actions) => U.fileRow(f, { letter, actions, key: keyOf({ path: f.path, staged: stagedSide }), selected: keyOf(V.sel) === keyOf({ path: f.path, staged: stagedSide }), onPick: pick(stagedSide) });
-    const section = (title, n, tools, rows) => (n ? [el("div", "cs", el("span", "cs-t", title), el("span", "cs-n", String(n)), el("span", "g-grow"), ...tools), ...rows] : []);
+    const section = (title, n, tools, rows, kind = "") => (n ? [el("div", `cs${kind}`, el("span", "cs-t", title), el("span", "cs-n", String(n)), el("span", "g-grow"), ...tools), ...rows] : []);
     const out = [
-      ...section(T("conflicts"), conflicts.length, [], conflicts.map((f) => row(f, false, "U", [U.iconBtn("plus", T("stage"), () => stage([f]))]))),
-      ...section(T("staged"), staged.length, [U.iconBtn("minus", T("unstageAll"), () => op(null, (id) => host.git.unstage({ repo: id, all: true })))], staged.map((f) => row(f, true, f.x, [U.iconBtn("minus", T("unstage"), () => unstage([f]))]))),
+      ...section(T("conflicts"), conflicts.length, [], conflicts.map((f) => row(f, false, "U", [U.iconBtn("plus", T("stage"), () => stage([f]))])), " k-conflict"),
+      ...section(T("staged"), staged.length, [U.iconBtn("minus", T("unstageAll"), () => op(null, (id) => host.git.unstage({ repo: id, all: true })))], staged.map((f) => row(f, true, f.x, [U.iconBtn("minus", T("unstage"), () => unstage([f]))])), " k-staged"),
       ...section(
         T("unstaged"),
         unstaged.length,
@@ -2033,8 +2040,11 @@ const GitScreen = (() => {
   const LANE = 12;
   const ROW = 44;
   const SVGNS = "http://www.w3.org/2000/svg";
-  /** A row's piece of the graph, `ROW` high, or `h` for a list whose rows are another height. */
-  function graphCell(g, lanes, h = ROW) {
+  /**
+   * A row's piece of the graph, `ROW` high, or `h` for a list whose rows are another height.
+   * `dot`: "m" a merge (filled, as Visual Studio draws it), "h" the commit checked out (larger).
+   */
+  function graphCell(g, lanes, h = ROW, dot = "") {
     const ROW = h;
     const w = Math.min(lanes, 9) * LANE + 8;
     const s = document.createElementNS(SVGNS, "svg");
@@ -2052,23 +2062,63 @@ const GitScreen = (() => {
     };
     for (const j of g.passes) line(`M${x(j)} 0V${ROW}`, j);
     for (const j of g.tops) line(j === g.col ? `M${x(j)} 0V${mid}` : `M${x(j)} 0C${x(j)} ${mid * 0.7} ${x(g.col)} ${mid * 0.4} ${x(g.col)} ${mid}`, j);
-    for (const j of g.bottoms) line(j === g.col ? `M${x(j)} ${mid}V${ROW}` : `M${x(g.col)} ${mid}C${x(g.col)} ${mid * 1.6} ${x(j)} ${mid * 1.3} ${x(j)} ${ROW}`, j);
-    const dot = document.createElementNS(SVGNS, "circle");
-    dot.setAttribute("cx", String(x(g.col)));
-    dot.setAttribute("cy", String(mid));
-    dot.setAttribute("r", "3.5");
-    dot.setAttribute("class", `cg-d c${g.col % 6}`);
-    s.append(dot);
+    // The way to the first parent is the commit's own line, in its colour to the end, also where
+    // it runs into another's; to a merge's other parents, the colour of the line they are on.
+    g.bottoms.forEach((j, k) => line(j === g.col ? `M${x(j)} ${mid}V${ROW}` : `M${x(g.col)} ${mid}C${x(g.col)} ${mid * 1.6} ${x(j)} ${mid * 1.3} ${x(j)} ${ROW}`, k ? j : g.col));
+    const c = document.createElementNS(SVGNS, "circle");
+    c.setAttribute("cx", String(x(g.col)));
+    c.setAttribute("cy", String(mid));
+    c.setAttribute("r", dot === "h" ? "5" : dot === "m" ? "4" : "3.6");
+    c.setAttribute("class", `cg-d c${g.col % 6}${dot ? ` ${dot}` : ""}`);
+    s.append(c);
     return s;
   }
 
-  /** A branch or a tag on a commit, as a small tag: `HEAD -> dev` is the branch in front. */
-  function refChip(r) {
+  /**
+   * Whether `name`, a branch as git writes it on a commit, is a remote's: its first part is a
+   * remote's name. A / alone does not say so: COLL68/develop may well be a branch here.
+   */
+  function ofRemote(name) {
+    const at = name.indexOf("/");
+    if (at < 0) return false;
+    const r = name.slice(0, at);
+    return r === "origin" || V.br.remotes.includes(r) || (S.status?.upstream || "").startsWith(`${r}/`);
+  }
+
+  /**
+   * A branch or a tag on a commit, as a small tag of its kind's icon and colour: `HEAD -> dev` is
+   * the branch in front. `also`: the remotes' branches of the same name on the same commit, said
+   * by a cloud at its end.
+   */
+  function refChip(r, also = []) {
     const head = r.startsWith("HEAD -> ");
     const tag = r.startsWith("tag: ");
     const name = head ? r.slice(8) : tag ? r.slice(5) : r;
-    if (name === "HEAD") return el("span", "rc head", "HEAD");
-    return el("span", `rc${head ? " head" : tag ? " tag" : name.includes("/") ? " remote" : ""}`, name);
+    const kind = name === "HEAD" ? "head" : tag ? "tag" : ofRemote(name) ? "remote" : head ? "head" : "local";
+    const c = el("span", `rc ${kind}`, U.ico(name === "HEAD" ? "commit" : tag ? "tag" : kind === "remote" ? "cloud" : "branch"), el("span", "rc-n", name), also.length ? U.ico("cloud") : null);
+    c.title = also.length ? `${name}\n${T("alsoOn", { refs: also.join(", ") })}` : name;
+    return c;
+  }
+
+  /** The tags of commit `c`: a branch and the remote's it agrees with are one; `max` at most, then +n. */
+  function refChips(refs, max = Infinity) {
+    const nameOf = (r) => r.replace(/^HEAD -> /, "");
+    const there = (r) => !r.startsWith("tag: ") && ofRemote(nameOf(r));
+    // origin/HEAD only repeats which branch the remote has in front.
+    const all = refs.filter((r) => !(there(r) && r.endsWith("/HEAD")));
+    const twins = new Map(all.filter((r) => !r.startsWith("tag: ") && !there(r)).map((r) => [nameOf(r), []]));
+    const own = all.filter((r) => {
+      const twin = there(r) && twins.get(r.slice(r.indexOf("/") + 1));
+      if (twin) twin.push(r);
+      return !twin;
+    });
+    const chips = own.slice(0, max).map((r) => refChip(r, twins.get(nameOf(r))));
+    if (own.length > max) {
+      const rest = el("span", "rc", `+${own.length - max}`);
+      rest.title = own.slice(max).join("\n");
+      chips.push(rest);
+    }
+    return chips;
   }
 
   /** A row of a list of commits. `hl`: what a search matched, marked: `{ subject, author, id }`, each lower case. */
@@ -2162,7 +2212,7 @@ const GitScreen = (() => {
       Object.assign(box.style, { position: "fixed", left: `${Math.round(r.left)}px`, top: `${Math.round(r.bottom + 4)}px`, minWidth: `${Math.round(Math.max(r.width, 260))}px` });
       const q = input.value.trim().toLowerCase();
       box.replaceChildren(...hit.map((a, i) => {
-        const b = el("button", `g-mi sg-i${i === at ? " on" : ""}`, U.ico("user"), el("span", "sg-t", marked("sg-n", a.name, q), el("span", "sg-e", `${a.email} · ${T("commitsN", { n: a.commits })}`)));
+        const b = el("button", `g-mi sg-i${i === at ? " on" : ""}`, U.avatar(a.name), el("span", "sg-t", marked("sg-n", a.name, q), el("span", "sg-e", `${a.email} · ${T("commitsN", { n: a.commits })}`)));
         b.type = "button";
         b.id = `${boxId}-${i}`;
         b.tabIndex = -1;
@@ -2311,14 +2361,20 @@ const GitScreen = (() => {
 
   function commitRow(c, g, lanes, selected, onPick, hl = {}) {
     const id = c.id.slice(0, 7);
+    const merge = c.parents?.length > 1;
+    const dot = c.refs.some((r) => r === "HEAD" || r.startsWith("HEAD -> ")) ? "h" : merge ? "m" : "";
+    const up = hl.out?.has(c.id) ? el("span", "cr-up", U.ico("up")) : null;
+    if (up) up.title = T("notPushed");
     const row = el(
       "div",
-      "cr",
-      g ? graphCell(g, lanes, hl.rowH) : null,
-      el("div", "cr-b", el("div", "cr-s", ...c.refs.slice(0, 3).map(refChip), c.refs.length > 3 ? el("span", "rc", `+${c.refs.length - 3}`) : null, marked("cr-t", c.subject, hl.subject)), hl.icons
-        // A history's row: who, when and which, each after its icon, in columns of their own.
-        ? el("div", "cr-m cr-mi", el("span", "cr-a", U.ico("user"), el("span", "", c.author)), el("span", "cr-w", U.ico("clock"), el("span", "", U.rel(c.time))), el("span", "cr-h", U.ico("hash"), el("span", "mono", id)))
-        : el("div", "cr-m", marked("", c.author, hl.author), el("span", "", U.rel(c.time)), marked("mono", id, hl.id && c.id.startsWith(hl.id) ? hl.id.slice(0, 7) : ""))),
+      `cr${merge ? " mg" : ""}${hl.coming ? " in" : ""}`,
+      g ? graphCell(g, lanes, hl.rowH, dot) : null,
+      hl.icons ? null : U.avatar(c.author),
+      // In Commits' list, narrow, the branches are on the second line: the message has the first to itself.
+      el("div", "cr-b", el("div", "cr-s", ...(hl.icons ? refChips(c.refs, 3) : []), marked("cr-t", c.subject, hl.subject), up), hl.icons
+        // A history's row: who, when and which, each after its mark, in columns of their own.
+        ? el("div", "cr-m cr-mi", el("span", "cr-a", U.avatar(c.author), el("span", "", c.author)), el("span", "cr-w", U.ico("clock"), el("span", "", U.rel(c.time))), el("span", "cr-h", U.ico("hash"), el("span", "mono", id)))
+        : el("div", "cr-m", marked("", c.author, hl.author), el("span", "", U.rel(c.time)), marked("mono", id, hl.id && c.id.startsWith(hl.id) ? hl.id.slice(0, 7) : ""), c.refs.length ? el("span", "cr-rs", ...refChips(c.refs, 2)) : null)),
     );
     row.setAttribute("role", "option");
     row.setAttribute("aria-selected", String(selected));
@@ -2469,6 +2525,35 @@ const GitScreen = (() => {
     return { node, list, info, rv, detail, count, find, clear, drawFilters };
   }
 
+  /**
+   * What the branch checked out and the one it follows have that the other has not, as Visual
+   * Studio's Incoming and Outgoing: the commits to pull (`H.inc`, in a group of their own over the
+   * list) and the ids of those not pushed (`H.out`, marked ↑). Asked only for a side the status
+   * counts any on, and again when that changes (`sideKey`).
+   */
+  const sideKey = () => {
+    const st = S.status;
+    return st ? `${S.repo}|${st.oid}|${st.upstream}|${st.gone}|${st.ahead}|${st.behind}` : "";
+  };
+  /** The commits of the branch checked out, nothing narrowing them: where the two sides are said. */
+  const ownList = (H) => !H.ref && !filtered(H);
+  function readSides() {
+    const H = V.hist;
+    const key = sideKey();
+    if (H.sides === key) return null;
+    if (H.sidesAsked === key) return H.sidesWait;
+    H.sidesAsked = key;
+    const st = S.status;
+    const up = st?.upstream && !st.gone ? st.upstream : null;
+    const log = (args) => host.git.log({ repo: repo(), ...args }).then((r) => r.commits || [], () => []);
+    return (H.sidesWait = Promise.all([up && st.behind ? log({ ref: up, base: "HEAD", limit: 200 }) : [], up && st.ahead ? log({ base: up, limit: 500 }) : []]).then(([inc, out]) => {
+      // Asked again meanwhile, for a branch that moved: this answer tells of what was.
+      if (H.sidesAsked === key) Object.assign(H, { sides: key, inc, out: new Set(out.map((c) => c.id)) });
+    }));
+  }
+  /** A fetch, a push from a terminal: the counts moved, the commits did not. */
+  const freshSides = () => (ownList(V.hist) ? readSides()?.then(() => V.tab === "history" && V.hist.loaded && drawHistory()) : null);
+
   async function loadHistory(reset) {
     const H = V.hist;
     if (H.loading && !reset) return;
@@ -2485,6 +2570,8 @@ const GitScreen = (() => {
     if (reset && !H.detail && !filtered(H) && !H.all && !isAhead(`show ${repo()}`)) {
       put(`show ${repo()}`, host.git.show({ repo: repo(), commit: H.sel || H.ref || "HEAD" }));
     }
+    // Beside the list, so it is drawn once, whole.
+    const sides = reset && ownList(H) ? readSides() : null;
     let r = null;
     try {
       if (H.id) {
@@ -2506,6 +2593,7 @@ const GitScreen = (() => {
     } catch (e) {
       U.fail(e);
     }
+    await sides;
     if (H.asked !== asked) return;
     H.loading = false;
     H.loaded = true;
@@ -2521,7 +2609,7 @@ const GitScreen = (() => {
     // What the filters found, said over the list: none, or how many.
     P.history.count.textContent = H.id && H.loaded ? (H.commits.length ? T("idFound", { id: H.commits[0].id.slice(0, 7) }) : T("idNone")) : narrowed && H.loaded ? (H.commits.length ? T(H.more ? "foundMore" : H.commits.length === 1 ? "foundOne" : "foundN", { n: H.commits.length }) : T("foundNone")) : "";
     // A commit named by a short id (a branch's tip) is found by its start.
-    const hit = H.sel && H.commits.find((c) => c.id === H.sel || c.id.startsWith(H.sel));
+    const hit = H.sel && [...H.commits, ...H.inc].find((c) => c.id === H.sel || c.id.startsWith(H.sel));
     // The commit Open commit asked for (a line of Blame, a file's history, a branch's tip) stays
     // the one shown when it is further back than the commits read so far: the newest one was
     // shown in its place, and its menu (Revert, Reset to here) acted on that one.
@@ -2538,7 +2626,24 @@ const GitScreen = (() => {
     // The commit shown below marks what a new search matched too.
     const hk = JSON.stringify(hl);
     if (H.detail && H.detail.id === H.sel && h.info.dataset.hl !== hk) (h.info.dataset.hl = hk), commitInfo(h.info, H.detail, commitItems(H.detail), hl);
-    const rows = H.commits.map((c, i) => commitRow(c, H.rows[i], lanes, c.id === H.sel, (x) => ((H.sel = x.id), markPicked(h.list, ".cr", x.id) || drawHistory(), showCommit(), remember()), hl));
+    const pick = (x) => ((H.sel = x.id), markPicked(h.list, ".cr", x.id) || drawHistory(), showCommit(), remember());
+    const own = ownList(H) && H.sides === sideKey();
+    const out = own ? H.out : null;
+    const rows = H.commits.map((c, i) => commitRow(c, H.rows[i], lanes, c.id === H.sel, pick, { ...hl, out }));
+    // Every branch's commits have the remote's among them: no group of their own there.
+    if (own && !H.all && (H.inc.length || out.size)) {
+      const st = S.status;
+      rows.unshift(el("div", "hs-g", el("span", "hs-gt", T("onThisPc")), ...(st.ahead ? [el("span", "sy out", U.ico("up"), T("outgoing", { n: st.ahead })), el("span", "g-grow"), U.btn(T("push"), () => !S.busy && syncNow("push"), "xs hot", "up")] : [])));
+      if (H.inc.length) {
+        const fold = el("button", "hs-gt", twisty(!!H.inOpen), el("span", "sy in", U.ico("down"), T("incoming", { n: st.behind })));
+        fold.type = "button";
+        fold.setAttribute("aria-expanded", String(!!H.inOpen));
+        fold.addEventListener("click", () => ((H.inOpen = !H.inOpen), drawHistory(), h.list.querySelector("button.hs-gt")?.focus(), GitMove.turn(h.list.querySelector(".hs-gt .tr-tw"), H.inOpen)));
+        // No line joins them to the list under them: they are not in this branch yet.
+        const alone = { col: 0, tops: [], passes: [], bottoms: [], width: 1 };
+        rows.unshift(el("div", "hs-g", fold, el("span", "g-grow"), U.btn(T("pull"), () => !S.busy && syncNow("pull"), "xs in", "down")), ...(H.inOpen ? H.inc.map((c) => commitRow(c, alone, lanes, c.id === H.sel, pick, { coming: true })) : []));
+      }
+    }
     if (H.more) rows.push(U.btn(T("loadMore"), () => loadHistory(false), "hs-more"));
     if (!rows.length) rows.push(el("div", "dm", H.loading ? T("loading") : T("noHistory")));
     const top = h.list.scrollTop;
@@ -2567,9 +2672,10 @@ const GitScreen = (() => {
     id.title = T("copyId");
     U.put(
       box,
+      U.avatar(c.author),
       el("div", "ci-h", Object.assign(el("h2", "ci-s", ...marks(subject, hl.subject)), { title: subject }), items ? U.iconBtn("dots", T("more"), (e, b) => U.menu(b, items, { right: true })) : null),
       body ? el("pre", "ci-b", ...marks(body, hl.subject)) : null,
-      el("div", "ci-m", el("b", "", ...marks(c.author, hl.author)), el("span", "", U.when(c.time)), id, c.parents.length > 1 ? el("span", "rc", T("mergeCommit")) : null, ...c.refs.map(refChip)),
+      el("div", "ci-m", el("b", "", ...marks(c.author, hl.author)), el("span", "", U.when(c.time)), id, c.parents.length > 1 ? el("span", "rc", U.ico("merge"), T("mergeCommit")) : null, ...refChips(c.refs)),
     );
   }
 
@@ -2861,13 +2967,17 @@ const GitScreen = (() => {
     const q = B.tq || "";
     const list = tabs[tab].filter((x) => !q || x.name.toLowerCase().includes(q));
     b.tcount.textContent = base ? T("comparedWith", { base }) : "";
-    // The folders: a name's parts but the last; folders first, then branches, each by name.
+    // The folders: a name's parts but the last.
+    // What is here comes before what is on a remote, and in each level the branches before the
+    // folders, the one checked out first, then the default one: what is looked for most is on top.
+    const known = new Map((B.list || []).map((x) => [x.name, x]));
+    const rank = (x) => (x.name === cur ? 0 : x.name === def ? 1 : 2);
     const root = { dirs: new Map(), leaves: [] };
     for (const x of list) {
       const parts = x.name.split("/");
       let n = root;
       for (const p of parts.slice(0, -1)) {
-        if (!n.dirs.has(p)) n.dirs.set(p, { dirs: new Map(), leaves: [] });
+        if (!n.dirs.has(p)) n.dirs.set(p, { dirs: new Map(), leaves: [], remote: x.kind === "remote" });
         n = n.dirs.get(p);
       }
       n.leaves.push(x);
@@ -2877,7 +2987,8 @@ const GitScreen = (() => {
     const bar = (n) => `${n ? Math.max(6, Math.round((Math.log10(1 + n) / Math.log10(1 + top)) * 100)) : 0}%`;
     const rows = [];
     const walk = (n, depth, path) => {
-      for (const [name, d] of [...n.dirs].sort((a, c) => a[0].localeCompare(c[0]))) {
+      leaves(n, depth);
+      for (const [name, d] of [...n.dirs].sort((a, c) => a[1].remote - c[1].remote || a[0].localeCompare(c[0]))) {
         const p = `${path}${name}/`;
         const open = !!q || !B.tfold?.has(p);
         const r = el("div", "btr btr-d", el("div", "btc btc-n", twisty(open), U.ico("folder"), el("span", "btn-n", name), el("span", "cs-n", String(count(d)))));
@@ -2899,7 +3010,9 @@ const GitScreen = (() => {
         rows.push(r);
         if (open) walk(d, depth + 1, p);
       }
-      for (const x of [...n.leaves].sort((a, c) => a.name.localeCompare(c.name))) {
+    };
+    const leaves = (n, depth) => {
+      for (const x of [...n.leaves].sort((a, c) => rank(a) - rank(c) || a.name.localeCompare(c.name))) {
         const leaf = x.name.slice(x.name.lastIndexOf("/") + 1);
         const isBase = x.name === base;
         const cmp = U.btn(T("fileCompare"), () => compareFrom(x.name), "sm quiet btr-cmp");
@@ -2911,9 +3024,11 @@ const GitScreen = (() => {
         id.type = "button";
         id.title = T("openCommit");
         id.addEventListener("click", (e) => (e.stopPropagation(), openCommit(x.id)));
+        const full = known.get(x.name);
+        const zero = (v) => (v ? "" : " z");
         const ba = isBase ? el("div", "btc btc-ba") : el("div", "btc btc-ba",
-          el("span", "ba-b", el("i", "", ""), x.behind == null ? "" : fmt(x.behind)),
-          el("span", "ba-a", x.ahead == null ? "" : fmt(x.ahead), el("i", "", "")));
+          el("span", `ba-b${zero(x.behind)}`, el("i", "", ""), x.behind == null ? "" : fmt(x.behind)),
+          el("span", `ba-a${zero(x.ahead)}`, x.ahead == null ? "" : fmt(x.ahead), el("i", "", "")));
         if (!isBase) {
           ba.querySelector(".ba-b i").style.width = bar(x.behind);
           ba.querySelector(".ba-a i").style.width = bar(x.ahead);
@@ -2921,10 +3036,10 @@ const GitScreen = (() => {
         }
         const r = el(
           "div",
-          "btr",
-          el("div", "btc btc-n", el("span", "tr-gap"), U.ico(x.kind === "remote" ? "cloud" : "branch"), el("span", "btn-n", leaf), x.name === cur ? el("span", "rc head", T("current")) : null, x.name === def ? el("span", "rc", T("defaultBranch")) : null, x.name === cmpB ? el("span", "rc", T("compareChip")) : null, isBase ? null : cmp),
-          el("div", "btc", id),
-          el("div", "btc btc-a", x.author),
+          `btr${x.name === cur ? " cur" : ""}`,
+          el("div", "btc btc-n", el("span", "tr-gap"), U.ico(x.kind === "remote" ? "cloud" : "branch"), el("span", "btn-n", leaf), ...(x.kind === "local" ? apart(full) : []), x.name === cur ? el("span", "rc head", T("current")) : null, x.name === def ? el("span", "rc", T("defaultBranch")) : null, x.name === cmpB ? el("span", "rc", T("compareChip")) : null, isBase ? null : cmp),
+          el("div", "btc btc-c", id, full?.subject ? el("span", "btc-m", full.subject) : null),
+          el("div", "btc btc-a", x.author ? U.avatar(x.author) : null, el("span", "", x.author)),
           el("div", "btc btc-t", U.rel(x.time)),
           ba,
           el("div", "btc btc-x", more),
@@ -2933,6 +3048,7 @@ const GitScreen = (() => {
         r.title = x.name;
         r.dataset.key = x.name;
         r.querySelector(".btc-t").title = U.when(x.time);
+        if (full?.subject) r.querySelector(".btc-m").title = full.subject;
         r.addEventListener("click", (e) => !e.target.closest("button") && openBranch(x.name));
         r.tabIndex = 0;
         r.setAttribute("role", "row");
@@ -2990,8 +3106,7 @@ const GitScreen = (() => {
           marked("br-n", x.name, B.filter),
           x.current ? el("span", "rc head", T("current")) : null,
           x.gone ? el("span", "rc warn", T("gone")) : null,
-          x.behind ? el("span", "br-c", `↓${x.behind}`) : null,
-          x.ahead ? el("span", "br-c", `↑${x.ahead}`) : null,
+          ...apart(x),
           el("span", "br-t", U.rel(x.time)),
         );
         row.setAttribute("role", "option");
@@ -3094,7 +3209,8 @@ const GitScreen = (() => {
         crumbUp(),
         ...(!comparing ? me : B.flip ? [pick, vs, ...me] : [...me, vs, pick]),
         flip,
-        !comparing && x.upstream ? el("span", "bh-us", `→ ${x.upstream}${x.ahead ? ` ↑${x.ahead}` : ""}${x.behind ? ` ↓${x.behind}` : ""}`) : null,
+        !comparing && x.upstream ? el("span", "bh-us", `→ ${x.upstream}`) : null,
+        ...(!comparing ? apart(x) : []),
         el("span", "g-grow"),
         ...acts,
       ),
@@ -3278,7 +3394,8 @@ const GitScreen = (() => {
     // other's parents), its rows as high as the list's.
     const rowsG = B.hq || B.ha ? [] : graph(B.log, []);
     const width = rowsG.reduce((n, g) => Math.max(n, g.width), 1);
-    const rowH = V.histDense ? 30 : 48;
+    // Beside what a commit changed the rows are two lines again, whatever the switch says (screen.css).
+    const rowH = V.histDense && !(B.logSel && V.histLay === "beside") ? 30 : 48;
     list.append(...B.log.map((c, i) => commitRow(c, rowsG[i] || null, width, c.id === B.logSel, pick, { icons: true, subject: B.hq, rowH })));
     if (!B.log.length) list.append(el("div", "dm", T("foundNone")));
     hbar.say(B.log, B.logMore);
@@ -3591,7 +3708,7 @@ const GitScreen = (() => {
     }
     if ((n = row(".cr"))) {
       const id = n.dataset.key;
-      const c = [...V.hist.commits, ...(V.fs.hist || [])].find((y) => y.id === id) || { id };
+      const c = [...V.hist.commits, ...V.hist.inc, ...(V.fs.hist || [])].find((y) => y.id === id) || { id };
       return [n.closest(".hs-l") ? null : { label: T("openCommit"), icon: "commit", run: () => openCommit(id) }, ...commitItems(c)];
     }
     if ((n = row("[data-repo]"))) {
@@ -3733,7 +3850,7 @@ const GitScreen = (() => {
   }
   /** The commits read are no longer the ones to show, nor those still being read. */
   function dropLog() {
-    Object.assign(V.hist, { loaded: false, loading: false, asked: null });
+    Object.assign(V.hist, { loaded: false, loading: false, asked: null, sides: null, sidesAsked: null });
     P.history.node.classList.remove("busy");
   }
 
@@ -3748,6 +3865,7 @@ const GitScreen = (() => {
     if (!S.status || V.home) return;
     if (V.tab === "files") return loadFiles();
     if (V.tab === "history" && !V.hist.loaded && !V.hist.loading) return loadHistory(true);
+    if (V.tab === "history" && V.hist.loaded) return freshSides();
     if (V.tab === "branches") return V.br.list ? (drawBranches(), showBranch()) : loadBranches(true);
     if (V.tab === "changes") return Promise.all([V.st.list ? drawStashes() : loadStashes(), P.changes.v.drawing]);
   }
@@ -3800,9 +3918,9 @@ const GitScreen = (() => {
     if (other) {
       // Another repository: nothing of the one before is kept, nor an answer still to come of it.
       dropLog();
-      Object.assign(V.hist, { commits: [], rows: [], lanes: [], more: false, loaded: false, sel: null, detail: null, all: false, ref: null, search: "", author: "", file: "", since: "", until: "", id: "" });
+      Object.assign(V.hist, { commits: [], rows: [], lanes: [], inc: [], out: new Set(), more: false, loaded: false, sel: null, detail: null, all: false, ref: null, search: "", author: "", file: "", since: "", until: "", id: "" });
       P.history.drawFilters?.();
-      Object.assign(V.br, { list: null, sel: null, base: null, stats: null, statsKey: null, log: null, logKey: null });
+      Object.assign(V.br, { list: null, remotes: [], sel: null, base: null, stats: null, statsKey: null, log: null, logKey: null });
       Object.assign(V.st, { list: null, sel: null, shown: null, pane: false });
       V.fs.ref = null;
       V.fs.shown = null;
@@ -3833,6 +3951,7 @@ const GitScreen = (() => {
     // Another repository, read: where the user now is.
     if (other && st) remember();
     if (moved && st) (fresh = true), reread();
+    else if (st && V.tab === "history" && !V.home && V.hist.loaded) freshSides();
     // None to wait for: it could not be read, is gone, or was the last one.
     else if (!st && (S.error || !r || r.missing || !S.git)) lift();
   }

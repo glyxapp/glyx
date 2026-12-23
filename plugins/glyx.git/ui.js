@@ -64,10 +64,38 @@ const GitUi = (() => {
     const s = document.createElementNS(SVG, "svg");
     s.setAttribute("viewBox", "0 0 24 24");
     s.setAttribute("aria-hidden", "true");
+    // Which icon it is, for the colours of kinds (screen.css: a folder, a branch, a remote's).
+    s.setAttribute("data-i", name);
     const p = document.createElementNS(SVG, "path");
     p.setAttribute("d", ICONS[name] || "");
+    // Three points as thin as a line are hardly seen.
+    if (name === "dots") p.setAttribute("stroke-width", "3.4");
     s.append(p);
     return s;
+  }
+
+  /** A colour of its own for a name (a person's, a repository's), as a hue: the same wherever it is named. */
+  const hueOf = (name) => {
+    // FNV-1a, onto twelve hues well apart: a sum taken % 360 gave the people of one team three greens.
+    let h = 2166136261;
+    for (const c of String(name ?? "")) h = Math.imul(h ^ c.codePointAt(0), 16777619);
+    return String((((h ^ (h >>> 15)) >>> 0) % 12) * 30);
+  };
+
+  /**
+   * Who wrote a commit, as a disc: their initials on their colour. The initials are drawn by the
+   * stylesheet (`data-n`), so the name beside it is all that is read, copied or searched.
+   */
+  function avatar(name) {
+    const words = String(name ?? "").trim().split(/[\s._-]+/).filter(Boolean);
+    const first = (w) => [...w][0];
+    const caps = words[0]?.match(/\p{Lu}/gu) || [];
+    const two = words.length > 1 ? first(words[0]) + first(words.at(-1)) : caps.length > 1 ? caps[0] + caps[1] : [...(words[0] || "?")].slice(0, 2).join("");
+    const a = el("span", "av");
+    a.setAttribute("aria-hidden", "true");
+    a.dataset.n = two.toUpperCase();
+    a.style.setProperty("--hue", hueOf(name));
+    return a;
   }
 
   /** `node` with `kids` in place of what it held; null, false and "" are left out (replaceChildren would write "null"). */
@@ -371,5 +399,5 @@ const GitUi = (() => {
     box.replaceChildren(...out);
   }
 
-  return { put, ico, btn, iconBtn, menu, closeMenu, ask, note, fail, mountNotes, rel, when, tag, fileRow, listKeys, diff };
+  return { put, ico, hueOf, avatar, btn, iconBtn, menu, closeMenu, ask, note, fail, mountNotes, rel, when, tag, fileRow, listKeys, diff };
 })();

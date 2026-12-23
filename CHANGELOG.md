@@ -4,6 +4,15 @@ All notable changes to Glyx. The release workflow publishes the section of a ver
 
 ## [Unreleased]
 
+### Git
+
+- *Commits* says what waits to be pulled and what is not pushed yet, as Visual Studio's Incoming and Outgoing do: the commits to pull are in a group of their own over the list, with *Pull* beside it, and each one not pushed has an ↑, with *Push* over them.
+- *Commits* is easier to read: the list is wider and a commit's message has its line to itself, its branches under it; who wrote each is shown by their initials in a colour of their own; merges are filled dots and quieter text, and the commit you are on is the larger dot.
+- Colours say what a thing is, the same everywhere: branches on your computer, the remote's (violet), tags (teal), folders (amber), what is to pull (amber) and to push. A branch here with a / in its name, such as *team/dev*, is no longer shown as a remote's, and a branch that agrees with its remote is one tag with a cloud, not two.
+- *Branches*: the branch you are on is first, then the default one, and the remotes' come last; each shows its latest commit's message, and how many commits it has to pull and push.
+- *Changes*: Commit is the one solid button; Pull, Push and Stage are tinted, so what to do next stands out. The ⋯ buttons are easier to see.
+- The graph in a branch's *History* no longer breaks between two commits, and in a narrow window the headings of *Branches* stand over their own columns.
+
 ## [1.9.0] - 2026-12-23
 
 ### Dashboard

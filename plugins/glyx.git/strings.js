@@ -36,6 +36,12 @@ const GitT = host.strings({
   noUpstream: { en: "Not on a remote yet", vi: "Chưa có trên remote" },
   gone: { en: "Its remote branch is gone", vi: "Nhánh trên remote đã bị xoá" },
   upToDate: { en: "Up to date with {upstream}", vi: "Đã khớp với {upstream}" },
+  // Commits: what the remote has and is not here, and what is here and not there
+  incoming: { en: "{n} to pull", vi: "{n} commit chưa pull" },
+  outgoing: { en: "{n} to push", vi: "{n} commit chưa push" },
+  onThisPc: { en: "On this computer", vi: "Trên máy" },
+  notPushed: { en: "Not pushed yet", vi: "Chưa push" },
+  alsoOn: { en: "Also on {refs}", vi: "Có cả ở {refs}" },
   fetch: { en: "Fetch", vi: "Fetch" },
   pull: { en: "Pull", vi: "Pull" },
   push: { en: "Push", vi: "Push" },

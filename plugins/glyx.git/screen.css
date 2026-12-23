@@ -816,3 +816,135 @@ dialog.ga::backdrop{background:rgb(0 0 0 / .42)}
 .bl-h .fh-t{max-width:none}
 .fh.open.lay-beside>.hb .fb-al{flex:1 1 auto}
 .btr:focus-visible{outline:2px solid var(--accent);outline-offset:-2px}
+
+/* ---- Colours that say what a thing is (2026-12-23) ----
+   One colour a kind, the same in every place: a branch here in the accent, a remote's violet, a
+   tag teal, a folder amber; ↓ what waits to be pulled amber, ↑ what waits to be pushed the
+   accent. From the theme's own series, so each theme keeps its look; the text of a tinted tag is
+   drawn towards the text's colour, to be read on light and dark. One solid button a place. */
+:is(.gs,.gm){--k-local:var(--accent);--k-remote:var(--series-4);--k-tag:var(--series-6);--k-dir:var(--series-3);--k-in:var(--warn);--k-out:var(--accent);--k-in-t:color-mix(in srgb,var(--k-in) 80%,var(--text));--k-out-t:color-mix(in srgb,var(--k-out) 82%,var(--text));--av-l:78%;--av-b:26%}
+html[data-scheme=light] :is(.gs,.gm){--av-l:23%;--av-b:88%}
+:is(.gs,.gm) svg[data-i=folder]{color:var(--k-dir);fill:color-mix(in srgb,var(--k-dir) 22%,transparent)}
+.gs .gh-b svg[data-i=repo]{color:var(--k-dir);fill:color-mix(in srgb,var(--k-dir) 22%,transparent)}
+:is(.btn,.g-icon-btn,.g-mi:not(.gm-list *)) svg[data-i=folder]{color:inherit;fill:none}
+.gs :is(.tr.dir>svg:nth-child(2),.fd-r.dir svg,.btr-d .btc-n svg:not(.tr-tw)){color:var(--k-dir)}
+:is(.gs .btc-n,.gs .br,.gm .gm-list .g-mi)>svg[data-i=branch],.gs .bh-t>svg[data-i=branch]{color:var(--k-local)}
+:is(.gs .btc-n,.gs .br,.gm .gm-list .g-mi)>svg[data-i=cloud],.gs .bh-t>svg[data-i=cloud]{color:var(--k-remote)}
+:is(.gs .br,.gm .gm-list .g-mi)>svg[data-i=tag],.gs .bh-t>svg[data-i=tag]{color:var(--k-tag)}
+
+/* Who wrote it: a disc with their initials (ui.js avatar), drawn here so they are never read as text. */
+.av{flex:none;display:inline-grid;place-items:center;width:24px;height:24px;border-radius:50%;background:hsl(var(--hue,220) 42% var(--av-b));color:hsl(var(--hue,220) 62% var(--av-l));font:600 9.5px/1 var(--font);letter-spacing:.02em;user-select:none}
+.av::before{content:attr(data-n)}
+.gs .hm-i{background:hsl(var(--hue,220) 42% var(--av-b));color:hsl(var(--hue,220) 62% var(--av-l))}
+
+/* A branch, a remote's, a tag on a commit. */
+.rc{gap:4px;height:19px;border-color:transparent}
+.rc-n{min-width:0;overflow:hidden;text-overflow:ellipsis}
+.gs .rc svg{flex:none;width:11px;height:11px}
+.rc.local{background:color-mix(in srgb,var(--k-local) 15%,transparent);color:color-mix(in srgb,var(--k-local) 82%,var(--text))}
+.rc.remote{background:color-mix(in srgb,var(--k-remote) 16%,transparent);color:color-mix(in srgb,var(--k-remote) 78%,var(--text))}
+.rc.tag{background:color-mix(in srgb,var(--k-tag) 16%,transparent);color:color-mix(in srgb,var(--k-tag) 66%,var(--text))}
+.rc.head{background:var(--accent);color:var(--on-accent)}
+
+/* How far from the remote's: ↓ to pull, ↑ to push. */
+.sy{flex:none;display:inline-flex;align-items:center;gap:3px;height:18px;padding:0 6px;border-radius:99px;font-size:11.5px;font-weight:600;white-space:nowrap;font-variant-numeric:tabular-nums}
+:is(.gs,.gm) .sy svg{width:11px;height:11px;color:inherit}
+.sy.in{background:color-mix(in srgb,var(--k-in) 15%,transparent);color:var(--k-in-t)}
+.sy.out{background:color-mix(in srgb,var(--k-out) 15%,transparent);color:var(--k-out-t)}
+.btn.in{background:color-mix(in srgb,var(--k-in) 15%,transparent);border-color:transparent;color:var(--k-in-t);font-weight:600}
+.btn.in:hover:not(:disabled){background:color-mix(in srgb,var(--k-in) 25%,transparent)}
+.btn.hot:hover:not(:disabled){background:color-mix(in srgb,var(--accent) 25%,transparent)}
+.btn.xs.hot{background:var(--accent-soft)}
+/* Commit is the one solid button of Changes: Pull and Push are tinted by which way they go. */
+.gh-sync .btn.hot{background:var(--accent-soft);border-color:transparent;color:var(--accent)}
+.gh-sync .btn.hot:hover:not(:disabled){background:color-mix(in srgb,var(--accent) 25%,transparent)}
+
+/* The rail: where you are in the accent; the count beside its icon, not over it. */
+.gr-b[aria-current=page]{background:var(--sel-bg);color:var(--accent)}
+.gr-n:not(:empty){right:-2px;top:-2px;min-width:15px;height:15px;line-height:15px;font-size:9.5px;box-shadow:0 0 0 2px color-mix(in srgb,var(--text) 3%,var(--surface))}
+
+/* Fields: the soft border of Commits' bar everywhere, the accent when typed in. */
+.cm-t,.gm-find,.hs-f{border-color:color-mix(in srgb,var(--text) 16%,transparent);background:color-mix(in srgb,var(--text) 4%,var(--surface))}
+:is(.cm-t,.gm-find,.hs-f):hover{border-color:color-mix(in srgb,var(--text) 26%,transparent)}
+.gs .cm-t:focus-visible,.gm .gm-find:focus-visible{outline:none;border-color:color-mix(in srgb,var(--accent) 65%,transparent);box-shadow:0 0 0 3px color-mix(in srgb,var(--accent) 16%,transparent);background:var(--surface)}
+
+/* ---- Commits ----
+   The list takes a third of the place and more on a large screen: its messages are what is read.
+   A row: the graph, who, the message on a line of its own, then who, when, which and its branches. */
+@container gs (min-width:681px){.cols.hx{grid-template-columns:clamp(330px,37%,580px) minmax(0,1fr)}}
+.gs svg.cg{stroke-width:2}
+.cg .c0{color:var(--series-1)}.cg .c1{color:var(--series-2)}.cg .c2{color:var(--series-3)}.cg .c3{color:var(--series-4)}.cg .c4{color:var(--series-5)}.cg .c5{color:var(--series-6)}
+.cg .cg-d{stroke-width:2}
+.cg .cg-d:is(.m,.h){fill:currentColor}
+.cg .cg-d.h{stroke:var(--surface);stroke-width:1.5}
+.cr>.av{align-self:center;margin-left:4px}
+.cr-t{min-width:0}
+/* A merge brings in others' work: quieter than the work itself. */
+.cr.mg .cr-t{color:var(--dim)}
+.cr[aria-selected=true] .cr-t{color:var(--text)}
+.cr-m .cr-rs{display:inline-flex;gap:4px;flex:0 1 auto;min-width:0;margin-left:auto;overflow:hidden}
+.cr-m .rc{flex:0 1 auto;min-width:24px;max-width:170px;height:17px}
+.cr-m>:not(.cr-rs){flex:0 0 auto}
+.cr-m>span:first-child{flex:0 1 auto;min-width:40px}
+/* A narrow list: a commit that has branches says them in place of its id (in the pane beside). */
+.cols.hx>.hs{container:hs/inline-size}
+@container hs (max-width:400px){.cr-m:has(>.cr-rs)>.mono{display:none}}
+.cr-up{flex:none;display:inline-grid;place-items:center;width:18px;height:18px;border-radius:50%;background:color-mix(in srgb,var(--k-out) 15%,transparent);color:var(--k-out)}
+.gs .cr-up svg{width:11px;height:11px;stroke-width:2.4}
+.cr.in .cg-d{stroke:var(--k-in);stroke-dasharray:2 2}
+/* What waits to be pulled, then what is here, each under a line that says it, with its button. */
+.hs-g{display:flex;align-items:center;gap:8px;min-height:32px;padding:0 6px 0 8px;font-size:12px;color:var(--dim)}
+.hs-g+.hs-g,.cr+.hs-g{border-top:1px solid var(--line)}
+.hs-gt{display:inline-flex;align-items:center;gap:6px;padding:0;border:0;background:none;color:var(--dim);font-weight:600}
+button.hs-gt{height:26px;padding:0 4px;margin-left:-4px;border-radius:6px;cursor:pointer}
+button.hs-gt:hover{background:var(--hover)}
+button.hs-gt:focus-visible{outline:2px solid var(--accent);outline-offset:-2px}
+.gs .hs-gt .tr-tw{width:12px;height:12px;transition:transform .12s}
+.gs .hs-gt .tr-tw.open{transform:rotate(90deg)}
+/* The commit picked: who on the left, what they said and when beside. */
+.ci{display:grid;grid-template-columns:36px minmax(0,1fr);column-gap:12px;align-items:start}
+.ci>*{grid-column:2}
+.ci>.av{grid-column:1;grid-row:1/span 3;width:36px;height:36px;font-size:13px}
+.ci-s{font-size:15px}
+/* The graph as high as its row (its own height is set on it): at 44 px in a row of 48 its lines broke. */
+.gs .fh-l svg.cg{height:auto}
+.cr-s .rc{display:inline-flex;line-height:1;max-width:200px}
+/* Beside, a row of two lines whatever the switch says: its message is one line high, not what is left. */
+.fh.open.lay-beside .fh-l.dense .cr-s{flex:none}
+.cr-mi .av{width:18px;height:18px;font-size:7.5px}
+.fh-l.dense .cr-mi .av{width:16px;height:16px;font-size:7px}
+.sg .av{width:28px;height:28px;font-size:10.5px}
+
+/* ---- Branches ----
+   The latest commit's message beside its id fills what was an empty middle; the branch checked
+   out stands out; a count of none is faint. */
+.btr{grid-template-columns:minmax(230px,1.1fr) minmax(200px,1.5fr) minmax(120px,180px) 116px 160px 40px}
+/* Short of room, the tags give way before the branch's name does. */
+.btc-n>.rc{flex:0 100 auto;min-width:0}
+.btc-c{display:flex;align-items:baseline;gap:10px}
+.btc-m{min-width:0;overflow:hidden;text-overflow:ellipsis;color:var(--dim)}
+.btc-id{flex:none;color:var(--faint)}
+.btc-id:hover{color:var(--accent)}
+.btc-a{display:flex;align-items:center;gap:8px}
+.btc-a>span:last-child{overflow:hidden;text-overflow:ellipsis}
+.btc-a .av{width:20px;height:20px;font-size:8px}
+.btr.cur{background:color-mix(in srgb,var(--accent) 7%,transparent)}
+.btr.cur:hover{background:color-mix(in srgb,var(--accent) 12%,transparent)}
+.btr.cur .btn-n{font-weight:600}
+.ba-b.z,.ba-a.z{color:var(--faint);opacity:.7}
+.ba-b i{background:color-mix(in srgb,var(--k-in) 70%,transparent)}
+@container gs (max-width:1000px){.btr{grid-template-columns:minmax(200px,1fr) minmax(90px,1fr) 104px 140px 40px}.btr>.btc-a,.btr-h>:nth-child(3),.btc-n .btr-cmp{display:none}}
+@container gs (max-width:680px){.btr{grid-template-columns:minmax(150px,1fr) 78px 96px 116px 36px}.btc-m{display:none}}
+
+/* The lists that pick a branch: the one in use bold, on a fill of its own, its tick at the end. */
+.gm .g-mi.on{background:var(--sel-bg)}
+.gm .g-mi.on .gm-l{font-weight:600}
+.gm .g-mi.on>svg[data-i=check]{width:14px;height:14px;color:var(--accent)}
+.gm-list .gm-l{flex:0 1 auto}
+
+/* Changes: what goes into the commit counted in green, a conflict in red. */
+.cs.k-staged .cs-n{background:color-mix(in srgb,var(--ok) 16%,transparent);color:color-mix(in srgb,var(--ok) 80%,var(--text))}
+.cs.k-conflict .cs-n{background:color-mix(in srgb,var(--err) 16%,transparent);color:color-mix(in srgb,var(--err) 80%,var(--text))}
+
+/* Home: the last column as wide as what it says (7,6 KB dung lượng was cut). */
+.hm-c .hm-sts{grid-template-columns:minmax(0,1fr) minmax(0,1fr) auto}
