@@ -541,8 +541,10 @@ const GitScreen = (() => {
   }
 
   /**
-   * A field that narrows a list of branches as it is typed, the list in groups (here, on the
-   * remotes, tags): Enter takes the first, the arrows move through them. `[find, list]` for a menu.
+   * A field that narrows a list of branches as it is typed, the list in tabs as Visual Studio's
+   * (Local | Remote | Tags), so a branch here and the remote's of the same name are not taken one
+   * for the other. It opens on the tab of the one checked; Enter takes the first, the arrows move
+   * through them. `[find, tabs, list]` for a menu.
    * `o`: `{ all, kinds, exclude, checked(x), pick(x) }`.
    */
   function branchList(o) {
@@ -551,23 +553,58 @@ const GitScreen = (() => {
     find.placeholder = T("findBranch");
     find.setAttribute("aria-label", T("findBranch"));
     const list = el("div", "gm-list");
+    const of = Object.fromEntries(o.kinds.map((k) => [k, o.all.filter((x) => x.kind === k && x.name !== o.exclude)]));
+    let kind = o.kinds.find((k) => of[k].some(o.checked)) || o.kinds.find((k) => of[k].length) || o.kinds[0];
+    const tabs = el("nav", "it gm-t");
+    tabs.setAttribute("role", "tablist");
+    const SEL = ".it-b[aria-selected=true]";
+    const go = (k) => {
+      if (k === kind) return;
+      const from = GitMove.markOf(tabs, SEL);
+      const way = Math.sign(o.kinds.indexOf(k) - o.kinds.indexOf(kind));
+      kind = k;
+      fill();
+      list.scrollTop = 0;
+      GitMove.glide(tabs, SEL, from, true);
+      GitMove.enter(list, { x: 14 * way, from: 0.2, ms: 200 });
+    };
+    const tab = Object.fromEntries(o.kinds.map((k) => {
+      const n = el("span", "cs-n");
+      const b = el("button", "it-b", T(k === "tag" ? "tags" : `bt_${k}`), n);
+      b.type = "button";
+      b.dataset.kind = k;
+      b.setAttribute("role", "tab");
+      // What is typed goes on narrowing the tab gone to.
+      b.addEventListener("click", () => (go(k), find.focus()));
+      tabs.append(b);
+      return [k, { b, n }];
+    }));
+    tabs.addEventListener("keydown", (ev) => {
+      const step = ev.key === "ArrowRight" ? 1 : ev.key === "ArrowLeft" ? -1 : 0;
+      if (!step) return;
+      ev.preventDefault();
+      go(o.kinds[(o.kinds.indexOf(kind) + step + o.kinds.length) % o.kinds.length]);
+      tab[kind].b.focus();
+    });
+    // As high as its longest tab: the menu stays where it opened, whichever is looked at.
+    list.style.minHeight = `min(320px,${Math.max(...o.kinds.map((k) => of[k].length), 1) * 30}px)`;
     const fill = () => {
       const q = find.value.trim().toLowerCase();
-      const hit = o.all.filter((x) => o.kinds.includes(x.kind) && x.name !== o.exclude && (!q || x.name.toLowerCase().includes(q)));
-      const rows = [];
-      for (const kind of o.kinds) {
-        const of = hit.filter((x) => x.kind === kind).slice(0, q ? 200 : 60);
-        if (!of.length) continue;
-        rows.push(el("div", "g-eyebrow gm-e", T(kind === "tag" ? "tags" : kind)));
-        for (const x of of) {
-          const item = el("button", "g-mi", o.checked(x) ? U.ico("check") : el("span", "gm-gap"), marked("gm-l", x.name, q), el("span", "gm-h", U.rel(x.time)));
-          item.type = "button";
-          item.title = x.name;
-          item.setAttribute("role", "menuitem");
-          item.addEventListener("click", () => (U.closeMenu(), o.pick(x)));
-          rows.push(item);
-        }
+      const hit = (k) => (q ? of[k].filter((x) => x.name.toLowerCase().includes(q)) : of[k]);
+      // Each tab counts what matches in it, so what is typed is seen to be in the other one.
+      for (const k of o.kinds) {
+        tab[k].n.textContent = String(hit(k).length);
+        tab[k].b.setAttribute("aria-selected", String(k === kind));
+        tab[k].b.tabIndex = k === kind ? 0 : -1;
       }
+      const rows = hit(kind).slice(0, 200).map((x) => {
+        const item = el("button", "g-mi", o.checked(x) ? U.ico("check") : el("span", "gm-gap"), marked("gm-l", x.name, q), el("span", "gm-h", U.rel(x.time)));
+        item.type = "button";
+        item.title = x.name;
+        item.setAttribute("role", "menuitem");
+        item.addEventListener("click", () => (U.closeMenu(), o.pick(x)));
+        return item;
+      });
       list.replaceChildren(...(rows.length ? rows : [el("div", "gm-none", T("noBranches"))]));
     };
     find.addEventListener("input", fill);
@@ -575,7 +612,7 @@ const GitScreen = (() => {
       if (ev.key === "Enter") list.querySelector(".g-mi")?.click();
     });
     fill();
-    return [find, list];
+    return [find, tabs, list];
   }
 
   /** A button naming branch `value`, which opens `branchList` to pick another. */

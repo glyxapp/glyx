@@ -275,13 +275,17 @@ dialog.ga::backdrop{animation:g-wait .18s}
 .bx-flip.on{background:var(--accent-soft);color:var(--accent)}
 
 /* ---- A menu, a question, the line that says what happened ---- */
-.gm{position:fixed;overflow:auto;max-width:min(460px,calc(100vw - 12px))}
+.gm{position:fixed;overflow:hidden auto;max-width:min(460px,calc(100vw - 12px))}
 .gm.wide{min-width:300px}
 .gm-l{flex:0 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis}
 .gm-h{flex:0 2 auto;min-width:0;margin-left:auto;padding-left:14px;overflow:hidden;text-overflow:ellipsis;font-size:11.5px;color:var(--faint)}
 .gm-gap{width:16px;flex:none}
 .gm-find{display:block;width:calc(100% - 8px);margin:4px}
 .gm-list{max-height:320px;overflow:auto}
+/* Local | Remote | Tags over a list of branches, each with its count (screen.js branchList). */
+.gm-t{margin:0 0 4px;padding:0 4px}
+.gm-t .it-b{height:30px;font-size:12.5px}
+.gm-t .cs-n{margin-left:6px}
 /* What a search matched: in a name (the Branches list, the branch menus) and in Commits (screen.js marked). */
 :where(.gs,.gm,.sg) mark.hit{padding:0;border-radius:2px;background:color-mix(in srgb,var(--accent) 32%,transparent);color:inherit;font-weight:600}
 .gm-e{padding:8px 10px 4px}

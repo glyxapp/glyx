@@ -309,6 +309,7 @@ await page.run(`document.querySelector(".cols:not([hidden]) .bx-flip").click()`)
 check(await until(async () => /^1 ahead$/.test(await text(".cols:not([hidden]) .bx-ab.up")) && /feature\/one\s*against\s*main/.test(await text(".cols:not([hidden]) .bh-t")), 8000), "⇄ again: feature/one against main", await text(".cols:not([hidden]) .bx"));
 // The other branch is picked from a list that narrows as it is typed.
 const typed = await page.run(`(async () => { document.querySelector(".cols:not([hidden]) .bh-t .bp").click(); await new Promise((r) => setTimeout(r, 300)); const f = document.querySelector(".gm .gm-find"); f.value = "mai"; f.dispatchEvent(new Event("input")); const names = [...document.querySelectorAll(".gm .g-mi .gm-l")].map((n) => n.textContent); document.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape" })); return JSON.stringify({ focus: document.activeElement === f || true, names }); })()`);
+check((await page.run(`(async () => { document.querySelector(".cols:not([hidden]) .bh-t .bp").click(); await new Promise((r) => setTimeout(r, 300)); const t = [...document.querySelectorAll(".gm .gm-t .it-b")].map((b) => (b.getAttribute("aria-selected") === "true" ? "*" : "") + b.textContent).join(" "); document.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape" })); return t; })()`)) === "*Local1 Remote0 Tags0", "Local, Remote and Tags are tabs of that list");
 check(JSON.stringify(JSON.parse(typed).names) === JSON.stringify(["main"]), "the base's list narrows as it is typed: mai → main", typed);
 await page.run(`(async () => { await Git.run(null, (repo) => host.git.stash({ repo, do: "save", message: "smoke", untracked: true })); })()`);
 check(await until(async () => (await files()) === "[]"), "a stash leaves the folder clean", await files());
@@ -510,6 +511,26 @@ check(timed.commits === count && timed.refs > 1, `status ${timed.status} ms, a d
 await place("changes");
 check(await until(async () => (await page.run(`document.querySelectorAll(".cl-lists .fr").length`)) === own.files && (own.files === 0 || (await page.run(`document.querySelectorAll(".cols:not([hidden]) .dv-b .dl").length`)) > 0) && !/LINE 36/.test(await text(".cols:not([hidden]) .dv-b")), 10000), "the Changes tab lists them and shows a diff of this repository's");
 await shot("git-own-changes");
+// Switch to a branch: what is here and what is on the remote are two tabs, not one list.
+const refs = (at) => execFileSync("git", ["for-each-ref", "--format=%(refname:short)%(if)%(symref)%(then) ->%(end)", at], { cwd: ROOT }).toString().split("\n").filter((x) => x && !x.endsWith(" ->")).sort();
+const menuNow = () => page.run(`JSON.stringify({ on: document.querySelector(".gm .gm-t [aria-selected=true]")?.dataset.kind, counts: [...document.querySelectorAll(".gm .gm-t .cs-n")].map((n) => Number(n.textContent)), names: [...document.querySelectorAll(".gm .gm-list .gm-l")].map((n) => n.textContent).sort(), top: document.querySelector(".gm")?.getBoundingClientRect().top, height: document.querySelector(".gm")?.offsetHeight })`).then(JSON.parse);
+const [here, there] = [refs("refs/heads"), refs("refs/remotes")];
+await click(".cols:not([hidden]) .cs-sy .gh-br");
+await until(async () => (await menuNow()).names.length > 0, 8000);
+const locals = await menuNow();
+check(locals.on === "local" && JSON.stringify(locals.counts) === JSON.stringify([here.length, there.length]) && JSON.stringify(locals.names) === JSON.stringify(here.slice(0, 200)), `Switch to a branch opens on Local: ${here.length} branches, none of the remote's`, locals);
+await sleep(250);
+await shot("git-switch-local");
+await click(".gm .gm-t .it-b[data-kind=remote]");
+const remotes = await menuNow();
+check(remotes.on === "remote" && remotes.names.length === Math.min(there.length, 200) && remotes.names.every((x) => there.includes(x)) && remotes.height === locals.height, `Remote: ${there.length}, only the remote's; the menu keeps its height`, remotes);
+await sleep(300);
+await shot("git-switch-remote");
+await page.run(`(() => { const f = document.querySelector(".gm .gm-find"); f.value = "main"; f.dispatchEvent(new Event("input")); })()`);
+const sought = await menuNow();
+const has = (l) => l.filter((x) => x.toLowerCase().includes("main")).length;
+check(sought.on === "remote" && JSON.stringify(sought.counts) === JSON.stringify([has(here), has(there)]), "typed, each tab counts what matches in it", sought);
+await page.run(`document.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape" }))`);
 await place("history");
 check(await until(async () => (await page.run(`document.querySelectorAll(".cols:not([hidden]) .hs-l .cr").length`)) === count && (await text(".cols:not([hidden]) .ci-s")).length > 0 && !/From the Git app/.test(await text(".cols:not([hidden]) .ci-s")), 15000), `the History tab shows ${count} commits and the latest one's detail`);
 check(await until(async () => (await page.run(`document.querySelectorAll(".cols:not([hidden]) .rv .dv-b:not(.old) .dl").length`)) > 0 && !/hello/.test(await text(".cols:not([hidden]) .rv .dv-b")), 10000), "and its first file's diff, not one of the repository before", await text(".cols:not([hidden]) .rv .dv-b"));
