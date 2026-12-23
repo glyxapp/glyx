@@ -44,6 +44,10 @@ function stubElement(tag = "div") {
     removeEventListener() {},
     querySelector: (sel) => query(self, sel)[0] ?? null,
     querySelectorAll: (sel) => query(self, sel),
+    // Null when it has none, as in a browser: a page may ask for it on a timer, after the test.
+    get firstElementChild() {
+      return kids.find((k) => k.nodeType !== 3) ?? null;
+    },
     closest: () => null,
     // A form's submit runs its onsubmit, as a browser's would.
     requestSubmit() {

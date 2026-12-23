@@ -1708,7 +1708,6 @@ const GitScreen = (() => {
         ], { right: true }),
       );
       const letter = el("span", "hm-i", (r.name[0] || "?").toUpperCase());
-      letter.style.setProperty("--hue", U.hueOf(r.name));
       const name = el("div", "hm-tt", el("b", "", r.name), el("div", "hm-p", where));
       name.title = where;
       let row;

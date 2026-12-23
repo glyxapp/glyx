@@ -408,7 +408,7 @@ dialog.ga::backdrop{background:rgb(0 0 0 / .42)}
 .fb{--nw:5ch}
 .bl{display:grid;grid-template-columns:3px 220px var(--nw) max-content;white-space:pre}
 .bl.bl-f{border-top:1px solid color-mix(in srgb,var(--line) 70%,transparent)}
-.bl-a{background:color-mix(in srgb,#f6a26b calc(var(--age,0) * 1%),#3b4766)}
+.bl-a{background:color-mix(in srgb,var(--warn) calc(var(--age,0) * 1%),color-mix(in srgb,var(--text) 18%,var(--surface)))}
 .bl-w{display:flex;align-items:center;gap:8px;min-width:0;padding:0 10px;border-right:1px solid var(--line);font:12px var(--font);color:var(--dim);overflow:hidden}
 .bl-w b{min-width:0;font-weight:600;color:var(--text);overflow:hidden;text-overflow:ellipsis}
 .bl-t{flex:none;color:var(--faint)}
@@ -446,7 +446,7 @@ dialog.ga::backdrop{background:rgb(0 0 0 / .42)}
 .hm-c.gone,.hm-r.gone{opacity:.7;cursor:default}
 .hm-c:focus-visible,.hm-r:focus-visible{outline:2px solid var(--accent);outline-offset:-2px}
 .hm-n{display:flex;align-items:center;gap:10px;min-width:0}
-.hm-i{display:grid;place-items:center;flex:none;width:34px;height:34px;border-radius:9px;background:hsl(var(--hue,220) 45% 55% / .16);color:hsl(var(--hue,220) 70% 72%);font-weight:700;font-size:14px}
+.hm-i{display:grid;place-items:center;flex:none;width:34px;height:34px;border-radius:9px;font-weight:700;font-size:14px}
 .hm-tt{flex:1 1 auto;min-width:0}
 .hm-tt b{display:block;font-size:14px;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .hm-n .g-icon-btn{flex:none;width:28px;height:28px}
@@ -817,13 +817,11 @@ dialog.ga::backdrop{background:rgb(0 0 0 / .42)}
 .fh.open.lay-beside>.hb .fb-al{flex:1 1 auto}
 .btr:focus-visible{outline:2px solid var(--accent);outline-offset:-2px}
 
-/* ---- Colours that say what a thing is (2026-12-23) ----
-   One colour a kind, the same in every place: a branch here in the accent, a remote's violet, a
-   tag teal, a folder amber; ↓ what waits to be pulled amber, ↑ what waits to be pushed the
-   accent. From the theme's own series, so each theme keeps its look; the text of a tinted tag is
-   drawn towards the text's colour, to be read on light and dark. One solid button a place. */
-:is(.gs,.gm){--k-local:var(--accent);--k-remote:var(--series-4);--k-tag:var(--series-6);--k-dir:var(--series-3);--k-in:var(--warn);--k-out:var(--accent);--k-in-t:color-mix(in srgb,var(--k-in) 80%,var(--text));--k-out-t:color-mix(in srgb,var(--k-out) 82%,var(--text));--av-l:78%;--av-b:26%}
-html[data-scheme=light] :is(.gs,.gm){--av-l:23%;--av-b:88%}
+/* ---- What a thing is, and which way a commit goes (2026-12-23) ----
+   A branch here, a remote's, a tag and a folder are told apart by icon and words, in grey; ↓ what
+   waits to be pulled is amber and ↑ what waits to be pushed the accent, the same in every place.
+   The text of a tinted tag is drawn towards the text's colour, to be read on light and dark. */
+:is(.gs,.gm){--k-local:var(--dim);--k-remote:var(--dim);--k-tag:var(--dim);--k-dir:var(--dim);--k-in:var(--warn);--k-out:var(--accent);--k-in-t:color-mix(in srgb,var(--k-in) 80%,var(--text));--k-out-t:color-mix(in srgb,var(--k-out) 82%,var(--text))}
 :is(.gs,.gm) svg[data-i=folder]{color:var(--k-dir);fill:color-mix(in srgb,var(--k-dir) 22%,transparent)}
 .gs .gh-b svg[data-i=repo]{color:var(--k-dir);fill:color-mix(in srgb,var(--k-dir) 22%,transparent)}
 :is(.btn,.g-icon-btn,.g-mi:not(.gm-list *)) svg[data-i=folder]{color:inherit;fill:none}
@@ -833,9 +831,8 @@ html[data-scheme=light] :is(.gs,.gm){--av-l:23%;--av-b:88%}
 :is(.gs .br,.gm .gm-list .g-mi)>svg[data-i=tag],.gs .bh-t>svg[data-i=tag]{color:var(--k-tag)}
 
 /* Who wrote it: a disc with their initials (ui.js avatar), drawn here so they are never read as text. */
-.av{flex:none;display:inline-grid;place-items:center;width:24px;height:24px;border-radius:50%;background:hsl(var(--hue,220) 42% var(--av-b));color:hsl(var(--hue,220) 62% var(--av-l));font:600 9.5px/1 var(--font);letter-spacing:.02em;user-select:none}
+.av{flex:none;display:inline-grid;place-items:center;width:24px;height:24px;border-radius:50%;font:600 9.5px/1 var(--font);letter-spacing:.02em;user-select:none}
 .av::before{content:attr(data-n)}
-.gs .hm-i{background:hsl(var(--hue,220) 42% var(--av-b));color:hsl(var(--hue,220) 62% var(--av-l))}
 
 /* A branch, a remote's, a tag on a commit. */
 .rc{gap:4px;height:19px;border-color:transparent}
@@ -948,3 +945,60 @@ button.hs-gt:focus-visible{outline:2px solid var(--accent);outline-offset:-2px}
 
 /* Home: the last column as wide as what it says (7,6 KB dung lượng was cut). */
 .hm-c .hm-sts{grid-template-columns:minmax(0,1fr) minmax(0,1fr) auto}
+
+/* ---- Grey, and colour only where it says something (2026-12-23) ----
+   A screen looked at for hours, as an editor is. What is there is grey; four colours are left, each
+   with one meaning: the accent for where you are and what waits to be pushed, amber for what waits
+   to be pulled and what is changed, green for added, red for removed. A branch, a remote's, a tag, a
+   folder and who wrote it are told apart by icon and words. Text stays as clear as the theme has it:
+   calm comes from fewer and duller colours, not from dim text. No solid block of the accent.
+   The theme's own colours are kept on the body under other names, as a name cannot be made from
+   itself. */
+html.screen body{--t-dim:var(--dim);--t-accent:var(--accent);--t-ok:var(--ok);--t-warn:var(--warn);--t-err:var(--err);--t-s2:var(--series-2);--t-s3:var(--series-3);--t-s4:var(--series-4);--t-s5:var(--series-5);--t-s6:var(--series-6)}
+html.screen :is(.gs,.gm,.ga){
+  --accent:color-mix(in srgb,var(--t-accent) 72%,var(--t-dim));
+  --ok:color-mix(in srgb,var(--t-ok) 66%,var(--t-dim));
+  --warn:color-mix(in srgb,var(--t-warn) 66%,var(--t-dim));
+  --err:color-mix(in srgb,var(--t-err) 70%,var(--t-dim));
+  --up:var(--ok);--down:var(--err);
+  --series-1:var(--accent);
+  --series-2:color-mix(in srgb,var(--t-s2) 24%,var(--dim));
+  --series-3:color-mix(in srgb,var(--t-s3) 24%,var(--dim));
+  --series-4:color-mix(in srgb,var(--t-s4) 24%,var(--dim));
+  --series-5:color-mix(in srgb,var(--t-s5) 24%,var(--dim));
+  --series-6:color-mix(in srgb,var(--t-s6) 24%,var(--dim));
+  --accent-soft:color-mix(in srgb,var(--accent) 12%,transparent);
+  --sel-bg:color-mix(in srgb,var(--text) 9%,transparent);
+  color:var(--text)}
+/* Glyx's own look: its greys without their blue, and the four colours as light as each other, so
+   none shines over the rest; each keeps its hue, whichever the theme has. A skin keeps its own
+   greys. In a see-through window too: this page paints itself solid there. */
+html.screen[data-skin=glyx] :is(.gs,.gm,.ga){
+  --accent:oklch(from var(--t-accent) .75 min(c,.085) h);
+  --ok:oklch(from var(--t-ok) .77 min(c,.07) h);
+  --warn:oklch(from var(--t-warn) .77 min(c,.07) h);
+  --err:oklch(from var(--t-err) .74 min(c,.085) h)}
+html.screen[data-skin=glyx][data-scheme=light] :is(.gs,.gm,.ga){
+  --accent:oklch(from var(--t-accent) .5 min(c,.12) h);
+  --ok:oklch(from var(--t-ok) .5 min(c,.085) h);
+  --warn:oklch(from var(--t-warn) .51 min(c,.08) h);
+  --err:oklch(from var(--t-err) .51 min(c,.12) h)}
+html.screen[data-skin=glyx] :is(.gs,.gm,.ga){--surface:oklch(.235 .004 268);--surface-2:oklch(.27 .004 268);--hover:oklch(.305 .005 268);--border:oklch(.345 .005 268);--text:oklch(.9 .004 268);--dim:oklch(.73 .006 268);--faint:oklch(.65 .008 268)}
+html.screen[data-skin=glyx][data-scheme=light] :is(.gs,.gm,.ga){--surface:#fff;--surface-2:oklch(.97 .002 268);--hover:oklch(.95 .003 268);--border:oklch(.9 .003 268);--text:oklch(.28 .006 268);--dim:oklch(.48 .01 268);--faint:oklch(.54 .01 268)}
+.gs{--add:color-mix(in srgb,var(--ok) 11%,transparent);--add-x:color-mix(in srgb,var(--ok) 25%,transparent);--del:color-mix(in srgb,var(--err) 10%,transparent);--del-x:color-mix(in srgb,var(--err) 25%,transparent)}
+:is(.gs,.ga) .btn.primary{background:color-mix(in srgb,var(--accent) 26%,var(--surface));border-color:color-mix(in srgb,var(--accent) 36%,var(--surface));color:var(--text);box-shadow:none}
+:is(.gs,.ga) .btn.primary:hover:not(:disabled){background:color-mix(in srgb,var(--accent) 36%,var(--surface));filter:none}
+.ga .btn.danger{background:color-mix(in srgb,var(--err) 24%,var(--surface));border-color:color-mix(in srgb,var(--err) 38%,var(--surface));color:var(--text)}
+.rc.head{background:color-mix(in srgb,var(--accent) 24%,transparent);color:var(--text)}
+.gs .btr.cur .btc-n>svg[data-i=branch],.gs .bh-t>svg[data-i=branch]{color:var(--accent)}
+.gr-b[aria-current=page]{color:var(--text)}
+.gr-n:not(:empty){background:color-mix(in srgb,var(--accent) 34%,var(--surface));color:var(--text)}
+.av,.gs .hm-i{background:color-mix(in srgb,var(--text) 14%,var(--surface));color:color-mix(in srgb,var(--text) 72%,var(--dim));font-weight:600}
+.sy.in,.btn.in,.pl.warn{background:color-mix(in srgb,var(--k-in,var(--warn)) 11%,transparent)}
+.sy.out,.cr-up{background:color-mix(in srgb,var(--k-out) 11%,transparent)}
+.gs .dn,.gs .fr-d,.gs .cr[aria-selected=true] .cr-m,.gs .btr:hover :is(.btc-id,.z){color:color-mix(in srgb,var(--faint) 30%,var(--dim))}
+.btr.cur{background:color-mix(in srgb,var(--text) 4%,transparent)}
+.ba-b i,.ba-a i{opacity:.75}
+/* Compare lies over the end of the cell when pointed at, so it takes no room from the name. */
+.btc-n{position:relative}
+.gs .btc-n .btr-cmp{position:absolute;right:4px;top:50%;translate:0 -50%;margin:0;background:color-mix(in srgb,var(--accent) 12%,var(--surface))}

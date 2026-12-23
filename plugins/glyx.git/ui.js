@@ -74,16 +74,8 @@ const GitUi = (() => {
     return s;
   }
 
-  /** A colour of its own for a name (a person's, a repository's), as a hue: the same wherever it is named. */
-  const hueOf = (name) => {
-    // FNV-1a, onto twelve hues well apart: a sum taken % 360 gave the people of one team three greens.
-    let h = 2166136261;
-    for (const c of String(name ?? "")) h = Math.imul(h ^ c.codePointAt(0), 16777619);
-    return String((((h ^ (h >>> 15)) >>> 0) % 12) * 30);
-  };
-
   /**
-   * Who wrote a commit, as a disc: their initials on their colour. The initials are drawn by the
+   * Who wrote a commit, as a disc of their initials. The initials are drawn by the
    * stylesheet (`data-n`), so the name beside it is all that is read, copied or searched.
    */
   function avatar(name) {
@@ -94,7 +86,6 @@ const GitUi = (() => {
     const a = el("span", "av");
     a.setAttribute("aria-hidden", "true");
     a.dataset.n = two.toUpperCase();
-    a.style.setProperty("--hue", hueOf(name));
     return a;
   }
 
@@ -399,5 +390,5 @@ const GitUi = (() => {
     box.replaceChildren(...out);
   }
 
-  return { put, ico, hueOf, avatar, btn, iconBtn, menu, closeMenu, ask, note, fail, mountNotes, rel, when, tag, fileRow, listKeys, diff };
+  return { put, ico, avatar, btn, iconBtn, menu, closeMenu, ask, note, fail, mountNotes, rel, when, tag, fileRow, listKeys, diff };
 })();
