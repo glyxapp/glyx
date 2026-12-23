@@ -4,6 +4,8 @@ All notable changes to Glyx. The release workflow publishes the section of a ver
 
 ## [Unreleased]
 
+## [1.8.0] - 2026-12-23
+
 ### Widgets and apps
 
 - *Weather scene* is painted anew, sharper and in richer light: fuller trees in place of the twin firs, a cherry by the cabin, and a lake whose water moves and carries the sun's or the moon's path of light.
