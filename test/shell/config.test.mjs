@@ -155,3 +155,61 @@ test("commit: a CONFLICT without retry is said; with one, the head is read and t
   assert.deepEqual(h.rec.invoked, ["settings_apply", "settings_head", "settings_apply"]);
   assert.deepEqual(h.rec.applied.map((a) => a.rev), [2]);
 });
+
+/** A host whose glyx.yml is `file`: a save lands when `land()` is called, a layout_get answers with what the file held when it was asked. */
+function slowHost(file) {
+  const waiting = [];
+  const env = { notify: () => {}, invoke: async (cmd, args) => {
+    if (cmd === "settings_head") return { rev: "r", config: {} };
+    assert.equal(cmd, "settings_apply");
+    await new Promise((r) => waiting.push(r));
+    for (const o of args.patches ?? args.ops) file.window[o.path.split("/").pop()] = o.value;
+    return { rev: "r" };
+  } };
+  return { env, land: async () => (waiting.shift()(), await tick()), get: async () => structuredClone(file) };
+}
+const tick = () => new Promise((r) => setTimeout(r, 1));
+
+test("appSaves: a layout read while a save is under way has the value being saved, not the file's older one", async () => {
+  const { appSaves } = await import("../../src/config.js");
+  const file = { window: { autoHideTitle: true, mode: "normal" } };
+  const host = slowHost(file);
+  const app = appSaves(() => host.env);
+  const saving = app.save("/window/autoHideTitle", false);
+  await tick();
+  assert.deepEqual((await app.read(host.get)).window, { autoHideTitle: false, mode: "normal" });
+  // Read before the save, answered after it is done: still the new value.
+  let answer;
+  const late = app.read(() => { const old = structuredClone(file); return new Promise((r) => (answer = () => r(old))); });
+  await host.land();
+  assert.equal(await saving, true);
+  answer();
+  assert.equal((await late).window.autoHideTitle, false);
+  // Saved: what the file says from then on, a change from elsewhere too.
+  file.window.autoHideTitle = true;
+  assert.equal((await app.read(host.get)).window.autoHideTitle, true);
+});
+
+test("appSaves: a save begun during a read counts; of two for one key the later stands until it is saved; a refused one is let go", async () => {
+  const { appSaves } = await import("../../src/config.js");
+  const file = { window: { autoHideTitle: false } };
+  const host = slowHost(file);
+  const app = appSaves(() => host.env);
+  let answer;
+  const read = app.read(() => new Promise((r) => (answer = () => r({ window: { autoHideTitle: false } }))));
+  const first = app.save("/window/autoHideTitle", true);
+  await tick();
+  answer();
+  assert.equal((await read).window.autoHideTitle, true);
+  const second = app.save("/window/autoHideTitle", false);
+  await tick();
+  await host.land();
+  await first;
+  assert.equal(file.window.autoHideTitle, true, "only the first is in the file");
+  assert.equal((await app.read(host.get)).window.autoHideTitle, false);
+  await host.land();
+  await second;
+  const refused = appSaves(() => ({ notify: () => {}, invoke: async (cmd) => { if (cmd === "settings_head") return { rev: "r" }; throw { code: "IO", message: "read-only" }; } }));
+  await refused.save("/window/autoHideTitle", true).catch(() => {});
+  assert.equal((await refused.read(host.get)).window.autoHideTitle, false);
+});

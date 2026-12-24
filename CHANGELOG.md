@@ -4,6 +4,10 @@ All notable changes to Glyx. The release workflow publishes the section of a ver
 
 ## [Unreleased]
 
+### Dashboard
+
+- Changing the title bar, light or dark, or the window's mode twice in quick succession no longer shows the earlier choice again for a moment.
+
 ## [1.9.1] - 2026-12-24
 
 ### Dashboard

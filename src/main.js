@@ -20,7 +20,7 @@ import { initVideo, videoCall, dropVideo, videoSight } from "./video.js";
 import { DEFAULT_SKIN, togglePreset, schemeOf, hostPreset, skinOf, todOf, flavorOf, syncWordOf, clockLineOf, addUserSkins, ensureSkinCss, paintAccent } from "./themes/index.js";
 import { initEffects, skinDeco, setAmbient, weatherSource, skinWeather, burst, showWallpaper, currentWallpaper, placeGlass, pillLens, onSeenChange } from "./themes/effects.js";
 import { h, icon, markOverflow } from "./dom.js";
-import { edit, restoreWidget, oneAtATime, patchConfig } from "./config.js";
+import { edit, restoreWidget, oneAtATime, patchConfig, appSaves } from "./config.js";
 import { ask, askPin, toast, lazy } from "./dialog.js";
 import { renderBanner } from "./banner.js";
 import { activeMoment, layered, momentStep, holdPreset } from "./moments.js";
@@ -94,7 +94,7 @@ const contextPanel = () => (contextPanelOnly(), contextScreens());
 const load = oneAtATime(loadNow);
 
 async function loadNow() {
-  dash.layout = await invoke("layout_get");
+  dash.layout = await readLayout(() => invoke("layout_get"));
   // A mini app's name may be { en, vi } in its manifest: the shell's views take it in the UI's language.
   for (const w of [...(dash.layout.pages || []).flatMap((p) => p.widgets || []), ...(dash.layout.apps || [])]) if (w.app && w.app.name && typeof w.app.name === "object") w.app.name = text(w.app.name);
   addUserSkins(dash.layout.skins);
@@ -1705,10 +1705,8 @@ const pet = petHost({
 $("#btnRefresh").onclick = () => refreshAllNow();
 $("#btnMin").onclick = () => invoke("window_action", { action: "minimize" });
 $("#btnClose").onclick = () => invoke("window_action", { action: "hide" });
-/** Saves app-level keys of glyx.yml (e.g. `/window/mode`) without opening Settings. */
-function saveApp(path, value) {
-  return edit(settingsEnv, () => [{ op: "set", path, value }]);
-}
+/** `saveApp(path, value)` saves an app-level key of glyx.yml (e.g. `/window/mode`) without opening Settings; loadNow reads with what it has not saved yet. */
+const { save: saveApp, read: readLayout } = appSaves(() => settingsEnv);
 /**
  * The window's mode one step on: normal -> on top -> pinned to the desktop -> normal. Written to
  * glyx.yml too, or the next config reload (any saved setting) would unpin.

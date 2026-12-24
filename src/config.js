@@ -198,6 +198,44 @@ export async function edit(env, build, { full = false, from = null, quick = fals
 }
 
 /**
+ * App-level keys (`/window/mode`) that the shell changes at once and saves after: { save, read }.
+ * A reload that read glyx.yml before such a save was in it (the save before it had just told of
+ * itself) would draw the old value for a moment. `read(get)` is `get()`'s layout with each value
+ * whose save was under way at any time during the read put over it. A save refused is let go too:
+ * the next read is the file's.
+ */
+export function appSaves(env) {
+  const held = new Map(); // path -> { value }, its latest save under way
+  const reads = new Set(); // what each read under way puts over its layout, path -> value
+  return {
+    async save(path, value) {
+      const mine = { value };
+      held.set(path, mine);
+      for (const over of reads) over.set(path, value);
+      try {
+        return await edit(env(), () => [{ op: "set", path, value }]);
+      } finally {
+        if (held.get(path) === mine) held.delete(path);
+      }
+    },
+    async read(get) {
+      const over = new Map([...held].map(([path, { value }]) => [path, value]));
+      reads.add(over);
+      try {
+        const layout = await get();
+        for (const [path, value] of over) {
+          const keys = path.split("/").slice(1), last = keys.pop();
+          keys.reduce((o, k) => (o[k] ??= {}), layout)[last] = value;
+        }
+        return layout;
+      } finally {
+        reads.delete(over);
+      }
+    },
+  };
+}
+
+/**
  * Puts a removed widget back (widget_restore), asking before comments in glyx.yml are dropped
  * as `commit` does. Resolves to its id, or throws the error: ID_TAKEN when another widget has
  * the id now, CONFLICT when glyx.yml changed on disk. Null when the user chose not to save.
