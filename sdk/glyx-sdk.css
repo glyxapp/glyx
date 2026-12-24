@@ -260,6 +260,9 @@ button.g-chip:hover{background:var(--hover);color:var(--text)}
 [data-skin="hextech"] .sk-deco{box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--accent) 50%,transparent)}
 [data-skin="hextech"] .btn{border-color:color-mix(in srgb,var(--accent) 60%,var(--border))}
 /* Mission Control: a HUD panel framed in the readout colour. */
+[data-skin="nature"] .sk-deco{border-radius:4px 16px 4px 16px}
+[data-skin="nature"] .btn{border-radius:4px 12px 4px 12px}
+
 [data-skin="nasa"] .sk-deco{box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--accent) 40%,transparent)}
 [data-skin="nasa"] .btn{border-color:color-mix(in srgb,var(--accent) 55%,var(--border))}
 /* A cut corner (clip-path) would cut the focus ring off too: none while it has the focus. */

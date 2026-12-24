@@ -12,9 +12,11 @@ Tài liệu này chốt cách Glyx có nhiều theme (gọi là **skin**) như t
 |---|---|---|---|
 | A. Token | CSS variables: màu, font, bo góc, thanh đo, bóng | `--surface`, `--display`, `--bar-fill` | shell, rồi gửi xuống plugin |
 | B. Trang trí | Rule CSS của skin trên DOM của shell | góc HUD trên `.widget::before`, vạch hazard dưới `.titlebar`, scanline | shell |
-| C. Deco | DOM hoặc SVG sau dashboard, sinh từ seed; hoạ tiết doodle lặp (`src/themes/patterns/`: `mochi.svg` sinh bằng `node tools/patterns/build.mjs`, các file `.webp` còn lại là ảnh tạo bằng ChatGPT, nét trắng trên nền trong suốt, 1254px vẽ ở 627px) dùng làm mask, màu mực theo scheme; danh sách skin ở `DOODLES` trong `deco.js` | sao, bánh răng, đèn lồng, lá rơi; doodle của Mochi, tàu vũ trụ của Mission Control, bánh chưng và hoa mai của Tết | shell |
+| C. Deco | DOM hoặc SVG sau dashboard, sinh từ seed; hoạ tiết doodle lặp (`src/themes/patterns/`: `mochi.svg` sinh bằng `node tools/patterns/build.mjs`, cây cỏ của Grove `grove-*.svg` bằng `node tools/patterns/grove.mjs`, các file `.webp` còn lại là ảnh tạo bằng ChatGPT, nét trắng trên nền trong suốt, 1254px vẽ ở 627px) dùng làm mask, màu mực theo scheme; danh sách skin ở `DOODLES` trong `deco.js` | sao, bánh răng, đèn lồng, lá rơi; rạn san hô của Ocean, mèo ngủ trên bậu cửa sổ của Lo-fi; doodle của Mochi, tàu vũ trụ của Mission Control, bánh chưng và hoa mai của Tết | shell |
 | D. Ngữ cảnh | Token đổi theo giờ, thời tiết, hình nền, trang | Paper ban đêm thành Graphite, Phosphor có mưa ký tự | shell |
 | E. Phản ứng | Hiệu ứng khi dữ liệu đổi | CPU 96% thì widget báo động, xong một việc thì bắn ♥ | shell, plugin báo |
+
+**Hình trang trí đứng yên** (`src/themes/ornaments.css`, 2026-12-24): mỗi skin trừ Glyx, Liquid Glass (cố ý trơn) và Grove (cây cỏ ở `skins.css`) có cảnh xa và cảnh gần (`--far`, `--near`, vẽ ở `.deco::before` và `::after`), ba hình in trên thẻ (`--p1` đến `--p3`, thẻ cạnh nhau khác hình, nằm dưới nội dung thẻ), mép thanh tiêu đề và hình trên Clock. SVG `patterns/<skin>-*.svg` sinh bằng `node tools/patterns/ornaments.mjs [skin]`, mỗi skin một file ở `tools/patterns/skins/`. Không hình nào chuyển động, vì app vẽ không dùng GPU. Hình in tránh chữ số, để không đọc nhầm thành số của thẻ.
 
 ## 2. Ranh giới iframe
 

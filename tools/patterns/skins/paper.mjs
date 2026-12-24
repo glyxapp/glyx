@@ -1,0 +1,15 @@
+// Paper: a printer's sheet — register marks, a colour bar — and fine engraved line work on
+// the cards. Drawn in black: the styles use them as masks, so their ink is the scheme's.
+import { circle, line, n, path, polar, rect, rng, smooth, svg, times } from "../draw.mjs";
+
+const K = "#000", r = rng(1455);
+/** An engraver's rosette: one curve that turns and swings at once. */
+const rosette = (R1, k, m, a, turns = 1) => smooth(Array.from({ length: 720 }, (_, i) => { const t = (i / 720) * 360 * turns, q = R1 * (1 + a * Math.sin((t * k * Math.PI) / 180) + m * Math.cos((t * (k * 2 + 1) * Math.PI) / 180)); return polar(q, t, 100, 72); }), true);
+const guilloche = svg(170, 140, line(rosette(50, 12, 0, 0.24), K, 0.6) + line(rosette(47, 13 / 2, 0.05, 0.3, 2), K, 0.5) + line(rosette(32, 9, 0, 0.42), K, 0.55) + line(rosette(16, 7 / 2, 0, 0.5, 2), K, 0.6) + circle(100, 72, 64, "none", `stroke="#000" stroke-width=".8"`) + circle(100, 72, 66.5, "none", `stroke="#000" stroke-width=".5"`));
+/** Heights as rings, as on a survey sheet. */
+const contours = () => { const ph = Array.from({ length: 5 }, () => r(0, 6.28)); return svg(170, 140, times(7, (i) => { const q = 8 + i * 9.5; return line(smooth(Array.from({ length: 40 }, (_, k) => { const t = (k / 40) * Math.PI * 2, w = 1 + 0.16 * Math.sin(2 * t + ph[0] + i * 0.12) + 0.1 * Math.sin(3 * t + ph[1] - i * 0.1) + 0.05 * Math.sin(5 * t + ph[2]); return [108 + q * w * Math.cos(t) * 1.15, 78 + q * w * Math.sin(t) * 0.86]; }), true), K, i % 4 ? 0.7 : 1.3); }) + path("M108 72l4 7h-8z", `fill="#000"`) + `<text x="116" y="80" font-family="Georgia,serif" font-style="italic" font-size="10">1 455</text>`); };
+/** A letter as its drawer sees it: on its lines, with its handles. */
+const letter = svg(170, 140, `<text x="104" y="112" text-anchor="middle" font-family="Georgia,serif" font-size="128" fill="none" stroke="#000" stroke-width="1.3">g</text>` + line("M22 112H168M22 53H168M22 24H168", K, 0.7, `stroke-dasharray="3 3"`) + line("M78 66L78 40M130 66V92M104 53H132", K, 0.8) + [[78, 66], [78, 40], [130, 66], [130, 92], [104, 53], [132, 53]].map(([x, y], i) => (i % 2 ? circle(x, y, 2.4, K) : rect(x - 2.4, y - 2.4, 4.8, 4.8, K))).join("") + [["x", 50], ["base", 109]].map(([s, y]) => `<text x="22" y="${y}" font-family="Consolas,monospace" font-size="8">${s}</text>`).join(""));
+const target = (x, y) => circle(x, y, 9, "none", `stroke="#000" stroke-width="1"`) + circle(x, y, 4, "none", `stroke="#000" stroke-width="1"`) + line(`M${x - 15} ${y}H${x + 15}M${x} ${y - 15}V${y + 15}`, K, 0.8);
+const bar = svg(420, 34, times(11, (i) => rect(40 + i * 18, 9, 18, 16, K, `opacity="${n(1 - i * 0.09)}"`)) + rect(40, 9, 198, 16, "none", `stroke="#000" stroke-width=".8"`) + target(17, 17) + target(261, 17) + `<text x="288" y="21" font-family="Consolas,monospace" font-size="10">GLYX  SHEET 1/1</text>` + line(times(10, (i) => `M${n(384 + i * 3)} 9V25`), K, 0.8));
+export default { bar, dots: svg(24, 24, circle(12, 12, 0.9, K)), "print-1": guilloche, "print-2": contours(), "print-3": letter };

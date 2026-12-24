@@ -44,7 +44,7 @@ export const SKINS = [
   { id: "mochi", name: "Mochi", description: t("Cute and pastel: big round corners, sticker shadows, a kitten and sparkles. A starry night in dark mode."),
     schemes: ["light", "dark"], swatches: ["#ff6fa8", "#8b7bff", "#ffd9ec"], fonts: true, icon: "♥" },
   { id: "nature", name: "Grove", description: t("Young leaves and morning sun, serif type, falling leaves. A forest with fireflies in dark mode."),
-    schemes: ["light", "dark"], swatches: ["#4a7c48", "#c4553b", "#f1f0e2"], fonts: true, icon: "❦" },
+    schemes: ["light", "dark"], swatches: ["#27803f", "#f0705a", "#e6f6de"], fonts: true, icon: "❦" },
   { id: "tet", name: "Tết", description: t("Lunar New Year: vermilion and gold, swinging lanterns, falling apricot and peach blossoms."),
     schemes: ["light"], swatches: ["#c8102e", "#f2c230", "#fdeed2"], fonts: true, icon: "✿" },
   { id: "phosphor", name: "Phosphor", description: t("A green CRT terminal: monospace type, phosphor glow, flickering scan lines. Rain falls as characters."),

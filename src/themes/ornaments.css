@@ -1,0 +1,117 @@
+/* What makes a skin its own at a glance (docs/themes.md §1 C): the foreground of its scene, a print
+   on its cards, the edge of its title bar, the figure on the Clock. Loaded after skins.css, which
+   has the tokens, the frames and what moves; here nothing moves, since the window is drawn without
+   the GPU. The drawings are patterns/<skin>-*.svg, by tools/patterns/ornaments.mjs. Glyx and Liquid
+   Glass stay plain on purpose, and Grove's plants are in skins.css. */
+
+/* The scene: ::before is far behind it, ::after in front of it, both under the cards. A skin's
+   variables are set on :root alone: #deco has a data-skin too (effects.js) and no data-theme, so a
+   plain [data-skin] would give it the light scheme's again. */
+:root:not([data-wall]) .deco::before,:root:not([data-wall]) .deco::after{content:"";position:absolute;inset:0;pointer-events:none;background-repeat:no-repeat}
+/* Layers of their own in PROJECT, whose slashes sweep across them: else each frame draws them again. */
+:root[data-skin="project"] .deco::before,:root[data-skin="project"] .deco::after{will-change:transform}
+:root:not([data-wall]) .deco::before{background-image:var(--far,none);background-position:var(--far-at,0 0);background-size:var(--far-size,auto);opacity:var(--far-a,1)}
+:root:not([data-wall]) .deco::after{background-image:var(--near,none);background-position:var(--near-at,0 0);background-size:var(--near-size,auto);background-repeat:var(--near-repeat,no-repeat);opacity:var(--near-a,1)}
+
+/* A card's print: in its bottom right corner, over the card's own background and under all it shows
+   (the card is a stacking context of its own for it), fading upwards so figures read over it.
+   Neighbours have different ones. Both
+   it and the scene stay quiet: a few things, faint, never what the eye lands on first. A card in alert has the skin's line there instead (skins.css). */
+.widget{--print:var(--p1,none)}
+.widget:nth-child(3n+2){--print:var(--p2,none)}
+.widget:nth-child(3n){--print:var(--p3,none)}
+:root:not([data-skin="glyx"],[data-skin="liquid"],[data-skin="nature"],[data-skin*="/"]) .widget{isolation:isolate}
+:root:not([data-skin="glyx"],[data-skin="liquid"],[data-skin="nature"],[data-skin*="/"]) .widget:not([data-bg="plain"],[data-plugin="glyx.clock"],[data-alert="error"])::after{content:"";
+  position:absolute;right:6px;bottom:4px;z-index:-1;width:min(124px,40%);height:min(100px,50%);pointer-events:none;background:var(--print) 100% 100%/contain no-repeat;opacity:var(--print-a,.2);
+  -webkit-mask:linear-gradient(0deg,#000 45%,rgb(0 0 0 / .35));mask:linear-gradient(0deg,#000 45%,rgb(0 0 0 / .35))}
+
+/* Ocean: a reef, a school of fish and jellyfish; the light of the surface on the cards. */
+:root[data-skin="ocean"]{--p1:url("patterns/ocean-print-1.svg"); --p2:url("patterns/ocean-print-2.svg"); --p3:url("patterns/ocean-print-3.svg"); --print-a:.16;
+  --far:url("patterns/ocean-school.svg"),url("patterns/ocean-jellies.svg"); --far-at:74% 66%,12% 74%; --far-a:.35;
+  --near:url("patterns/ocean-reef.svg"); --near-at:50% 100%; --near-repeat:repeat-x; --near-a:.6}
+[data-skin="ocean"] .titlebar::after{bottom:-13px;height:14px;background:url("patterns/ocean-surface.svg") 0 0 repeat-x}
+[data-skin="ocean"] .widget[data-plugin="glyx.clock"]::after{content:"";background-image:url("patterns/ocean-clock.svg")}
+
+/* Mission Control: a star chart and a space station; blueprints on the cards. */
+:root[data-skin="nasa"]{--p1:url("patterns/nasa-print-1.svg"); --p2:url("patterns/nasa-print-2.svg"); --p3:url("patterns/nasa-print-3.svg"); --print-a:.16;
+  --far:url("patterns/nasa-chart.svg"); --far-at:-150px calc(100% + 210px); --far-a:.4;
+  --near:url("patterns/nasa-station.svg"); --near-at:56% calc(100% - 40px); --near-size:210px auto; --near-a:.7}
+[data-skin="nasa"] .titlebar{position:relative}
+[data-skin="nasa"] .titlebar::after{content:"";position:absolute;left:0;right:0;bottom:-11px;height:10px;pointer-events:none;opacity:.45;background:url("patterns/nasa-ruler.svg") 0 0 repeat-x}
+[data-skin="nasa"] .widget[data-plugin="glyx.clock"]::after{content:"";background-image:url("patterns/nasa-clock.svg")}
+
+/* Aurora: a spruce forest and a cabin; frost and snowflakes on the cards, icicles on the title bar. */
+:root[data-skin="aurora"]{--p1:url("patterns/aurora-print-1.svg"); --p2:url("patterns/aurora-print-2.svg"); --p3:url("patterns/aurora-print-3.svg"); --print-a:.15;
+  --near:url("patterns/aurora-forest.svg"); --near-at:50% 100%; --near-repeat:repeat-x; --near-a:.75}
+[data-skin="aurora"] .titlebar{position:relative}
+[data-skin="aurora"] .titlebar::after{content:"";position:absolute;left:0;right:0;bottom:-19px;height:20px;pointer-events:none;opacity:.55;background:url("patterns/aurora-icicles.svg") 0 0 repeat-x}
+[data-skin="aurora"] .widget:not([data-bg="plain"])::before{content:"";position:absolute;top:0;right:0;z-index:-1;width:150px;height:90px;pointer-events:none;opacity:.24;background:url("patterns/aurora-frost.svg") 100% 0/contain no-repeat}
+[data-skin="aurora"] .widget[data-plugin="glyx.clock"]::after{content:"";background-image:url("patterns/aurora-clock.svg")}
+
+/* Neon 84: a skyline on the horizon and palms; sunset stripes and tapes on the cards. */
+:root[data-skin="neon"]{--p1:url("patterns/neon-print-1.svg"); --p2:url("patterns/neon-print-2.svg"); --p3:url("patterns/neon-print-3.svg"); --print-a:.16;
+  --near:url("patterns/neon-palm-l.svg"),url("patterns/neon-palm-r.svg"),url("patterns/neon-city.svg");
+  --near-at:-46px calc(100% + 26px),calc(100% + 46px) calc(100% + 26px),50% calc(61.8% - 64px); --near-a:.75}
+[data-skin="neon"] .titlebar{position:relative}
+[data-skin="neon"] .titlebar::after{content:"";position:absolute;left:0;right:0;bottom:-2px;height:2px;pointer-events:none;background:linear-gradient(90deg,#ffe66d,#ff8c42 30%,#ff3fd8 62%,#2de2e6);box-shadow:0 0 12px rgb(255 63 216 / .7)}
+[data-skin="neon"] .widget:not([data-bg="plain"])::before{content:"";position:absolute;top:0;right:0;z-index:-1;width:96px;height:40px;pointer-events:none;opacity:.4;background:url("patterns/neon-stripes.svg") no-repeat}
+[data-skin="neon"] .widget[data-plugin="glyx.clock"]::after{content:"";background-image:url("patterns/neon-clock.svg")}
+
+/* Lo-fi Café: the street across, a windowsill with a sleeping cat, bulbs under the title bar; a
+   coffee ring on the cards and a ribbon in each, as in a notebook. */
+:root[data-skin="lofi"]{--p1:url("patterns/lofi-print-1.svg"); --p2:url("patterns/lofi-print-2.svg"); --p3:url("patterns/lofi-print-3.svg"); --print-a:.13;
+  --far:url("patterns/lofi-street.svg"); --far-at:50% 100%; --far-a:.4;
+  --near:url("patterns/lofi-sill.svg"),linear-gradient(#5d3c25,#2a190f); --near-at:calc(100% + 10px) 100%,0 100%; --near-size:auto,100% 28px; --near-a:.85}
+[data-skin="lofi"] .titlebar{position:relative}
+[data-skin="lofi"] .titlebar::after{content:"";position:absolute;left:0;right:0;bottom:-16px;height:28px;pointer-events:none;background:url("patterns/lofi-bulbs.svg") 0 0/267px 28px repeat-x}
+[data-skin="lofi"] .widget:not([data-bg="plain"])::before{content:"";position:absolute;top:0;right:22px;z-index:-1;width:11px;height:30px;pointer-events:none;opacity:.5;
+  background:linear-gradient(90deg,#a8552f,#d4774a 40%,#a8552f);clip-path:polygon(0 0,100% 0,100% 100%,50% 78%,0 100%)}
+[data-skin="lofi"] .widget:nth-child(3n+2)::before{background:linear-gradient(90deg,#5f7550,#9cb380 40%,#5f7550)}
+[data-skin="lofi"] .widget:nth-child(3n)::before{background:linear-gradient(90deg,#8a6a2c,#d9ab55 40%,#8a6a2c)}
+
+/* Forge: a works at night; vents, gears and warnings on the cards, tread plate along their foot. */
+:root[data-skin="mecha"]{--p1:url("patterns/mecha-print-1.svg"); --p2:url("patterns/mecha-print-2.svg"); --p3:url("patterns/mecha-print-3.svg"); --print-a:.14;
+  --near:url("patterns/mecha-works.svg"); --near-at:50% 100%; --near-repeat:repeat-x; --near-a:.55}
+:root[data-skin="mecha"]:not([data-glass]) .widget[data-bg="card"]{background:linear-gradient(0deg,transparent,#24282c 14px) 0 100%/100% 15px no-repeat,url("patterns/mecha-tread.svg") 0 100%/28px 14px repeat-x,linear-gradient(180deg,#2b2f34,#212428);background-blend-mode:normal,soft-light,normal}
+[data-skin="mecha"] .widget[data-plugin="glyx.clock"]::after{content:"";background-image:url("patterns/mecha-clock.svg")}
+
+/* PROJECT: traces of a board from two corners, a wireframe city; tags, reticles and lattices on the cards. */
+:root[data-skin="project"]{--p1:url("patterns/project-print-1.svg"); --p2:url("patterns/project-print-2.svg"); --p3:url("patterns/project-print-3.svg"); --print-a:.16;
+  --far:url("patterns/project-board-l.svg"),url("patterns/project-board-r.svg"); --far-at:0 58px,100% 58%; --far-a:.3;
+  --near:url("patterns/project-city.svg"); --near-at:50% 100%; --near-repeat:repeat-x; --near-a:.45}
+[data-skin="project"] .widget[data-plugin="glyx.clock"]::after{content:"";background-image:url("patterns/project-clock.svg")}
+
+/* Hextech: the towers of the city, an astrolabe over them; a brass chain under the title bar. */
+:root[data-skin="hextech"]{--p1:url("patterns/hextech-print-1.svg"); --p2:url("patterns/hextech-print-2.svg"); --p3:url("patterns/hextech-print-3.svg"); --print-a:.17;
+  --far:url("patterns/hextech-astrolabe.svg"); --far-at:50% 46%; --far-a:.2;
+  --near:url("patterns/hextech-skyline.svg"); --near-at:50% 100%; --near-repeat:repeat-x; --near-a:.6}
+[data-skin="hextech"] .titlebar{position:relative}
+[data-skin="hextech"] .titlebar::after{content:"";position:absolute;left:0;right:0;bottom:-8px;height:14px;pointer-events:none;background:url("patterns/hextech-chain.svg") 50% 0 repeat-x}
+
+/* Mochi: a bank of clouds with a few sweets on it, by day and by night; one of them looks into each card. */
+:root[data-skin="mochi"]{--p1:url("patterns/mochi-print-1.svg"); --p2:url("patterns/mochi-print-2.svg"); --p3:url("patterns/mochi-print-3.svg"); --print-a:.36;
+  --near:url("patterns/mochi-day.svg"); --near-at:50% 100%; --near-repeat:repeat-x}
+:root[data-skin="mochi"][data-theme="dark"]{--near:url("patterns/mochi-night.svg"); --print-a:.28}
+:root[data-skin="mochi"] .widget:not([data-bg="plain"],[data-plugin="glyx.clock"],[data-alert="error"])::after{bottom:0;right:12px;width:min(84px,30%);height:min(62px,38%)}
+
+/* Tết: apricot and peach branches, the face of a Đông Sơn drum. */
+:root[data-skin="tet"]{--p1:url("patterns/tet-print-1.svg"); --p2:url("patterns/tet-print-2.svg"); --p3:url("patterns/tet-print-3.svg"); --print-a:.2;
+  --far:url("patterns/tet-drum.svg"); --far-at:50% 60%; --far-a:.11;
+  --near:url("patterns/tet-mai.svg"),url("patterns/tet-dao.svg"); --near-at:-20px 100%,calc(100% + 20px) 100%; --near-size:250px auto,310px auto; --near-a:.9}
+
+/* Phosphor: a terrain in lines and a radar; pixel creatures, a globe and a disk on the cards. */
+:root[data-skin="phosphor"]{--p1:url("patterns/phosphor-print-1.svg"); --p2:url("patterns/phosphor-print-2.svg"); --p3:url("patterns/phosphor-print-3.svg"); --print-a:.14;
+  --far:url("patterns/phosphor-radar.svg"); --far-at:calc(100% - 26px) calc(100% - 96px); --far-a:.35;
+  --near:url("patterns/phosphor-terrain.svg"); --near-at:50% 100%; --near-repeat:repeat-x; --near-a:.55}
+[data-skin="phosphor"] .titlebar{position:relative}
+[data-skin="phosphor"] .titlebar::after{content:"";position:absolute;left:0;right:0;bottom:-7px;height:6px;pointer-events:none;opacity:.5;background:url("patterns/phosphor-rule.svg") 0 0 repeat-x}
+[data-skin="phosphor"] .widget[data-plugin="glyx.clock"]::after{content:"";background-image:url("patterns/phosphor-clock.svg")}
+
+/* Paper: a printer's sheet — a grid of dots, register marks, a colour bar — and engraved line work on
+   the cards. All are masks, so the ink is the text's in light and in Graphite. */
+:root[data-skin="paper"]{--ink:var(--text)}
+:root[data-skin="paper"]:not([data-wall]) .deco::before{background:var(--ink);opacity:.2;-webkit-mask:url("patterns/paper-dots.svg") 14px 58px/24px 24px;mask:url("patterns/paper-dots.svg") 14px 58px/24px 24px}
+:root[data-skin="paper"]:not([data-wall]) .deco::after{inset:auto 16px 12px auto;width:420px;height:34px;background:var(--ink);opacity:.5;-webkit-mask:url("patterns/paper-bar.svg") no-repeat;mask:url("patterns/paper-bar.svg") no-repeat}
+:root[data-skin="paper"] .widget:not([data-bg="plain"],[data-plugin="glyx.clock"],[data-alert="error"])::after{background:var(--text);opacity:.13;--mk:url("patterns/paper-print-1.svg");-webkit-mask:var(--mk) 100% 100%/contain no-repeat;mask:var(--mk) 100% 100%/contain no-repeat}
+:root[data-skin="paper"] .widget:nth-child(3n+2):not([data-bg="plain"],[data-plugin="glyx.clock"],[data-alert="error"])::after{--mk:url("patterns/paper-print-2.svg")}
+:root[data-skin="paper"] .widget:nth-child(3n):not([data-bg="plain"],[data-plugin="glyx.clock"],[data-alert="error"])::after{--mk:url("patterns/paper-print-3.svg")}

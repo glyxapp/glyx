@@ -106,12 +106,18 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
 body.editing .brand{cursor:default;background:none}
 .brand svg{width:20px;height:20px;overflow:visible}
 .tabs{display:flex;gap:2px;margin-left:10px;overflow-x:auto;scrollbar-width:none}
+/* The strip scrolls sideways, so it also cuts what is drawn above and below the tabs: 6px of room
+   there for the shadow or glow a skin gives the tab shown. The mouse passes through the room to the
+   title bar, which moves the window. */
+.titlebar>.tabs{padding-block:6px;margin-block:-6px;pointer-events:none}
+.titlebar>.tabs>*{pointer-events:auto}
 /* The profile shown, before its pages' tabs (docs/profiles.md §4.2). */
 .prof-btn{display:flex;align-items:center;gap:3px;margin-left:10px;padding:5px 6px 5px 10px;border-radius:var(--ui-r,7px);color:var(--text);font-size:13px;font-weight:600;white-space:nowrap;max-width:180px}
 .prof-btn:hover,.prof-btn[aria-expanded="true"]{background:var(--hover)}
 .prof-btn .prof-name{overflow:hidden;text-overflow:ellipsis}
 .prof-btn .i{width:13px;height:13px;color:var(--faint)}
-.prof-btn+.tabs{margin-left:2px;padding-left:6px;border-left:1px solid var(--border)}
+.prof-btn+.tabs{margin-left:2px;padding-left:6px;border-left:1px solid var(--border);
+  border-image:linear-gradient(transparent 6px,var(--border) 6px calc(100% - 6px),transparent calc(100% - 6px)) 0 0 0 1} /* the line as tall as the tabs, without the room */
 .prof-input{width:150px;margin-left:10px}
 /* The pages' tabs keep room for about one tab, so a narrow window can still change page. */
 #tabs{min-width:min(96px,22vw)}

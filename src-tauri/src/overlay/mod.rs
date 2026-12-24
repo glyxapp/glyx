@@ -303,23 +303,23 @@ pub fn look(skin: &str, dark: bool, accent: Option<&str>) -> Look {
             shape: Shape::Leaf(5.0),
             deco: Deco {
                 marks: Marks::Vine,
-                grad: Some(c("#dcebc4")),
+                grad: Some(c("#d3f0c4")),
                 pattern: Pattern::Lamp(c("#fff3c4")),
-                shadow: Some(Shadow { color: c("#3d5a2a"), alpha: 0.3, dy: 3.0, blur: 8.0 }),
+                shadow: Some(Shadow { color: c("#2a6a3a"), alpha: 0.3, dy: 3.0, blur: 8.0 }),
                 ..Deco::default()
             },
             border_w: 1.5,
-            ..base("#fbfbec", "#2c3a2a", "#5f6b57", "#8fb26f", "#4a7c48")
+            ..base("#fafff5", "#1f3828", "#4c6a59", "#86cc74", "#27803f")
         },
         ("nature", true) => Look {
             shape: Shape::Leaf(5.0),
             deco: Deco {
-                grad: Some(c("#0e1812")),
-                glow: glow("#9bd47a", 0.2, 5.0),
+                grad: Some(c("#10281c")),
+                glow: glow("#8fe07c", 0.2, 5.0),
                 marks: Marks::Vine,
                 ..Deco::default()
             },
-            ..base("#1d2e23", "#e4efe0", "#a3b9a0", "#3a5a44", "#9bd47a")
+            ..base("#1f3f2e", "#e9f7e8", "#a8c9ae", "#3d6b54", "#8fe07c")
         },
         // A red envelope edged twice in gold, with gold diamonds and a warm glow.
         ("tet", _) => Look {

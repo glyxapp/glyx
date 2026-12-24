@@ -323,14 +323,14 @@ const SKINS = {
   nature: {
     icon(g, i, dark) {
       const body = id("b"); const [s, sd] = shadow("#4a6a2a", 2.5, 2, .3);
-      const c = ["#5f9a4c", "#c4553b", "#d9a441", "#4a7c48"][i % 4];
-      const tile = dark ? "#22352a" : "#eef1dc";
+      const c = ["#4fb24f", "#f0705a", "#f2b429", "#2f9150"][i % 4];
+      const tile = dark ? "#224232" : "#e9f7e1";
       return `<defs>${sd}<radialGradient id="${body}" cx=".3" cy=".25" r="1"><stop offset="0" stop-color="${mix(c, "#ffffff", .4)}"/><stop offset=".55" stop-color="${c}"/>` +
         `<stop offset="1" stop-color="${mix(c, "#1e2a1a", .4)}"/></radialGradient></defs>`
-        + `<path d="${LEAF}" fill="${tile}" stroke="${dark ? "#355040" : "#d6dcbc"}"/><path d="M38 6c3 0 5 2 5 5-3 0-5-2-5-5z" fill="#7fae5a"/>`
+        + `<path d="${LEAF}" fill="${tile}" stroke="${dark ? "#386650" : "#c6e6b8"}"/><path d="M38 6c3 0 5 2 5 5-3 0-5-2-5-5z" fill="#7cc95a"/>`
         + `<g filter="url(#${s})">${glyph(g, { body: `url(#${body})`, body2: `url(#${body})`, accent: "#f6d27a", cut: tile }, "#fffdf6", "translate(8 8) scale(.67)")}</g>`;
     },
-    mark: { kind: "soft", a: "#8fc06a", b: "#3f6e3d" },
+    mark: { kind: "soft", a: "#96da68", b: "#2f8f48" },
   },
   tet: {
     icon(g) {
