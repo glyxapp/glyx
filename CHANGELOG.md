@@ -15,6 +15,7 @@ All notable changes to Glyx. The release workflow publishes the section of a ver
 ### Settings
 
 - The lists in *Widget data* and *Backup* no longer lose their corners, and the text in them, in skins with round buttons such as Liquid, Mochi and Ocean.
+- *Settings › Moments* lines up: a moment's page, skin and light or dark sit in the same columns as its name and days, and the fill of the one running now is no longer cut off at its sides.
 
 ### Git
 

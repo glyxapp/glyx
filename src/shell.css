@@ -1179,8 +1179,8 @@ select.f-input.as-add-pick option{color:var(--text);background:var(--surface)}
 .tp-corner:focus-visible{outline:2px solid var(--accent);outline-offset:-2px}
 @media (max-width:760px){.tp-pv{flex-direction:column;align-items:stretch}.tp-screen,.tr-screen{width:100%;max-width:360px}}
 /* A moment in Settings (docs/moments.md §6): time, name, days and remove on the first line; the
-   page, skin and light or dark it brings under them. The one running now has a plain fill. */
-.as-moment{display:grid;grid-template-columns:104px repeat(3,minmax(0,1fr)) 28px;grid-template-areas:"t n n d x" "p p s c c";gap:6px;min-height:0;padding:10px 8px;margin:0 -8px;border-radius:var(--field-r,8px)}
+   page, skin and light or dark it brings under them, in the same columns from the name on. */
+.as-moment{display:grid;grid-template-columns:104px repeat(3,minmax(0,1fr)) 28px;grid-template-areas:"t n n d x" ". p s c .";gap:8px;min-height:0;padding:12px 0}
 .as-moment>input[type=time]{grid-area:t}
 .as-moment>input:not([type]){grid-area:n}
 .as-moment>.m-days{grid-area:d}
@@ -1190,9 +1190,17 @@ select.f-input.as-add-pick option{color:var(--text);background:var(--surface)}
 .as-moment>.m-skin{grid-area:s}
 .as-moment>.m-scheme{grid-area:c}
 /* With a profile to open (docs/profiles.md §5): which one and its page, then the look. */
-.as-moment.has-prof{grid-template-areas:"t n n d x" "f f p p p" "s s c c c"}
-.as-moment.now{background:var(--hover)}
-.as-moment.now+.as-row,.as-row+.as-moment.now{border-top-color:transparent}
+.as-moment.has-prof{grid-template-areas:"t n n d x" ". f f p ." ". s s c ."}
+@media (max-width:760px){
+  .as-moment{grid-template-columns:104px repeat(2,minmax(0,1fr)) 28px;grid-template-areas:"t n n x" ". d p ." ". s c ."}
+  .as-moment.has-prof{grid-template-areas:"t n n x" ". d f ." ". p p ." ". s c ."}
+}
+/* The one running now has a plain fill, a little wider than the row so its fields stay in line
+   with the others; the card must not clip it. */
+.as-card:has(>.as-moment){overflow:visible}
+.as-moment.now{position:relative;isolation:isolate}
+.as-moment.now::before{content:"";position:absolute;inset:0 -10px;z-index:-1;border-radius:var(--field-r,8px);background:var(--hover)}
+.as-card:has(>.as-moment.now:first-child),.as-moment.now+.as-row,.as-row+.as-moment.now{border-top-color:transparent}
 /* The skin picker in Settings: a button with the skin chosen, and a grid of every skin, each
    with its icon (its glyph in its accent on its background). Chosen: a plain fill, as .as-link. */
 .as-skin-ico{display:grid;place-items:center;flex:none;width:28px;height:28px;border-radius:7px;background:var(--bg);color:var(--fg);
