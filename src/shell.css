@@ -169,11 +169,19 @@ body.title-auto:not(.fullscreen) .fs-edge{height:10px}
    the bar, in a strip at the top that nothing else lies in, so they cover no card's or app's buttons.
    The bar comes down beside them, and the pointer on them does not bring it. On a ground of their own:
    a skin's backdrop, or the desktop behind bare cards, may be of their colour. */
-body.title-auto:not(.mode-tray,.fullscreen,.focus-mode){--ctl-strip:24px;--ctl-w:36px;--ctl-n:3;--ctl-room:calc(var(--ctl-n)*var(--ctl-w))}
+body.title-auto:not(.mode-tray,.fullscreen,.focus-mode){--ctl-strip:28px;--ctl-tuck:11px;--ctl-w:36px;--ctl-n:3;--ctl-room:calc(var(--ctl-n)*var(--ctl-w))}
 body.title-auto:not(.mode-tray,.fullscreen,.focus-mode) .window{padding-top:var(--ctl-strip)}
 .window>.winctl{position:absolute;top:0;right:0;z-index:10;margin:0;padding:0;border:0;border-radius:0 0 0 8px;overflow:hidden;background:var(--bg-solid)}
 .window>.winctl .ibtn{width:var(--ctl-w);height:var(--ctl-strip);border-radius:0}
 body.focus-mode .window>.winctl{display:none}
+/* The page's own margin counts as part of the strip, or the buttons sit in the corner over an empty
+   band: the page starts --ctl-tuck higher, less than its margin, so its first row is as far under the
+   buttons as they are from the edge. Scrolled, it is clipped by as much as it went up, to the
+   strip's foot, and no card passes under the buttons; at rest a skin's glow round the cards is whole.
+   Not under a banner, which has a margin of its own. */
+body.title-auto:not(.mode-tray,.fullscreen,.focus-mode) .window:not(:has(>:is(.banner,.update-bar):not([hidden])))>#dash{margin-top:calc(-1*var(--ctl-tuck));animation:ctl-clip linear both;animation-timeline:scroll(self);animation-range:0 var(--ctl-tuck)}
+@keyframes ctl-clip{from{clip-path:inset(0)}to{clip-path:inset(var(--ctl-tuck) 0 0)}}
+@media (prefers-reduced-motion:reduce){body.title-auto:not(.mode-tray,.fullscreen,.focus-mode) .window:not(:has(>:is(.banner,.update-bar):not([hidden])))>#dash{clip-path:inset(var(--ctl-tuck) 0 0)}}
 /* What starts under the title bar takes its room too while it is hidden (!important: their top is
    set on them, dom.js underTitleBar), and the bar comes down over them: over the Gallery and Widget
    lab (z 15), the Mini apps grid and an app's screen (z 35, 40), under their dialogs (z 42). */
@@ -283,6 +291,7 @@ body.mode-tray .tab-add,body.mode-tray #btnFull{display:none}
 
 @media (max-width:760px){
   .dash{grid-template-columns:minmax(0,1fr)!important;padding:10px;gap:10px}
+  body.title-auto:not(.mode-tray,.fullscreen,.focus-mode){--ctl-tuck:7px}
   .sync{display:none}
 }
 /* A narrow window (down to tauri.conf.json's 360 px): the title bar keeps the page's tabs and the
