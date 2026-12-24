@@ -4,6 +4,8 @@ All notable changes to Glyx. The release workflow publishes the section of a ver
 
 ## [Unreleased]
 
+## [1.9.1] - 2026-12-24
+
 ### Dashboard
 
 - *Hide the title bar* in the ⋯ menu is now *Auto-hide the title bar*, and *Always show the title bar* while it is on. It has an icon as the other rows do; before, nothing showed whether it was off.
