@@ -164,7 +164,6 @@ export default {
     "glyx.yml và các bản sao lưu của nó. Đặt trong thư mục được đồng bộ (OneDrive, Dropbox) thì nhiều máy dùng chung một thiết lập.",
   "Data folder": "Thư mục dữ liệu",
   "What widgets store, pill positions and this computer's preferences. Best kept on this computer.": "Những gì widget lưu, vị trí các pill và tuỳ chọn của máy này. Nên để trên chính máy này.",
-  "Config file": "Tệp cấu hình",
   "Open file": "Mở tệp",
   "Downloaded packs": "Gói dữ liệu đã tải",
   "{size} on this computer · a widget uses it": "{size} trên máy này · có widget đang dùng",
@@ -320,13 +319,9 @@ export default {
   ["Glyx, and the widgets and mini apps you installed: when Glyx starts and every few hours. "
     + "Nothing is installed until you click Update."]:
     "Glyx, cùng các widget và mini app bạn đã cài: khi Glyx khởi động và vài giờ một lần. Không có gì được cài cho tới khi bạn bấm Cập nhật.",
-  "About": "Giới thiệu",
-  "Installed": "Đã cài",
   "Feedback": "Góp ý",
   "A bug, an idea or a question. No account needed, and you can stay anonymous.": "Báo lỗi, đề xuất ý tưởng hay đặt câu hỏi. Không cần tài khoản, có thể gửi ẩn danh.",
   "Send feedback": "Gửi góp ý",
-  "Nothing installed.": "Chưa cài gì.",
-  "{n} widgets and plugins": "{n} widget và plugin",
   "Checking for updates…": "Đang kiểm tra cập nhật…",
   "Glyx {version} is available": "Đã có Glyx {version}",
   "Downloading Glyx {version}… {pct}": "Đang tải Glyx {version}… {pct}",

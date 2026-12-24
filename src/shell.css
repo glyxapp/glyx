@@ -1076,10 +1076,6 @@ body.pointer-dragging iframe{pointer-events:none}
 .tb-err{margin:8px 0 0;color:var(--err)}
 .as-path{font:12px/1.5 ui-monospace,Consolas,monospace;color:var(--text);overflow-wrap:anywhere}
 .as-value{font-size:12.5px;color:var(--dim);font-variant-numeric:tabular-nums}
-/* A long list folded under its count (About › Installed). */
-.as-more>summary{cursor:pointer;width:max-content;font-size:12.5px;color:var(--dim)}
-.as-more>summary:hover{color:var(--text)}
-.as-more[open]>summary{margin-bottom:4px}
 .as-empty{min-height:0;font-size:12.5px;color:var(--faint)}
 /* The parts of one plugin's data (Widget data), under its row. */
 .as-row.as-sub{min-height:44px;padding:8px 0 8px 20px}
@@ -1235,13 +1231,14 @@ select.f-input.as-add-pick option{color:var(--text);background:var(--surface)}
 .as-issue.warn .as-label{color:var(--warn)}
 .as-issue.ok{border-left-color:var(--ok)}
 /* Settings › Widget data: the map of where your things are (data-overview.js). Rows of boxes
-   joined by arrows; in a narrow window, one box under the other. A box is a button: the one opened
+   joined by arrows, every box of one size; in a narrow window, one box under the other. A box is a button: the one opened
    takes the plain fill of a chosen item; one that is off is dashed. */
-.dv-map{container-type:inline-size;display:grid;gap:8px;padding:14px 0;border-top:1px solid var(--border)}
+.dv{container-type:inline-size}
+.dv-map{display:grid;grid-auto-rows:1fr;gap:8px;padding:14px 0;border-top:1px solid var(--border)}
 .dv-line{display:grid;grid-template-columns:minmax(0,1fr) 22px minmax(0,1fr) 22px minmax(0,1fr);align-items:stretch;gap:4px}
 .dv-arrow{display:grid;place-items:center;color:var(--faint)}
 .dv-arrow svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
-.dv-node{display:flex;flex-direction:column;align-items:flex-start;gap:3px;min-width:0;padding:9px 11px;text-align:left;border-radius:var(--field-r,7px);border:1px solid var(--border);background:var(--surface-2)}
+.dv-node{display:flex;flex-direction:column;align-items:stretch;justify-content:center;gap:3px;min-width:0;padding:9px 11px;text-align:left;border-radius:var(--field-r,7px);border:1px solid var(--border);background:var(--surface-2)}
 .dv-node:hover{background:var(--hover)}
 .dv-node[aria-pressed="true"]{background:color-mix(in srgb,var(--text) 10%,transparent)}
 .dv-node.off{border-style:dashed;background:none}
@@ -1250,19 +1247,21 @@ select.f-input.as-add-pick option{color:var(--text);background:var(--surface)}
 .dv-name{display:flex;align-items:center;gap:7px;max-width:100%;font-size:13px;font-weight:500;color:var(--text)}
 .dv-name>span:not(.dv-dot){min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .dv-name svg{width:16px;height:16px;flex:none;color:var(--dim);fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
-.dv-sub{font-size:12px;line-height:1.4;color:var(--dim);overflow-wrap:anywhere}
-.dv-dot{width:7px;height:7px;border-radius:50%;flex:none;background:var(--faint)}
+.dv-foot{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:3px 8px}
+.dv-sub{min-width:0;font-size:12px;line-height:1.4;color:var(--dim);overflow-wrap:anywhere}
+.dv-dot{width:7px;height:7px;margin-left:auto;border-radius:50%;flex:none;background:var(--faint)}
 .dv-dot.ok{background:var(--ok)}
 .dv-dot.warn{background:var(--warn)}
 .dv-dot.bad{background:var(--err)}
 .dv-node.off .dv-dot{background:none;box-shadow:inset 0 0 0 1px var(--faint)}
-.dv-days{display:flex;flex-wrap:wrap;gap:2px;margin-top:3px}
+.dv-days{display:flex;gap:2px}
 .dv-days i{width:7px;height:7px;border-radius:2px;background:var(--border)}
 .dv-days i.on{background:var(--ok)}
 .dv-detail{border-top:1px solid var(--border)}
 .dv-detail>.as-row+.as-row{border-top:1px solid var(--border)}
 .dv-hint{padding:10px 0 2px;font-size:12px;color:var(--faint)}
 @container (max-width:520px){
+  .dv-map{grid-auto-rows:auto}
   .dv-line{grid-template-columns:minmax(0,1fr)}
   .dv-arrow{height:14px;transform:rotate(90deg)}
   .dv-gap{display:none}
@@ -1300,12 +1299,12 @@ select.f-input.as-add-pick option{color:var(--text);background:var(--surface)}
 .as-line>.as-text{display:flex;align-items:baseline;flex-wrap:wrap;gap:2px 12px}
 .as-line .as-desc{margin:0}
 .as-fold{display:inline-flex;align-items:center;gap:6px}
-/* A fold of <details> (About › Installed, a widget's Only on this computer, More sizes) opens
+/* A fold of <details> (a widget's Only on this computer, More sizes) opens
    with the same chevron as a folded group (.as-chev), not the browser's triangle. */
-:is(.as-more,.d-only,.f-more-sizes)>summary{list-style:none;display:inline-flex;align-items:center;gap:8px;min-height:24px}
-:is(.as-more,.d-only,.f-more-sizes)>summary::-webkit-details-marker{display:none}
-:is(.as-more,.d-only,.f-more-sizes)>summary::before{content:"";flex:none;width:6px;height:6px;margin:0 1px;border:solid currentColor;border-width:0 1.5px 1.5px 0;transform:rotate(-45deg);transition:transform .15s}
-:is(.as-more,.d-only,.f-more-sizes)[open]>summary::before{transform:rotate(45deg)}
+:is(.d-only,.f-more-sizes)>summary{list-style:none;display:inline-flex;align-items:center;gap:8px;min-height:24px}
+:is(.d-only,.f-more-sizes)>summary::-webkit-details-marker{display:none}
+:is(.d-only,.f-more-sizes)>summary::before{content:"";flex:none;width:6px;height:6px;margin:0 1px;border:solid currentColor;border-width:0 1.5px 1.5px 0;transform:rotate(-45deg);transition:transform .15s}
+:is(.d-only,.f-more-sizes)[open]>summary::before{transform:rotate(45deg)}
 .as-chev{width:7px;height:7px;border:solid currentColor;border-width:0 1.5px 1.5px 0;transform:rotate(-45deg);transition:transform .15s}
 [aria-expanded="true"]>.as-chev{transform:rotate(45deg)}
 /* A group folded under its name (Sealed data). */

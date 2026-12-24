@@ -16,6 +16,8 @@ All notable changes to Glyx. The release workflow publishes the section of a ver
 
 - The lists in *Widget data* and *Backup* no longer lose their corners, and the text in them, in skins with round buttons such as Liquid, Mochi and Ocean.
 - *Settings › Moments* lines up: a moment's page, skin and light or dark sit in the same columns as its name and days, and the fill of the one running now is no longer cut off at its sides.
+- The boxes under *Widget data › Where your things are* are all one size, with their dots in line.
+- *About & updates* no longer lists the config file's path and the names of everything installed. The path, with *Open file*, is in *Widget data*, under *glyx.yml*.
 
 ### Git
 

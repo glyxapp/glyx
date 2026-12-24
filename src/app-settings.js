@@ -662,17 +662,10 @@ function panel(s, env, at = null) {
       }
       autoUpdateBox.disabled = false;
     };
-    const plugins = Object.values(s.plugins).map((m) => `${m.name} ${m.version}`).sort((a, b) => a.localeCompare(b));
-    // The names fold away under their count: fifty of them in a row were a wall of text.
-    const installed = plugins.length
-      ? h("details", { class: "as-more" }, h("summary", {}, t("{n} widgets and plugins", { n: plugins.length })), h("div", { class: "as-desc" }, plugins.join(", ")))
-      : t("Nothing installed.");
     return [
       group(t("Updates"), null, updateBox, pluginUpdateBox,
         item(t("Check automatically"), t("Glyx, and the widgets and mini apps you installed: when Glyx starts and every few hours. Nothing is installed until you click Update."), autoUpdateBox, { now: true })),
-      group(t("About"), null,
-        item(t("Config file"), h("div", { class: "as-desc" }, h("code", { class: "as-path" }, s.path)), h("span", { class: "as-value" }, s.format.toUpperCase())),
-        item(t("Installed"), installed),
+      group(null, null,
         // glyx.org/feedback/ in the browser (feedback.rs): an anonymous form, email or GitHub.
         item(t("Feedback"), t("A bug, an idea or a question. No account needed, and you can stay anonymous."),
           h("button", { class: "btn small", onclick: () => env.invoke("feedback_open").catch((e) => env.notify(e?.message || String(e))) }, t("Send feedback")))),

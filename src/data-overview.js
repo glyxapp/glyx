@@ -170,12 +170,12 @@ export function dataOverview(env, ui, got) {
   return box;
 }
 
-/** A box of the map: its drawing, name and dot, a line under it, and `more` (the days' dots). */
+/** A box of the map: its drawing, name and dot, and a line under it with `more` (the days' dots) at its end. */
 function node(key, drawing, name, sub, state, more = "") {
   const label = { ok: t("fine"), warn: t("needs a look"), bad: t("not working"), off: t("off") }[state];
   return h("button", { type: "button", class: `dv-node ${state}`, "data-k": key, "aria-pressed": "false" },
     h("span", { class: "dv-name" }, draw(drawing), h("span", {}, name), h("span", { class: `dv-dot ${state}`, title: label, "aria-label": label })),
-    h("span", { class: "dv-sub" }, sub), more);
+    h("span", { class: "dv-foot" }, h("span", { class: "dv-sub" }, sub), more));
 }
 
 const arrow = () => h("div", { class: "dv-arrow", "aria-hidden": "true" }, draw("arrow"));
