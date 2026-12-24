@@ -92,6 +92,39 @@ test("the window's own buttons are out of the bar while Auto-hide the title bar 
   assert.equal(document.activeElement, btnFull);
 });
 
+test("the window's buttons keep the bar down when reached while it is, until left or pressed; not when it is hidden or they are in it", () => {
+  const was = globalThis.getComputedStyle;
+  let opacity = "1";
+  globalThis.getComputedStyle = () => ({ opacity });
+  const held = () => winctl.classList.contains("bar-held");
+  try {
+    winctl.fire("pointerenter", {});
+    assert.equal(held(), false, "in the bar");
+    document.body.classList.add("title-auto");
+    placeButtons();
+    winctl.fire("pointerenter", {});
+    assert.equal(held(), true);
+    winctl.fire("pointerleave", {});
+    assert.equal(held(), false);
+    opacity = "0";
+    winctl.fire("pointerenter", {});
+    assert.equal(held(), false, "the bar hidden");
+    opacity = "0.4";
+    winctl.fire("pointerenter", {});
+    assert.equal(held(), true, "on its way out");
+    winctl.fire("click", {});
+    assert.equal(held(), false);
+    winctl.fire("pointerenter", {});
+    document.body.classList.remove("title-auto");
+    placeButtons();
+    assert.equal(held(), false, "back in the bar");
+  } finally {
+    globalThis.getComputedStyle = was;
+    document.body.classList.remove("title-auto");
+    placeButtons();
+  }
+});
+
 test("Shift+F11 hides the title bar and shows it, kept; not in the tray popup nor while the layout is edited", async () => {
   await told(true);
   assert.equal(menu.autoHide(), true);

@@ -7,7 +7,8 @@ All notable changes to Glyx. The release workflow publishes the section of a ver
 ### Dashboard
 
 - The window's own buttons (full screen, minimize, close) are drawn at one size, with sharp lines. Full screen was larger than the other two.
-- With *Auto-hide the title bar* on, those buttons sit midway between the window's edge and the first row of cards, and the empty band around them is smaller. They were up in the corner.
+- With *Auto-hide the title bar* on, those buttons are smaller and sit midway between the window's edge and the first row of cards. When the title bar comes down they are level with its other buttons, on the same ground, where they stood higher on a patch of their own; and going to them from the title bar no longer makes it slide away.
+- The ✕ in the light Liquid skin, pointed at, and the + of *Add widget* in the Tết skin can be seen again: they had the colour of what is behind them.
 
 ## [1.9.3] - 2026-12-24
 

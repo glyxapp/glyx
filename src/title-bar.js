@@ -21,10 +21,24 @@ export function placeButtons() {
   const buttons = document.querySelector(".winctl"), bar = document.querySelector(".titlebar"), is = document.body.classList;
   const out = is.contains("title-auto") && !is.contains("mode-tray") && !is.contains("fullscreen");
   if (out !== bar.contains(buttons)) return;
+  buttons.classList.remove("bar-held");
   const had = buttons.contains(document.activeElement) ? document.activeElement : null;
   if (out) bar.after(buttons);
   else bar.append(buttons);
   had?.focus({ preventScroll: true });
+}
+
+/**
+ * With Auto-hide the title bar the buttons lie beside the bar in the page, so the pointer going from the bar
+ * to them left it, and it slid away with the button about to be pressed. Reached while the bar is
+ * down, they hold it there (.bar-held, shell.css) until the pointer leaves them or presses one.
+ */
+function watchButtons() {
+  const buttons = document.querySelector(".winctl"), bar = document.querySelector(".titlebar");
+  buttons.addEventListener("pointerenter", () => {
+    if (!bar.contains(buttons) && Number(getComputedStyle(bar).opacity) > 0) buttons.classList.add("bar-held");
+  });
+  for (const e of ["pointerleave", "click"]) buttons.addEventListener(e, () => buttons.classList.remove("bar-held"));
 }
 
 /** The whole window over the screen with its title bar ("full"), or back from "full" or "max"; the button shows which way it goes. */
@@ -82,6 +96,7 @@ function watchLogo(dashboard) {
  */
 export function watchTitleBar({ dashboard, save }) {
   watchLogo(dashboard);
+  watchButtons();
   function toggleAutoHide() {
     const on = (dash.layout.window.autoHideTitle = !dash.layout.window.autoHideTitle);
     board.applyTheme();

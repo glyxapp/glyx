@@ -146,7 +146,8 @@ body.editing .brand{cursor:default;background:none}
 @keyframes sync-flash{from,30%{color:var(--text)}}
 .sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
 .winctl{display:flex;margin-left:4px;padding-left:6px;border-left:1px solid var(--border)}
-.winctl .close:hover{background:#e5484d;color:#fff}
+/* Over every skin's own hover of a button: Liquid's left a white x on white. */
+.window .winctl .ibtn.close:hover{background:#e5484d;color:#fff}
 /* Full screen (title-bar.js), two steps of F11: "full" (fullscreen), square edges and no frame line,
    the title bar as ever but for Minimize and Close; "max" (fullscreen fullmax), the title bar out of
    the way too. Hidden, it lies over the page, slid up, and comes down while the mouse is at the top
@@ -160,19 +161,27 @@ body.fullscreen :is(#btnMin,#btnClose){display:none}
    mode of the window; not at the screen's edge, it gets a strip easier to find. Not in the tray popup. */
 :is(body.fullmax,body.title-auto:not(.mode-tray,.fullscreen)) .fs-edge{display:block;position:absolute;top:0;left:0;right:0;height:4px;z-index:9}
 body.title-auto:not(.fullscreen) .fs-edge{height:10px}
-:is(body.fullmax,body.title-auto:not(.mode-tray,.fullscreen)) .titlebar{position:absolute;top:0;left:0;right:var(--ctl-room,0px);z-index:9;opacity:0;transform:translateY(calc(-100% - 12px));
+:is(body.fullmax,body.title-auto:not(.mode-tray,.fullscreen)) .titlebar{position:absolute;top:0;left:0;right:0;z-index:9;opacity:0;transform:translateY(calc(-100% - 12px));
   transition:transform .18s ease .25s,opacity .18s ease .25s}
 :where(body.fullmax,body.title-auto:not(.mode-widget,.fullscreen)) .titlebar{background:var(--bg-solid);box-shadow:0 6px 18px rgb(0 0 0 / .18)}
-:is(body.fullmax,body.title-auto:not(.mode-tray,.fullscreen)) :is(.fs-edge:hover + .titlebar,.titlebar:hover,.titlebar:has(:focus-visible,[aria-expanded="true"])){opacity:1;transform:none;transition-delay:0s}
+:is(body.fullmax,body.title-auto:not(.mode-tray,.fullscreen)) :is(.fs-edge:hover + .titlebar,.titlebar:hover,.titlebar:has(:focus-visible,[aria-expanded="true"]),.titlebar:has(+.winctl.bar-held)){opacity:1;transform:none;transition-delay:0s}
 @media (prefers-reduced-motion:reduce){:is(body.fullmax,body.title-auto:not(.mode-tray,.fullscreen)) .titlebar{transition:opacity .1s linear .25s}}
 /* With Auto-hide the title bar the window's own buttons (.winctl) stay in sight: title-bar.js puts them after
    the bar, in a strip at the top that nothing else lies in, so they cover no card's or app's buttons.
-   The bar comes down beside them, and the pointer on them does not bring it. On a ground of their own:
-   a skin's backdrop, or the desktop behind bare cards, may be of their colour. */
-body.title-auto:not(.mode-tray,.fullscreen,.focus-mode){--ctl-strip:28px;--ctl-tuck:11px;--ctl-w:36px;--ctl-n:3;--ctl-room:calc(var(--ctl-n)*var(--ctl-w))}
+   Small there, on a ground of their own: a skin's backdrop, or the desktop behind bare cards, may be
+   of their colour. The pointer on them does not bring the bar. */
+body.title-auto:not(.mode-tray,.fullscreen,.focus-mode){--ctl-strip:24px;--ctl-tuck:12px;--ctl-w:30px;--ctl-n:3;--ctl-room:calc(var(--ctl-n)*var(--ctl-w))}
 body.title-auto:not(.mode-tray,.fullscreen,.focus-mode) .window{padding-top:var(--ctl-strip)}
-.window>.winctl{position:absolute;top:0;right:0;z-index:10;margin:0;padding:0;border:0;border-radius:0 0 0 8px;overflow:hidden;background:var(--bg-solid)}
-.window>.winctl .ibtn{width:var(--ctl-w);height:var(--ctl-strip);border-radius:0}
+.window>.winctl{position:absolute;top:0;right:var(--bar-x,0px);z-index:10;height:var(--ctl-strip);margin:0;padding:0;border:0;border-radius:0 0 0 8px;overflow:hidden;background:var(--bg-solid);
+  transition:height .18s ease .25s,top .18s ease .25s,background-color .18s ease .25s}
+.window>.winctl .ibtn{width:var(--ctl-w);height:100%;border-radius:0}
+/* The bar down, they are its last buttons: it runs on under them, and they grow to its height on its
+   ground. Each stays in its column, so none slides under a pointer about to press another. .bar-held
+   (title-bar.js) keeps the bar down while the pointer goes from it to them. --bar-x and --bar-y: how
+   far a bar that is a card of its own is from the window's edges. */
+body.title-auto:not(.mode-tray,.fullscreen,.focus-mode) .titlebar{padding-right:calc(var(--ctl-room) + 10px)}
+body.title-auto:not(.mode-tray,.fullscreen,.focus-mode) :is(.fs-edge:hover + .titlebar,.titlebar:hover,.titlebar:has(:focus-visible,[aria-expanded="true"]),.titlebar:has(+.winctl.bar-held))+.winctl{top:var(--bar-y,0px);height:44px;border-radius:var(--ctl-r,0);background:linear-gradient(var(--ctl-line,var(--border)) 0 0) 0 50%/1px 32px no-repeat;transition-delay:0s}
+body.mode-widget{--bar-x:14px;--bar-y:6px;--ctl-r:0 var(--r) var(--r) 0}
 body.focus-mode .window>.winctl{display:none}
 /* The page's own margin counts as part of the strip, or the buttons sit in the corner over an empty
    band: the page starts --ctl-tuck higher, less than its margin, so its first row is as far under the
@@ -291,7 +300,7 @@ body.mode-tray .tab-add,body.mode-tray #btnFull{display:none}
 
 @media (max-width:760px){
   .dash{grid-template-columns:minmax(0,1fr)!important;padding:10px;gap:10px}
-  body.title-auto:not(.mode-tray,.fullscreen,.focus-mode){--ctl-tuck:7px}
+  body.title-auto:not(.mode-tray,.fullscreen,.focus-mode){--ctl-tuck:8px}
   .sync{display:none}
 }
 /* A narrow window (down to tauri.conf.json's 360 px): the title bar keeps the page's tabs and the
