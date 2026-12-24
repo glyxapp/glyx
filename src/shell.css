@@ -150,7 +150,7 @@ body.editing .brand{cursor:default;background:none}
 body.fullscreen .window{border-radius:0;border-color:transparent}
 body.fullscreen :is(#btnMin,#btnClose){display:none}
 .fs-edge{display:none}
-/* The ⋯ menu's Hide the title bar (window.autoHideTitle, title-auto) hides it as "max" does in every
+/* The ⋯ menu's Auto-hide the title bar (window.autoHideTitle, title-auto) hides it as "max" does in every
    mode of the window; not at the screen's edge, it gets a strip easier to find. Not in the tray popup. */
 :is(body.fullmax,body.title-auto:not(.mode-tray,.fullscreen)) .fs-edge{display:block;position:absolute;top:0;left:0;right:0;height:4px;z-index:9}
 body.title-auto:not(.fullscreen) .fs-edge{height:10px}
@@ -159,7 +159,7 @@ body.title-auto:not(.fullscreen) .fs-edge{height:10px}
 :where(body.fullmax,body.title-auto:not(.mode-widget,.fullscreen)) .titlebar{background:var(--bg-solid);box-shadow:0 6px 18px rgb(0 0 0 / .18)}
 :is(body.fullmax,body.title-auto:not(.mode-tray,.fullscreen)) :is(.fs-edge:hover + .titlebar,.titlebar:hover,.titlebar:has(:focus-visible,[aria-expanded="true"])){opacity:1;transform:none;transition-delay:0s}
 @media (prefers-reduced-motion:reduce){:is(body.fullmax,body.title-auto:not(.mode-tray,.fullscreen)) .titlebar{transition:opacity .1s linear .25s}}
-/* With Hide the title bar the window's own buttons (.winctl) stay in sight: title-bar.js puts them after
+/* With Auto-hide the title bar the window's own buttons (.winctl) stay in sight: title-bar.js puts them after
    the bar, in a strip at the top that nothing else lies in, so they cover no card's or app's buttons.
    The bar comes down beside them, and the pointer on them does not bring it. On a ground of their own:
    a skin's backdrop, or the desktop behind bare cards, may be of their colour. */

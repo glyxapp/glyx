@@ -69,14 +69,14 @@ export function watchRightClicks(env) {
 const modeName = (mode) => ({ top: t("Pin to desktop"), widget: t("Unpin from the desktop") }[mode] || t("Keep on top of other apps"));
 
 /**
- * The rows of the title bar's ⋯, in this order: Edit layout, the window's mode and light or dark;
- * then, under a line, Settings, last as in the page's menu. The mode and light or dark each say
- * what they do now (the mode it goes to: on top, pinned to the desktop, back to normal; the look
- * it switches to). A skin with one look says so, its row off. While the layout is edited only
+ * The rows of the title bar's ⋯, in this order: Edit layout, the window's mode, the title bar
+ * auto-hidden or always shown, light or dark; then, under a line, Settings, last as in the page's
+ * menu. The three in the middle each say what they do now, never a check mark (the mode it goes
+ * to: on top, pinned to the desktop, back to normal; the look it switches to). A skin with one look says so, its row off. While the layout is edited only
  * light or dark is there; in the tray popup, not the mode.
  * `env`: { editing(), mode() ("normal", "top", "widget", "tray"), skin() ({ name, schemes }),
  * dark(), settings(), editLayout(), cycleMode(), switchTheme(), autoHide() and toggleAutoHide():
- * the title bar hidden in every mode as in full screen, a switch (not in the tray popup) }.
+ * the title bar hidden in every mode as in full screen (not in the tray popup) }.
  */
 export function moreRows(env) {
   const [editing, mode, skin, dark] = [env.editing(), env.mode(), env.skin(), env.dark()];
@@ -84,11 +84,13 @@ export function moreRows(env) {
   const only = skin.schemes[0] === "dark" ? t("{name} has only a dark look", { name: skin.name }) : t("{name} has only a light look", { name: skin.name });
   const row = (name, run, ico, key, extra = {}) => menuItem(name, run, { icon: ico, "data-more": key, ...extra });
   const pinned = mode === "top" || mode === "widget";
+  const hides = !!env.autoHide?.();
   return [
     ...(editing ? [] : [row(t("Edit layout"), env.editLayout, "layout", "layout")]),
     ...(editing || mode === "tray" ? [] : [row(modeName(mode), env.cycleMode, pinned ? "pin" : "ontop", "mode")]),
-    ...(editing || mode === "tray" || !env.toggleAutoHide ? [] : [row(t("Hide the title bar"), env.toggleAutoHide, null, "autohide",
-      { role: "menuitemcheckbox", "aria-checked": String(!!env.autoHide()), title: t("It comes down when the mouse is at the window's top edge (Shift+F11 hides or shows it)") })]),
+    ...(editing || mode === "tray" || !env.toggleAutoHide ? [] : [row(hides ? t("Always show the title bar") : t("Auto-hide the title bar"), env.toggleAutoHide,
+      hides ? "bar-show" : "bar-hide", "autohide",
+      { title: hides ? t("It stays in sight (Shift+F11 does the same)") : t("It comes down when the mouse is at the window's top edge (Shift+F11 does the same)") })]),
     row(one ? only : dark ? t("Switch to light mode") : t("Switch to dark mode"), env.switchTheme, dark ? "sun" : "moon", "theme", { disabled: one }),
     ...(editing ? [] : [h("div", { class: "am-sep" }), row(t("Settings"), env.settings, "gear", "settings")]),
   ];

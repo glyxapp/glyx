@@ -54,7 +54,7 @@ test("F11 told by the host: full, max and back to the window, an open app told i
   await told(false);
   assert.deepEqual([is("fullscreen"), is("fullmax"), full], [true, false, true]);
   assert.equal(use.getAttribute("href"), "#shrink");
-  // F11 hides the bar in full screen: Hide the title bar is not switched there.
+  // F11 hides the bar in full screen: Auto-hide the title bar is not switched there.
   await told(true);
   assert.deepEqual(saved, []);
   await told(false);
@@ -72,7 +72,7 @@ test("⤡, as Esc, goes from max straight back to the window", async () => {
   assert.ok(!document.body.matches(".fullscreen") && !document.body.matches(".fullmax"));
 });
 
-test("the window's own buttons are out of the bar while Hide the title bar hides it, the focus kept; in it in full screen and the tray popup", async () => {
+test("the window's own buttons are out of the bar while Auto-hide the title bar hides it, the focus kept; in it in full screen and the tray popup", async () => {
   const is = document.body.classList;
   btnFull.focus();
   is.add("title-auto");

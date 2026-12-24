@@ -152,13 +152,13 @@ test("the title bar's ⋯: Edit layout, the mode, light or dark, each saying wha
   const [only] = moreRows(moreEnv([], { editing: () => true, skin: () => ({ name: "Neon", schemes: ["dark"] }) }));
   assert.equal(only.textContent, "Neon has only a dark look");
   assert.ok(only.disabled);
-  // Hide the title bar: a switch after the mode, checked while on; not in the tray popup nor while the layout is edited.
+  // The title bar auto-hidden or always shown: after the mode, saying what it does now, with an icon as the others; not in the tray popup nor while the layout is edited.
   const calls = [];
   const withHide = (on, extra = {}) => moreRows(moreEnv(calls, { autoHide: () => on, toggleAutoHide: () => calls.push("hide"), ...extra }));
   const hide = (rows) => rows.find((r) => r.dataset?.more === "autohide");
-  assert.deepEqual(rowNames(withHide(false)), ["Edit layout", "Keep on top of other apps", "Hide the title bar", "Switch to light mode", "—", "Settings"]);
-  assert.deepEqual([hide(withHide(false)).getAttribute("role"), hide(withHide(false)).getAttribute("aria-checked"), hide(withHide(true)).getAttribute("aria-checked")],
-    ["menuitemcheckbox", "false", "true"]);
+  assert.deepEqual(rowNames(withHide(false)), ["Edit layout", "Keep on top of other apps", "Auto-hide the title bar", "Switch to light mode", "—", "Settings"]);
+  assert.equal(hide(withHide(true)).textContent, "Always show the title bar");
+  for (const on of [true, false]) assert.equal(hide(withHide(on)).getAttribute("aria-checked"), null, "its name says it, no check mark");
   hide(withHide(true)).click();
   assert.ok(calls.includes("hide"));
   assert.equal(hide(withHide(true, { mode: () => "tray" })), undefined);

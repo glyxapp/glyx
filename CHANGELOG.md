@@ -4,6 +4,10 @@ All notable changes to Glyx. The release workflow publishes the section of a ver
 
 ## [Unreleased]
 
+### Dashboard
+
+- *Hide the title bar* in the ⋯ menu is now *Auto-hide the title bar*, and *Always show the title bar* while it is on. It has an icon as the other rows do; before, nothing showed whether it was off.
+
 ### Git
 
 - *Commits* says what waits to be pulled and what is not pushed yet, as Visual Studio's Incoming and Outgoing do: the commits to pull are in a group of their own over the list, with *Pull* beside it, and each one not pushed has an ↑, with *Push* over them.

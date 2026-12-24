@@ -1,4 +1,4 @@
-// The title bar: its logo, back to the first page, and the bar out of the way: full screen (⤢; F11 goes window, full, max) and Hide the title bar in every window mode
+// The title bar: its logo, back to the first page, and the bar out of the way: full screen (⤢; F11 goes window, full, max) and Auto-hide the title bar in every window mode
 // (the ⋯ menu, Shift+F11; window.autoHideTitle). shell.css hides it by the body's classes, and
 // brings it down at the window's top edge.
 
@@ -12,7 +12,7 @@ import { profileOf, pagesIn } from "./profiles.js";
 const roomChanged = () => dispatchEvent(new Event("resize"));
 
 /**
- * The window's own buttons where they belong now: in the bar, or with Hide the title bar out of it,
+ * The window's own buttons where they belong now: in the bar, or with Auto-hide the title bar out of it,
  * in the strip shell.css keeps for them at the top, so they stay in sight. In full screen they are
  * the bar's (only ⤡ is shown). Called at each change of the body's classes that says which
  * (main.js applyTheme, toggleFullscreen). The focus goes with them: a node moved loses it.
@@ -74,7 +74,7 @@ function watchLogo(dashboard) {
 }
 
 /**
- * The bar's logo, button and keys. `dashboard()` shows the page in front of a mini app; `save(on)` keeps Hide the title bar in glyx.yml. Returns the ⋯
+ * The bar's logo, button and keys. `dashboard()` shows the page in front of a mini app; `save(on)` keeps Auto-hide the title bar in glyx.yml. Returns the ⋯
  * menu's part (context-menu.js moreRows): { autoHide(), toggleAutoHide() }.
  */
 export function watchTitleBar({ dashboard, save }) {
@@ -85,7 +85,7 @@ export function watchTitleBar({ dashboard, save }) {
     roomChanged();
     save(on);
   }
-  // With Shift, Hide the title bar: where the ⋯ menu has it, and not in full screen, where F11 hides the bar.
+  // With Shift, Auto-hide the title bar: where the ⋯ menu has it, and not in full screen, where F11 hides the bar.
   const key = (shift) => {
     if (!shift) return nextFullscreen();
     if (dash.layout && !isEditing() && dash.layout.window.mode !== "tray" && !document.body.classList.contains("fullscreen")) toggleAutoHide();

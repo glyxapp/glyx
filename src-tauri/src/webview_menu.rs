@@ -33,7 +33,7 @@ fn devtools_key(vk: u32, ctrl: bool, shift: bool) -> bool {
     vk == 0x7B || (ctrl && shift && matches!(vk, 0x49 | 0x4A | 0x43))
 }
 
-/// Whether key `vk` is the title bar's, F11 (full screen) or Shift+F11 (Hide the title bar): with
+/// Whether key `vk` is the title bar's, F11 (full screen) or Shift+F11 (Auto-hide the title bar): with
 /// Shift or not. The main window's page is told (`glyx:bar-key`), as a key pressed in a card's or
 /// a mini app's frame never reaches it.
 fn bar_key(vk: u32, ctrl: bool, shift: bool) -> Option<bool> {
