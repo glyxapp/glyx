@@ -4,6 +4,10 @@ All notable changes to Glyx. The release workflow publishes the section of a ver
 
 ## [Unreleased]
 
+### Dashboard
+
+- The window's own buttons (full screen, minimize, close) are drawn at one size, with sharp lines. Full screen was larger than the other two.
+
 ## [1.9.3] - 2026-12-24
 
 ### Dashboard

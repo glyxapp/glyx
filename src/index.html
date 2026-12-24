@@ -99,7 +99,11 @@
   <symbol id="bar-show" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 9h18M9 13l3 3 3-3"/></symbol>
   <symbol id="edit" viewBox="0 0 24 24"><path d="M4 20h4L19 9l-4-4L4 16zM13 7l4 4"/></symbol>
   <symbol id="plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
-  <symbol id="min" viewBox="0 0 24 24"><path d="M6 12h12"/></symbol>
+  <!-- The window's own buttons: one 9 px box for all of them, its lines on whole pixels at 16 px. -->
+  <symbol id="min" viewBox="0 0 24 24"><path d="M5.25 12.75h13.5"/></symbol>
+  <symbol id="win-x" viewBox="0 0 24 24"><path d="M5.25 5.25l13.5 13.5M18.75 5.25l-13.5 13.5"/></symbol>
+  <symbol id="win-full" viewBox="0 0 24 24"><path d="M5.25 9.75v-4.5h4.5M18.75 9.75v-4.5h-4.5M5.25 14.25v4.5h4.5M18.75 14.25v4.5h-4.5"/></symbol>
+  <symbol id="win-back" viewBox="0 0 24 24"><path d="M9.75 5.25v4.5h-4.5M14.25 5.25v4.5h4.5M9.75 18.75v-4.5h-4.5M14.25 18.75v-4.5h4.5"/></symbol>
   <symbol id="x" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></symbol>
   <symbol id="layout" viewBox="0 0 24 24"><rect x="3" y="4" width="7" height="16" rx="1.5"/><rect x="14" y="4" width="7" height="7" rx="1.5"/><rect x="14" y="15" width="7" height="5" rx="1.5"/></symbol>
   <symbol id="gear" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></symbol>
@@ -180,9 +184,9 @@
     <!-- Edit layout, the window's mode, light or dark, Settings (context-menu.js watchMoreButton). -->
     <button class="ibtn" id="btnMore" data-t title="More" aria-label="More" aria-haspopup="menu"><svg class="i"><use href="#more"/></svg></button>
     <div class="winctl">
-      <button class="ibtn" id="btnFull" data-t title="Full screen (F11)"><svg class="i"><use href="#expand"/></svg></button>
+      <button class="ibtn" id="btnFull" data-t title="Full screen (F11)"><svg class="i"><use href="#win-full"/></svg></button>
       <button class="ibtn" id="btnMin" data-t title="Minimize" aria-label="Minimize"><svg class="i"><use href="#min"/></svg></button>
-      <button class="ibtn close" id="btnClose" data-t title="Close to tray" aria-label="Close to tray"><svg class="i"><use href="#x"/></svg></button>
+      <button class="ibtn close" id="btnClose" data-t title="Close to tray" aria-label="Close to tray"><svg class="i"><use href="#win-x"/></svg></button>
     </div>
   </header>
   <div class="banner" id="banner" hidden></div>

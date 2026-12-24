@@ -53,7 +53,7 @@ test("F11 told by the host: full, max and back to the window, an open app told i
   resized = 0;
   await told(false);
   assert.deepEqual([is("fullscreen"), is("fullmax"), full], [true, false, true]);
-  assert.equal(use.getAttribute("href"), "#shrink");
+  assert.equal(use.getAttribute("href"), "#win-back");
   // F11 hides the bar in full screen: Auto-hide the title bar is not switched there.
   await told(true);
   assert.deepEqual(saved, []);
@@ -61,7 +61,7 @@ test("F11 told by the host: full, max and back to the window, an open app told i
   assert.deepEqual([is("fullscreen"), is("fullmax"), full], [true, true, true]);
   await told(false);
   assert.deepEqual([is("fullscreen"), is("fullmax"), full], [false, false, false]);
-  assert.equal(use.getAttribute("href"), "#expand");
+  assert.equal(use.getAttribute("href"), "#win-full");
   assert.equal(resized, 3);
 });
 

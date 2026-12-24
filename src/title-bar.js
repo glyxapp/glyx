@@ -40,7 +40,7 @@ export async function toggleFullscreen() {
   roomChanged();
   const b = document.getElementById("btnFull");
   b.title = on ? t("Exit full screen (Esc)") : t("Full screen (F11)");
-  b.querySelector("use").setAttribute("href", on ? "#shrink" : "#expand");
+  b.querySelector("use").setAttribute("href", on ? "#win-back" : "#win-full");
 }
 
 /** F11: from the window to "full", to "max" (the title bar hidden too), and back to the window. */
