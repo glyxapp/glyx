@@ -77,7 +77,7 @@ Bốn token *không đặt* chỉ có khi skin muốn. Nếu shell đặt sẵn 
 | `--head-font`, `--head-size`, `--head-weight`, `--head-track`, `--head-case` | `var(--font)`, `11.5px`, `600`, `.07em`, `uppercase` | tiêu đề thẻ |
 | `--head-color` | *không đặt*, dự phòng `--dim` | màu tiêu đề thẻ |
 | `--glass-card`, `--glass-raise`, `--glass-hover`, `--glass-line`, `--glass-dim`, `--glass-faint` | theo scheme | màu khi cửa sổ trong suốt (§3.3) |
-| `--ui-r`, `--field-r`, `--panel-r`, `--menu-r` | `7px`, `7px`, `12px`, `9px` | bo góc nút, tab và nút icon; ô nhập; Settings và dialog; menu |
+| `--ui-r`, `--field-r`, `--panel-r`, `--menu-r` | `7px`, `7px`, `12px`, `9px` | bo góc nút, tab và nút icon; ô nhập và khối có khung nhiều dòng (bảng, danh sách); Settings và dialog; menu |
 | `--title-font` | `var(--font)` | tiêu đề của Settings, dialog, drawer |
 | `--wx-*` | | màu thời tiết (§6) |
 | `--gap` | | để sau, cùng `grid.js` |

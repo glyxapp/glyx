@@ -77,7 +77,7 @@ The four *not set* tokens exist only when a skin wants them. If the shell set `-
 | `--head-font`, `--head-size`, `--head-weight`, `--head-track`, `--head-case` | `var(--font)`, `11.5px`, `600`, `.07em`, `uppercase` | card title |
 | `--head-color` | *not set*, falls back to `--dim` | card title colour |
 | `--glass-card`, `--glass-raise`, `--glass-hover`, `--glass-line`, `--glass-dim`, `--glass-faint` | per scheme | colours when the window is transparent (§3.3) |
-| `--ui-r`, `--field-r`, `--panel-r`, `--menu-r` | `7px`, `7px`, `12px`, `9px` | corner radius of buttons, tabs and icon buttons; input fields; Settings and dialogs; menus |
+| `--ui-r`, `--field-r`, `--panel-r`, `--menu-r` | `7px`, `7px`, `12px`, `9px` | corner radius of buttons, tabs and icon buttons; input fields and framed blocks of several lines (tables, lists); Settings and dialogs; menus |
 | `--title-font` | `var(--font)` | titles of Settings, dialogs, drawers |
 | `--wx-*` | | weather colours (§6) |
 | `--gap` | | later, together with `grid.js` |

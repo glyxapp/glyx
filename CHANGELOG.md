@@ -12,6 +12,10 @@ All notable changes to Glyx. The release workflow publishes the section of a ver
 - The Grove skin has fresher colours: young green and mint in place of moss and beige, a dark mode that is a green forest and no longer almost black, and a peach sky at dusk where it was brown. Its small text is easier to read too. And it grows: trees and a meadow of daisies, tulips, ferns and mushrooms along the bottom, a vine under the title bar, ivy and tufts of grass on the cards, and buttons shaped as leaves.
 - Twelve more skins have a quiet scene of their own along the bottom, where they mostly differed in colour: a coral reef in Ocean, a space station in Mission Control, a snowy spruce forest in Aurora, a skyline and palms in Neon 84, a windowsill with a sleeping cat in Lo-fi Café, a works in Forge, a wireframe city in PROJECT, brass towers in Hextech, a bank of clouds in Mochi, blossom branches in Tết, a terrain in lines in Phosphor and a printer's sheet in Paper. Their cards have a faint print in the corner, different from one card to the next.
 
+### Settings
+
+- The lists in *Widget data* and *Backup* no longer lose their corners, and the text in them, in skins with round buttons such as Liquid, Mochi and Ocean.
+
 ### Git
 
 - *New branch…*: *Based on* opens the same list of branches as everywhere else in Git, with Local, Remote and Tags in tabs and what is typed marked, in place of the browser's plain list. A commit's id can still be typed there.

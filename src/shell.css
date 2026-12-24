@@ -1233,7 +1233,7 @@ select.f-input.as-add-pick option{color:var(--text);background:var(--surface)}
 .dv-line{display:grid;grid-template-columns:minmax(0,1fr) 22px minmax(0,1fr) 22px minmax(0,1fr);align-items:stretch;gap:4px}
 .dv-arrow{display:grid;place-items:center;color:var(--faint)}
 .dv-arrow svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
-.dv-node{display:flex;flex-direction:column;align-items:flex-start;gap:3px;min-width:0;padding:9px 11px;text-align:left;border-radius:var(--ui-r,7px);border:1px solid var(--border);background:var(--surface-2)}
+.dv-node{display:flex;flex-direction:column;align-items:flex-start;gap:3px;min-width:0;padding:9px 11px;text-align:left;border-radius:var(--field-r,7px);border:1px solid var(--border);background:var(--surface-2)}
 .dv-node:hover{background:var(--hover)}
 .dv-node[aria-pressed="true"]{background:color-mix(in srgb,var(--text) 10%,transparent)}
 .dv-node.off{border-style:dashed;background:none}
@@ -1270,7 +1270,7 @@ select.f-input.as-add-pick option{color:var(--text);background:var(--surface)}
 .as-table tbody tr:hover{background:var(--hover)}
 /* A list a page at a time (pager.js): a framed block of its own, apart from the group's name and
    hint over it, with how many a page and which page in its footer. */
-.as-paged{margin:10px 0 12px;border:1px solid var(--border);border-radius:var(--ui-r,8px);background:color-mix(in srgb,var(--surface-2) 55%,transparent);overflow:hidden}
+.as-paged{margin:10px 0 12px;border:1px solid var(--border);border-radius:var(--field-r,8px);background:color-mix(in srgb,var(--surface-2) 55%,transparent);overflow:hidden}
 .as-card>.as-paged:first-child{margin-top:12px}
 .as-card:has(>.as-paged:first-child){border-top:0}
 .as-paged .as-plist>.as-row{padding-left:12px;padding-right:12px}
