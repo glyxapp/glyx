@@ -4,6 +4,10 @@ All notable changes to Glyx. The release workflow publishes the section of a ver
 
 ## [Unreleased]
 
+### Dashboard
+
+- In full screen, dragging the title bar no longer moves the window. Moved by even a few pixels, it had the taskbar over its bottom, hiding what was there, such as *Save* and *Cancel* in a widget's settings.
+
 ### Git
 
 - *New branch…*: *Based on* opens the same list of branches as everywhere else in Git, with Local, Remote and Tags in tabs and what is typed marked, in place of the browser's plain list. A commit's id can still be typed there.

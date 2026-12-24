@@ -9,7 +9,7 @@ let drawnAt = null;
 const dom = fakeDom({ layout: (n) => (n.className === "titlebar" && drawnAt != null ? { top: drawnAt } : {}) });
 dom.install();
 const { document } = dom;
-const bar = dom.el("div", { class: "titlebar", box: { top: 0, height: 44 } });
+const bar = dom.el("div", { class: "titlebar", "data-tauri-drag-region": "", box: { top: 0, height: 44 } });
 const use = dom.el("use");
 const logo = dom.el("button", { id: "btnHome" });
 const dashEl = dom.el("main", { id: "dash" });
@@ -136,4 +136,19 @@ test("the logo held and moved moves the window; a click's small shake does not",
   logo.fire("pointerdown", at(10));
   logo.fire("pointermove", at(40, 0));
   assert.equal(dragged, 1);
+});
+
+test("in full screen neither the bar nor the logo moves the window, which would bring the taskbar over it", async () => {
+  const at = (x) => ({ button: 0, buttons: 1, clientX: x, clientY: 10 });
+  const was = dragged;
+  await board.toggleFullscreen();
+  assert.equal(bar.getAttribute("data-tauri-drag-region"), "false");
+  logo.fire("pointerdown", at(10));
+  logo.fire("pointermove", at(40));
+  assert.equal(dragged, was);
+  await board.toggleFullscreen();
+  assert.equal(bar.getAttribute("data-tauri-drag-region"), "true");
+  logo.fire("pointerdown", at(10));
+  logo.fire("pointermove", at(40));
+  assert.equal(dragged, was + 1);
 });

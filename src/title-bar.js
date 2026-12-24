@@ -33,6 +33,9 @@ export async function toggleFullscreen() {
   const on = (await invoke("window_action", { action: "fullscreen" })) === "on";
   document.body.classList.toggle("fullscreen", on);
   document.body.classList.remove("fullmax");
+  // Over the screen the bar does not move the window: a few pixels off, Windows no longer takes it for
+  // full screen and puts the taskbar over its bottom (a drawer's Save).
+  for (const x of document.querySelectorAll("[data-tauri-drag-region]")) x.setAttribute("data-tauri-drag-region", on ? "false" : "true");
   placeButtons();
   roomChanged();
   const b = document.getElementById("btnFull");
@@ -52,7 +55,7 @@ function nextFullscreen() {
  * The logo: the first page of the profile shown, at its top, in front of whatever covers it (a
  * mini app's screen and the Mini apps grid step behind, `dashboard()`; the Gallery and Widget lab
  * close). Not while the layout is edited: the editor has pages of its own. Held and moved, it
- * moves the window as the rest of the bar does; a drag region would take the click.
+ * moves the window as the rest of the bar does (not in full screen); a drag region would take the click.
  */
 function watchLogo(dashboard) {
   const logo = document.getElementById("btnHome");
@@ -65,7 +68,7 @@ function watchLogo(dashboard) {
     document.getElementById("dash").scrollTop = 0;
   };
   let from = null;
-  logo.addEventListener("pointerdown", (e) => (from = e.button === 0 ? [e.clientX, e.clientY] : null));
+  logo.addEventListener("pointerdown", (e) => (from = e.button === 0 && !document.body.classList.contains("fullscreen") ? [e.clientX, e.clientY] : null));
   logo.addEventListener("pointermove", (e) => {
     if (!from || !(e.buttons & 1) || Math.hypot(e.clientX - from[0], e.clientY - from[1]) < 4) return;
     from = null;
