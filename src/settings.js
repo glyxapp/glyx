@@ -6,6 +6,7 @@ import { renderForm } from "./form.js";
 import { keptHere, onlyHere } from "./device-options.js";
 import { equal, text, allText } from "./text.js";
 import { chooseSize } from "./add-size.js";
+import { customSize } from "./custom-size.js";
 import { previewCard } from "./lab.js";
 import { bySize, CELLS, GAP, heightClass, layoutsOf, nearestShape, rowsPx, sizeLimits, tierLabel, widgetCells, widgetRows, widthClass } from "./grid.js";
 import { hasWidget, loadCatalog, previewSrc, sourceLink, uninstallButton } from "./gallery.js";
@@ -646,7 +647,7 @@ function drawer(id, s, env, opts = {}) {
   // A widget that needs setup opens at its first required option left empty, not at its title.
   const required = opts.setup ? [...body.querySelectorAll(".d-pane:not([hidden]) .f-row")].filter((r) => r.querySelector(".f-req") && r.querySelector(".f-input")) : [];
   const missing = required.find((r) => r.querySelector(".f-input").value === "") || required[0];
-  (missing?.querySelector(".f-input") || body.querySelector(".d-pane:not([hidden]) .f-input") || tabBar.querySelector('[aria-selected="true"]'))?.focus();
+  (missing?.querySelector(".f-input") || body.querySelector(".d-pane:not([hidden]) .f-input:not(.f-size-n)") || tabBar.querySelector('[aria-selected="true"]'))?.focus();
   if (manifest) preview();
 
   /** (Re)builds every tab from `draft`; a template replaces the draft and calls this again. */
@@ -952,13 +953,7 @@ function drawer(id, s, env, opts = {}) {
         title: t("{w} of 24 cells across × {h} rows", { w, h: hh }), style: `width:${Math.max(box[0] + 12, 86)}px` },
         h("div", { class: "f-shape-pv", style: `width:${box[0]}px;height:${box[1]}px` }),
         h("span", { class: "f-shape-t", "data-now": t("Now") }, name ? h("b", {}, name) : "", name ? ` ${w}×${hh}` : h("b", {}, `${w}×${hh}`), name ? "" : ` ${tierLabel(w, hh)}`));
-      b.onclick = () => {
-        draft.cols = w;
-        draft.rows = hh;
-        draft.fixed = true;
-        sized = true;
-        changed();
-      };
+      b.onclick = () => pick(w, hh);
       return b;
     }
     const tiles = () => [...shapes.querySelectorAll("button")];
@@ -967,6 +962,7 @@ function drawer(id, s, env, opts = {}) {
     const sync = () => {
       for (const b of tiles()) b.setAttribute("aria-checked", String(draft.fixed && draft.cols === Number(b.dataset.cells) && draft.rows === Number(b.dataset.rows)));
       fixedSwitch.checked = !!draft.fixed;
+      if (draft.fixed && draft.cols && draft.rows) custom?.set(draft.cols, draft.rows, !options.some(([w, hh]) => w === draft.cols && hh === draft.rows));
     };
     const changed = () => {
       sizeNote = "";
@@ -974,12 +970,20 @@ function drawer(id, s, env, opts = {}) {
       previewLook();
       if (sized) previewPlaces();
     };
+    const pick = (w, hh) => {
+      Object.assign(draft, { cols: w, rows: hh, fixed: true });
+      sized = true;
+      changed();
+    };
+    // Any other size within its limits, typed (custom-size.js).
+    const custom = customSize({ limits, onPick: pick });
     // What the card is on the dashboard now, and what of its content shows there.
     const nowLine = h("div", { class: "f-now" });
     showNow = async () => {
       const at = env.places?.().get(id);
       nowLine.hidden = !at;
       if (!at) return;
+      if (!draft.fixed || !draft.cols || !draft.rows) custom?.set(at.w, at.h);
       // The tile it is now: its size, else the layout it shows at its size (the nearest tile of
       // the same width and height class), so a card Smart layout made 6×3 still marks one.
       const all = tiles();
@@ -1024,6 +1028,7 @@ function drawer(id, s, env, opts = {}) {
       ...switches,
       nowLine,
       options.length ? shapes : "",
+      custom?.el || "",
       options.length ? h("div", { class: "f-desc" }, t("Picking a size makes it Fixed. The widgets around it move as little as they can; Cancel puts them back.")) : "",
       sizeNote ? h("div", { class: "f-desc f-moved" }, sizeNote) : "",
     );

@@ -6,6 +6,7 @@ All notable changes to Glyx. The release workflow publishes the section of a ver
 
 ### Dashboard
 
+- A widget can have a size of your own: *Custom size*, under the sizes in its settings and in *Add widget*, takes any width and height in cells × rows within what the widget allows.
 - In full screen, dragging the title bar no longer moves the window. Moved by even a few pixels, it had the taskbar over its bottom, hiding what was there, such as *Save* and *Cancel* in a widget's settings.
 
 ### Git

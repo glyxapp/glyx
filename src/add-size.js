@@ -2,9 +2,10 @@
 // sizes on the page's grid of 24 cells, with the widget itself running at the one picked (a lab
 // instance, widget lab's previewCard), so the choice is made on what it shows. The size picked
 // first is the plugin's own default, or the tallest that fits what is left of the page's 16-row
-// screen.
+// screen. Under them, any other size within its limits, typed (custom-size.js).
 
 import { bySize, CELLS, GAP, layoutsOf, sizeLimits, tierLabel } from "./grid.js";
+import { customSize } from "./custom-size.js";
 import { previewCard } from "./lab.js";
 import { h, trapFocus } from "./dom.js";
 import { t } from "./i18n.js";
@@ -51,8 +52,17 @@ export async function chooseSize(widget, s, pi, env) {
     const stage = h("div", { class: "as-stage" });
     const note = h("p", { class: "as-note" });
     let preview = null;
+    let timer = 0;
+    // Held on a step arrow, sizes go by fast: the widget is run at the one it stops on.
+    const custom = customSize({ limits, onPick(cols, rows) {
+      picked = choices.find((c) => c.cols === cols && c.rows === rows) || { cols, rows };
+      clearTimeout(timer);
+      timer = setTimeout(draw, 200);
+    } });
 
     const draw = () => {
+      clearTimeout(timer);
+      custom?.set(picked.cols, picked.rows, !choices.includes(picked));
       list.replaceChildren(...choices.map((c) => {
         const b = h("button", { type: "button", role: "radio", "aria-checked": String(c === picked), title: t("{cols} of 24 cells × {rows} rows", { cols: c.cols, rows: c.rows }) },
           h("span", {}, c.name ? `${c.name} ${c.cols}×${c.rows}` : `${c.cols}×${c.rows}`), h("small", {}, c.tier));
@@ -72,14 +82,17 @@ export async function chooseSize(widget, s, pi, env) {
       stage.replaceChildren();
       if (!lab) return;
       preview = previewCard(lab, { variant, cols: picked.cols, rows: picked.rows, cell, reload: Date.now() }, env.lab);
-      // Laid out at its real size and scaled down to the stage, as in the lab.
-      const k = Math.min(1, 360 / preview.px[0], 300 / preview.px[1]);
+      // Laid out at its real size and scaled down to the stage (360 px, 12 of padding a side).
+      const k = Math.min(1, 336 / preview.px[0], 300 / preview.px[1]);
       preview.card.style.transform = `scale(${k})`;
       preview.card.style.transformOrigin = "0 0";
       stage.append(h("div", { style: `width:${Math.ceil(preview.px[0] * k)}px;height:${Math.ceil(preview.px[1] * k)}px;overflow:hidden` }, preview.card));
     };
 
     const finish = (ok) => {
+      // Enter in a size box adds it at what is typed there.
+      if (ok) custom?.commit();
+      clearTimeout(timer);
       preview?.destroy();
       removeEventListener("keydown", onKey, true);
       scrim.remove();
@@ -99,7 +112,7 @@ export async function chooseSize(widget, s, pi, env) {
       h("header", { class: "wp-head" }, h("b", {}, manifest?.name || widget.plugin), h("span", { class: "wp-route" }, t("· Size")),
         h("span", { class: "wp-plugin" }, t("on a page 24 cells across")),
         h("button", { class: "ibtn", title: t("Back (Esc)"), onclick: () => finish(false) }, "✕")),
-      h("div", { class: "as-body" }, h("div", { class: "as-left" }, list, note), stage),
+      h("div", { class: "as-body" }, h("div", { class: "as-left" }, list, custom?.el, note), stage),
       h("footer", { class: "as-foot" },
         h("button", { class: "btn", onclick: () => finish(false) }, t("Back")),
         h("button", { class: "btn primary", onclick: () => finish(true) }, t("Add widget"))));

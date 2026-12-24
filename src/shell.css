@@ -477,6 +477,10 @@ select.f-input:disabled{opacity:.5;cursor:default}
 .f-sizes button.now:not([aria-checked="true"]){border-style:dashed;border-color:color-mix(in srgb,var(--accent) 60%,var(--border));color:var(--text)}
 .f-now{margin:-2px 0 10px;font-size:12.5px;color:var(--dim)}
 .f-now b{color:var(--text);font-weight:600}
+/* A size typed in cells × rows (custom-size.js); accented while the size is none of the tiles. */
+.f-size-in{display:flex;align-items:center;gap:6px;color:var(--dim)}
+.f-size-in .f-input{width:64px}
+.f-size-in.on .f-input{border-color:var(--accent)}
 .f-checks{display:flex;flex-wrap:wrap;gap:4px 14px;font-size:13px}
 .f-checks input{accent-color:var(--accent)}
 .f-list{display:flex;flex-direction:column;gap:6px}

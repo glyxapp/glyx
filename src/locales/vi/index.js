@@ -15,6 +15,7 @@ import pluginDetail from "./plugin-detail.js";
 import pet from "./pet.js";
 import config from "./config.js";
 import contextMenu from "./context-menu.js";
+import customSize from "./custom-size.js";
 import dataBackups from "./data-backups.js";
 import dataOverview from "./data-overview.js";
 import dataSeals from "./data-seals.js";
@@ -90,6 +91,7 @@ export default Object.assign(
   pet,
   config,
   contextMenu,
+  customSize,
   dataBackups,
   dataOverview,
   dataSeals,
