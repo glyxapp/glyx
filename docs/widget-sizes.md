@@ -101,6 +101,8 @@ Widget chỉ cần thiết kế cho các ô của bảng 3.1 mà nó hỗ trợ.
 
 Chiều cao 6 và 12 (1½ và 3 ô gốc) không phải bậc. Chúng vẫn kéo tới được, nhưng mặc định, preset và trang mẫu không dùng, vì một số 6 đứng một mình trong cột sẽ để lệch 2 hàng. Nếu thật sự cần (một danh sách dài hơn chút), dùng chúng theo cặp: 6 + 6 + 4, 12 + 4.
 
+Một widget có bố cục riêng cho cao 6 thì khai được 6×6 và 12×6 trong `shapes` (Weather). Cả hai vẫn thuộc lớp `short`; trang phân biệt chúng với 6×4, 12×4 bằng `@container page (min-height: …)`.
+
 ### 3.6 Ba bố cục chính
 
 Trong các dạng của mình, mỗi widget chọn ba bố cục chính, khai báo trong `size.layouts`:
@@ -138,7 +140,7 @@ Phần host đã làm (mục 4.1–4.7); manifest của các plugin chưa khai b
 }
 ```
 
-`shapes` là các dạng trong bảng 3.1 mà plugin có bố cục riêng. Variant đặt riêng trong `variants.<tên>.size.shapes`. `min` / `max` không ghi thì là hộp bao của `shapes`; ghi thì thắng (`plugins.rs size_limits`, `grid.js sizeLimits`). Rust kiểm tra mỗi dạng là dạng của bậc (`plugins.rs tier_shape`: 3, 6, 12, 24 ô × 2, 4, 8, 16 hàng, rộng 3 chỉ cao 2 hoặc 4) và báo lỗi manifest khi tìm thấy plugin. Bridge gửi `shapes` cùng `minSize` / `maxSize` cho shell.
+`shapes` là các dạng trong bảng 3.1 mà plugin có bố cục riêng. Variant đặt riêng trong `variants.<tên>.size.shapes`. `min` / `max` không ghi thì là hộp bao của `shapes`; ghi thì thắng (`plugins.rs size_limits`, `grid.js sizeLimits`). Rust kiểm tra mỗi dạng là dạng của bậc (`plugins.rs tier_shape`: 3, 6, 12, 24 ô × 2, 4, 8, 16 hàng, rộng 3 chỉ cao 2 hoặc 4; thêm hai nửa bậc 6×6 và 12×6, §3.5) và báo lỗi manifest khi tìm thấy plugin. Bridge gửi `shapes` cùng `minSize` / `maxSize` cho shell.
 
 ### 4.2 SDK
 
@@ -258,9 +260,11 @@ Variant `full`, `week`, `compact` nên gộp thành một bố cục theo cỡ: 
 | 3×4 tiny · vuông | icon, nhiệt độ 36 px, cao / thấp |
 | 6×2 tiny | icon, nhiệt độ, nơi |
 | 6×4 small | icon 48 + nhiệt 40 px + nơi, trạng thái, cao/thấp; hàng 4 giờ tới |
+| 6×6 nửa bậc | như 6×4, thêm 3 ô số liệu (mưa, độ ẩm, gió) và đủ 7 cột giờ |
 | 12×2 small · dải | một dòng: icon, nhiệt, nơi, cao/thấp, mưa % |
 | **6×8** medium · đứng | như ảnh chụp hiện tại: hiện tại, 6 ô số liệu 2×3, 6 giờ tới, ghi công Open-Meteo |
 | 12×4 medium · ngang | hiện tại bên trái, 7 ngày bên phải |
+| 12×6 nửa bậc | hiện tại và 6 ô số liệu ở trên; giờ tới và 7 ngày ở dưới |
 | 24×2 medium · băng | hiện tại + 12 giờ tới trên một dòng |
 | 12×8 large | hiện tại + số liệu bên trái; bên phải biểu đồ nhiệt / mưa 12 giờ và 7 ngày |
 | 24×4 large · dải | hiện tại, 12 giờ, 7 ngày nằm ngang thành ba khối |

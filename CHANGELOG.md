@@ -10,6 +10,11 @@ All notable changes to Glyx. The release workflow publishes the section of a ver
 - With *Auto-hide the title bar* on, those buttons are smaller and sit midway between the window's edge and the first row of cards. When the title bar comes down they are level with its other buttons, on the same ground, where they stood higher on a patch of their own; and going to them from the title bar no longer makes it slide away.
 - The ✕ in the light Liquid skin, pointed at, and the + of *Add widget* in the Tết skin can be seen again: they had the colour of what is behind them.
 
+### Widgets and apps
+
+- *Weather* has details: click the card, or *Details* in its title bar, for ten days ahead. Each day has a chart by the hour of temperature, rain, wind or UV, and its figures, with visibility, pressure and dew point. Clicking a day on the card opens the details at that day.
+- *Weather* has two more sizes, 6×6 and 12×6.
+
 ## [1.9.3] - 2026-12-24
 
 ### Dashboard

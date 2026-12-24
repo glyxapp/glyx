@@ -1,9 +1,9 @@
 {
   "id": "glyx.weather",
   "name": { "en": "Weather", "vi": "Thời tiết" },
-  "version": "0.3.0",
+  "version": "0.4.0",
   "apiVersion": 2,
-  "description": { "en": "Current conditions, the next 12 hours and a 7-day forecast from Open-Meteo (no API key)", "vi": "Thời tiết hiện tại, 12 giờ tới và dự báo 7 ngày từ Open-Meteo (không cần API key)" },
+  "description": { "en": "Current conditions, the next 12 hours and a 7-day forecast from Open-Meteo (no API key); its details show 10 days, hour by hour", "vi": "Thời tiết hiện tại, 12 giờ tới và dự báo 7 ngày từ Open-Meteo (không cần API key); trang chi tiết có 10 ngày, theo từng giờ" },
   "summary": { "en": "Weather now, the next 12 hours and 7 days ahead", "vi": "Thời tiết bây giờ, 12 giờ tới và 7 ngày tới" },
   "icon": "cloud-sun",
   "category": "data",
@@ -22,7 +22,7 @@
   "obsolete": ["@cache/*/forecast"],
   "size": {
     "defaultHeight": 250,
-    "shapes": ["3x2", "3x4", "6x2", "12x2", "6x4", "6x8", "6x16", "12x4", "12x8", "24x4"],
+    "shapes": ["3x2", "3x4", "6x2", "12x2", "6x4", "6x6", "6x8", "6x16", "12x4", "12x6", "12x8", "24x4"],
     "layouts": { "standard": "6x8", "medium": "6x4", "minimal": "3x2" },
     "default": "6x8",
     "adaptive": true
@@ -60,6 +60,9 @@
       }
     }
   },
+  "actions": {
+    "detail": { "kind": "button", "label": { "en": "Details", "vi": "Chi tiết" }, "icon": "⤢", "panel": "detail" }
+  },
   "variants": {
     "full": {
       "label": { "en": "Full", "vi": "Đầy đủ" },
@@ -68,7 +71,7 @@
     "week": {
       "label": { "en": "Week", "vi": "Tuần" },
       "description": { "en": "Today plus a 7-day forecast", "vi": "Hôm nay và dự báo 7 ngày" },
-      "size": { "shapes": ["6x8", "12x4", "12x8", "24x4"], "layouts": { "standard": "12x8", "medium": "12x4" } }
+      "size": { "shapes": ["6x6", "6x8", "12x4", "12x6", "12x8", "24x4"], "layouts": { "standard": "12x8", "medium": "12x4" } }
     },
     "compact": {
       "label": { "en": "Compact", "vi": "Gọn" },

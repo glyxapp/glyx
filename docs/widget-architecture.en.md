@@ -311,7 +311,7 @@ For each widget: the parts (by role), actions, input, state, panel, and a summar
 
 - **Parts:** glance (temperature + icon) · hero (icon, temperature, place, condition) · detail (H/L, rain, humidity, wind, UV, sunrise/sunset) · series (next hours) · collection (7 days) · footer (Open-Meteo, required by CC BY).
 - **Actions:** switch units °C / °F (`choice`, `config: units`, in ⋯). Change city: `button`, `panel: "search"`.
-- **Panel:** `search` (find a city, writes `config.location`); `detail` (one day: 24-hour chart, rain, wind).
+- **Panel:** `search` (find a city, writes `config.location`); `detail` **[done, 0.4]** (`plugins/glyx.weather/detail.js`): 10 days to pick from; the picked one has a chart by the hour (temperature, rain, wind, UV) and 8 figure tiles. Opened by the *Details* button or a click on the card; a click on a day of the card opens it at that day. The extra figures load only while the panel is open (source `detail`).
 - **Ladder:** temperature → + place → + H/L and 4 hours → + figures, 6 hours → + 7 days → 12-hour chart + 7 days.
 - **Merging variants:** `compact`, `full`, `week` become one layout by size; keep the old variant names to read an old `glyx.yml` (mapped to the nearest `shapes`).
 
@@ -811,7 +811,7 @@ Every built-in plugin now declares `size.shapes` (variants with their own shapes
 
 | Plugin | Shapes | Layout |
 |---|---|---|
-| Weather (Full) | 3×2, 3×4, 6×2, 12×2, 6×4, 6×8, 6×16, 12×4, 12×8, 24×4 | 1 line and mini: glance (label). 6×4 current + 4 hours; 6×8 + figures, 7 hours; 6×16 + 7 days; 12×4 current │ 7 days across; 12×8 current, figures, hours on the left, 7 days + credit on the right; 24×4 current │ hours │ 7 days. The Open-Meteo credit becomes a tooltip at low sizes. Week, Compact stay variants with their own shapes. |
+| Weather (Full) | 3×2, 3×4, 6×2, 12×2, 6×4, 6×6, 6×8, 6×16, 12×4, 12×6, 12×8, 24×4 | 1 line and mini: glance (label). 6×4 current + 4 hours; 6×8 + figures, 7 hours; 6×16 + 7 days; 12×4 current │ 7 days across; 12×8 current, figures, hours on the left, 7 days + credit on the right; 24×4 current │ hours │ 7 days. The Open-Meteo credit becomes a tooltip at low sizes. Week, Compact stay variants with their own shapes. |
 | Calendar | Month 3×2, 6×2, 12×2, 6×8, 6×16, 12×8; Week 6×2, 12×2, 12×4, 24×4; Day 3×2, 3×4, 6×2, 6×4, 6×8 | Calendar calls `host.glance` (date, lunar date, next event) for the 1-line and mini sizes. Month 6×8 only the month calendar, 6×16 adds the day sheet and upcoming, 12×8 month │ day sheet + upcoming; Week wide: week │ upcoming; Day 6×4 a compact calendar sheet. |
 | Markets | List 3×2 … 24×8; Cards 12×4, 12×8, 12×16, 24×8 | Small sizes: glance (first symbol). Low Cards: lower card charts; the "as of" line is a `footer`, dropped when room is short. |
 | To-do, Releases | 6×4, 6×8, 6×16, 12×4, 12×8 | half a page wide: two columns |

@@ -311,7 +311,7 @@ Mỗi widget: các phần (theo vai trò), hành động, nhập liệu, trạng
 
 - **Phần:** glance (nhiệt độ + icon) · hero (icon, nhiệt, nơi, trạng thái) · detail (H/L, mưa, độ ẩm, gió, UV, mọc/lặn) · series (giờ tới) · collection (7 ngày) · footer (Open-Meteo, bắt buộc theo CC BY).
 - **Hành động:** đổi đơn vị °C / °F (`choice`, `config: units`, trong ⋯). Đổi thành phố: `button`, `panel: "search"`.
-- **Panel:** `search` (tìm thành phố, ghi `config.location`); `detail` (một ngày: biểu đồ 24 giờ, mưa, gió).
+- **Panel:** `search` (tìm thành phố, ghi `config.location`); `detail` **[xong, 0.4]** (`plugins/glyx.weather/detail.js`): 10 ngày để chọn; ngày đang chọn có biểu đồ theo giờ (nhiệt độ, mưa, gió, UV) và 8 ô số liệu. Mở bằng nút *Chi tiết* hoặc bấm vào thẻ; bấm một ngày trên thẻ thì mở đúng ngày đó. Số liệu thêm chỉ tải khi panel mở (nguồn `detail`).
 - **Thang:** nhiệt độ → + nơi → + H/L và 4 giờ → + số liệu, 6 giờ → + 7 ngày → biểu đồ 12 giờ + 7 ngày.
 - **Gộp variant:** `compact`, `full`, `week` thành một bố cục theo cỡ; giữ tên variant cũ để đọc `glyx.yml` cũ (map sang `shapes` gần nhất).
 
@@ -811,7 +811,7 @@ Mọi plugin có sẵn giờ khai báo `size.shapes` (variant có dạng riêng)
 
 | Plugin | Dạng | Bố cục |
 |---|---|---|
-| Weather (Full) | 3×2, 3×4, 6×2, 12×2, 6×4, 6×8, 6×16, 12×4, 12×8, 24×4 | 1 dòng và mini: glance (label). 6×4 hiện tại + 4 giờ; 6×8 + số liệu, 7 giờ; 6×16 + 7 ngày; 12×4 hiện tại │ 7 ngày nằm ngang; 12×8 hiện tại, số liệu, giờ bên trái, 7 ngày + ghi công bên phải; 24×4 hiện tại │ giờ │ 7 ngày. Ghi công Open-Meteo thành tooltip ở cỡ thấp. Week, Compact giữ variant với dạng riêng. |
+| Weather (Full) | 3×2, 3×4, 6×2, 12×2, 6×4, 6×6, 6×8, 6×16, 12×4, 12×6, 12×8, 24×4 | 1 dòng và mini: glance (label). 6×4 hiện tại + 4 giờ; 6×8 + số liệu, 7 giờ; 6×16 + 7 ngày; 12×4 hiện tại │ 7 ngày nằm ngang; 12×8 hiện tại, số liệu, giờ bên trái, 7 ngày + ghi công bên phải; 24×4 hiện tại │ giờ │ 7 ngày. Ghi công Open-Meteo thành tooltip ở cỡ thấp. Week, Compact giữ variant với dạng riêng. |
 | Calendar | Month 3×2, 6×2, 12×2, 6×8, 6×16, 12×8; Week 6×2, 12×2, 12×4, 24×4; Day 3×2, 3×4, 6×2, 6×4, 6×8 | Calendar gọi `host.glance` (ngày, ngày âm, sự kiện gần nhất) cho cỡ 1 dòng và mini. Month 6×8 chỉ lịch tháng, 6×16 thêm tờ ngày và sắp tới, 12×8 tháng │ tờ ngày + sắp tới; Week rộng: tuần │ sắp tới; Day 6×4 tờ lịch gọn. |
 | Markets | List 3×2 … 24×8; Cards 12×4, 12×8, 12×16, 24×8 | Cỡ nhỏ: glance (mã đầu). Cards thấp: biểu đồ thẻ thấp hơn; dòng "as of" là `footer`, bỏ được khi thiếu chỗ. |
 | To-do, Releases | 6×4, 6×8, 6×16, 12×4, 12×8 | rộng nửa trang: hai cột |

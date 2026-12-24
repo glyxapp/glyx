@@ -101,6 +101,8 @@ A widget only needs designs for the cells of table 3.1 it supports. Off-tier siz
 
 Heights 6 and 12 (1½ and 3 base cells) are not tiers. They can still be dragged to, but defaults, presets and sample pages do not use them, because a single 6 alone in a column leaves a 2-row offset. If really needed (a slightly longer list), use them in pairs: 6 + 6 + 4, 12 + 4.
 
+A widget with a layout of its own for height 6 may declare 6×6 and 12×6 in `shapes` (Weather). Both stay in the `short` class; the page tells them from 6×4 and 12×4 with `@container page (min-height: …)`.
+
 ### 3.6 Three main layouts
 
 Among its shapes, each widget picks three main layouts, declared in `size.layouts`:
@@ -138,7 +140,7 @@ The host part is done (sections 4.1–4.7); the plugins' manifests do not declar
 }
 ```
 
-`shapes` are the shapes of table 3.1 for which the plugin has its own layout. A variant sets its own in `variants.<name>.size.shapes`. If `min` / `max` are not given, they are the bounding box of `shapes`; if given, they win (`plugins.rs size_limits`, `grid.js sizeLimits`). Rust checks each shape is a tier shape (`plugins.rs tier_shape`: 3, 6, 12, 24 cells × 2, 4, 8, 16 rows, width 3 only at height 2 or 4) and reports a manifest error when it finds the plugin. The bridge sends `shapes` together with `minSize` / `maxSize` to the shell.
+`shapes` are the shapes of table 3.1 for which the plugin has its own layout. A variant sets its own in `variants.<name>.size.shapes`. If `min` / `max` are not given, they are the bounding box of `shapes`; if given, they win (`plugins.rs size_limits`, `grid.js sizeLimits`). Rust checks each shape is a tier shape (`plugins.rs tier_shape`: 3, 6, 12, 24 cells × 2, 4, 8, 16 rows, width 3 only at height 2 or 4; plus the two half tiers 6×6 and 12×6, §3.5) and reports a manifest error when it finds the plugin. The bridge sends `shapes` together with `minSize` / `maxSize` to the shell.
 
 ### 4.2 SDK
 
@@ -258,9 +260,11 @@ Variants `full`, `week`, `compact` should merge into one layout by size: `compac
 | 3×4 tiny · square | icon, temperature at 36 px, high / low |
 | 6×2 tiny | icon, temperature, place |
 | 6×4 small | 48 icon + 40 px temperature + place, condition, high/low; a row of the next 4 hours |
+| 6×6 half tier | as 6×4, plus 3 figure tiles (rain, humidity, wind) and all 7 hour columns |
 | 12×2 small · strip | one line: icon, temperature, place, high/low, rain % |
 | **6×8** medium · upright | as in the current screenshot: now, 6 figure tiles 2×3, the next 6 hours, Open-Meteo credit |
 | 12×4 medium · wide | now on the left, 7 days on the right |
+| 12×6 half tier | now and the 6 figure tiles on top; the next hours and 7 days below |
 | 24×2 medium · banner | now + the next 12 hours on one line |
 | 12×8 large | now + figures on the left; on the right a 12-hour and 7-day temperature / rain chart |
 | 24×4 large · strip | now, 12 hours, 7 days laid out horizontally as three blocks |

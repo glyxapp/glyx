@@ -308,6 +308,8 @@ function daily(w, from) {
       el("div", "range", range),
       el("b", "", round(max)),
       el("span", "cw", condition(w.daily.weather_code[i])));
+    // Which day a click opens the details at.
+    li.dataset.date = day;
     // The high as the height of the tint when the days are columns, like the hours.
     li.style.setProperty("--t", ((max - lo) / span).toFixed(2));
     return li;
@@ -336,8 +338,15 @@ for (const id of ["hours", "days"]) sized.observe(document.getElementById(id));
 // The hour of the place drawn last (nowIn().key): the minute tick draws again only when it moved.
 let drawnKey = "";
 
-/** Where the forecast is from and in which units, then the forecast itself. */
-async function forecast({ config: cfg, fetchJson }) {
+// What the details ask for besides the card's (detail.js), and for how many days.
+const MORE = {
+  hourly: "precipitation,wind_gusts_10m,wind_direction_10m,uv_index,visibility,dew_point_2m,pressure_msl",
+  daily: "precipitation_sum,wind_speed_10m_max,wind_gusts_10m_max,wind_direction_10m_dominant,daylight_duration",
+  days: "10",
+};
+
+/** Where the forecast is from and in which units, then the forecast itself; with `more` (MORE), the details'. */
+async function forecast({ config: cfg, fetchJson }, more = null) {
   const place = await locate(cfg, fetchJson);
   const imperial = cfg.units === "fahrenheit";
   const q = new URLSearchParams({
@@ -346,12 +355,14 @@ async function forecast({ config: cfg, fetchJson }) {
     current: "temperature_2m,apparent_temperature,relative_humidity_2m,weather_code,wind_speed_10m,is_day",
     // Feels-like, humidity and wind by the hour too: once the reading is an hour old, now is
     // this hour's forecast (conditions()).
-    hourly: "temperature_2m,weather_code,precipitation_probability,is_day,apparent_temperature,relative_humidity_2m,wind_speed_10m",
-    daily: "weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max,sunrise,sunset,uv_index_max",
+    hourly: ["temperature_2m,weather_code,precipitation_probability,is_day,apparent_temperature,relative_humidity_2m,wind_speed_10m", more?.hourly].filter(Boolean).join(),
+    daily: ["weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max,sunrise,sunset,uv_index_max", more?.daily].filter(Boolean).join(),
     timezone: "auto",
-    forecast_days: "7",
+    forecast_days: more?.days ?? "7",
     temperature_unit: imperial ? "fahrenheit" : "celsius",
     wind_speed_unit: imperial ? "mph" : "kmh",
+    // Rain in inches, and visibility in feet with it.
+    ...(more && imperial ? { precipitation_unit: "inch" } : {}),
   });
   const w = await fetchJson(`https://api.open-meteo.com/v1/forecast?${q}`, { cacheTtl: "15m" });
   return { place, imperial, w };
@@ -366,25 +377,33 @@ function covers(w, now) {
   return n.hour >= 0 && n.hour < w.hourly.time.length - 1;
 }
 
+const placeKey = (c) => [c.location || null, c.latitude ?? null, c.longitude ?? null, c.units || "celsius"];
+const valid = ({ w }, { now }) => covers(w, now.getTime());
+
 host.widget({
   // Every 30 minutes (manifest refresh). A forecast is kept a week for when loads fail, and
   // drawn as long as it reaches the hour.
-  source: {
-    key: (c) => [c.location || null, c.latitude ?? null, c.longitude ?? null, c.units || "celsius"],
-    load: forecast,
-    keep: "7d",
-    valid: ({ w }, { now }) => covers(w, now.getTime()),
+  sources: {
+    // "main", as a widget's one source is called: the forecasts kept before there were details
+    // are still found. The panel has it too, to draw at once (and offline) what the card shows.
+    main: { key: placeKey, load: (ctx) => forecast(ctx), keep: "7d", valid },
+    // The details' (the panel): more days and figures, asked for only once it is open.
+    detail: { key: (c, { route }) => (route ? placeKey(c) : null), load: (ctx) => forecast(ctx, MORE), keep: "1d", valid },
   },
   // The hours move on with the clock between refreshes (and the day at midnight); at an hour old
   // the reading gives way to the forecast for now.
   tick: "minute",
-  render({ data, changed, now, first }) {
+  render({ data: card, sources, mode, route, changed, now, first }) {
     if (first) texts();
+    const data = mode === "panel" ? [sources.detail.data, card].find((d) => d && covers(d.w, now.getTime())) : card;
     if (!data || !covers(data.w, now.getTime())) return;
     // The minute tick draws again only when the place's hour moved; a load starting or ending
     // changes nothing drawn.
-    if (changed.every((c) => c === "now" || c === "status") && nowIn(data.w, now.getTime()).key === drawnKey) return;
-    draw(data, now.getTime());
+    const { key } = nowIn(data.w, now.getTime());
+    if (changed.every((c) => c === "now" || c === "status" || (mode === "panel" && c === "size")) && key === drawnKey) return;
+    drawnKey = key;
+    if (mode === "panel") WeatherDetail.draw(data, now.getTime(), route);
+    else draw(data, now.getTime());
   },
   glance: ({ data, now }) => {
     const shown = data && covers(data.w, now.getTime());
@@ -429,7 +448,6 @@ function glanceOf(data, ms) {
 function draw(data, ms) {
   const { place, imperial, w } = data;
   const { now, c, d0, cond, desc, hi, lo, rainToday } = today(data, ms);
-  drawnKey = now.key;
   const wind = fmt("num", { style: "unit", unit: imperial ? "mile-per-hour" : "kilometer-per-hour", maximumFractionDigits: 0 }).format(c.wind_speed_10m);
   const credit = T("credit");
 
@@ -479,3 +497,13 @@ function draw(data, ms) {
   host.fit();
   fitNames();
 }
+
+// A click on the card opens its details, on a day at that day. The title bar's Details button
+// does the same for the keyboard.
+document.addEventListener("click", (e) => {
+  if (host.mode !== "card" || e.defaultPrevented || !(e.target instanceof Element) || e.target.closest("a,button")) return;
+  // Text just selected is a drag that ended, not a click.
+  if (String(getSelection() ?? "")) return;
+  const date = e.target.closest("#days li")?.dataset.date;
+  host.openPanel?.("detail", date ? { date } : null);
+});

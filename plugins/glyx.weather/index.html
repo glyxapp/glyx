@@ -4,6 +4,9 @@
 <meta charset="utf-8">
 <link rel="stylesheet" href="/_sdk/glyx-sdk.css">
 <style>
+  /* The page is a size container: a query on its height tells a card of 6 rows from one of 4,
+     which are one height class. */
+  html{container:page/size}
   /* Cool to warm for temperatures, from theme colours that read in dark and light alike (the
      theme's --warn is a dark olive in light), blended in oklab so the middle is not grey;
      --wx-hot is that warmth dark enough for text. */
@@ -268,8 +271,83 @@
     html[data-variant="week"]:is([data-w="half"],[data-w="full"])[data-h="short"] .days small{grid-area:rain;font-size:clamp(10.5px,1.5cqw,11.5px)}
   }
 
+  /* Six rows (6×6, 12×6): the short class with room for more than its four rows. Narrow, seven
+     hours and the first three numbers under now; half wide, now and the numbers over the hours
+     and the week. Week: the list of days, or their columns under now and the numbers. */
+  @container page (min-height:222px){
+    html[data-variant="full"][data-w="narrow"][data-h="short"] .stats{display:grid}
+    html[data-variant="full"][data-w="narrow"][data-h="short"] .stat:nth-child(n+4){display:none}
+    html[data-variant="full"][data-w="narrow"][data-h="short"] .hours{grid-template-columns:repeat(7,1fr);margin-top:9px;flex:1 1 auto}
+    html[data-variant="full"][data-w="narrow"][data-h="short"] .h{justify-content:space-evenly}
+    html[data-variant="full"][data-w="narrow"][data-h="short"] .h:nth-child(n+5){display:flex}
+    html[data-variant="full"][data-w="narrow"][data-h="short"] .h .rain{display:block}
+    html[data-variant="full"][data-w="narrow"][data-h="short"] .h .ic{font-size:17px}
+    html[data-variant="full"][data-w="half"][data-h="short"] body{grid-template-columns:minmax(0,1fr) minmax(0,1fr);grid-template-rows:auto minmax(0,1fr);row-gap:10px;grid-template-areas:"now stats" "hours days"}
+    html[data-variant="full"][data-w="half"][data-h="short"] .now .txt{max-width:none}
+    html[data-variant="full"][data-w="half"][data-h="short"] :is(.stats,.hours){display:grid}
+    html[data-variant="week"][data-w="half"][data-h="short"] body{grid-template-columns:minmax(0,1fr) auto;grid-template-rows:auto minmax(0,1fr);row-gap:10px;grid-template-areas:"now stats" "days days"}
+    html[data-variant="week"][data-w="half"][data-h="short"] .stats{display:grid}
+    html[data-variant="week"][data-w="half"][data-h="short"] .now .txt{max-width:none}
+    /* Tall enough for the day's range upright, as in the taller card: not the small cards of 24×4,
+       whose range has no width here. */
+    html[data-variant="week"][data-w="half"][data-h="short"] .days{container-type:normal}
+    html[data-variant="week"][data-w="half"][data-h="short"] .days .range{display:block}
+    /* All seven days in the list. */
+    html[data-variant="week"][data-w="narrow"][data-h="short"] .days{margin-top:6px}
+    html[data-variant="week"][data-w="narrow"][data-h="short"] .days li{padding:1px 0;line-height:1.3}
+  }
+
   /* Compact, should it be given more than a line: the conditions alone. */
   html[data-variant="compact"] :is(.stats,.hours,.chart,.days){display:none!important}
+
+  /* A click on the card opens its details (main.js). */
+  html[data-mode="card"] body{cursor:pointer}
+  html[data-mode="card"] .days li:hover{background-color:var(--hover)}
+
+  /* The details (detail.js), the widget's panel: the card is not drawn there, and the panel's own
+     size class lays nothing out. */
+  html:not([data-mode="panel"]) #panel{display:none}
+  html[data-mode="panel"]{container-type:normal}
+  html[data-mode="panel"] body > :not(#panel){display:none!important}
+  html[data-mode="panel"] body{display:block!important;padding:14px 18px 16px!important}
+  #panel{display:flex;flex-direction:column;gap:14px}
+  #panel .ic{line-height:1.2}
+  .wd-head{display:flex;align-items:center;gap:14px;min-width:0}
+  .wd-head > .ic{font-size:46px;line-height:1;flex:none}
+  .wd-temp{flex:none;font-size:46px;font-family:var(--display);font-weight:var(--display-weight);line-height:1;letter-spacing:var(--display-track);font-variant-numeric:tabular-nums;color:var(--hero-color,currentColor);text-shadow:var(--glow,var(--text-shadow,none))}
+  .wd-what{min-width:0;font-size:13px;line-height:1.4;color:var(--dim)}
+  .wd-what h2{margin:0;font-size:17px;font-weight:650;line-height:1.3;color:var(--text)}
+  .wd-range b{font-weight:500;color:var(--text);font-variant-numeric:tabular-nums}
+  /* The days: as wide as they need, and a row to scroll in a narrow window. */
+  .wd-days{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(62px,1fr);gap:4px;overflow-x:auto;scrollbar-width:thin}
+  .wd-day{display:flex;flex-direction:column;align-items:center;gap:1px;min-width:0;padding:7px 2px 5px;border:0;border-radius:var(--r);background:none;color:var(--text);font:inherit;font-size:12.5px;line-height:1.3;cursor:pointer;white-space:nowrap}
+  .wd-day:hover{background:var(--hover)}
+  .wd-day[aria-pressed="true"]{background:var(--surface-2);box-shadow:inset 0 0 0 1px var(--border)}
+  .wd-day:focus-visible{outline:2px solid var(--accent);outline-offset:-2px}
+  .wd-day > b{font-weight:600}
+  .wd-day small{font-size:11px;color:var(--faint)}
+  .wd-day .ic{font-size:20px}
+  .wd-day .hl{font-variant-numeric:tabular-nums}
+  .wd-day .hl b{font-weight:500}
+  .wd-day .hl span{color:var(--dim)}
+  #panel .wet{min-height:1.3em;color:var(--accent);font-variant-numeric:tabular-nums}
+  .wd-sec{display:flex;flex-direction:column;gap:8px;min-width:0}
+  .wd-bar{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:6px 12px}
+  .wd-strip{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));text-align:center}
+  .wd-strip > div{display:flex;flex-direction:column;align-items:center;min-width:0;line-height:1.3}
+  .wd-strip small{font-size:11px;color:var(--faint);white-space:nowrap}
+  .wd-strip .ic{font-size:18px}
+  .wd-strip b{font-size:12.5px;font-weight:500;font-variant-numeric:tabular-nums}
+  /* As tall whatever it shows, so the figures under it stay put. */
+  .wd-plot{min-height:214px}
+  .wd-axis{display:flex;justify-content:space-between;padding:0 12px 0 48px;font-size:10.5px;color:var(--faint)}
+  .wd-none{margin:0;padding:24px 0;text-align:center;font-size:13px;color:var(--dim)}
+  #panel .g-kpis{grid-template-columns:repeat(auto-fit,minmax(min(140px,100%),1fr))}
+  .wd-sec .g-kpi > b.wet{color:var(--accent)}
+  .wd-sec .g-kpi > b.warn{color:var(--wx-hot)}
+  .wd-sec .g-kpi > b.err{color:var(--err)}
+  .wd-foot{display:flex;flex-wrap:wrap;justify-content:space-between;gap:4px 12px;font-size:11px;color:var(--faint)}
+  .wd-foot a:hover{color:var(--accent)}
 </style>
 </head>
 <body>
@@ -303,7 +381,10 @@
 <!-- Open-Meteo's data is CC BY 4.0, which asks for this credit. Where it has no room, now's
      tooltip carries it. -->
 <div class="credit" data-part="footer" data-min-w="narrow" data-min-h="tall"><a href="https://open-meteo.com/" data-t="credit">Weather data by Open-Meteo.com</a></div>
+<section id="panel"></section>
 <script src="/_sdk/glyx-sdk.js"></script>
+<script src="/_sdk/glyx-charts.js"></script>
+<script src="detail.js"></script>
 <script src="main.js"></script>
 </body>
 </html>

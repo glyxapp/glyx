@@ -999,7 +999,7 @@ impl Manifest {
         for (at, list) in shapes {
             for s in list {
                 if s.as_str().and_then(tier_shape).is_none() {
-                    out.push(format!("{at}.shapes: {s} is not a size-tier shape (3, 6, 12 or 24 cells by 2, 4, 8 or 16 rows; 3 cells only 2 or 4 rows tall)"));
+                    out.push(format!("{at}.shapes: {s} is not a size-tier shape (3, 6, 12 or 24 cells by 2, 4, 8 or 16 rows; 3 cells only 2 or 4 rows tall; also 6x6 and 12x6)"));
                 }
             }
         }
@@ -1363,10 +1363,11 @@ pub fn grid_size(s: &str) -> Option<(u32, u32)> {
 }
 
 /// A shape of the size tiers (docs/widget-sizes.md §3): 3, 6, 12 or 24 cells wide and 2, 4, 8
-/// or 16 rows tall, where 3 cells is only 2 or 4 rows tall.
+/// or 16 rows tall, where 3 cells is only 2 or 4 rows tall; and the half tiers 6x6 and 12x6 (§3.5).
 pub fn tier_shape(s: &str) -> Option<(u32, u32)> {
     let (c, r) = grid_size(s)?;
-    ([3, 6, 12, 24].contains(&c) && [2, 4, 8, 16].contains(&r) && !(c == 3 && r > 4)).then_some((c, r))
+    let tier = [3, 6, 12, 24].contains(&c) && [2, 4, 8, 16].contains(&r) && !(c == 3 && r > 4);
+    (tier || matches!((c, r), (6 | 12, 6))).then_some((c, r))
 }
 
 /// An installed package. Cheap to clone: every `plugin_call` takes its own (state.rs `resolve`),
@@ -1681,7 +1682,11 @@ mod tests {
         assert_eq!(tier_shape("24x16"), Some((24, 16)));
         assert_eq!(tier_shape("3x8"), None);
         assert_eq!(tier_shape("8x4"), None);
-        assert_eq!(tier_shape("6x6"), None);
+        // The half tiers.
+        assert_eq!(tier_shape("6x6"), Some((6, 6)));
+        assert_eq!(tier_shape("12x6"), Some((12, 6)));
+        assert_eq!(tier_shape("3x6"), None);
+        assert_eq!(tier_shape("24x6"), None);
         let m: Manifest = serde_json::from_value(serde_json::json!({
             "id": "glyx.test", "name": "Test", "version": "1", "apiVersion": 1,
             "size": { "shapes": ["3x2", "6x4", "12x8"] },
@@ -1697,7 +1702,7 @@ mod tests {
         assert_eq!(m.size_limits(Some("b")), ((6, 8), (6, 8)));
         assert_eq!(m.size_limits(Some("c")), ((3, 2), (24, 16)));
         assert_eq!(m.shapes(Some("b")), [(6, 8)]);
-        assert_eq!(m.check_extras(), ["variants.b.size.shapes: \"7x3\" is not a size-tier shape (3, 6, 12 or 24 cells by 2, 4, 8 or 16 rows; 3 cells only 2 or 4 rows tall)"]);
+        assert_eq!(m.check_extras(), ["variants.b.size.shapes: \"7x3\" is not a size-tier shape (3, 6, 12 or 24 cells by 2, 4, 8 or 16 rows; 3 cells only 2 or 4 rows tall; also 6x6 and 12x6)"]);
     }
 
     #[test]
