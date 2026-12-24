@@ -4,6 +4,8 @@ All notable changes to Glyx. The release workflow publishes the section of a ver
 
 ## [Unreleased]
 
+## [1.9.3] - 2026-12-24
+
 ### Dashboard
 
 - A widget can have a size of your own: *Custom size*, under the sizes in its settings and in *Add widget*, takes any width and height in cells × rows within what the widget allows.
