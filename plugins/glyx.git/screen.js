@@ -550,7 +550,8 @@ const GitScreen = (() => {
    * (Local | Remote | Tags), so a branch here and the remote's of the same name are not taken one
    * for the other. It opens on the tab of the one checked; Enter takes the first, the arrows move
    * through them. `[find, tabs, list]` for a menu.
-   * `o`: `{ all, kinds, exclude, checked(x), pick(x) }`.
+   * `o`: `{ all, kinds, exclude, checked(x), pick(x), other(text) }`; `other` takes what is typed when
+   * it is a commit's id or no branch matches it (HEAD~2), from a row of its own.
    */
   function branchList(o) {
     const find = el("input", "gm-find");
@@ -612,11 +613,22 @@ const GitScreen = (() => {
         item.addEventListener("click", () => (U.closeMenu(), o.pick(x)));
         return item;
       });
+      const text = find.value.trim();
+      if (o.other && text && (/^[0-9a-f]{7,40}$/i.test(text) || !o.kinds.some((k) => hit(k).length))) {
+        const b = el("button", "g-mi", U.ico("commit"), el("span", "gm-l", T("useRef", { ref: text })), el("span", "gm-h", T("useRefHint")));
+        b.type = "button";
+        b.setAttribute("role", "menuitem");
+        b.addEventListener("click", () => (U.closeMenu(), o.other(text)));
+        rows.push(b);
+      }
       list.replaceChildren(...(rows.length ? rows : [el("div", "gm-none", T("noBranches"))]));
     };
     find.addEventListener("input", fill);
     find.addEventListener("keydown", (ev) => {
-      if (ev.key === "Enter") list.querySelector(".g-mi")?.click();
+      if (ev.key !== "Enter") return;
+      // Taken here: the key would go on to the button the pick gives the focus to, and open this again.
+      ev.preventDefault();
+      list.querySelector(".g-mi")?.click();
     });
     fill();
     return [find, tabs, list];
@@ -698,20 +710,24 @@ const GitScreen = (() => {
     name.spellcheck = false;
     name.autocomplete = "off";
     name.placeholder = "feature/…";
-    const base = el("input");
-    base.type = "text";
-    base.spellcheck = false;
-    base.autocomplete = "off";
-    base.value = base0;
-    base.setAttribute("list", "nb-refs");
-    const refs = el("datalist");
-    refs.id = "nb-refs";
-    for (const x of all) {
-      const o = el("option");
-      o.value = x.name;
-      o.label = T(x.kind === "tag" ? "tags" : x.kind);
-      refs.append(o);
-    }
+    // Based on: a field that opens the branches' own list, as every other place that picks one.
+    let ref = base0;
+    const base = el("button", "nb-b");
+    base.type = "button";
+    base.setAttribute("aria-haspopup", "menu");
+    const setBase = (r) => {
+      ref = r;
+      const x = all.find((y) => y.name === r);
+      const shown = /^[0-9a-f]{40}$/.test(r) ? r.slice(0, 7) : r;
+      base.replaceChildren(U.ico(x ? KIND_ICON[x.kind] : "commit"), el("span", "bp-l", shown), U.ico("chevron"));
+      base.title = r;
+      base.setAttribute("aria-label", `${T("basedOn")}: ${shown}`);
+    };
+    const picked = (r) => (setBase(r), follow(), base.focus());
+    const openBase = () => U.menu(base, branchList({ all, kinds: ["local", "remote", "tag"], checked: (x) => x.name === ref, pick: (x) => picked(x.name), other: picked }), { fit: true });
+    base.addEventListener("click", openBase);
+    base.addEventListener("keydown", (e) => e.key === "ArrowDown" && base.getAttribute("aria-expanded") !== "true" && (e.preventDefault(), openBase()));
+    setBase(base0);
     const box = (label, on) => {
       const c = el("input");
       c.type = "checkbox";
@@ -724,17 +740,16 @@ const GitScreen = (() => {
     let typed = false;
     const auto = (r) => r.slice(r.indexOf("/") + 1);
     const follow = () => {
-      const r = base.value.trim();
-      const remote = remotes.has(r);
+      const remote = remotes.has(ref);
       trRow.hidden = !remote;
-      if (remote && (!typed || !name.value.trim())) name.value = auto(r);
+      if (remote && (!typed || !name.value.trim())) name.value = auto(ref);
     };
     name.addEventListener("input", () => (typed = !!name.value.trim()));
-    base.addEventListener("input", follow);
     follow();
     const ok = U.btn(T("create"), null, "primary");
     ok.type = "submit";
     const done = (r) => {
+      U.closeMenu();
       d.close?.();
       d.remove();
       resolve(r);
@@ -744,7 +759,7 @@ const GitScreen = (() => {
     form.append(
       el("p", "ga-text nb-h", T("newBranchTitle")),
       el("label", "g-field", el("span", "", T("branchName")), name),
-      el("label", "g-field", el("span", "", T("basedOn")), base, refs),
+      el("div", "g-field", el("span", "", T("basedOn")), base),
       coRow,
       trRow,
       el("div", "ga-row", U.btn(T("cancel"), () => done(null)), ok),
@@ -753,8 +768,7 @@ const GitScreen = (() => {
       e.preventDefault();
       const n = name.value.trim().replace(/\s+/g, "-");
       if (!n) return name.focus();
-      if (!base.value.trim()) return base.focus();
-      done({ name: n, from: base.value.trim(), checkout: co.checked, track: remotes.has(base.value.trim()) ? tr.checked : undefined });
+      done({ name: n, from: ref, checkout: co.checked, track: remotes.has(ref) ? tr.checked : undefined });
     });
     d.addEventListener("cancel", (e) => (e.preventDefault(), done(null)));
     document.body.append(d);

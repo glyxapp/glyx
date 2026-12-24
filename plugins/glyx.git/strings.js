@@ -197,6 +197,8 @@ const GitT = host.strings({
   newBranchFrom: { en: "New branch from {from}", vi: "Nhánh mới từ {from}" },
   newBranchTitle: { en: "Create a new branch", vi: "Tạo nhánh mới" },
   basedOn: { en: "Based on", vi: "Dựa trên" },
+  useRef: { en: "Use “{ref}”", vi: "Dùng “{ref}”" },
+  useRefHint: { en: "commit or other ref", vi: "commit hoặc ref khác" },
   checkoutBranch: { en: "Switch to the new branch", vi: "Chuyển sang nhánh mới" },
   trackRemote: { en: "Track remote branch", vi: "Theo dõi nhánh remote" },
   branchMade: { en: "Made {branch}", vi: "Đã tạo {branch}" },

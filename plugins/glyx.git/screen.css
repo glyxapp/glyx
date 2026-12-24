@@ -1002,3 +1002,12 @@ html.screen[data-skin=glyx][data-scheme=light] :is(.gs,.gm,.ga){--surface:#fff;-
 /* Compare lies over the end of the cell when pointed at, so it takes no room from the name. */
 .btc-n{position:relative}
 .gs .btc-n .btr-cmp{position:absolute;right:4px;top:50%;translate:0 -50%;margin:0;background:color-mix(in srgb,var(--accent) 12%,var(--surface))}
+
+/* Create a new branch: Based on is a field that opens the branches' list, under it and as wide. */
+.nb-b{display:flex;align-items:center;gap:8px;width:100%;height:34px;padding:0 10px;border:1px solid color-mix(in srgb,var(--text) 16%,transparent);border-radius:7px;background:color-mix(in srgb,var(--text) 4%,var(--surface));color:var(--text);font-size:13px;text-align:left;cursor:pointer}
+.nb-b:hover{border-color:color-mix(in srgb,var(--text) 26%,transparent)}
+.ga .nb-b svg{flex:none;width:14px;height:14px;color:var(--dim)}
+.ga .nb-b svg:last-child{width:11px;height:11px;margin-left:auto;color:var(--faint)}
+.ga .g-field input{height:34px;padding:0 10px;border-color:color-mix(in srgb,var(--text) 16%,transparent);background:color-mix(in srgb,var(--text) 4%,var(--surface))}
+.ga .g-field input:hover{border-color:color-mix(in srgb,var(--text) 26%,transparent)}
+.ga :is(.g-field input,.nb-b):focus-visible,.ga .nb-b[aria-expanded=true]{outline:none;border-color:color-mix(in srgb,var(--accent) 65%,transparent);box-shadow:0 0 0 3px color-mix(in srgb,var(--accent) 16%,transparent)}

@@ -4,6 +4,10 @@ All notable changes to Glyx. The release workflow publishes the section of a ver
 
 ## [Unreleased]
 
+### Git
+
+- *New branch…*: *Based on* opens the same list of branches as everywhere else in Git, with Local, Remote and Tags in tabs and what is typed marked, in place of the browser's plain list. A commit's id can still be typed there.
+
 ## [1.9.2] - 2026-12-24
 
 ### Dashboard

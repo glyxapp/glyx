@@ -125,9 +125,10 @@ const GitUi = (() => {
 
   /**
    * Opens a menu under `anchor`. An item: `{ label, run, icon?, danger?, disabled?, checked?, hint? }`,
-   * "-" for a line, or a node (a filter field, a heading) placed as it is. Returns the menu's node.
+   * "-" for a line, or a node (a filter field, a heading) placed as it is. `fit`: as wide as its
+   * anchor, a field of a form. Returns the menu's node.
    */
-  function menu(anchor, items, { wide = false, right = false } = {}) {
+  function menu(anchor, items, { wide = false, right = false, fit = false } = {}) {
     if (openMenu?.anchor === anchor) return closeMenu(), null;
     closeMenu();
     const node = el("div", `g-menu gm${wide ? " wide" : ""}`);
@@ -150,8 +151,10 @@ const GitUi = (() => {
       }
     }
     if (node.lastChild?.tagName === "HR") node.lastChild.remove();
-    document.body.append(node);
+    // In the dialog its button is in: the page under a modal dialog takes no click.
+    (anchor.closest("dialog") || document.body).append(node);
     const r = anchor.getBoundingClientRect();
+    if (fit) node.style.width = `${r.width}px`;
     const w = node.offsetWidth || 220;
     const h = node.offsetHeight || 0;
     const vw = document.documentElement.clientWidth || 1200;
