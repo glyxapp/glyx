@@ -1,5 +1,6 @@
 export default {
   "Rename": "Đổi tên",
+  "Grid…": "Lưới…",
   "Delete page…": "Xoá trang…",
   "Only on this computer": "Chỉ ở máy này",
   "Skin of this page": "Skin của trang này",

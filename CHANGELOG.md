@@ -7,6 +7,7 @@ All notable changes to Glyx. The release workflow publishes the section of a ver
 ### Dashboard
 
 - Dragging a card's edge can give it any size: hold the mouse still for 2 seconds during the drag. A line runs around the outline meanwhile, and once it closes the edge no longer snaps to the widget's own sizes. Holding Alt still does the same at once.
+- *Grid* in Edit layout can give every page the same number of columns, so cards no longer change size from tab to tab. It says first how many pages change, Undo takes it all back in one step, and nothing is saved before *Done*. A new page starts with the grid of the page you are on, and *Grid…* in the right-click menu of a page's tab goes straight there.
 - The window's own buttons (full screen, minimize, close) are drawn at one size, with sharp lines. Full screen was larger than the other two.
 - With *Auto-hide the title bar* on, those buttons are smaller and sit midway between the window's edge and the first row of cards. When the title bar comes down they are level with its other buttons, on the same ground, where they stood higher on a patch of their own; and going to them from the title bar no longer makes it slide away.
 - The ✕ in the light Liquid skin, pointed at, and the + of *Add widget* in the Tết skin can be seen again: they had the colour of what is behind them.

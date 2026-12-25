@@ -12,6 +12,8 @@ import { lazy } from "./dialog.js";
 import { invoke, notify } from "./host.js";
 import { t } from "./i18n.js";
 import { dash, board } from "./dash-state.js";
+import { CELLS } from "./grid.js";
+import { gridOf } from "./page-grid.js";
 import { profilesOf, profileOf, pagesIn, profileName, rememberPage } from "./profiles.js";
 
 const tabMenuJs = lazy(() => import("./tab-menu.js"));
@@ -80,10 +82,11 @@ async function addPage() {
 
 /**
  * Writes an empty page to the end of glyx.yml, in profile `profile` (""/one glyx.yml lacks: none
- * named). `extra(s)` gives patches written with it (a new profile's). Returns { at, name }, or null.
+ * named), on the grid of the page shown, so its cards are as large. `extra(s)` gives patches written with it (a new profile's). Returns { at, name }, or null.
  */
 export async function addPageIn(env, profile, extra = () => []) {
   let made = null;
+  const grid = gridOf(dash.layout?.pages?.[dash.pageIndex]);
   const ok = await edit(env, (s) => {
     const pages = s.config.pages || [];
     const more = extra(s);
@@ -91,7 +94,7 @@ export async function addPageIn(env, profile, extra = () => []) {
     const known = more.profile || ((s.config.profiles || []).some((p) => p.id === profile) ? profile : null);
     let n = pages.length + 1;
     while (pages.some((p) => p.name === t("Page {n}", { n }))) n++;
-    const page = { name: t("Page {n}", { n }), ...(known ? { profile: known } : {}), widgets: [] };
+    const page = { name: t("Page {n}", { n }), ...(known ? { profile: known } : {}), ...(grid === CELLS ? {} : { grid }), widgets: [] };
     made = { at: pages.length, name: page.name };
     return [...(more.ops || []), s.config.pages ? { op: "insert", path: "/pages/-", value: page } : { op: "set", path: "/pages", value: [page] }];
   });
@@ -120,6 +123,10 @@ async function tabMenu(tab, pi) {
     page: dash.layout.pages[pi],
     appSkin: dash.layout.theme.skin,
     rename: () => renamePage(tabOf(pi), pi),
+    grid: () => {
+      if (pi !== dash.pageIndex) board.showPage(pi);
+      board.editLayout(true);
+    },
     profiles: others,
     moveTo: (id) => setPageProfile(dash.layout.pages, pi, ENV, id),
     skin: (id) => setPageSkin(pi, id),

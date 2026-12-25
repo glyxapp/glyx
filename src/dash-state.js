@@ -52,9 +52,10 @@ export const dash = {
  * What main.js does for the modules split from it; it sets these as it loads, before anything
  * can call them: relayout(), tellContext(w), applyLook(w), applyTheme(), showPage(i),
  * smartPage(opts) (Smart layout's places for the page shown), toggleFullscreen(),
+ * editLayout(grid) (Edit layout on the page shown; `grid` true: at the menu of its grids),
  * preview(id, draft) (a widget's look before it is saved; null: the saved one).
  */
-export const board = { relayout: null, tellContext: null, applyLook: null, applyTheme: null, showPage: null, smartPage: null, toggleFullscreen: null, preview: null };
+export const board = { relayout: null, tellContext: null, applyLook: null, applyTheme: null, showPage: null, smartPage: null, toggleFullscreen: null, editLayout: null, preview: null };
 
 /** Whether the layout editor owns the dashboard (layout-edit.js marks the body while it does). */
 export const isEditing = () => document.body.classList.contains("editing");

@@ -49,5 +49,5 @@ test("the state starts empty, and the dashboard's own functions are slots main.j
   assert.equal(dash.layout, null);
   assert.equal(dash.pageIndex, 0);
   assert.equal(dash.focusId, null);
-  assert.deepEqual(Object.keys(board).sort(), ["applyLook", "applyTheme", "preview", "relayout", "showPage", "smartPage", "tellContext", "toggleFullscreen"]);
+  assert.deepEqual(Object.keys(board).sort(), ["applyLook", "applyTheme", "editLayout", "preview", "relayout", "showPage", "smartPage", "tellContext", "toggleFullscreen"]);
 });

@@ -17,7 +17,8 @@
 import { pickWidget } from "./settings.js";
 import { CELLS, COLS, NEAT_COLS, ROW, TIER_ROWS, setGrid, fitRow, rowsFor, rowsPx, sizeLimits, snapCols, snapRows, tierLabel, widgetCells, widgetRows } from "./grid.js";
 import { smartLayout, tierLayout, placeAll, report, settleAround, snapLeft, fillGaps, fitOf as contentFit } from "./smart-layout.js";
-import { gridChoices, gridOf, reflow } from "./page-grid.js";
+import { gridChoices, gridOf, otherGrids, overflows, reflow } from "./page-grid.js";
+import { pagesIn, profileOf } from "./profiles.js";
 import { menuItem, popMenu } from "./context-menu.js";
 import { read, commit, PLACE_KEYS } from "./config.js";
 import { ask } from "./dialog.js";
@@ -29,7 +30,7 @@ import { t } from "./i18n.js";
  * @typedef {{ invoke: Function, notify(m: string): void, pageIndex(): number,
  *   fitOf(id: string): number | undefined, cfgOf(id: string): object | undefined,
  *   contentOf(cfgs: object[]): Promise<Map<string, object>>, screenRows(): number,
- *   done(saved: boolean, pageIndex: number): void,
+ *   done(saved: boolean, pageIndex: number): void, grid?: boolean,
  *   undoRemove?(text: string, widgets: object[]): void }} Env
  */
 
@@ -229,6 +230,8 @@ function editor(s, env) {
   let addEl = null;
   const untouched = JSON.stringify(result());
   render();
+  // From a tab's Grid…: the grids at once, when all below is set up.
+  if (env.grid) queueMicrotask(() => pickGrid());
 
   /** Records the state before a change so it can be undone. */
   function remember() {
@@ -798,43 +801,94 @@ function editor(s, env) {
 
   // ---- Page: grid, mode and Smart layout.
 
-  /** The menu of the grids the page may have, each with how large a card is on it in this window. */
+  /** The pages the shown one shares its tabs with: those of its profile (another's may be another computer's). */
+  function matesOf() {
+    const all = { profiles: s.config.profiles, pages };
+    return pagesIn(all, profileOf(all, current)).map((i) => pages[i]);
+  }
+
+  /** Whether pages here reach other computers; asked once, said in the Grid menu. */
+  let synced = false;
+  Promise.resolve(env.invoke("sync_status")).then((st) => (synced = !!st?.state && !["off", "removed"].includes(st.state)), () => {});
+
+  /**
+   * The menu of the grids the page may have, each with how large a card is on it in this window.
+   * While other pages have another, it says so, and gives them this one (setAllCells).
+   */
   function pickGrid() {
-    const page = pages[current];
-    const now = gridOf(page);
-    const rows = gridChoices(dash.clientWidth, dash.clientHeight).map(({ grid, name, say, ok }) => {
+    const now = gridOf(pages[current]);
+    const text = (name, say) => h("span", { class: "eg-text" }, h("b", {}, name), h("small", {}, say));
+    const choices = gridChoices(dash.clientWidth, dash.clientHeight);
+    const rows = choices.map(({ grid, name, say, ok }) => {
       const b = menuItem("", () => setCells(grid), { role: "menuitemradio", "aria-checked": String(grid === now) });
       b.disabled = !ok && grid !== now;
-      b.append(h("span", { class: "eg-text" }, h("b", {}, name), h("small", {}, say)));
+      b.append(text(name, say));
       return b;
     });
+    const { pages: others, grids } = otherGrids(matesOf(), now);
+    const every = [];
+    if (others.length) {
+      const again = others.filter((p) => overflows(itemsOf(p), now)).length;
+      const all = menuItem("", () => setAllCells(now));
+      // One this window is too narrow for is not for every page.
+      all.disabled = !choices.find((c) => c.grid === now)?.ok;
+      const name = matesOf().length < pages.length ? t("Use {n} columns on every page of this profile", { n: now }) : t("Use {n} columns on every page", { n: now });
+      all.append(text(name, [
+        others.length === 1 ? t("1 other page changes.") : t("{n} other pages change.", { n: others.length }),
+        !again ? t("No card changes place.") : again === 1 ? t("1 page is laid out again to fit.") : t("{n} pages are laid out again to fit.", { n: again }),
+        ...(synced && others.some((p) => p.sync !== false) ? [t("Your other computers get this too.")] : []),
+      ].join(" ")));
+      every.push(h("div", { class: "am-sep" }), all);
+    }
     btnGrid.setAttribute("aria-expanded", "true");
-    popMenu([h("div", { class: "am-head" }, t("Grid of this page")), ...rows,
+    popMenu([h("div", { class: "am-head" }, t("Grid of this page")), ...rows, ...every,
+      ...(others.length ? [h("p", { class: "eg-note" }, t("Other pages have {n} columns, so cards change size from tab to tab.", { n: grids.join(", ") }))] : []),
       h("p", { class: "eg-note" }, t("More columns make the cards smaller and leave room for more widgets. Places and text size stay as they are."))],
     { anchor: btnGrid, cls: "grid-menu", first: "[aria-checked=true]", returnTo: btnGrid, onClose: () => btnGrid.removeAttribute("aria-expanded") });
   }
 
   /**
-   * Gives the page `grid` cells across. Every card keeps its size in cells and rows, so on more
+   * Gives `page` `grid` cells across. Every card keeps its size in cells and rows, so on more
    * cells they are smaller, where they were, with room at the right and below. On fewer, when one
    * no longer has room where it is, the page is laid out anew in reading order, at the same sizes.
+   * Returns whether it was. Within a change().
    */
+  function regrid(page, grid) {
+    const items = itemsOf(page);
+    const over = overflows(items, grid);
+    if (grid === CELLS) delete page.grid;
+    else page.grid = grid;
+    // An Auto card's rows are written as they are now: a narrower card needs more for the same
+    // content, and would push the ones under it down. Not of one the dashboard has not measured
+    // (a page not opened yet, or only now): its rows here are a guess.
+    const known = (m) => env.fitOf?.(m.__id ?? m.id);
+    for (const it of items) for (const m of it.card.members) if (!widgetRows(m) && known(m)) m.rows = it.h;
+    if (over) reflow(items.map((it) => ({ id: it.id, x: it.x ?? 0, y: it.y ?? 0, w: it.w, h: it.h })), grid).forEach((r, i) => putPlace(items[i].card, r));
+    return over;
+  }
+
+  /** The page shown on `grid` cells. */
   function setCells(grid) {
     const page = pages[current];
     if (gridOf(page) === grid) return;
-    const items = itemsOf(page);
-    const over = items.some((it) => (it.x ?? 0) + it.w > grid);
-    change(() => {
-      if (grid === CELLS) delete page.grid;
-      else page.grid = grid;
-      // An Auto card's rows are written as they are now: a narrower card needs more for the same
-      // content, and would push the ones under it down.
-      for (const it of items) for (const m of it.card.members) if (!widgetRows(m)) m.rows = it.h;
-      if (over) reflow(items.map((it) => ({ id: it.id, x: it.x ?? 0, y: it.y ?? 0, w: it.w, h: it.h })), grid).forEach((r, i) => putPlace(items[i].card, r));
-    });
+    let over = false;
+    change(() => (over = regrid(page, grid)));
     if (over) env.notify(t("The page was laid out again to fit {n} columns; the cards keep their sizes. Undo (Ctrl+Z) puts it back.", { n: grid }));
+    else if (otherGrids(matesOf(), grid).pages.length) env.notify(t("Only this page changed. The Grid button can give the others {n} columns too.", { n: grid }));
     // A page that fits the screen is laid out to fit it: fewer cells across are fewer rows too.
     if (page.mode === "fit" && Math.max(0, ...itemsOf(page).map((it) => it.y + it.h)) > (env.screenRows?.() || 16)) smart();
+  }
+
+  /**
+   * Every page of the profile shown on `grid` cells, in one step of Undo; like all here, nothing
+   * is written before Done. A Fit screen page that no longer fits is laid out by the dashboard
+   * when it shows it, with its widgets measured, as after any change of the window.
+   */
+  function setAllCells(grid) {
+    const { pages: others } = otherGrids(matesOf(), grid);
+    if (!others.length) return;
+    change(() => others.forEach((p) => (regrid(p, grid), arrangePage(p))));
+    env.notify(t("The pages have {n} columns now. Look at them by their tabs; Undo (Ctrl+Z) puts them all back.", { n: grid }));
   }
 
   function setMode(mode) {
@@ -992,8 +1046,10 @@ function editor(s, env) {
   function addPage() {
     let n = pages.length + 1;
     while (pages.some((p) => p.name === t("Page {n}", { n }))) n++;
+    // On the grid of the page shown, so its cards are as large.
+    const grid = gridOf(pages[current]);
     change(() => {
-      pages.push({ name: t("Page {n}", { n }), widgets: [] });
+      pages.push({ name: t("Page {n}", { n }), ...(grid === CELLS ? {} : { grid }), widgets: [] });
       current = pages.length - 1;
     });
     rename(tabs.querySelectorAll(".etab")[current], current);

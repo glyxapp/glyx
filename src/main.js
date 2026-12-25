@@ -1596,8 +1596,8 @@ function labVars(theme, fontSize) {
   probe.remove();
   return { ...vars, ...skinFields(skin, scheme), density: "comfortable", glass: "", scale: SCALE[fontSize] || 1 };
 }
-/** Edit layout, from the title bar's ⋯ and the page's right-click menu. */
-async function editLayout() {
+/** Edit layout, from the title bar's ⋯, the page's right-click menu and a tab's Grid… (`grid`: its menu of grids open). */
+async function editLayout(grid = false) {
   if (isEditing()) return;
   // The page it edits shows (a mini app or the launcher steps aside, as the palette's Edit layout
   // can come from there); smart layout needs what each widget's content needs, measured on it.
@@ -1609,7 +1609,7 @@ async function editLayout() {
   // The dashboard is only hidden while editing, so its widgets keep running; after Done the
   // ones still on the page carry on without reloading.
   (await layoutEditJs()).startEdit({
-    invoke,
+    invoke, grid: grid === true,
     notify: settingsEnv.notify,
     pageIndex: () => dash.pageIndex,
     fitOf: (id) => fits.get(id),
@@ -1656,7 +1656,7 @@ const appSettingsEnv = {
 };
 watchFocusDrag();
 // What the modules split from main.js ask of it (dash-state.js board).
-Object.assign(board, { relayout, tellContext, applyLook, applyTheme, showPage, smartPage, toggleFullscreen, preview: settingsEnv.preview });
+Object.assign(board, { relayout, tellContext, applyLook, applyTheme, showPage, smartPage, toggleFullscreen, editLayout, preview: settingsEnv.preview });
 let saved = null;
 // Add widget is a button in the title bar: a row under the widgets took a row of the page.
 $("#btnAdd").onclick = () => openAddWidget(dash.pageIndex, settingsEnv);

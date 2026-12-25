@@ -37,6 +37,18 @@ export function reflow(places, cols = CELLS) {
   return places.map((r) => at.get(r.id));
 }
 
+/** Whether one of `items` ([{ x, w }]) has no room where it is on `grid` cells: the page is then laid out anew (reflow). */
+export const overflows = (items, grid) => items.some((it) => (it.x ?? 0) + it.w > grid);
+
+/**
+ * Of `mates` (pages among which the user goes by their tabs), those on another grid than `grid`,
+ * whose cards are so of another size, and the columns they have: { pages, grids }.
+ */
+export function otherGrids(mates, grid) {
+  const others = mates.filter((p) => gridOf(p) !== grid);
+  return { pages: others, grids: [...new Set(others.map(gridOf))].sort((a, b) => a - b) };
+}
+
 /**
  * The places to draw for `at` (Map id → place, on the page's own cells, which is what is saved):
  * the same, or on 24 cells while the window is too narrow. Shows or takes away the line that says

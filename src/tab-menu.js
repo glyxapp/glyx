@@ -1,4 +1,4 @@
-// The right-click menu of a page's tab (main.js): Rename, the skin of the page
+// The right-click menu of a page's tab (main.js): Rename, Grid… (Edit layout on it), the skin of the page
 // (pages[].theme.skin, docs/themes.md §6), the app's skin when it has none, Delete page,
 // Only on this computer (pages[].sync: false, docs/sync.md §6.4), and Move to profile
 // (pages[].profile, docs/profiles.md §4.2).
@@ -14,9 +14,9 @@ import { SKINS, DEFAULT_SKIN, skinOf } from "./themes/index.js";
  * Opens the menu under `tab`. `page` is the page in the layout, `appSkin` the app's skin id;
  * `rename()`, `skin(id)` (null: the app's), `remove()` (null: not offered) and `keepHere(on)` do what is chosen. Arrows move in it, Esc closes
  * it, and the focus goes back to the tab. `profiles`: the other profiles { id, name }, which
- * `moveTo(id)` moves the page to.
+ * `moveTo(id)` moves the page to. `grid()` opens Edit layout on the page, at its grids.
  */
-export function openTabMenu(tab, { page, appSkin, rename, skin, remove, keepHere, profiles = [], moveTo }) {
+export function openTabMenu(tab, { page, appSkin, rename, skin, remove, keepHere, grid, profiles = [], moveTo }) {
   const own = page.theme?.skin || null;
   const app = skinOf(appSkin || DEFAULT_SKIN);
   const item = menuItem;
@@ -29,6 +29,8 @@ export function openTabMenu(tab, { page, appSkin, rename, skin, remove, keepHere
   };
   const items = [
     item(t("Rename"), rename, { icon: "edit" }),
+    // In Edit layout, where the page is seen on it before anything is saved.
+    grid ? item(t("Grid…"), grid, { icon: "layout" }) : "",
     // It asks before anything goes; the only page cannot be deleted.
     remove ? item(t("Delete page…"), remove, { class: "am-item danger", icon: "m-trash" }) : "",
     h("div", { class: "am-sep" }),

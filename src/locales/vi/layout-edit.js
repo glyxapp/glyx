@@ -27,6 +27,17 @@ export default {
   "How many columns this page's grid has": "Số cột của lưới trang này",
   "Grid: {n}": "Lưới: {n}",
   "Grid of this page": "Lưới của trang này",
+  "Use {n} columns on every page": "Dùng {n} cột cho mọi trang",
+  "Use {n} columns on every page of this profile": "Dùng {n} cột cho mọi trang của profile này",
+  "1 other page changes.": "1 trang khác thay đổi.",
+  "{n} other pages change.": "{n} trang khác thay đổi.",
+  "No card changes place.": "Không thẻ nào đổi chỗ.",
+  "1 page is laid out again to fit.": "1 trang được xếp lại cho vừa.",
+  "{n} pages are laid out again to fit.": "{n} trang được xếp lại cho vừa.",
+  "Your other computers get this too.": "Các máy khác của bạn cũng nhận thay đổi này.",
+  "Other pages have {n} columns, so cards change size from tab to tab.": "Trang khác đang dùng {n} cột nên cỡ thẻ sẽ khác khi đổi tab.",
+  "Only this page changed. The Grid button can give the others {n} columns too.": "Chỉ trang này thay đổi. Nút Lưới có thể đặt {n} cột cho cả các trang khác.",
+  "The pages have {n} columns now. Look at them by their tabs; Undo (Ctrl+Z) puts them all back.": "Các trang giờ có {n} cột. Bấm từng tab để xem; Hoàn tác (Ctrl+Z) đưa tất cả về như cũ.",
   "More columns make the cards smaller and leave room for more widgets. Places and text size stay as they are.":
     "Nhiều cột hơn thì thẻ nhỏ lại, chừa chỗ để thêm widget. Vị trí và cỡ chữ không đổi.",
   "The page was laid out again to fit {n} columns; the cards keep their sizes. Undo (Ctrl+Z) puts it back.":

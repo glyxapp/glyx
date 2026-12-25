@@ -5,7 +5,7 @@ import test, { beforeEach } from "node:test";
 import assert from "node:assert/strict";
 import * as grid from "../../src/grid.js";
 import { fillGaps, placeAll, rowsOf, smartLayout, snapLeft, tierLayout } from "../../src/smart-layout.js";
-import { gridChoices, gridOf, profileNow, reflow, usePageGrid } from "../../src/page-grid.js";
+import { gridChoices, gridOf, otherGrids, overflows, profileNow, reflow, usePageGrid } from "../../src/page-grid.js";
 
 beforeEach(() => grid.setGrid(24));
 const overlap = (a, b) => a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h;
@@ -101,4 +101,12 @@ test("the choices say how large a card is, and which the window has no room for"
   assert.deepEqual(ok(1920, 1030), [true, true, true]);
   assert.deepEqual(gridChoices(2560, 1390).map((c) => c.grid), [24, 36, 48]);
   assert.match(gridChoices(2560, 1390)[2].say, /30\d × 158 px, the design size/);
+});
+
+test("the pages on another grid are told, and whether a page has room on fewer cells", () => {
+  const pages = [{ name: "a" }, { name: "b", grid: 48 }, { name: "c", grid: 36 }, { name: "d", grid: 48 }];
+  assert.deepEqual(otherGrids(pages, 48), { pages: [pages[0], pages[2]], grids: [24, 36] });
+  assert.deepEqual(otherGrids([pages[1], pages[3]], 48), { pages: [], grids: [] });
+  assert.equal(overflows([{ x: 18, w: 6 }, { x: null, w: 6 }], 24), false);
+  assert.equal(overflows([{ x: 19, w: 6 }], 24), true);
 });
