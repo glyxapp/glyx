@@ -16,8 +16,8 @@ export default {
   "Brass of Piltover and glowing hextech crystals, in Art Nouveau frames.": "Đồng thau Piltover và pha lê hextech phát sáng, trong khung Art Nouveau.",
   "Cute and pastel: big round corners, sticker shadows, a kitten and sparkles. A starry night in dark mode.":
     "Dễ thương và pastel: góc bo tròn lớn, bóng kiểu sticker, một chú mèo con và lấp lánh. Đêm đầy sao ở chế độ tối.",
-  "Young leaves and morning sun, serif type, falling leaves. A forest with fireflies in dark mode.":
-    "Lá non và nắng sớm, chữ có chân, lá rơi. Khu rừng với đom đóm ở chế độ tối.",
+  "A dandelion meadow by a river, under snowy mountains, serif type. Golden at sunset, moonlit with fireflies in dark mode.":
+    "Đồng bồ công anh ven sông, dưới dãy núi tuyết, chữ có chân. Vàng ươm lúc hoàng hôn, ánh trăng và đom đóm ở chế độ tối.",
   "Lunar New Year: vermilion and gold, swinging lanterns, falling apricot and peach blossoms.": "Tết Nguyên đán: đỏ son và vàng, đèn lồng đung đưa, hoa mai hoa đào rơi.",
   "A green CRT terminal: monospace type, phosphor glow, flickering scan lines. Rain falls as characters.":
     "Màn hình CRT xanh lục: chữ đơn cách, ánh lân quang, dòng quét nhấp nháy. Mưa rơi thành ký tự.",

@@ -9,7 +9,7 @@ function rnd(seed) {
 
 // Skins with a doodle wallpaper: a tile of faint line drawings under the rest of their scene
 // (src/themes/patterns/<id>.svg or .webp, used as a mask in skins.css; docs/themes.md §1 C).
-const DOODLES = new Set(["mochi", "nasa", "ocean", "lofi", "nature", "tet", "neon", "mecha", "aurora"]);
+const DOODLES = new Set(["mochi", "nasa", "ocean", "lofi", "tet", "neon", "mecha", "aurora"]);
 
 /** The decoration of skin `id` as HTML, "" for a skin without one. */
 export function decoOf(id) {
@@ -71,13 +71,13 @@ function sceneOf(id) {
       return s;
     }
     case "nature": {
-      const c = ["#7cc95a", "#3aa655", "#a4dc6c", "#f2b429", "#f0705a", "#5aa84a"];
-      let s = `<i class="glow"></i>`;
-      for (let i = 0; i < 10; i++) s += `<svg class="leaf" viewBox="0 0 24 24" style="left:${(r() * 100).toFixed(1)}%;width:${(14 + r() * 18) | 0}px;animation-duration:${(16 + r() * 14).toFixed(1)}s;animation-delay:-${(r() * 26).toFixed(1)}s"><path d="M4 20C4 10 10 4 20 4c0 10-6 16-16 16z" fill="${c[i % c.length]}"/><path d="M4 20L15 9" stroke="#fff" stroke-opacity=".45" stroke-width="1"/></svg>`;
-      for (let i = 0; i < 16; i++) s += `<i class="firefly" style="left:${(r() * 100).toFixed(1)}%;top:${(25 + r() * 70).toFixed(1)}%;animation-delay:-${(r() * 6).toFixed(1)}s"></i>`;
-      // Back to front: the far hill, the trees on it, the near hill over their feet, the meadow.
-      const hill = (cls, d) => `<svg class="hills ${cls}" viewBox="0 0 1200 160" preserveAspectRatio="none"><path d="${d}"/></svg>`;
-      return s + hill("far", "M0 90Q260 20 560 80T1200 60V160H0z") + `<i class="trees"></i>` + hill("near", "M0 120Q300 70 640 112T1200 100V160H0z") + `<i class="meadow"></i>`;
+      // Dandelion seeds: a tuft of hairs on a thread, with the seed at its end.
+      const tuft = [-64, -40, -20, 0, 20, 40, 64].map((a) => `<path d="M12 13V3" transform="rotate(${a} 12 13)"/>`).join("");
+      let s = "";
+      for (let i = 0; i < 4; i++) s += `<svg class="seed" viewBox="0 0 24 28" fill="none" stroke="#fff" stroke-width=".9" stroke-linecap="round" style="top:${(48 + r() * 44).toFixed(1)}%;width:${(14 + r() * 12) | 0}px;animation-duration:${(34 + r() * 26).toFixed(1)}s;animation-delay:-${(r() * 60).toFixed(1)}s">${tuft}<path d="M12 13v10"/><path d="M12 22v4" stroke="#8a7a52" stroke-width="1.8"/></svg>`;
+      // Low over the grass and the river, where the picture has its own.
+      for (let i = 0; i < 9; i++) s += `<i class="firefly" style="left:${(r() * 100).toFixed(1)}%;top:${(76 + r() * 20).toFixed(1)}%;animation-delay:-${(r() * 6).toFixed(1)}s"></i>`;
+      return s;
     }
     case "tet": {
       const flower = `<g fill="currentColor"><ellipse cy="-4.6" rx="3.3" ry="4.6"/><ellipse cy="-4.6" rx="3.3" ry="4.6" transform="rotate(72)"/><ellipse cy="-4.6" rx="3.3" ry="4.6" transform="rotate(144)"/><ellipse cy="-4.6" rx="3.3" ry="4.6" transform="rotate(216)"/><ellipse cy="-4.6" rx="3.3" ry="4.6" transform="rotate(288)"/></g><circle r="2" fill="#c0561b"/>`;

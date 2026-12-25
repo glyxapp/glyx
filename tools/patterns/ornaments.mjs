@@ -1,6 +1,6 @@
 // Draws the still ornaments of the skins (src/themes/ornaments.css): the foreground of their scene,
 // the print on their cards, the edge of the title bar and the figure on the Clock. Each skin's are
-// in tools/patterns/skins/<id>.mjs; Grove's plants are grove.mjs.
+// in tools/patterns/skins/<id>.mjs.
 //
 //   node tools/patterns/ornaments.mjs [skin…]      (writes src/themes/patterns/<skin>-*.svg)
 

@@ -11,6 +11,7 @@ All notable changes to Glyx. The release workflow publishes the section of a ver
 - The window's own buttons (full screen, minimize, close) are drawn at one size, with sharp lines. Full screen was larger than the other two.
 - With *Auto-hide the title bar* on, those buttons are smaller and sit midway between the window's edge and the first row of cards. When the title bar comes down they are level with its other buttons, on the same ground, where they stood higher on a patch of their own; and going to them from the title bar no longer makes it slide away.
 - The ✕ in the light Liquid skin, pointed at, and the + of *Add widget* in the Tết skin can be seen again: they had the colour of what is behind them.
+- The Grove skin has a painted picture behind the dashboard, in place of its drawn hills and trees: a dandelion meadow by a river under snowy mountains, by day, at dusk and, in dark mode, by moonlight. Dandelion seeds drift over it where leaves fell. The vine, the ivy and the tufts of grass on the title bar and the cards are gone, and the title bar has a ground of its own, so its text is easy to read. With *Motion* off, the picture stays.
 
 ### Widgets and apps
 

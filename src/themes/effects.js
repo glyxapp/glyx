@@ -18,19 +18,20 @@ export function initEffects(dashboard) {
 
 /**
  * The skin's decoration behind the dashboard (src/themes/deco.js), drawn again only when the
- * skin changes. None with motion "off"; skins.css hides it in tray and desktop-widget mode and
- * while the window is see-through, and stills it with "reduced" or while the window is hidden.
+ * skin changes: its picture (skins.css .scene), the tint of the hour, and what moves over them, which
+ * motion "off" leaves out. skins.css hides it in tray and desktop-widget mode and while the window is
+ * see-through, and stills it with "reduced" or while the window is hidden.
  */
 export function skinDeco(skin, motion) {
   let el = document.getElementById("deco");
   if (!el) $("#win").prepend((el = h("div", { id: "deco", class: "deco", "aria-hidden": "true" })));
-  const key = motion === "off" ? "" : skin.id;
-  if (el.dataset.skin === key) return;
-  el.dataset.skin = key;
+  const still = motion === "off", key = `${skin.id}${still ? " still" : ""}`;
+  if (el.dataset.scene === key) return;
+  el.dataset.scene = key;
   // Its weather canvas goes with it: its frames stop first.
   weather.fx?.stop();
-  // The tint of dawn, dusk or night first, under the skin's scene (skins.css, data-tod).
-  el.innerHTML = key ? `<i class="todl"></i>${decoOf(key)}` : "";
+  // The tint of dawn, dusk or night lies over the picture (skins.css, data-tod).
+  el.innerHTML = `<i class="scene"></i><i class="todl"></i>${still ? "" : decoOf(skin.id)}`;
   weather.fx = null;
 }
 /**

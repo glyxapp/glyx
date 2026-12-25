@@ -2,7 +2,7 @@
    on its cards, the edge of its title bar, the figure on the Clock. Loaded after skins.css, which
    has the tokens, the frames and what moves; here nothing moves, since the window is drawn without
    the GPU. The drawings are patterns/<skin>-*.svg, by tools/patterns/ornaments.mjs. Glyx and Liquid
-   Glass stay plain on purpose, and Grove's plants are in skins.css. */
+   Glass stay plain on purpose, and Grove has a picture (skins.css .scene). */
 
 /* The scene: ::before is far behind it, ::after in front of it, both under the cards. A skin's
    variables are set on :root alone: #deco has a data-skin too (effects.js) and no data-theme, so a
