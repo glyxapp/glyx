@@ -653,6 +653,19 @@ body.moving-widget iframe{pointer-events:none}
 /* The size the edge lands on, at its bottom right, where the pointer is. */
 .w-slot-size{position:absolute;right:8px;bottom:8px;padding:2px 7px;border-radius:5px;background:var(--accent);color:#fff;font-size:11.5px;font-weight:600;white-space:nowrap;box-shadow:0 2px 8px rgb(0 0 0/.3)}
 .w-slot.snap.fit .w-slot-size{background:var(--ok)}
+/* Held still while an edge is pulled (hold-free.js): a quiet hint over the size, and a line that
+   runs around the dashed outline; it closes as the pull becomes free, and the outline is whole. */
+.hold-hint{position:absolute;right:8px;bottom:34px;width:max-content;max-width:calc(100% - 16px);box-sizing:border-box;padding:2px 7px;border-radius:5px;
+  background:var(--surface);color:var(--muted);border:1px solid var(--border);font-size:11px;line-height:1.35;animation:hold-in .2s ease-out}
+.hold-ring{position:absolute;inset:-2px;filter:drop-shadow(0 0 4px var(--accent))}
+.hold-ring svg{display:block;width:100%;height:100%;overflow:visible}
+.hold-ring rect{x:1px;y:1px;width:calc(100% - 2px);height:calc(100% - 2px);rx:var(--r);fill:none;stroke:var(--accent);stroke-width:4px;
+  stroke-dasharray:100;stroke-dashoffset:100;animation:hold-run var(--hold) linear forwards}
+:is(.w-slot.snap,.e-snap).free{border-style:solid;animation:hold-free .45s ease-out}
+@keyframes hold-in{from{opacity:0}}
+@keyframes hold-run{to{stroke-dashoffset:0}}
+@keyframes hold-free{from{box-shadow:0 0 0 0 var(--accent)}to{box-shadow:0 0 0 12px transparent}}
+@media (prefers-reduced-motion:reduce){.hold-ring{display:none}.hold-hint,:is(.w-slot.snap,.e-snap).free{animation:none}}
 
 /* Pages with widgets wider than one column: columns are invisible rulers, widgets are placed in JS. */
 /* The grid (docs/grid.md, grid.js): 24 cells across (or 36, 48), rows of 29 px or more (fitRow), 14 px gaps.

@@ -7,6 +7,7 @@
 import { COLS, GAP, NEAT_COLS, ROW, SHOWN, cellPx, effectiveRows, rowsPx, snapCols, snapRows, tierLabel } from "./grid.js";
 import { placeAll, rowsOf, settleAround, snapLeft } from "./smart-layout.js";
 import { h } from "./dom.js";
+import { holdFree } from "./hold-free.js";
 import { edit } from "./config.js";
 import { ask, toast, lazy } from "./dialog.js";
 import { invoke, notify } from "./host.js";
@@ -84,7 +85,7 @@ export function placeOps(s, pi, places, extra = {}, mode = undefined, stacked = 
  * the right edge in Edit layout); double-click to go back to fitting the content. Letting go at
  * the rows that just hold the content (the edge turns green) does the same. Heights within a row
  * of a size tier (2, 4, 8, 16) land on it, widths within a cell of ¼ ⅓ ½ ⅔ ¾ of the page (or the
- * widths the widget has a layout for); Alt drags freely.
+ * widths the widget has a layout for); Alt drags freely, and so does the pointer once held still (hold-free.js).
  */
 export function dragToResize(w, grip) {
   grip.addEventListener("pointerdown", (e) => {
@@ -173,7 +174,12 @@ export function dragToResize(w, grip) {
     // double-click that goes back to Auto, that shakes by a px made the card Fixed at the nearest
     // height and saved it.
     let pulled = false;
+    let last = null;
+    const held = holdFree(() => move(last));
     const move = (ev) => {
+      last = ev;
+      const free = ev.altKey || held.free;
+      let off = false;
       if (!pulled && Math.hypot(ev.clientX - startX, ev.clientY - startY) < 3) return;
       pulled = true;
       const px = Math.max(minPx, Math.min(maxPx, startH + ev.clientY - startY));
@@ -186,11 +192,15 @@ export function dragToResize(w, grip) {
         const c = Math.round((wpx + GAP) / step);
         // Where it started stays put: a card 7 cells wide is not snapped to 6 by a click.
         const near = c === startCols ? c : snapCols(c, lim, NEAT_COLS.find((n) => Math.abs(n - c) <= 1) ?? c);
-        nextCols = Math.max(minCols, Math.min(maxCols, ev.altKey ? c : near));
+        nextCols = Math.max(minCols, Math.min(maxCols, free ? c : near));
+        off = nextCols !== c;
         w.el.classList.toggle("resizing-across", Math.abs(ev.clientX - startX) > 6);
       }
       const raw = Math.round((px + GAP) / (ROW + GAP));
-      const next = Math.max(low, Math.min(lim.max[1], ev.altKey ? raw : snapRows(raw, lim, nextCols)));
+      const next = Math.max(low, Math.min(lim.max[1], free ? raw : snapRows(raw, lim, nextCols)));
+      // Rows cut off by the limits are no size to hold for.
+      off ||= next !== Math.max(low, Math.min(lim.max[1], raw));
+      held.track(ev, off, snap);
       if (next === rows && nextCols === cols && w.draft) return;
       rows = next;
       cols = nextCols;
@@ -212,6 +222,7 @@ export function dragToResize(w, grip) {
     const end = (px = rowsPx(rows), wpx = colsPx(cols)) => {
       if (drag.signal.aborted) return false;
       drag.abort();
+      held.stop();
       snap.remove();
       w.el.classList.remove("resizing", "resizing-across", "at-fit");
       w.el.style.transition = "height .15s ease-out, width .15s ease-out";

@@ -22,6 +22,7 @@ import { menuItem, popMenu } from "./context-menu.js";
 import { read, commit, PLACE_KEYS } from "./config.js";
 import { ask } from "./dialog.js";
 import { h } from "./dom.js";
+import { holdFree } from "./hold-free.js";
 import { t } from "./i18n.js";
 
 /**
@@ -507,10 +508,13 @@ function editor(s, env) {
       const off = lim.shapes.length > 0 && !lim.shapes.some(([a, b]) => a === c && b === r);
       snapBox.firstChild.textContent = `${c}×${r} · ${off ? t("no layout for this size") : tierLabel(c, r)}`;
     };
-    const dropSnap = () => (snapBox?.remove(), (snapBox = null));
+    // Held still, the edge is free of the sizes it lands on, as with Alt (hold-free.js).
+    let held = null;
+    const dropSnap = () => (held?.stop(), (held = null), snapBox?.remove(), (snapBox = null));
 
     // Height, in rows: Fixed.
     let startH = 0;
+    let last = null;
     // A few px before an edge counts as dragged (EDGE_SLOP): a click, or the first of a double-click
     // for Auto, that shakes by a px no longer makes the card Fixed at the nearest height.
     pointerDrag(hEdge, {
@@ -520,10 +524,13 @@ function editor(s, env) {
         startH = el.getBoundingClientRect().height;
         el.classList.add("resizing");
       },
-      move: (e, dx, dy) => {
+      move: function pull(e, dx, dy) {
+        last = [e, dx, dy];
+        held ??= holdFree(() => pull(...last));
         // Heights land on the nearest the widget has a layout for at its width; Alt drags freely.
         const raw = Math.round((startH + dy + GAP) / (ROW + GAP));
-        const rows = Math.max(lim.min[1], Math.min(lim.max[1], e.altKey ? raw : snapRows(raw, lim, cellsOf(w))));
+        const within = (n) => Math.max(lim.min[1], Math.min(lim.max[1], n));
+        const rows = within(e.altKey || held.free ? raw : snapRows(raw, lim, cellsOf(w)));
         for (const m of members) {
           delete m.height;
           m.rows = rows;
@@ -531,6 +538,7 @@ function editor(s, env) {
         }
         resized();
         showSnap(parseFloat(el.style.width), rowsPx(rows), cellsOf(w), rows);
+        held.track(e, rows !== within(raw), snapBox);
         // The edge follows the pointer; the cards around move on the heights it lands on, and
         // let go, the edge takes that height (render).
         el.style.height = `${Math.max(rowsPx(lim.min[1]), Math.min(rowsPx(lim.max[1]), startH + dy))}px`;
@@ -551,15 +559,21 @@ function editor(s, env) {
         remember();
         el.classList.add("resizing");
       },
-      move: (e) => {
+      move: function pull(e) {
+        last = [e];
+        held ??= holdFree(() => pull(...last));
         const x = e.clientX - dash.getBoundingClientRect().left + dash.scrollLeft - geo.left;
         // The edge follows the pointer, as the bottom edge does.
         const follow = () => (el.style.width = `${Math.max(geo.cell, Math.min(dash.clientWidth - 2 * GAP, x - (w.x ?? 0) * geo.step))}px`);
         const raw = Math.round((x - (w.x ?? 0) * geo.step + GAP) / geo.step);
         // The widths the widget has a layout for, else ¼ ⅓ ½ … of the page within a cell.
         const near = snapCols(raw, lim, NEAT_COLS.find((n) => Math.abs(n - raw) <= 1) ?? raw);
-        const n = Math.max(lim.min[0], Math.min(lim.max[0], COLS - (w.x ?? 0), e.altKey ? raw : near));
-        const landing = () => showSnap(n * geo.cell + (n - 1) * GAP, parseFloat(el.style.height), n, cardRows(page, w));
+        const within = (c) => Math.max(lim.min[0], Math.min(lim.max[0], COLS - (w.x ?? 0), c));
+        const n = within(e.altKey || held.free ? raw : near);
+        const landing = () => {
+          showSnap(n * geo.cell + (n - 1) * GAP, parseFloat(el.style.height), n, cardRows(page, w));
+          held.track(e, n !== within(raw), snapBox);
+        };
         if (n === cellsOf(w) && w.fixed) return landing(), follow();
         for (const m of members) {
           m.cols = n;

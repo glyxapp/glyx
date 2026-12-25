@@ -29,6 +29,7 @@ import focus from "./focus.js";
 import frameCalls from "./frame-calls.js";
 import gallery from "./gallery.js";
 import grid from "./grid.js";
+import holdFree from "./hold-free.js";
 import importDrop from "./import-drop.js";
 import importUi from "./import-ui.js";
 import indexHtml from "./index-html.js";

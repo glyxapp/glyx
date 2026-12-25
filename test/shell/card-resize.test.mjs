@@ -20,6 +20,7 @@ globalThis.window = Object.assign(dom.window, { __TAURI__: { core: { invoke: asy
 
 const { dragToResize } = await import("../../src/card-drag.js");
 const { dash, board } = await import("../../src/dash-state.js");
+const { ROW, GAP } = await import("../../src/grid.js");
 
 let smart = 0;
 Object.assign(board, {
@@ -91,5 +92,37 @@ test("a pull makes the size the user's: the page is laid out for it and glyx.yml
   await later(260);
   assert.equal(smart, 1);
   assert.ok(invoked.includes("settings_apply"), `it was saved (${invoked.join(", ")})`);
+  el.remove();
+});
+
+test("held still for 2 s away from the size it lands on, a pull is free, as with Alt", async () => {
+  reset();
+  const { w, grip, el } = card();
+  const px = (rows) => (rows - 4) * (ROW + GAP);
+  grip.fire("pointerdown", { button: 0, pointerId: 1, clientX: 100, clientY: 180 });
+  grip.fire("pointermove", { pointerId: 1, clientX: 100, clientY: 180 + px(7) });
+  assert.equal(w.draft.rows, 8, "it lands on a tier");
+  await later(1500);
+  grip.fire("pointermove", { pointerId: 1, clientX: 100, clientY: 180 + px(6.8) });
+  await later(1000);
+  assert.equal(w.draft.rows, 8, "a move starts the time again");
+  grip.fire("pointermove", { pointerId: 1, clientX: 101, clientY: 181 + px(6.8) });
+  await later(1200);
+  assert.equal(w.draft.rows, 7, "a hand that shakes is still; the size is the one it is at");
+  grip.fire("pointermove", { pointerId: 1, clientX: 100, clientY: 180 + px(4.5) });
+  assert.equal(w.draft.rows, 5, "free for the rest of the pull");
+  grip.fire("pointercancel", { pointerId: 1 });
+  await later(220);
+  el.remove();
+});
+
+test("a pull let go before the time is up stays on the size it landed on", async () => {
+  reset();
+  const { w, grip, el } = card();
+  grip.fire("pointerdown", { button: 0, pointerId: 1, clientX: 100, clientY: 180 });
+  grip.fire("pointermove", { pointerId: 1, clientX: 100, clientY: 180 + 3 * (ROW + GAP) });
+  grip.fire("pointercancel", { pointerId: 1 });
+  await later(2200);
+  assert.equal(w.draft, null, "the time does not run on after the pull");
   el.remove();
 });
