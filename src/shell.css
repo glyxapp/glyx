@@ -570,7 +570,8 @@ body.pointer-dragging .f-grip{cursor:grabbing}
 .form .f-row.f-inline{flex-direction:row;flex-wrap:wrap;align-items:center;gap:4px 16px}
 /* The label keeps room enough for a few words; a control that does not fit goes under it. */
 .form .f-inline>.f-label{flex:1 1 140px}
-.form>.d-only,.form+.d-only{margin-top:0;padding-top:11px;border-top:1px solid var(--border)}
+.form+.f-line{border-top:1px solid var(--border)}
+.form>.d-only,.form+.d-only,.form+.f-line+.d-only{margin-top:0;padding-top:11px;border-top:1px solid var(--border)}
 .form .f-inline>.f-desc,.form .f-inline>.f-msg{flex:1 1 100%;margin-top:-2px}
 .form .f-inline>input[type="number"]{width:80px}
 .form .f-inline>.f-unit .f-input{width:80px}

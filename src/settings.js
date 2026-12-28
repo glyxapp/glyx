@@ -695,11 +695,10 @@ function drawer(id, s, env, opts = {}) {
     if (manifest) {
       // A list such as Markets' symbols can name the pills, so they follow the options.
       form = renderForm(manifest.config || {}, draft.config, (v) => { draft.config = v; schedulePreview(); drawPills(); }, undefined, secrets, packNote, env.suggest?.(id));
-      out.push(form.el, onlyHere(manifest.config || {}, here.keys, syncSave));
+      out.push(form.el, refreshRow(), onlyHere(manifest.config || {}, here.keys, syncSave));
     } else {
-      out.push(h("p", { class: "d-alert" }, t("\"{plugin}\" is not installed. You can remove this widget.", { plugin: orig.plugin })));
+      out.push(h("p", { class: "d-alert" }, t("\"{plugin}\" is not installed. You can remove this widget.", { plugin: orig.plugin })), refreshRow());
     }
-    out.push(refreshSection());
     return out;
   }
 
@@ -824,7 +823,8 @@ function drawer(id, s, env, opts = {}) {
     preview();
   }
 
-  function refreshSection() {
+  /** The last row of the options, with no heading of its own. */
+  function refreshRow() {
     const refreshDefault = manifest?.refresh?.default;
     const refreshMin = manifest?.refresh?.min;
     const refreshMsg = msg();
@@ -834,8 +834,8 @@ function drawer(id, s, env, opts = {}) {
     };
     const refresh = input("text", draft.refresh, refreshDefault ?? t("off"), (v) => { draft.refresh = v; check(v); });
     check(draft.refresh);
-    return section(t("Updates"), line(t("Refresh every"), refresh, refreshMin ? (refreshDefault ? t("Minimum {min}, default {def}.", { min: refreshMin, def: refreshDefault })
-      : t("Minimum {min}.", { min: refreshMin })) : null, refreshMsg));
+    return line(t("Refresh every"), refresh, refreshMin ? (refreshDefault ? t("Minimum {min}, default {def}.", { min: refreshMin, def: refreshDefault })
+      : t("Minimum {min}.", { min: refreshMin })) : null, refreshMsg);
   }
 
   /** How it looks: the plugin's displays, then the card around it. Previewed as you click. */

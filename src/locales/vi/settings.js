@@ -118,7 +118,6 @@ export default {
   "Needs no network, files or system access.": "Không cần mạng, tệp hay quyền truy cập hệ thống.",
   "Use e.g. 30s, 5m, 1h": "Ví dụ: 30s, 5m, 1h",
   "off": "tắt",
-  "Updates": "Cập nhật",
   "Refresh every": "Làm mới mỗi",
   "Minimum {min}, default {def}.": "Tối thiểu {min}, mặc định {def}.",
   "Minimum {min}.": "Tối thiểu {min}.",

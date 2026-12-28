@@ -549,7 +549,6 @@ Thiết kế ban đầu (phác thảo trên và bảng dưới); những gì đ�
                                │  [https://www.theverge.com/...] ↑ ✕ │
                                │  + Add URL                          │
                                │ Show images                    [●]  │
-                               │ UPDATES                             │
                                │ Refresh every            [15m    ]  │
                                ├─────────────────────────────────────┤
                                │ [Actions ▾]           [Cancel][Save]│

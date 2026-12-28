@@ -549,7 +549,6 @@ The initial design (the sketch above and the table below); what was actually bui
                                │  [https://www.theverge.com/...] ↑ ✕ │
                                │  + Add URL                          │
                                │ Show images                    [●]  │
-                               │ UPDATES                             │
                                │ Refresh every            [15m    ]  │
                                ├─────────────────────────────────────┤
                                │ [Actions ▾]           [Cancel][Save]│
