@@ -463,6 +463,9 @@ mod imp {
         pos: (i32, i32),
         /// Anchored to its right edge, so a longer text grows towards the left.
         right: bool,
+        /// On the taskbar (bar.rs), wherever that is then: `pos` says which screen and how far along.
+        #[serde(default)]
+        bar: bool,
     }
 
     struct Pill {
@@ -621,6 +624,8 @@ mod imp {
         post_refresh(g);
     }
 
+    #[path = "../bar.rs"]
+    mod bar;
     #[path = "../pills.rs"]
     mod pills;
     pub use pills::{click_through, on_change, reveal, set_click_through, state};
@@ -727,6 +732,21 @@ mod imp {
         let host = HWND(global().host.load(Ordering::Acquire) as *mut _);
         let any = { let s = global().shared.lock().unwrap(); s.prefs.click_through || !s.prefs.through.is_empty() };
         fade::run(host, any, |h| halo_of(h).map(|(halo, _)| halo));
+        bar::run(host, !on_taskbar().is_empty());
+    }
+
+    /// The pills whose place is on the taskbar.
+    fn on_taskbar() -> Vec<HWND> {
+        let all = LOCAL.with_borrow(|l| l.windows.clone());
+        let s = global().shared.lock().unwrap();
+        all.into_iter().filter(|(n, _)| s.prefs.pills.get(n).is_some_and(|p| p.bar)).map(|(_, h)| h).collect()
+    }
+
+    /// Puts the pills on the taskbar back in front of it (bar.rs).
+    unsafe fn keep_over_taskbar() {
+        for hwnd in on_taskbar() {
+            bar::keep(hwnd);
+        }
     }
 
     unsafe fn create_pill() -> Option<HWND> {
@@ -805,6 +825,10 @@ mod imp {
                 let all: Vec<(String, HWND)> = LOCAL.with_borrow(|l| l.windows.clone());
                 let pills: Vec<HWND> = { let s = global().shared.lock().unwrap(); all.into_iter().filter(|(n, _)| through(&s, n)).map(|(_, h)| h).collect() };
                 fade::tick(&pills, |h| halo_of(h).map(|(halo, _)| halo));
+                LRESULT(0)
+            }
+            WM_TIMER if wp.0 == bar::TIMER => {
+                keep_over_taskbar();
                 LRESULT(0)
             }
             WM_TIMER if wp.0 == FULLSCREEN_TIMER => {
@@ -969,22 +993,30 @@ mod imp {
     }
 
     fn work_area(pt: POINT, flags: MONITOR_FROM_FLAGS) -> RECT {
+        monitor(pt, flags).1
+    }
+
+    /// The whole of the monitor at `pt`, and its work area (all but the taskbar).
+    fn monitor(pt: POINT, flags: MONITOR_FROM_FLAGS) -> (RECT, RECT) {
         // SAFETY: the monitor's info is written into a struct on this stack that says its own
         // size; a monitor gone meanwhile fails and leaves the empty rectangle.
         unsafe {
             let mon = MonitorFromPoint(pt, flags);
             let mut mi = MONITORINFO { cbSize: size_of::<MONITORINFO>() as u32, ..Default::default() };
             let _ = GetMonitorInfoW(mon, &mut mi);
-            mi.rcWork
+            (mi.rcMonitor, mi.rcWork)
         }
     }
 
-    /// After a drag: snap to edges within 24 px and remember which side the pill hugs.
+    /// After a drag: onto the taskbar when dropped over it, else snap to edges within 24 px; and
+    /// remember which side the pill hugs.
     unsafe fn snap_and_save(hwnd: HWND, name: &str, g: &Global) {
         let mut r = RECT::default();
         let _ = GetWindowRect(hwnd, &mut r);
         let (w, h) = (r.right - r.left, r.bottom - r.top);
-        let work = work_area(POINT { x: r.left + w / 2, y: r.top + h / 2 }, MONITOR_DEFAULTTONEAREST);
+        let middle = r.top + h / 2;
+        let (screen, work) = monitor(POINT { x: r.left + w / 2, y: middle }, MONITOR_DEFAULTTONEAREST);
+        let on_bar = bar::top(&screen, &work, middle, h).filter(|_| bar::over(&screen, &work, middle));
         let (near, margin) = (scale(hwnd, 24), scale(hwnd, 12));
         let mut x = r.left.clamp(work.left, (work.right - w).max(work.left));
         let mut y = r.top.clamp(work.top, (work.bottom - h).max(work.top));
@@ -998,9 +1030,12 @@ mod imp {
         } else if work.bottom - (y + h) < near {
             y = work.bottom - margin - h;
         }
+        if let Some(top) = on_bar {
+            (x, y) = (r.left.clamp(screen.left, (screen.right - w).max(screen.left)), top);
+        }
         let right = x + w / 2 > (work.left + work.right) / 2;
         let mut s = g.shared.lock().unwrap();
-        s.prefs.pills.insert(name.to_string(), Spot { pos: (if right { x + w } else { x }, y), right });
+        s.prefs.pills.insert(name.to_string(), Spot { pos: (if right { x + w } else { x }, y), right, bar: on_bar.is_some() });
         save_prefs(g, &s.prefs);
     }
 
@@ -1015,7 +1050,7 @@ mod imp {
     }
 
     /// Top-left corner for a `w`×`h` pill: its saved spot, else `offset` px into the stack that
-    /// starts at the configured corner, kept inside the work area of its monitor.
+    /// starts at the configured corner, kept inside the work area of its monitor, or on its taskbar.
     fn place(hwnd: HWND, snap: &Snap, w: i32, h: i32) -> POINT {
         let margin = scale(hwnd, 16);
         let offset = snap.offset;
@@ -1030,7 +1065,11 @@ mod imp {
                 (x, y)
             }
         };
-        let work = work_area(POINT { x: x + w / 2, y: y + h / 2 }, MONITOR_DEFAULTTONEAREST);
+        let middle = y + h / 2;
+        let (screen, work) = monitor(POINT { x: x + w / 2, y: middle }, MONITOR_DEFAULTTONEAREST);
+        if let Some(top) = snap.spot.filter(|s| s.bar).and_then(|_| bar::top(&screen, &work, middle, h)) {
+            return POINT { x: x.clamp(screen.left, (screen.right - w).max(screen.left)), y: top };
+        }
         POINT { x: x.clamp(work.left, (work.right - w).max(work.left)), y: y.clamp(work.top, (work.bottom - h).max(work.top)) }
     }
 

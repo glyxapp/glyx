@@ -710,7 +710,7 @@ Mục tiêu: xem nhanh vài con số (nhiệt độ, CPU, RAM, % quota AI) mà k
   - Settings áp thay đổi tray và pill lên màn hình ngay khi chỉnh (`settings_preview_label`), chưa ghi file; Cancel trả lại như cũ.
   - Icon tray: Windows vẽ ở 16-24 px, nên chữ dùng Bahnschrift SemiBold Condensed (cao gấp ~1,5 lần Segoe UI ở cùng bề ngang) và bỏ `%` khi giá trị có từ 3 ký tự; tooltip vẫn đủ đơn vị.
   - Xếp chồng: pill chưa được kéo đi sẽ xếp từ `overlay.corner` theo thứ tự trong `pills`, cách nhau 8 px, tính theo chiều cao thật của từng pill.
-  - Chuột: click để bật/tắt dashboard; kéo để di chuyển, thả gần mép (24 px) thì hít vào mép; chuột phải mở menu (Hiện / ẩn Glyx, Cho chuột xuyên qua, Ẩn pill, và một dòng mờ chỉ chỗ bật lại). Theo dõi kéo bằng `GetMessagePos`, vì `GetCursorPos` có thể trễ so với WM_MOUSEMOVE đang xử lý.
+  - Chuột: click để bật/tắt dashboard; kéo để di chuyển, thả gần mép (24 px) thì hít vào mép, thả lên taskbar thì nằm lại trên đó (`overlay/bar.rs`: giữa thanh, luôn ở trước taskbar); chuột phải mở menu (Hiện / ẩn Glyx, Cho chuột xuyên qua, Ẩn pill, và một dòng mờ chỉ chỗ bật lại). Theo dõi kéo bằng `GetMessagePos`, vì `GetCursorPos` có thể trễ so với WM_MOUSEMOVE đang xử lý.
   - Vị trí của từng pill (theo tên nguồn) và click-through lưu ở `data/overlay.json`. Pill neo theo mép gần nhất, nên khi text dài ra nó nở về phía giữa màn hình.
   - Góc mặc định là dưới phải. Góc trên phải bị loại vì che nút đóng/thu nhỏ của cửa sổ đang maximize.
   - `hideFullscreen` (mặc định bật): ẩn khi có app full-screen, game hoặc trình chiếu (`SHQueryUserNotificationState`, kiểm tra mỗi 1,5 s).

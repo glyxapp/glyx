@@ -11,6 +11,10 @@ All notable changes to Glyx. The release workflow publishes the section of a ver
 - Any widget can take the whole screen: *Full screen* in its right-click menu, and a button in the title bar of *Weather scene*. Its title comes down when the mouse reaches the top of the screen; Esc, F11 or the button goes back.
 - Esc leaves a widget's *Focus* also after a click in the widget.
 
+### Tray and pills
+
+- A pill can sit on the taskbar: drop it there and it stays, midway across the bar and in front of it. 1.9.4 put it back above.
+
 ## [1.9.4] - 2026-12-28
 
 ### Dashboard
