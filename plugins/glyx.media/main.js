@@ -94,7 +94,7 @@ function draw(m, cfg) {
 }
 
 function glanceOf(m) {
-  if (!m) return { emoji: "🎵", text: "–", sub: T("nothing"), stage: "idle" };
+  if (!m) return { emoji: "🎵", text: "–", sub: T("nothing"), stage: "none" };
   const playing = m.status === "playing";
   return {
     emoji: playing ? "🎵" : "⏸️",

@@ -562,9 +562,9 @@ test("Page: the glance: next meeting, soon in amber, nothing ahead, nothing to s
   assert.equal(sat.sub, "No more meetings today");
   assert.equal(page.def.glance({ data: null, config: CFG, now: new Date(NOW) }), null);
   // Small sizes show what to set, or why nothing loaded, instead of the notice.
-  assert.deepEqual({ ...page.def.glance({ data: null, config: {}, now: new Date(NOW) }) }, { emoji: "📅", text: "⚙", sub: "Add a calendar link in settings", level: "warn", stage: "idle" });
+  assert.deepEqual({ ...page.def.glance({ data: null, config: {}, now: new Date(NOW) }) }, { emoji: "📅", text: "⚙", sub: "Add a calendar link in settings", level: "warn", stage: "none" });
   const failed = page.def.glance({ data: {}, config: CFG, now: new Date(NOW), status: { error: { code: "HTTP_ERROR", message: "HTTP 500" } } });
-  assert.deepEqual([failed.text, failed.sub, failed.level, failed.stage], ["!", "HTTP 500", "error", "idle"]);
+  assert.deepEqual([failed.text, failed.sub, failed.level, failed.stage], ["!", "HTTP 500", "error", "none"]);
 });
 
 test("Page: no calendars: a notice says what to set; failed calendars are named", async () => {

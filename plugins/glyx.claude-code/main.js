@@ -62,10 +62,10 @@ function draw(data, now) {
 /** The pill: the session that matters most, how many more, and what the smart pill goes by. */
 function glanceOf(data, now) {
   if (!data) return null;
-  if (!data.on) return { emoji: "✳️", text: "–", sub: T("setupShort"), stage: "idle" };
+  if (!data.on) return { emoji: "✳️", text: "–", sub: T("setupShort"), stage: "none" };
   const list = sorted(data.sessions);
   const s = list[0];
-  if (!s) return { emoji: "✳️", text: "–", sub: T("noneShort"), stage: "idle" };
+  if (!s) return { emoji: "✳️", text: "–", sub: T("noneShort"), stage: "none" };
   const asks = s.state === "permission" || s.state === "question";
   const fresh = now / 1000 - s.at < 10 * 60;
   return {

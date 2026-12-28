@@ -32,8 +32,12 @@ struct Watch {
     failed: Option<String>,
 }
 
-/// Beside the log, on this computer only.
+/// Beside the log, on this computer only. A dev build watches nothing, unless `GLYX_UPDATES_DIR`
+/// names a folder to try this with.
 fn folder() -> Option<PathBuf> {
+    if cfg!(debug_assertions) {
+        return std::env::var_os("GLYX_UPDATES_DIR").map(PathBuf::from);
+    }
     std::env::var_os("LOCALAPPDATA").map(|d| PathBuf::from(d).join("app.glyx.desktop").join("updates"))
 }
 

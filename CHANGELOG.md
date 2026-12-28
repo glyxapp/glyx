@@ -4,6 +4,14 @@ All notable changes to Glyx. The release workflow publishes the section of a ver
 
 ## [Unreleased]
 
+### Widgets and apps
+
+- *Claude Code* shows how long ago each session changed on a card of the usual width too.
+
+### Tray and pills
+
+- The smart pill passes over a value with nothing to show, such as *Claude Code* before it is connected, when another one you picked has something.
+
 ## [1.9.7] - 2026-12-28
 
 ### Widgets and apps

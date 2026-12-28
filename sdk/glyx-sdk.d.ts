@@ -286,10 +286,10 @@ export interface Label {
   /**
    * How much this matters now, for the smart pill, which shows the most pressing of the labels
    * the user chose for it: "alert" wants the user (a question, a failure), "now" is under way (a
-   * timer running), "soon" is coming up, "idle" can wait. Default: from `level`, error "alert",
+   * timer running), "soon" is coming up, "idle" can wait, "none" has nothing to show. Default: from `level`, error "alert",
    * warn "soon", ok "idle".
    */
-  stage?: "alert" | "now" | "soon" | "idle";
+  stage?: "alert" | "now" | "soon" | "idle" | "none";
 }
 
 /**

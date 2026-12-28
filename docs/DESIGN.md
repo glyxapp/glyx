@@ -756,7 +756,7 @@ Tuỳ chọn nội dung nằm trong `config` của widget, khai báo ở manifes
     - { source: "@smart", from: [glyx.claude-code, glyx.timer, glyx.media] }
 ```
 
-Nhãn nào cũng có thể kèm `stage`: `alert` (đang chờ người dùng), `now` (đang diễn ra), `soon` (sắp tới hay vừa xong), `idle` (lúc nào cũng có, không gấp). Không ghi thì suy từ `level`: `error` là `alert`, `warn` là `soon`, còn lại là `idle`. Pill hiện nhãn có `stage` cao nhất; hai nhãn ngang nhau thì nguồn đứng trước trong `from` thắng. Khi một widget trong `from` bị xoá, chỉ tên nó rời danh sách. `label.rs` (`foremost`) chọn.
+Nhãn nào cũng có thể kèm `stage`: `alert` (đang chờ người dùng), `now` (đang diễn ra), `soon` (sắp tới hay vừa xong), `idle` (lúc nào cũng có, không gấp), `none` (không có gì để hiện: chưa thiết lập, không phát nhạc). Không ghi thì suy từ `level`: `error` là `alert`, `warn` là `soon`, còn lại là `idle`. Pill hiện nhãn có `stage` cao nhất; hai nhãn ngang nhau thì nguồn đứng trước trong `from` thắng. Khi một widget trong `from` bị xoá, chỉ tên nó rời danh sách. `label.rs` (`foremost`) chọn.
 
 **Icon.** Plugin gửi `icon` dạng `data:image/png;base64,...`. Host kiểm tra chữ ký PNG và giới hạn 16 KB, rồi giải mã bằng WIC (có sẵn trong Windows, không thêm thư viện), scale về 22 px theo DPI và cache. Plugin không cần tự làm PNG: SDK có `host.label.emoji("⛅")` và `host.label.svg(markup)`, vẽ lên canvas ngay trong iframe rồi trả về PNG. Vì việc vẽ do Chromium làm, emoji màu vẫn hiện được dù phần vẽ của host là GDI. Built-in: weather dùng emoji theo mã WMO, system dùng icon chip/thanh RAM bằng SVG, claude-usage và chatgpt-usage dùng dấu hiệu chung (không phải logo hãng).
 

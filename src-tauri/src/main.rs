@@ -120,7 +120,7 @@ fn main() {
         return;
     }
     // A new version that did not start twice offers the one before it (rollback.rs).
-    if !cfg!(debug_assertions) && rollback::starting(env!("CARGO_PKG_VERSION")) {
+    if rollback::starting(env!("CARGO_PKG_VERSION")) {
         return;
     }
     // Windows' Animation effects as WebView2 reads them on its start (motion.rs).

@@ -89,6 +89,8 @@ impl Level {
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Deserialize, Serialize)]
 #[serde(rename_all = "lowercase")]
 pub enum Stage {
+    /// Nothing to show at all: not set up, no session, nothing playing.
+    None,
     /// Nothing going on: a paused song, the next meeting tomorrow.
     Idle,
     /// Coming up: a meeting in the next hour, a quota at its warning.
@@ -581,6 +583,10 @@ mod tests {
         assert_eq!(top(&[Some(&paused), Some(&quota)]).as_deref(), Some("82%"), "a level says it when the widget does not");
         assert_eq!(top(&[Some(&timer), Some(&failed)]).as_deref(), Some("!"));
         assert_eq!(top(&[None, None]), None);
+        // One with nothing to show gives way to any other, wherever it is in the list.
+        let off = label(json!({ "text": "–", "stage": "none" }));
+        assert_eq!(top(&[Some(&off), Some(&paused)]).as_deref(), Some("❚❚"));
+        assert_eq!(top(&[Some(&off), None]).as_deref(), Some("–"));
         assert!(Label::parse(&json!({ "text": "1", "stage": "later" })).is_err());
         // Its sources are the pill's, each source of another pill on its own.
         let mut inner = Inner::default();

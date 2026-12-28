@@ -39,9 +39,7 @@ mod permissions;
 // and a command on the main thread would hold every window with it.
 #[tauri::command(async)]
 pub fn layout_get(state: State<'_, AppState>) -> Value {
-    if !cfg!(debug_assertions) {
-        crate::rollback::page_up();
-    }
+    crate::rollback::page_up();
     let rt = state.runtime.read().unwrap();
     let base = if cfg!(windows) { "http://plugin.localhost" } else { "plugin://localhost" };
     let pages: Vec<Value> = rt

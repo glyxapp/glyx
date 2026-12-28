@@ -399,8 +399,8 @@ function draw(data, cfg, status, now) {
 /** The tray's and pills' line: the meeting on now or next, and when. */
 function glanceOf(data, cfg, now, status) {
   // Small sizes have no room for the notice: what to set, or why nothing loaded, is the glance.
-  if (!calsOf(cfg).length) return { emoji: "📅", text: "⚙", sub: T("setupShort"), level: "warn", stage: "idle" };
-  if (!data || !Object.keys(data).length) return status?.error ? { emoji: "📅", text: "!", sub: status.error.message, level: "error", stage: "idle" } : null;
+  if (!calsOf(cfg).length) return { emoji: "📅", text: "⚙", sub: T("setupShort"), level: "warn", stage: "none" };
+  if (!data || !Object.keys(data).length) return status?.error ? { emoji: "📅", text: "!", sub: status.error.message, level: "error", stage: "none" } : null;
   const m = model(data, cfg, now);
   const h = m.hero;
   if (!h) return { emoji: "📅", text: T("free"), sub: m.count === 1 ? T("nothing1") : T("nothing", { n: m.count }), level: "ok" };

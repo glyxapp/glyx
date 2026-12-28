@@ -60,8 +60,8 @@ test("the smart pill gets work under way, and lets go of what is over", () => {
   assert.equal(stage(session("a", "done", 3600)), "idle");
   assert.equal(stage(session("a", "failed", 5)), "alert");
   assert.equal(stage(session("a", "failed", 3600)), "idle");
-  assert.equal(stage(), "idle");
-  assert.equal(p.def.glance({ data: { on: false, sessions: [] }, now: new Date(NOW) }).stage, "idle");
+  assert.equal(stage(), "none");
+  assert.equal(p.def.glance({ data: { on: false, sessions: [] }, now: new Date(NOW) }).stage, "none");
 });
 
 test("a notification when it becomes the user's turn, once", () => {
