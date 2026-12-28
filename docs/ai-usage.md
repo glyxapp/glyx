@@ -11,6 +11,7 @@ They replace `glyx.ai-usage`. A `glyx.yml` that still names it keeps working: ea
 |---|---|---|
 | Claude 5h / weekly quota | Usage API, with your Claude Code CLI sign-in (**Sign in with Claude**) | Exact, same as Claude's usage page |
 | Claude 5h / weekly quota, alternative | Claude Code's status line (terminal `claude` sessions only) | Exact |
+| Claude 5h / weekly quota, fallback | What the Claude desktop app last noted for the same account (`plan-usage-history.json` in its own folder), used only when it is at least 15 minutes newer than the two above | Exact at the time the app wrote it; the reset time is kept only while still ahead |
 | Claude plan | `~/.claude.json` (`oauthAccount.organizationRateLimitTier`), or `rateLimitTier` in the credentials | Exact |
 | ChatGPT (Codex) 5h / weekly quota | Usage API with your Codex sign-in (`~/.codex/auth.json`, from the ChatGPT/Codex app or `codex login`), every 5 minutes; else Codex session logs (`~/.codex/sessions`) | Exact, same as the app's "Usage remaining" |
 | Tokens today | Claude transcripts; Codex CLI logs (the ChatGPT app logs none, so the ChatGPT widget hides the line then) | Exact. Cache reads are listed separately because they are usually 99% of the total |
@@ -56,3 +57,24 @@ Verified on 2026-10-28: after signing in, the widget showed 5h 5% (resets 19:40)
 Claude Code passes `rate_limits` to its status line command, and `glyx.exe --claude-statusline` can be that command. It stores only the session id, working directory, model id and `rate_limits` in `%APPDATA%\Glyx\claude-status\`.
 
 **The Claude desktop app's Code tab does not run status line commands** (verified 2026-10-28), so this only helps if you use `claude` in a terminal. If Glyx set up the status line earlier, the widget offers **Remove status line**, which restores your previous one from `%APPDATA%\Glyx\backup\`.
+
+## Claude Code sessions
+
+The `glyx.claude-code` widget lists your Claude Code sessions and says when one waits for you. **Connect** on the card adds one hook to `~/.claude/settings.json`, after a confirmation, for five events: `UserPromptSubmit`, `Notification`, `Stop`, `StopFailure`, `SessionEnd`. Your own hooks stay as they are, and *Disconnect from Claude Code* in the ⋯ menu (or uninstalling Glyx) takes only Glyx's out.
+
+Each hook runs `glyx --claude-hook`, which writes one small file per session in `claude-sessions\` of the data folder and ends: the session's id, the name of its project folder, the state, the time and the path of the transcript. It never writes the prompt, the answer or the question. A session's file goes when the session ends, or after 12 hours without news.
+
+| State | From |
+|---|---|
+| Working | a prompt was sent |
+| Asks for permission, Has a question | Claude Code's own notification of it |
+| Done, Stopped on an error | the answer ended, or could not |
+| Quiet | it was working, and nothing was heard from it for 30 minutes (stopped with Esc, for one) |
+
+The hook prints nothing, so it adds nothing to the conversation, and it never answers for you: permissions are still given in Claude Code.
+
+Limits:
+
+- A session shows from its next prompt after connecting. If one that was already open does not, start it again.
+- Claude Code has no event for "the question was answered". Glyx takes it from the transcript growing again, so the change back to Working can come a few seconds late.
+- On Windows Claude Code runs hooks through Git Bash. Without Git installed it uses PowerShell, where this command does not run: the widget then stays empty, and Claude Code itself goes on as before.

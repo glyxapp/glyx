@@ -23,6 +23,8 @@ jobs:
     runs-on: windows-latest
     permissions:
       contents: write
+    outputs:
+      sums: ${{ steps.sums.outputs.sums }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
@@ -110,6 +112,14 @@ jobs:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: gh release upload "$GITHUB_REF_NAME" dist/packs/*.zip --clobber
 
+      # Taken here, from the files as they were built: the Store build below replaces the installer.
+      - name: Checksums of the installer and the packs
+        shell: bash
+        run: |
+          version="${GITHUB_REF_NAME#v}"
+          (cd src-tauri/target/release/bundle/nsis && sha256sum -b "Glyx_${version}_x64-setup.exe") > sums.txt
+          (cd dist/packs && sha256sum -b *.zip) >> sums.txt
+
       # The Microsoft Store links to an installer that needs no download while it runs, so this one
       # carries WebView2's offline installer (docs/install.md §3). Same app, signed the same way;
       # its link goes in Partner Center for each version. latest.json keeps the normal installer.
@@ -126,3 +136,43 @@ jobs:
           store="Glyx_${version}_x64-store-setup.exe"
           cp "src-tauri/target/release/bundle/nsis/Glyx_${version}_x64-setup.exe" "$store"
           gh release upload "$GITHUB_REF_NAME" "$store" --clobber
+          sha256sum -b "$store" >> sums.txt
+
+      - name: Hand the checksums over
+        id: sums
+        shell: bash
+        run: |
+          { echo "sums<<GLYX_SUMS_END"; cat sums.txt; echo "GLYX_SUMS_END"; } >> "$GITHUB_OUTPUT"
+
+  # Says, signed by GitHub, that these files came out of this workflow at this commit
+  # (`gh attestation verify <file> --repo glyxapp/glyx`, docs/install.md), and publishes their
+  # checksums. A job of its own: the one that builds runs third-party code, and may not sign.
+  provenance:
+    needs: windows
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      id-token: write
+      attestations: write
+    steps:
+      - name: Take the release's files and check them against the build's checksums
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GH_REPO: ${{ github.repository }}
+          SUMS: ${{ needs.windows.outputs.sums }}
+        run: |
+          mkdir files && cd files
+          printf '%s\n' "$SUMS" | tr -d '\r' | sed '/^$/d' > SHA256SUMS
+          test -s SHA256SUMS
+          gh release download "$GITHUB_REF_NAME" --pattern '*.exe' --pattern '*.zip'
+          sha256sum --check --strict SHA256SUMS
+
+      - uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6 # v4.2.2
+        with:
+          subject-checksums: files/SHA256SUMS
+
+      - name: Publish the checksums
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GH_REPO: ${{ github.repository }}
+        run: gh release upload "$GITHUB_REF_NAME" files/SHA256SUMS --clobber

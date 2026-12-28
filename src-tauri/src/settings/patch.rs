@@ -174,6 +174,12 @@ pub(super) fn label_entries(value: &Value) -> Vec<(Option<usize>, Value)> {
     tray.into_iter().chain(pills).collect()
 }
 
+/// The sources the smart pill `entry` chooses among (config.rs SMART_PILL); none for another.
+fn smart_sources(entry: &Value) -> impl Iterator<Item = &str> {
+    let from = entry.get("from").filter(|_| label_source(entry) == Some(config::SMART_PILL)).and_then(Value::as_array);
+    from.into_iter().flatten().filter_map(Value::as_str)
+}
+
 /// The instance id of the widget a source names: the one with that id, else the first of that
 /// plugin (state.rs find_widget). `ids` are the file's (instance_ids).
 pub(super) fn label_target(value: &Value, ids: &[String], source: &str) -> Option<String> {
@@ -187,28 +193,37 @@ pub(super) fn label_targets(value: &Value) -> HashMap<String, String> {
     let ids = instance_ids(value);
     label_entries(value)
         .into_iter()
-        .filter_map(|(_, e)| {
-            let source = label_source(&e)?.to_string();
-            let id = label_target(value, &ids, &source)?;
-            Some((source, id))
-        })
+        .flat_map(|(_, e)| label_source(&e).into_iter().chain(smart_sources(&e)).map(str::to_string).collect::<Vec<_>>())
+        .filter_map(|source| label_target(value, &ids, &source).map(|id| (source, id)))
         .collect()
 }
 
 /// Takes out of `label` each entry whose widget the save removed: it showed one before (`shown`)
 /// and names none now. One that named nothing before is left for the user (Diagnostics and the
-/// banner say so), and one the save pointed elsewhere is the user's.
+/// banner say so), and one the save pointed elsewhere is the user's. The smart pill loses only that
+/// source, kept as an entry of its own: `{ source: "@smart", from: [it], at: its place }`.
 pub(super) fn drop_lost_labels(value: &mut Value, shown: &HashMap<String, String>) -> Vec<LostLabel> {
     let ids = instance_ids(value);
-    let lost: Vec<LostLabel> = label_entries(value)
-        .into_iter()
-        .filter_map(|(slot, entry)| {
-            let source = label_source(&entry)?;
-            let was = shown.get(source)?;
-            (!ids.contains(was) && label_target(value, &ids, source).is_none()).then(|| LostLabel { id: was.clone(), slot, entry: entry.clone() })
-        })
-        .collect();
+    let gone = |source: &str| shown.get(source).filter(|was| !ids.contains(was) && label_target(value, &ids, source).is_none());
+    let mut lost = Vec::new();
+    let mut smart = Vec::new();
+    for (slot, entry) in label_entries(value) {
+        for (at, source) in smart_sources(&entry).enumerate() {
+            if let Some(was) = gone(source) {
+                smart.push(LostLabel { id: was.clone(), slot, entry: json!({ "source": config::SMART_PILL, "from": [source], "at": at }) });
+            }
+        }
+        if let Some(was) = label_source(&entry).and_then(gone) {
+            lost.push(LostLabel { id: was.clone(), slot, entry: entry.clone() });
+        }
+    }
     let Some(label) = value.get_mut("label").and_then(Value::as_object_mut) else { return lost };
+    for l in smart.iter().rev() {
+        let from = l.slot.and_then(|i| label.get_mut("pills")?.get_mut(i)?.get_mut("from")?.as_array_mut());
+        if let (Some(from), Some(at)) = (from, l.entry["at"].as_u64()) {
+            from.remove(at as usize);
+        }
+    }
     for l in lost.iter().rev() {
         match l.slot {
             None => drop(label.shift_remove("tray")),
@@ -222,6 +237,7 @@ pub(super) fn drop_lost_labels(value: &mut Value, shown: &HashMap<String, String
     if !lost.is_empty() && label.get("pills").and_then(Value::as_array).is_some_and(Vec::is_empty) {
         label.shift_remove("pills");
     }
+    lost.extend(smart);
     lost
 }
 

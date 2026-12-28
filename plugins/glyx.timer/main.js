@@ -496,6 +496,8 @@ function glance() {
   return {
     text, sub, progress, tooltip: `${phase} ${clock(v)}\n${meta}`,
     level: MODE === "timer" && !st.running && !v ? "warn" : "ok",
+    // For the smart pill: a countdown that ended wants you, a paused one can wait.
+    stage: MODE === "timer" && !st.running && !v ? "alert" : st.running ? "now" : "idle",
   };
 }
 

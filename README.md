@@ -59,6 +59,8 @@
 | `glyx.git` | A repository's branch, what waits to be pushed or pulled and the files changed; as an app, the changes line by line, staging by file or hunk, commits, branches, history, comparing two branches, stashes, fetch, pull and push, with the Git installed on this PC and only in the folders you add | `git` (only for the app that comes with Glyx), `storage`, `clipboard`, `label` |
 | `glyx.media` | What is playing in any app (Spotify, a browser, Media Player…) with its cover and progress, and buttons to play, pause and skip, through Windows' media controls | `media`, `label` |
 | `glyx.battery` | How full the laptop battery is, charging or not, the time left and the last half hour; notifies when it runs low | `system`, `label`, `notify` |
+| `glyx.mic-camera` | Which programs use the microphone or the camera right now; its pill shows only while one is in use | `system`, `label`, `notify` |
+| `glyx.claude-code` | Your Claude Code sessions: working, waiting for a permission or an answer, done; notifies when it is your turn (through hooks you turn on from the card) | `ai.usage`, `label`, `notify` |
 | `glyx.agenda` | Your meetings from calendar subscription links (iCal / ICS: Google Calendar's secret address, Outlook's published calendar), now and next with a countdown, Join for Teams, Meet, Zoom and Webex, and reminders | `net` (the calendar links you add), `notify`, `label` |
 | `glyx.gitlab` | Merge requests waiting for your review, your own with their pipeline and approvals, and issues assigned to you, on gitlab.com or your own instance, with a personal access token | `net` (gitlab.com or your instance), `net.lan`, `images`, `label` |
 | `glyx.linear` | Linear issues assigned to you that are not done, by state, most urgent first, with due dates, cycle and project, with a personal API key | `net`, `label` |
@@ -113,7 +115,7 @@ Press **Ctrl+Alt+G** anywhere to show or hide the dashboard. Widgets can also sh
 
 Download `Glyx_x.y.z_x64-setup.exe` from [GitHub Releases](https://github.com/glyxapp/glyx/releases/latest) and run it. It installs for your user only, no administrator rights needed.
 
-The installer is not code-signed yet, so the first time Windows SmartScreen says *Windows protected your PC*: choose **More info › Run anyway**. Updates after that install from inside Glyx and are checked against Glyx's own signing key.
+The installer is not code-signed yet, so the first time Windows SmartScreen says *Windows protected your PC*: choose **More info › Run anyway**. Updates after that install from inside Glyx and are checked against Glyx's own signing key. To check a download yourself, see [docs/install.en.md §5](docs/install.en.md).
 
 To uninstall, use *Settings › Apps › Installed apps › Glyx*. Your `glyx.yml` and widget data stay unless you tick *Delete the application data*. Either way, a Claude Code status line set by Glyx goes back to what you had before.
 

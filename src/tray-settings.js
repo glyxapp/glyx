@@ -17,6 +17,10 @@ const DETAIL = [
 ];
 const CORNERS = [["top-left", t("Top left")], ["top-right", t("Top right")], ["bottom-left", t("Bottom left")], ["bottom-right", t("Bottom right")]];
 const srcOf = (p) => (typeof p === "string" ? p : p.source);
+/** The pill that shows whichever of its `from` matters most now (config.rs SMART_PILL). */
+const SMART = "@smart";
+/** What a new smart pill chooses from, when it is on the dashboard, the most pressing first. */
+const SMART_FIRST = ["glyx.claude-code", "glyx.timer", "glyx.agenda", "glyx.mic-camera", "glyx.media", "glyx.claude-usage", "glyx.chatgpt-usage"];
 // What label_shown answered last, so a page built again draws the values at once; when the tray's
 // source was last changed here, to tell a value still on its way from one that is not coming.
 let shown = { tray: null, pills: {} };
@@ -28,6 +32,7 @@ const widgetOf = ({ sources, keyOf }, src) => sources.find((y) => y.key === keyO
 
 /** A widget's channel by its name ("RAM"), a service by its label, one not on the dashboard as written. */
 const shortName = ({ sources, keyOf }, src) => {
+  if (src === SMART) return t("Smart pill");
   const x = sources.find((y) => y.key === keyOf(src));
   return x ? x.short ?? x.label : String(src).split("#").pop();
 };
@@ -160,28 +165,32 @@ function pillsPage(ctx) {
   const pills = ps.map((p, i) => {
     const source = srcOf(p);
     const detail = typeof p === "string" ? "" : p.detail ?? "";
+    const smart = source === SMART;
     const set = (src, d) => {
-      ps[i] = d ? { source: src, detail: d } : src;
+      ps[i] = smart ? { source: SMART, ...(d ? { detail: d } : {}), from: p.from ?? [] } : d ? { source: src, detail: d } : src;
     };
-    return h("div", { class: "as-row as-pill" },
+    const row = h("div", { class: "as-row as-pill" },
       h("span", { class: "as-pill-n", "aria-hidden": "true" }, String(i + 1)),
-      select(sourceOptions(source), keyOf(source), change((v) => set(pickSource(v, source), detail))),
+      smart ? h("span", { class: "as-pill-smart" }, t("Smart pill")) : select(sourceOptions(source), keyOf(source), change((v) => set(pickSource(v, source), detail))),
       select([["", t("Default · {level}", { level: levelName[ov.detail] })], ...DETAIL.map(([v, label]) => [v, label])], detail, change((v) => set(source, v))),
       h("button", { class: "f-btn", title: t("Move up"), "aria-label": t("Move up"), disabled: i === 0, onclick: move(i, i - 1) }, "↑"),
       h("button", { class: "f-btn", title: t("Move down"), "aria-label": t("Move down"), disabled: i === ps.length - 1, onclick: move(i, i + 1) }, "↓"),
       h("button", { class: "f-btn", title: t("Remove pill"), "aria-label": t("Remove pill"), onclick: change(() => { ps.splice(i, 1); }, true) }, "✕"));
-  });
+    return smart ? [row, smartRow(ctx, p.from ?? [], change((from) => { ps[i] = { ...(typeof p === "string" ? { source: SMART } : p), from }; }, true))] : [row];
+  }).flat();
   // Adding names what to show at once, rather than adding the first free one to be changed after.
   const unused = sources.filter((x) => !ps.some((p) => keyOf(srcOf(p)) === x.key));
   const add = h("select", { class: "f-input as-add-pick", "aria-label": t("Add a pill") },
     h("option", { value: "" }, t("+ Add a pill…")), ...unused.map((x) => h("option", { value: x.key }, x.label)));
-  add.onchange = () => add.value && change(() => { ps.push(add.value); }, true)();
+  if (sources.length > 1 && !ps.some((p) => srcOf(p) === SMART)) add.append(h("option", { value: SMART }, t("Smart pill: the one that matters now")));
+  const adding = (v) => (v === SMART ? { source: SMART, from: smartStart(sources) } : v);
+  add.onchange = () => add.value && change(() => { ps.push(adding(add.value)); }, true)();
   out.push(group(null, t("Small labels that stay above other apps, one value each. The first one sits in the start corner, the next ones stack away from it."),
     // With none yet, the picture above says so: the list shows only Add, or the line when there
     // is nothing to add either.
     ...(pills.length ? [h("div", { class: "as-row as-pill as-head" }, h("span", {}, t("Shows")), h("span", {}, t("Detail"))), ...pills]
-      : unused.length ? [] : [h("div", { class: "as-row as-empty" }, t("No pills yet."))]),
-    unused.length ? h("div", { class: "as-row as-add" }, add) : ""));
+      : add.options.length > 1 ? [] : [h("div", { class: "as-row as-empty" }, t("No pills yet."))]),
+    add.options.length > 1 ? h("div", { class: "as-row as-add" }, add) : ""));
 
   if (ps.length) {
     out.push(group(t("Style"), null,
@@ -194,6 +203,33 @@ function pillsPage(ctx) {
       item(t("Hide from screenshots and screen sharing"), null, toggle(ov.hideFromCapture, change((v) => { ov.hideFromCapture = v; })))));
   }
   return out;
+}
+
+/** The sources of a new smart pill: those of SMART_FIRST there are, else the first three. */
+function smartStart(sources) {
+  const found = SMART_FIRST.map((id) => sources.find((x) => x.plugin === id && !x.channel)).filter(Boolean);
+  return (found.length ? found : sources.slice(0, 3)).map((x) => x.key);
+}
+
+/** Under the smart pill: what it chooses from, in order, each to take out or move ahead, and one more to add. */
+function smartRow(ctx, from, set) {
+  const { sources, keyOf } = ctx;
+  const chips = from.map((src, i) => {
+    const name = shortName(ctx, src);
+    const ahead = t("Move {name} ahead", { name });
+    return h("span", { class: "as-smart-chip" },
+      i ? h("button", { type: "button", title: ahead, "aria-label": ahead, onclick: () => set(from.with(i - 1, src).with(i, from[i - 1])) }, "‹") : "",
+      h("span", {}, name),
+      h("button", { type: "button", title: t("Take {name} out", { name }), "aria-label": t("Take {name} out", { name }), onclick: () => set(from.filter((_, j) => j !== i)) }, "✕"));
+  });
+  const left = sources.filter((x) => !from.some((src) => keyOf(src) === x.key));
+  const add = h("select", { class: "f-input as-add-pick", "aria-label": t("Add a value to the smart pill") },
+    h("option", { value: "" }, t("+ Add a value…")), ...left.map((x) => h("option", { value: x.key }, x.label)));
+  add.onchange = () => add.value && set([...from, add.value]);
+  return h("div", { class: "as-row as-smart" },
+    h("p", { class: "as-hint" },
+      t("Shows one of these at a time: what waits for you first, then what is under way, then what comes up. Of two that matter as much, the one further left.")),
+    h("div", { class: "as-smart-chips" }, ...chips, left.length ? add : ""));
 }
 
 /**

@@ -71,6 +71,12 @@ export default {
   "{skin} has only a dark look.": "{skin} chỉ có giao diện tối.",
   "{skin} has only a light look.": "{skin} chỉ có giao diện sáng.",
   "Motion": "Chuyển động",
+  "Speed": "Tốc độ",
+  "How fast panels, menus and buttons move. Nothing moves while Windows' animation effects are off.":
+    "Bảng, menu và nút chuyển động nhanh hay chậm. Khi Windows tắt hiệu ứng động thì không có gì chuyển động.",
+  "Relaxed": "Thong thả",
+  "Normal": "Bình thường",
+  "Snappy": "Nhanh",
   "Full": "Đầy đủ",
   "Stars drift, bubbles rise, lanterns swing behind the dashboard. They stop while Glyx is hidden.": "Sao trôi, bong bóng nổi, đèn lồng đung đưa phía sau dashboard. Chúng dừng lại khi Glyx bị ẩn.",
   "Still": "Tĩnh",

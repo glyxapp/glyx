@@ -12,6 +12,14 @@ export default {
   "Top right": "Góc trên bên phải",
   "Bottom left": "Góc dưới bên trái",
   "Bottom right": "Góc dưới bên phải",
+  "Smart pill": "Pill thông minh",
+  "Smart pill: the one that matters now": "Pill thông minh: hiện thứ đáng xem lúc này",
+  "Move {name} ahead": "Đưa {name} lên trước",
+  "Take {name} out": "Bỏ {name} ra",
+  "Add a value to the smart pill": "Thêm giá trị vào pill thông minh",
+  "+ Add a value…": "+ Thêm giá trị…",
+  "Shows one of these at a time: what waits for you first, then what is under way, then what comes up. Of two that matter as much, the one further left.":
+    "Mỗi lúc hiện một thứ trong số này: trước hết là thứ đang chờ bạn, rồi thứ đang diễn ra, rồi thứ sắp tới. Hai thứ quan trọng như nhau thì hiện thứ ở bên trái hơn.",
   "Its widget": "Widget của nó",
   "No widget on your dashboard can show a label yet. Weather, System, Claude usage and ChatGPT usage can.":
     "Chưa có widget nào trên dashboard hiện được nhãn. Weather, System, Claude usage và ChatGPT usage thì có thể.",

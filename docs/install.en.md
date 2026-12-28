@@ -17,9 +17,9 @@ The user's data is not in the install folder: it is in `%APPDATA%\Glyx` (or the 
 
 | When | Command | Does |
 |---|---|---|
-| Before uninstalling, unless updating | `glyx --uninstall` | Closes Glyx if it is still running. If Claude Code's statusline is running **this very exe**, removes it and restores the previous statusline (`statusline::disable`), then writes `claude-statusline-uninstalled.json` to `%APPDATA%\Glyx`. A statusline pointing at another Glyx (a dev build) is left alone. Deletes the mini app shortcuts Glyx put on the desktop (⤓ on the app's tile), because with the exe gone they open nothing (`app_launch::remove_shortcuts`). |
+| Before uninstalling, unless updating | `glyx --uninstall` | Closes Glyx if it is still running. If Claude Code's statusline is running **this very exe**, removes it and restores the previous statusline (`statusline::disable`), takes out the Claude Code widget's hooks (`claude_hooks::disable`), then writes `claude-statusline-uninstalled.json` to `%APPDATA%\Glyx`. A statusline pointing at another Glyx (a dev build) is left alone. Deletes the mini app shortcuts Glyx put on the desktop (⤓ on the app's tile), because with the exe gone they open nothing (`app_launch::remove_shortcuts`). |
 | As above, with *Delete the application data* ticked | `glyx --uninstall --purge` | As above, plus: deletes every `Glyx/*` secret in Credential Manager and the `%APPDATA%\Glyx` folder. A folder the user chose is not deleted, since it may be shared with another computer. |
-| After installing (updates included) | `glyx --installed` | If there is a `claude-statusline-uninstalled.json` written within the last hour, turns the statusline back on, pointing at the new exe. This file is always deleted. |
+| After installing (updates included) | `glyx --installed` | If there is a `claude-statusline-uninstalled.json` written within the last hour, turns the statusline and the hooks it took out back on, pointing at the new exe. This file is always deleted. |
 
 The `--installed` step is for running a new installer over an old version and choosing "uninstall the old version first": the uninstaller has then taken the statusline away, so the installer gives it back. The updater does not run the uninstaller, so nothing changes on update.
 
@@ -84,3 +84,13 @@ Since 2023, signing keys must live in hardware (a token, an HSM or a cloud servi
 | Azure Artifact Signing | Cheap | | | Individuals only in the US and Canada, organisations in the US, Canada, EU, UK: not usable. |
 
 SmartScreen may still warn with a new OV certificate until the signed build has enough downloads; the certificate only removes the "Unknown publisher" line right away.
+
+## 5. Checking a download
+
+From the release after 1.9.6, each release also has `SHA256SUMS`, and GitHub signs an attestation (build provenance) saying that those files came out of the `release.yml` workflow at the tag's own commit. With the [GitHub CLI](https://cli.github.com):
+
+```powershell
+gh attestation verify Glyx_x.y.z_x64-setup.exe --repo glyxapp/glyx
+```
+
+The attestation does not replace an Authenticode signature: SmartScreen does not read it. The `provenance` job is apart from the build job, because the build runs third-party code and must not be able to sign; it downloads the files from the draft, checks them against the checksums the build job worked out, and only then signs.

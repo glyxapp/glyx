@@ -1,23 +1,23 @@
 //! What the installer asks of Glyx (`src-tauri/windows/hooks.nsh`, docs/install.md).
 //!
-//! Glyx writes three things outside its folders that name its exe: Claude Code's statusline
-//! (`svc::ai_usage::statusline`), the mini app shortcuts on the desktop (`app_launch`), and the
+//! Glyx writes four things outside its folders that name its exe: Claude Code's statusline
+//! (`svc::ai_usage::statusline`) and hooks (`svc::ai_usage::claude_hooks`), the mini app shortcuts on the desktop (`app_launch`), and the
 //! Credential Manager secrets of its widgets. Before files go,
 //! the uninstaller runs `glyx --uninstall` (`--purge` with "Delete the application data"), and
-//! after an install `glyx --installed` gives back a statusline the uninstall just took, for the
+//! after an install `glyx --installed` gives back a statusline and hooks the uninstall just took, for the
 //! installer that removes the old copy before putting the new one in.
 
 use std::path::{Path, PathBuf};
 
 use serde_json::{json, Value};
 
-use crate::svc::ai_usage::statusline;
+use crate::svc::ai_usage::{claude_hooks, statusline};
 
 pub const UNINSTALL: &str = "--uninstall";
 pub const PURGE: &str = "--purge";
 pub const INSTALLED: &str = "--installed";
 
-/// In Glyx's default folder: the statusline an uninstall removed, given back by an install that
+/// In Glyx's default folder: the statusline and hooks an uninstall removed, given back by an install that
 /// follows within the hour, and dropped by any later one.
 const TAKEN: &str = "claude-statusline-uninstalled.json";
 const GIVE_BACK_SECS: u64 = 3600;
@@ -117,18 +117,25 @@ fn uninstall(purge: bool) {
     // Only a statusline that runs this copy (or one that is gone): one pointing at another Glyx
     // that is still there (a dev build) still works.
     if let (Some(settings), Ok(exe)) = (statusline::settings_path(), std::env::current_exe()) {
+        let (mut line, mut hooks) = (false, false);
+        if claude_hooks::command(&settings).is_some_and(|c| runs_this_glyx(&c, &exe)) {
+            match claude_hooks::disable(&settings) {
+                Ok(()) => hooks = true,
+                Err(e) => note(&format!("Claude Code's hooks still run Glyx: {e}")),
+            }
+        }
         match statusline_command(&settings) {
             Ok(Some(c)) if runs_this_glyx(&c, &exe) => match statusline::disable(&settings, &locs.config.join("backup")) {
-                Ok(()) if !purge => {
-                    let _ = std::fs::create_dir_all(&locs.default);
-                    let _ = std::fs::write(locs.default.join(TAKEN), json!({ "at": now() }).to_string());
-                }
-                Ok(()) => {}
+                Ok(()) => line = true,
                 Err(e) => note(&format!("Claude Code's statusline still runs Glyx: {e}")),
             },
             Ok(_) => {}
             // settings.json that does not read is left as it is, and said.
             Err(e) => note(&format!("Claude Code's statusline was not checked: {e}")),
+        }
+        if (line || hooks) && !purge {
+            let _ = std::fs::create_dir_all(&locs.default);
+            let _ = std::fs::write(locs.default.join(TAKEN), json!({ "at": now(), "statusline": line, "hooks": hooks }).to_string());
         }
     }
     // The mini app shortcuts it put on the desktop would open nothing once the exe is gone.
@@ -146,11 +153,19 @@ fn installed() {
     let file = default.join(TAKEN);
     let Ok(text) = std::fs::read_to_string(&file) else { return };
     let _ = std::fs::remove_file(&file);
-    let at = serde_json::from_str::<Value>(&text).ok().and_then(|v| v["at"].as_u64()).unwrap_or(0);
-    if now().saturating_sub(at) > GIVE_BACK_SECS {
+    let taken = serde_json::from_str::<Value>(&text).unwrap_or_default();
+    if now().saturating_sub(taken["at"].as_u64().unwrap_or(0)) > GIVE_BACK_SECS {
         return;
     }
-    give_back(&default);
+    // Before 1.9.7 only the statusline was taken, and the file did not say so.
+    if taken["statusline"].as_bool().unwrap_or(true) {
+        give_back(&default);
+    }
+    if taken["hooks"].as_bool() == Some(true) {
+        if let (Some(settings), Ok(exe)) = (statusline::settings_path(), std::env::current_exe()) {
+            let _ = claude_hooks::enable(&settings, &claude_hooks::command_for(&exe));
+        }
+    }
 }
 
 fn give_back(default: &Path) {

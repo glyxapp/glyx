@@ -399,8 +399,8 @@ function draw(data, cfg, status, now) {
 /** The tray's and pills' line: the meeting on now or next, and when. */
 function glanceOf(data, cfg, now, status) {
   // Small sizes have no room for the notice: what to set, or why nothing loaded, is the glance.
-  if (!calsOf(cfg).length) return { emoji: "📅", text: "⚙", sub: T("setupShort"), level: "warn" };
-  if (!data || !Object.keys(data).length) return status?.error ? { emoji: "📅", text: "!", sub: status.error.message, level: "error" } : null;
+  if (!calsOf(cfg).length) return { emoji: "📅", text: "⚙", sub: T("setupShort"), level: "warn", stage: "idle" };
+  if (!data || !Object.keys(data).length) return status?.error ? { emoji: "📅", text: "!", sub: status.error.message, level: "error", stage: "idle" } : null;
   const m = model(data, cfg, now);
   const h = m.hero;
   if (!h) return { emoji: "📅", text: T("free"), sub: m.count === 1 ? T("nothing1") : T("nothing", { n: m.count }), level: "ok" };
@@ -412,6 +412,8 @@ function glanceOf(data, cfg, now, status) {
     text: short(ev, now),
     sub: `${titleOf(ev)}\n${h.state === "now" ? when : `${range(ev)} · ${when}`}`,
     level: soon ? "warn" : "ok",
+    // For the smart pill: about to start comes first, then the next hour's, then the one going on.
+    stage: soon ? "alert" : h.state === "now" || ev.s - now <= 60 * MIN ? "soon" : "idle",
     tooltip: `${titleOf(ev)}\n${range(ev)} · ${when}`,
   };
   if (h.state === "now") g.progress = Math.round(Math.max(0, Math.min(1, (now - ev.s) / Math.max(1, ev.e - ev.s))) * 100);

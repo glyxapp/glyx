@@ -5,6 +5,8 @@
 //! - Claude Code quota: Claude Code passes `rate_limits` to statusline scripts; the
 //!   bridge `glyx --claude-statusline` (statusline.rs) writes them to `<config>/claude-status/*.json`.
 //!   Without it, the 5-hour figure falls back to an estimate (see `Claude::summary`).
+//! - The Claude desktop app's own notes of the plan's limits (claude_app.rs) stand in while the
+//!   exact sources are old.
 //! - Claude Code tokens: `~/.claude/projects/**/*.jsonl`, assistant records carry `message.usage`.
 //! - Codex: `~/.codex/sessions/YYYY/MM/DD/rollout-*.jsonl[.zst]`, `event_msg/token_count`
 //!   records carry server-reported `rate_limits` and cumulative token usage. The desktop
@@ -12,6 +14,8 @@
 //!   Codex sign-in (`codex_account`); the newer of the two wins.
 
 pub mod claude_account;
+mod claude_app;
+pub mod claude_hooks;
 pub mod claude_auth;
 pub mod codex_account;
 pub mod statusline;
@@ -72,6 +76,8 @@ struct Inner {
     claude_checked_at: Option<i64>,
     claude_api_error: Option<String>,
     claude_plan: Option<String>,
+    /// Latest `(written at, rate_limits)` the Claude desktop app wrote down.
+    claude_app: Option<(i64, Value)>,
     /// Latest `(fetched at, rate_limits)` from the Codex usage API.
     codex_api: Option<(i64, Value)>,
     codex_api_at: Option<Instant>,
@@ -128,6 +134,7 @@ impl AiUsage {
                     }
                 }
                 inner.claude_limits = latest_claude_limits(&self.status_dir);
+                inner.claude_app = claude_app::latest(claude_org().as_deref());
                 // Claude Code rewrites ~/.claude.json often; keep the last known plan if a read fails.
                 if let Some(plan) = claude_plan() {
                     inner.claude_plan = Some(plan);
@@ -192,6 +199,7 @@ impl AiUsage {
             (Some(a), Some(b)) => Some(if a.0 >= b.0 { a.clone() } else { b.clone() }),
             (a, b) => a.clone().or_else(|| b.clone()),
         };
+        let claude_limits = claude_app::merge(claude_limits, inner.claude_app.clone(), now);
 
         let mut providers = Vec::new();
         if wants("claude") {
@@ -924,6 +932,13 @@ fn epoch_of(v: &Value) -> Option<i64> {
 
 fn home() -> Option<PathBuf> {
     std::env::var_os("USERPROFILE").or_else(|| std::env::var_os("HOME")).map(PathBuf::from)
+}
+
+/// The organization Claude Code is signed in to, from its account cache.
+fn claude_org() -> Option<String> {
+    let dir = std::env::var_os("CLAUDE_CONFIG_DIR").map(PathBuf::from).or_else(home)?;
+    let v: Value = serde_json::from_slice(&std::fs::read(dir.join(".claude.json")).ok()?).ok()?;
+    v.pointer("/oauthAccount/organizationUuid").and_then(Value::as_str).filter(|s| !s.is_empty()).map(str::to_string)
 }
 
 /// Plan name, e.g. `default_claude_max_20x` -> "Ultra", from Claude Code's account

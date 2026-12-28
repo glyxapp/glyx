@@ -84,3 +84,17 @@ Việc làm đi vào nhánh `dev` (nhánh mặc định; pull request và Depend
 - Hai edition: hiện chỉ phát hành Advanced (feature mặc định trong `Cargo.toml`). Khi phát hành cả Minimal, mỗi edition cần một `latest.json` riêng (endpoint khác nhau, chọn theo feature lúc build). Nếu không, bản Minimal sẽ bị cập nhật thành bản Advanced, hoặc ngược lại.
 - Repo phát hành phải public. Với repo private, app không tải được file release khi không có token.
 - Chi phí: plugin, GitHub Releases và Actions (repo public) đều miễn phí. Thứ duy nhất có thể tốn tiền là chứng chỉ Authenticode, và nó không bắt buộc.
+
+## 6. Quay về bản cũ
+
+`rollback.rs` lo trường hợp bản mới cài xong mà không khởi động được.
+
+- Ngay trước khi cài, Glyx ghi `update.json` (từ bản nào, sang bản nào) và giữ bộ cài vừa tải, đã kiểm chữ ký, trong `%LOCALAPPDATA%\app.glyx.desktop\updates\`. Chỉ giữ bộ cài của bản đang chạy và bản sắp cài.
+- Bản mới đếm mỗi lần khởi động của nó. Dashboard hiện được 10 giây thì bản đó coi là chạy tốt và thôi đếm.
+- Tới lần thứ ba liên tiếp mà hai lần trước không tới được đó, một hộp thoại của Windows hiện ra trước mọi thứ khác, hỏi có quay về bản trước không. Đồng ý thì chạy bộ cài đã giữ (chỉ khi SHA-256 còn khớp); không còn bộ cài thì mở trang tải của bản đó. Từ chối thì thử lại, và hỏi lại sau hai lần hỏng nữa.
+- Bản đã bỏ không được kiểm tra tự động mời lại. *Check now* thì vẫn thấy.
+
+Giới hạn:
+- Lần cập nhật đầu tiên bằng cơ chế này chưa có bộ cài của bản đang chạy, nên hộp thoại chỉ mở trang tải.
+- Exe mà Windows không nạp được thì không đếm được gì.
+- Dữ liệu không quay lại: bản cũ đọc `glyx.yml` và `data/` như bản mới để lại.

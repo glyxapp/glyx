@@ -94,11 +94,12 @@ function draw(m, cfg) {
 }
 
 function glanceOf(m) {
-  if (!m) return { emoji: "🎵", text: "–", sub: T("nothing") };
+  if (!m) return { emoji: "🎵", text: "–", sub: T("nothing"), stage: "idle" };
   const playing = m.status === "playing";
   return {
     emoji: playing ? "🎵" : "⏸️",
     text: playing ? "▶" : "❚❚",
+    stage: playing ? "now" : "idle",
     sub: `${m.title || T("unknown")}${m.artist ? `\n${m.artist}` : ""}`,
     tooltip: [m.title, m.artist, m.app].filter(Boolean).join(" · "),
   };

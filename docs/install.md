@@ -17,9 +17,9 @@ Dữ liệu của người dùng không nằm trong thư mục cài: `%APPDATA%\
 
 | Lúc | Lệnh | Việc |
 |---|---|---|
-| Trước khi gỡ, trừ khi đang cập nhật | `glyx --uninstall` | Đóng Glyx nếu còn chạy. Nếu statusline của Claude Code đang chạy **chính exe này**, gỡ nó và trả lại statusline cũ (`statusline::disable`), rồi ghi `claude-statusline-uninstalled.json` vào `%APPDATA%\Glyx`. Statusline trỏ tới một Glyx khác (bản dev) thì để nguyên. Xoá các shortcut mini app mà Glyx đặt trên desktop (⤓ trên ô của app), vì exe không còn thì chúng không mở được gì (`app_launch::remove_shortcuts`). |
+| Trước khi gỡ, trừ khi đang cập nhật | `glyx --uninstall` | Đóng Glyx nếu còn chạy. Nếu statusline của Claude Code đang chạy **chính exe này**, gỡ nó và trả lại statusline cũ (`statusline::disable`), gỡ luôn hook của widget Claude Code (`claude_hooks::disable`), rồi ghi `claude-statusline-uninstalled.json` vào `%APPDATA%\Glyx`. Statusline trỏ tới một Glyx khác (bản dev) thì để nguyên. Xoá các shortcut mini app mà Glyx đặt trên desktop (⤓ trên ô của app), vì exe không còn thì chúng không mở được gì (`app_launch::remove_shortcuts`). |
 | Như trên, có tick *Delete the application data* | `glyx --uninstall --purge` | Như trên, cộng: xoá mọi secret `Glyx/*` trong Credential Manager và thư mục `%APPDATA%\Glyx`. Thư mục người dùng tự chọn không bị xoá, vì có thể đang dùng chung với máy khác. |
-| Sau khi cài (cả lúc cập nhật) | `glyx --installed` | Nếu có `claude-statusline-uninstalled.json` ghi trong vòng một giờ, bật lại statusline, trỏ tới exe mới. File này luôn bị xoá. |
+| Sau khi cài (cả lúc cập nhật) | `glyx --installed` | Nếu có `claude-statusline-uninstalled.json` ghi trong vòng một giờ, bật lại statusline và hook nào đã gỡ, trỏ tới exe mới. File này luôn bị xoá. |
 
 Bước `--installed` dành cho trường hợp chạy bộ cài mới trên bản cũ và chọn "gỡ bản cũ trước": lúc đó bộ gỡ đã lấy statusline đi, nên bộ cài trả lại. Updater không chạy bộ gỡ, nên khi cập nhật không có gì thay đổi.
 
@@ -84,3 +84,13 @@ Từ 2023, khoá ký phải nằm trong phần cứng (token, HSM hay dịch v�
 | Azure Artifact Signing | Rẻ | | | Cá nhân chỉ ở Mỹ và Canada, tổ chức ở Mỹ, Canada, EU, Anh: không dùng được. |
 
 SmartScreen vẫn có thể cảnh báo với chứng chỉ OV mới cho đến khi bản ký có đủ lượt tải; chứng chỉ chỉ cắt được câu "Unknown publisher" ngay.
+
+## 5. Kiểm một file tải về
+
+Từ bản kế tiếp sau 1.9.6, mỗi bản phát hành có thêm `SHA256SUMS`, và GitHub ký một chứng thực (build provenance) nói rằng các file đó do workflow `release.yml` tạo ra từ đúng commit của tag. Với [GitHub CLI](https://cli.github.com):
+
+```powershell
+gh attestation verify Glyx_x.y.z_x64-setup.exe --repo glyxapp/glyx
+```
+
+Chứng thực không thay chữ ký Authenticode: SmartScreen không đọc nó. Job `provenance` tách khỏi job build, vì job build chạy mã của bên thứ ba và không được có quyền ký; nó tải các file từ bản nháp về, đối chiếu với tổng kiểm job build đã tính, rồi mới ký.

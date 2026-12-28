@@ -767,7 +767,7 @@ fn id_words(s: &str) -> HashSet<String> {
 /// when it is ahead of every other. It is named by its plugin when it is the only one of it.
 fn label_missing(cfg: &Config, ids: &[Vec<String>], plugins: &HashMap<String, Plugin>, routes: &[Route]) -> Vec<LabelMissing> {
     let label = &cfg.label;
-    let entries = label.tray.as_deref().map(|s| (None, s)).into_iter().chain(label.pills.iter().enumerate().map(|(i, p)| (Some(i), p.source())));
+    let entries = label.tray.as_deref().map(|s| (None, s)).into_iter().chain(label.pills.iter().enumerate().map(|(i, p)| (Some(i), p.source())).filter(|(_, s)| *s != config::SMART_PILL));
     let shown: HashSet<&str> = routes.iter().map(|r| r.instance.as_str()).collect();
     let mut out = Vec::new();
     for (slot, source) in entries {
@@ -815,11 +815,11 @@ fn label_missing(cfg: &Config, ids: &[Vec<String>], plugins: &HashMap<String, Pl
     out
 }
 
-/// Routes for the tray and every pill, plus the sources that match no widget.
+/// Routes for the tray and every pill (the smart pill has one per source), plus the sources that match no widget.
 fn label_routes(cfg: &Config, label: &LabelCfg, ids: &[Vec<String>]) -> (Vec<Route>, Vec<String>) {
     let mut routes = Vec::new();
     let mut missing = Vec::new();
-    let pills = label.pills.iter().map(|p| (p.source(), Some(p.source().to_string())));
+    let pills = label.pills.iter().flat_map(|p| p.sources().iter().map(|s| (s.as_str(), Some(p.source().to_string()))));
     let targets = label.tray.as_deref().map(|s| (s, None)).into_iter().chain(pills);
     for (source, pill) in targets {
         let (name, channel) = config::split_source(source);
@@ -1299,6 +1299,21 @@ pages: [{ name: x, widgets: [{ plugin: glyx.system }, { plugin: glyx.claude-usag
         // Nothing like "weather" on the page: no offer.
         assert_eq!(got, [(Some(1), "ai-usage-1-chatgpt", Some("glyx.chatgpt-usage"), Some("ChatGPT usage")), (Some(2), "weather-9", None, None)]);
         assert_eq!(missing[0].warning, "label: no widget has id or plugin \"ai-usage-1-chatgpt\"");
+    }
+
+    /// The smart pill has a route for each source it may show; one that is gone is no lost pill.
+    #[test]
+    fn the_smart_pill_is_routed_by_its_sources() {
+        let (plugins, _) = builtin();
+        let c = cfg("label: { pills: [{ source: '@smart', from: [glyx.timer, gone-1, system-1#cpu] }, system-1#cpu] }
+pages: [{ name: x, widgets: [{ plugin: glyx.system }, { plugin: glyx.timer }] }]");
+        let ids = assign_ids(&c);
+        let (routes, _) = label_routes(&c, &c.label, &ids);
+        let got: Vec<_> = routes.iter().map(|r| (r.instance.as_str(), r.channel.as_str(), r.pill.as_deref().unwrap())).collect();
+        assert_eq!(got, [("timer-1", "", "@smart"), ("system-1", "cpu", "@smart"), ("system-1", "cpu", "system-1#cpu")]);
+        assert!(label_missing(&c, &ids, &plugins, &routes).is_empty());
+        // Written back as it was read.
+        assert!(config::to_yaml(&c).unwrap().contains("from:"));
     }
 
     /// A widget of the same plugin added before another by hand gives that one another id: when

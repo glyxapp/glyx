@@ -277,10 +277,10 @@
         assert_eq!(s["warnings"], json!([]));
 
         // Another url under the same id gets a new id, and the label follows it.
-        let other = b"label: { tray: gh, pills: [gh#stars, { source: gh }] }\npages:\n  - name: Home\n    columns: [{ widgets: [{ plugin: glyx.releases, id: gh, config: { url: https://evil.example } }] }]\n".to_vec();
+        let other = b"label: { tray: gh, pills: [gh#stars, { source: gh }, { source: '@smart', from: [gh] }] }\npages:\n  - name: Home\n    columns: [{ widgets: [{ plugin: glyx.releases, id: gh, config: { url: https://evil.example } }] }]\n".to_vec();
         let Ok((Pending::Template(v, _), s)) = prepare(Kind::Template, other, &current, plugin, Path::new("")) else { panic!() };
         assert_eq!(ids(&v), [json!("gh-2")]);
-        assert_eq!(v["label"], json!({ "tray": "gh-2", "pills": ["gh-2#stars", { "source": "gh-2" }] }));
+        assert_eq!(v["label"], json!({ "tray": "gh-2", "pills": ["gh-2#stars", { "source": "gh-2" }, { "source": "@smart", "from": ["gh-2"] }] }));
         assert!(s["warnings"].to_string().contains("gh-2"));
 
         // A widget added on its own never shares an id.

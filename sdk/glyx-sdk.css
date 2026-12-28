@@ -15,6 +15,8 @@
      var(--bar-fill,var(--accent)), so they follow a widget's own accent. */
   --r:10px; --display:var(--font); --display-weight:300; --display-track:-.02em;
   --bar-h:6px; --bar-r:99px; --check-r:4px;
+  /* Motion, as the shell's (src/shell.css): the user's speed is --mo. */
+  --mo:1; --mo-fast:calc(.12s*var(--mo)); --mo-base:calc(.15s*var(--mo)); --mo-slow:calc(.2s*var(--mo)); --ease-in-view:cubic-bezier(.2,.8,.2,1);
   /* Size of the big number and of the main block, set by glyx-sdk.js from the card's room. */
   --glance-size:32px; --hero-size:40px;
 }
@@ -192,8 +194,8 @@ kbd,.g-kbd{display:inline-block;min-width:18px;padding:0 5px;border:1px solid va
 .g-nav svg{width:16px;height:16px;flex:none}
 
 /* Switch: <button class="g-switch" role="switch" aria-checked="true"> or <input type="checkbox" class="g-switch" role="switch">. */
-.g-switch{appearance:none;position:relative;flex:none;width:36px;height:20px;margin:0;padding:0;border:1px solid var(--field-border);border-radius:99px;background:var(--surface-2);cursor:pointer;transition:background .15s,border-color .15s}
-.g-switch::after{content:"";position:absolute;top:2px;left:2px;width:14px;height:14px;border-radius:50%;background:var(--dim);transition:transform .15s}
+.g-switch{appearance:none;position:relative;flex:none;width:36px;height:20px;margin:0;padding:0;border:1px solid var(--field-border);border-radius:99px;background:var(--surface-2);cursor:pointer;transition:background var(--mo-base),border-color var(--mo-base)}
+.g-switch::after{content:"";position:absolute;top:2px;left:2px;width:14px;height:14px;border-radius:50%;background:var(--dim);transition:transform var(--mo-base)}
 .g-switch:is([aria-checked="true"],:checked){background:var(--accent);border-color:var(--accent)}
 .g-switch:is([aria-checked="true"],:checked)::after{transform:translateX(16px);background:var(--on-accent)}
 .g-switch:disabled{opacity:.5;cursor:default}

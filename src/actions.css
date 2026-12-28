@@ -38,7 +38,7 @@
 /* A widget's panel (panel.js): the widget's page in a larger frame over the dashboard. The title
    bar is the host's and always names the plugin. */
 .wp-scrim{position:absolute;inset:44px 0 0;z-index:40;background:rgba(0,0,0,.35)}
-.wpanel{position:absolute;z-index:41;left:50%;top:calc(44px + (100% - 44px) / 2);transform:translate(-50%,-50%);width:min(760px,calc(100% - 64px));height:min(640px,calc(100% - 44px - 48px));display:flex;flex-direction:column;background:var(--card,var(--surface));border:1px solid var(--border);border-radius:12px;box-shadow:0 24px 60px rgba(0,0,0,.45);overflow:hidden;animation:gal-in .14s ease-out}
+.wpanel{position:absolute;z-index:41;left:50%;top:calc(44px + (100% - 44px) / 2);transform:translate(-50%,-50%);width:min(760px,calc(100% - 64px));height:min(640px,calc(100% - 44px - 48px));display:flex;flex-direction:column;background:var(--card,var(--surface));border:1px solid var(--border);border-radius:12px;box-shadow:0 24px 60px rgba(0,0,0,.45);overflow:hidden;animation:gal-in var(--mo-base) var(--ease-in-view)}
 .wp-head{display:flex;align-items:center;gap:8px;padding:8px 8px 8px 16px;border-bottom:1px solid var(--border);font-size:13px}
 .wp-head .dot{width:7px;height:7px;border-radius:50%;background:var(--ok)}
 .wpanel[data-stale] .wp-head .dot{background:color-mix(in srgb,var(--ok) 45%,transparent)}
@@ -53,7 +53,7 @@
 
 /* A mini app's screen over the dashboard (screen.js, surface "page"): the whole window under the title bar,
    with no header of its own (its tab says what it is). */
-.wscreen{position:absolute;z-index:40;left:0;right:0;bottom:0;top:44px;display:flex;flex-direction:column;background:var(--card,var(--surface));border-top:1px solid var(--border);animation:gal-in .14s ease-out}
+.wscreen{position:absolute;z-index:40;left:0;right:0;bottom:0;top:44px;display:flex;flex-direction:column;background:var(--card,var(--surface));border-top:1px solid var(--border);animation:gal-in var(--mo-base) var(--ease-in-view)}
 .wscreen .wp-err{flex:none;margin:8px 12px 0}
 .wscreen iframe{flex:1;min-height:0;width:100%;border:0;background:transparent;color-scheme:normal}
 .wscreen[hidden]{display:none}
@@ -83,7 +83,7 @@
 .app-tab .x:hover{opacity:1;background:var(--hover)}
 /* Hidden by visibility, not display: it goes a moment after the pointer (shell.css .w-head .ibtn),
    and the tab keeps its width, so the tabs after it do not move under the pointer on hover. */
-.app-tab .x.win{visibility:hidden;opacity:0;transition:opacity .12s .15s,visibility 0s .27s}
+.app-tab .x.win{visibility:hidden;opacity:0;transition:opacity var(--mo-fast) .15s,visibility 0s .27s}
 .app-tab:is(.on,:hover,:focus-visible) .x.win{visibility:visible;opacity:.9;transition-delay:0s}
 /* On the tab shown they are the accent on its tint: at full strength, or too faint to read. */
 .app-tab.on :is(.x,.x.win){opacity:1}
@@ -111,7 +111,7 @@
 .as-row.as-album{display:block}
 .as-album .as-text{margin-bottom:10px}
 .pet-album{display:flex;gap:10px;overflow-x:auto;padding:2px 2px 8px;scroll-snap-type:x proximity;scrollbar-width:thin}
-.pet-card{flex:none;width:112px;min-width:0;display:flex;flex-direction:column;align-items:center;gap:6px;padding:8px 8px 10px;border:1px solid var(--border);border-radius:10px;background:transparent;color:var(--text);scroll-snap-align:start;cursor:pointer;transition:background .12s,border-color .12s}
+.pet-card{flex:none;width:112px;min-width:0;display:flex;flex-direction:column;align-items:center;gap:6px;padding:8px 8px 10px;border:1px solid var(--border);border-radius:10px;background:transparent;color:var(--text);scroll-snap-align:start;cursor:pointer;transition:background var(--mo-fast),border-color var(--mo-fast)}
 .pet-card:hover{background:var(--hover)}
 .pet-card:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 .pet-card.on{background:var(--accent-soft);border-color:color-mix(in srgb,var(--accent) 55%,transparent)}
@@ -126,7 +126,7 @@
 
 /* The command palette (palette.js): a search box near the top, its commands under it. */
 .pl-scrim{position:absolute;inset:0;z-index:60;background:rgba(0,0,0,.25)}
-.pl{position:absolute;z-index:61;left:50%;top:72px;transform:translateX(-50%);width:min(560px,calc(100% - 32px));display:flex;flex-direction:column;background:var(--card,var(--surface));border:1px solid var(--border);border-radius:12px;box-shadow:0 24px 60px rgba(0,0,0,.45);overflow:hidden;animation:gal-in .12s ease-out}
+.pl{position:absolute;z-index:61;left:50%;top:72px;transform:translateX(-50%);width:min(560px,calc(100% - 32px));display:flex;flex-direction:column;background:var(--card,var(--surface));border:1px solid var(--border);border-radius:12px;box-shadow:0 24px 60px rgba(0,0,0,.45);overflow:hidden;animation:gal-in var(--mo-fast) var(--ease-in-view)}
 .pl-q{height:46px;padding:0 16px;border:0;border-bottom:1px solid var(--border);background:none;color:var(--text);font:inherit;font-size:15px;outline:none}
 .pl-q::-webkit-search-cancel-button{display:none}
 .pl-list{max-height:min(380px,60vh);overflow:auto;padding:4px}
@@ -144,7 +144,7 @@
 .pl-hint{padding:6px 14px;border-top:1px solid var(--border);font-size:11.5px;color:var(--faint)}
 
 /* The launcher (launcher.js): a grid of mini apps in place of the page, like a tab of its own. */
-.lnv{position:absolute;z-index:35;left:0;right:0;bottom:0;top:44px;overflow:auto;padding:28px 24px 32px;background:var(--bg-solid,var(--surface));animation:gal-in .12s ease-out}
+.lnv{position:absolute;z-index:35;left:0;right:0;bottom:0;top:44px;overflow:auto;padding:28px 24px 32px;background:var(--bg-solid,var(--surface));animation:gal-in var(--mo-fast) var(--ease-in-view)}
 .lnv-in{max-width:880px;margin:0 auto}
 .lnv-head{display:flex;align-items:flex-end;justify-content:space-between;gap:16px;margin-bottom:24px}
 .lnv-head h2{display:flex;align-items:center;gap:8px;margin:0;font-size:20px;font-weight:650;letter-spacing:-.01em}
@@ -154,11 +154,11 @@
 .lnv-head .btn .i{width:14px;height:14px}
 /* Icons in a grid, as on a phone's home screen: only the icon and the name. */
 .lnv-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(104px,100%),1fr));gap:8px 6px}
-.lnv-tile{position:relative;display:flex;flex-direction:column;align-items:center;gap:9px;padding:14px 6px 12px;border-radius:14px;cursor:pointer;transition:background .12s}
+.lnv-tile{position:relative;display:flex;flex-direction:column;align-items:center;gap:9px;padding:14px 6px 12px;border-radius:14px;cursor:pointer;transition:background var(--mo-fast)}
 .lnv-tile:hover{background:var(--hover)}
 .lnv-tile:focus-visible{outline:2px solid var(--accent);outline-offset:-2px}
 .lnv-tile b{max-width:100%;font-size:12.5px;font-weight:550;text-align:center;line-height:1.3;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.lnv-icon{position:relative;display:block;width:64px;height:64px;transition:transform .15s ease-out}
+.lnv-icon{position:relative;display:block;width:64px;height:64px;transition:transform var(--mo-base) ease-out}
 .lnv-tile:hover .lnv-icon{transform:translateY(-2px)}
 .lnv-tile:active .lnv-icon{transform:scale(.95)}
 .lnv-art{display:grid;place-items:center;width:100%;height:100%;border-radius:15px;box-shadow:0 4px 12px rgba(0,0,0,.22),inset 0 0 0 1px rgba(255,255,255,.08)}
@@ -172,7 +172,7 @@
 .lnv-tile.off{cursor:default}
 .lnv-tile.off .lnv-icon{filter:grayscale(.85);opacity:.5}
 .lnv-tile.off b{color:var(--faint)}
-.lnv-more{position:absolute;top:6px;right:6px;width:24px;height:24px;font-size:15px;line-height:1;color:var(--dim);opacity:0;transition:opacity .12s .15s}
+.lnv-more{position:absolute;top:6px;right:6px;width:24px;height:24px;font-size:15px;line-height:1;color:var(--dim);opacity:0;transition:opacity var(--mo-fast) .15s}
 .lnv-tile:hover .lnv-more,.lnv-tile:focus-within .lnv-more,.lnv-more[aria-expanded=true]{opacity:1;transition-delay:0s}
 @media (hover:none){.lnv-more{opacity:1}}
 .lnv-empty{color:var(--dim);font-size:13px}
@@ -184,7 +184,7 @@
 
 /* Toasts (dialog.js): short messages at the bottom of the dashboard, with Undo and the like. */
 .toasts{position:absolute;left:50%;bottom:18px;transform:translateX(-50%);z-index:70;display:flex;flex-direction:column;gap:8px;align-items:center;pointer-events:none}
-.toast{pointer-events:auto;display:flex;align-items:center;gap:12px;padding:8px 8px 8px 14px;border-radius:10px;background:var(--surface);border:1px solid var(--border);box-shadow:0 10px 30px rgba(0,0,0,.35);font-size:13px;animation:gal-in .14s ease-out}
+.toast{pointer-events:auto;display:flex;align-items:center;gap:12px;padding:8px 8px 8px 14px;border-radius:10px;background:var(--surface);border:1px solid var(--border);box-shadow:0 10px 30px rgba(0,0,0,.35);font-size:13px;animation:gal-in var(--mo-base) var(--ease-in-view)}
 .toast .toast-act{font-weight:600;color:var(--accent);padding:2px 6px;border-radius:6px}
 .toast .toast-act:hover{background:var(--accent-soft)}
 .toast .ibtn{opacity:1;width:24px;height:24px}
@@ -224,7 +224,7 @@
 .widget.stack-off{visibility:hidden;pointer-events:none}
 .w-stack{display:inline-flex;align-items:center;gap:2px;margin-left:6px;flex:none}
 .w-stack .sd{width:14px;height:14px;padding:0;border:0;border-radius:50%;background:none;display:grid;place-items:center;cursor:pointer}
-.w-stack .sd::before{content:"";width:6px;height:6px;border-radius:50%;background:var(--faint);opacity:.55;transition:opacity .15s,transform .15s}
+.w-stack .sd::before{content:"";width:6px;height:6px;border-radius:50%;background:var(--faint);opacity:.55;transition:opacity var(--mo-base),transform var(--mo-base)}
 .w-stack .sd:hover::before{opacity:1}
 .w-stack .sd[aria-selected="true"]::before{background:var(--text);opacity:.9;transform:scale(1.15)}
 .w-stack .sd[data-alert="warn"]::before{background:var(--warn);opacity:1}

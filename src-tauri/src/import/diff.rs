@@ -192,6 +192,7 @@ pub(super) fn follow_label(value: &mut Value, renamed: &[(String, String)]) {
                 follow(pill);
             } else {
                 pill.get_mut("source").map(follow);
+                pill.get_mut("from").and_then(Value::as_array_mut).into_iter().flatten().for_each(follow);
             }
         }
     }

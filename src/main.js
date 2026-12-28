@@ -162,7 +162,7 @@ function applyTheme() {
   paintLogo(skin.id, document, invoke); // the mark in the skin's material, title bar, tray, window (facet.js)
   root.dataset.tod = tod;
   skinFonts(skin);
-  root.dataset.motion = theme.motion || "full";
+  root.dataset.motion = theme.motion || "full"; root.dataset.speed = theme.speed || "normal";
   skinDeco(skin, root.dataset.motion);
   root.style.setProperty("--win-alpha", String(win.opacity)); root.dataset.frames = win.frames || "fade";
   // See-through: "blur" when Windows blurs the desktop behind the window (Mica, Acrylic),

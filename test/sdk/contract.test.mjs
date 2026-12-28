@@ -54,6 +54,8 @@ const INTERNAL = {
   aiUsageSignIn: "glyx.ai-usage only, as aiUsageSetup",
   aiUsageRenew: "glyx.ai-usage only: it spends the user's quota",
   claudeAuth: "glyx.claude-mode only: the host refuses it to other packages (it puts an API key in Claude Code's settings.json or the user's Windows variables)",
+  claudeSessions: "glyx.claude-code only: the host refuses it to other packages (it changes Claude Code's settings.json)",
+  capture: "glyx.mic-camera only: the host refuses it to other packages (which programs listen or watch)",
   ambient: "glyx.weather only: the shell listens to no other widget's weather",
   lock: "Glyx's own apps only: an app's lock asks Windows Hello in Glyx's name",
   git: "glyx.git only: the host refuses it to other packages (it runs the git program in the folders the user added)",

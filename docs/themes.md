@@ -177,6 +177,7 @@ CSP cửa sổ chính là `default-src 'self'`, không tải được Google Fon
 
 - **Lớp deco** nằm trong `.window`, sau `.dash`. Tắt ở chế độ widget, tray, và khi `window.opacity < 1`.
 - **Chuyển động**: `theme.motion: full | reduced | off` (Settings › Appearance › Motion), tôn trọng `prefers-reduced-motion`, dừng khi cửa sổ ẩn. `prefers-reduced-motion` theo Animation effects của Windows trong lúc Glyx chạy: WebView2 chỉ đọc nó một lần lúc khởi động, nên Glyx mở qua Remote Desktop (nơi Windows tắt hoạt ảnh) vẫn đứng yên khi về lại máy. `motion.rs` đọc lại cài đặt khi Windows báo một cài đặt đổi hay phiên chuyển sang hoặc rời Remote Desktop (cửa sổ của `shutdown.rs` nghe cả hai) và, khi nó đã đổi, báo cho mọi webview qua DevTools protocol (`Emulation.setEmulatedMedia`), và cho từng khung widget chạy ở tiến trình riêng, nơi lệnh của trang không tới (`Target.setAutoAttach`, mỗi khung một session). `backdrop-filter` trên mọi thẻ khi nền đang chuyển động tốn GPU.
+- **Tốc độ**: `theme.speed: relaxed | normal | snappy` (Settings › Appearance › Speed). Chuyển động ngắn của shell và SDK lấy thời gian từ ba token: `--mo-fast` (.12s, thứ đáp lại chuột), `--mo-base` (.15s, nút đổi trạng thái), `--mo-slow` (.2s, bảng hay khối hiện ra), đều nhân với `--mo` (1.4 / 1 / .65); thứ hiện ra đi theo `--ease-in-view`, không nảy. `--mo` được gửi xuống widget, nên widget dùng các token này cũng theo. Cảnh nền và hoạt ảnh lặp không đổi theo tốc độ. Giảm chuyển động thì vẫn không có gì chạy.
 - **Cảnh nghỉ**: Glyx vẽ không dùng GPU, nên một cảnh chuyển động liên tục tốn từ một phần tư nhân CPU trở lên suốt thời gian cửa sổ hiện (đo 2026-11-17 với 13 widget: Aurora ~108%, Lo-fi Café ~270%, Nature và Ocean ~50% của một nhân; skin Glyx 1–3%). Sau 30 giây không ai chạm vào cửa sổ (`REST_MS`, `themes/effects.js`), deco, hình trang trí trên Clock và thời tiết đứng yên như đang vẽ (`data-rest`, `skins.css`), còn 0,3–2% của một nhân; chuột, phím hay cuộn, trong cửa sổ hoặc trong một thẻ, cho chúng chạy tiếp. Thẻ đang báo động, chấm đang tải và video không phải cảnh: không nghỉ.
 - **`clip-path` trên `.widget`** (Forge, PROJECT) cắt nút hiện khi hover, tay kéo đổi cỡ và viền của layout editor. Vẽ góc vát bằng `::before` hoặc mask, hoặc tắt khi đang sửa layout.
 - **Độ tương phản**: mỗi skin kiểm `--text` và `--dim` trên `--card` ≥ 4.5:1, cả khi trong suốt.
@@ -189,6 +190,7 @@ theme:
   preset: system           # dark | light | system | time: chọn scheme của skin
   accent: "#7aa2f7"
   motion: full             # full | reduced | off
+  speed: normal            # relaxed | normal | snappy
 pages:
   - name: Markets
     theme: { skin: project }

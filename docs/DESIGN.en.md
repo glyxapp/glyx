@@ -750,6 +750,14 @@ Content options are in the widget's `config`, declared in the manifest so the co
 
 **How CPU % is computed.** `sysinfo` reads the PDH counter `\Processor(_Total)\% Idle Time` and takes 100 − idle, averaged between two calls (about 5 s at the refresh rhythm of `glyx.system`). The clock speed is read only once at start-up: calling `refresh_cpu_frequency()` at each measurement breaks the usage figure. In that case Glyx reported 100% while the Windows counter was only about 5% (cross-checked with `Get-Counter` on 2026-10-28). This figure matches `% Processor Time`. Task Manager on Windows 10/11 uses `% Processor Utility`, which takes boost clocks into account, so under heavy load Task Manager often shows higher and updates every second. Glyx is a 5 s average, so it is steadier.
 
+**The smart pill.** The special source `@smart` is one pill that shows, at each moment, one of the sources in its `from`:
+
+```yaml
+    - { source: "@smart", from: [glyx.claude-code, glyx.timer, glyx.media] }
+```
+
+Any label may carry a `stage`: `alert` (waits for the user), `now` (under way), `soon` (coming up, or just over), `idle` (always there, nothing pressing). Left out, it follows `level`: `error` is `alert`, `warn` is `soon`, anything else `idle`. The pill shows the label with the highest `stage`; of two alike, the source further ahead in `from` wins. When a widget in `from` is removed, only its name leaves the list. `label.rs` (`foremost`) chooses.
+
 **Icons.** The plugin sends `icon` as `data:image/png;base64,...`. The host checks the PNG signature and a 16 KB limit, then decodes it with WIC (built into Windows, no extra library), scales it to 22 px by DPI and caches it. A plugin does not need to make PNGs itself: the SDK has `host.label.emoji("⛅")` and `host.label.svg(markup)`, which draw on a canvas right in the iframe and return a PNG. Because the drawing is done by Chromium, colour emoji still show even though the host draws with GDI. Built-in: weather uses emoji by WMO code, system uses chip/RAM stick icons in SVG, claude-usage and chatgpt-usage use generic marks (not the companies' logos).
 
 **Permission.** The plugin must declare the `label` permission, and only widgets named in `label.tray` / `label.pills` can call `host.label.set/clear`; other widgets get `PERMISSION_DENIED`. The host ignores duplicate updates and limits each (widget, channel) to 2 per second. When the configuration changes, the labels of widgets no longer used are cleared and spare pills are closed.

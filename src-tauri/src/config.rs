@@ -274,15 +274,23 @@ pub struct Theme {
     /// decoration behind the dashboard).
     #[serde(skip_serializing_if = "is_full_motion")]
     pub motion: String,
+    /// How fast the dashboard's own panels, menus and controls move: `relaxed`, `normal`, `snappy`.
+    #[serde(skip_serializing_if = "is_normal_speed")]
+    pub speed: String,
 }
 
 impl Default for Theme {
     fn default() -> Self {
-        Self { skin: DEFAULT_SKIN.into(), preset: "dark".into(), accent: None, motion: "full".into() }
+        Self { skin: DEFAULT_SKIN.into(), preset: "dark".into(), accent: None, motion: "full".into(), speed: "normal".into() }
     }
 }
 
 pub const MOTIONS: [&str; 3] = ["full", "reduced", "off"];
+pub const SPEEDS: [&str; 3] = ["relaxed", "normal", "snappy"];
+
+fn is_normal_speed(speed: &String) -> bool {
+    speed == "normal"
+}
 
 fn is_full_motion(motion: &String) -> bool {
     motion == "full"
@@ -452,13 +460,38 @@ pub enum PillCfg {
         /// Before `detail`: "show", "hover" or "hide" for the notes only.
         #[serde(default, skip_serializing_if = "Option::is_none")]
         notes: Option<String>,
+        /// Of the smart pill (`SMART_PILL`): the sources it chooses among, the first ahead of the
+        /// next when both matter as much.
+        #[serde(default, skip_serializing_if = "Vec::is_empty")]
+        from: Vec<String>,
     },
 }
+
+/// The source of the one pill that shows whichever of its `from` matters most now (label.rs `Stage`).
+pub const SMART_PILL: &str = "@smart";
 
 impl PillCfg {
     pub fn source(&self) -> &str {
         match self {
             PillCfg::Source(s) | PillCfg::Full { source: s, .. } => s,
+        }
+    }
+
+    /// What this pill may show: its source, or the smart pill's.
+    pub fn sources(&self) -> &[String] {
+        match self {
+            PillCfg::Full { source, from, .. } if source == SMART_PILL => from,
+            PillCfg::Source(s) if s == SMART_PILL => &[],
+            PillCfg::Source(s) | PillCfg::Full { source: s, .. } => std::slice::from_ref(s),
+        }
+    }
+
+    /// `sources`, to point at other widgets.
+    pub fn sources_mut(&mut self) -> &mut [String] {
+        match self {
+            PillCfg::Full { source, from, .. } if source == SMART_PILL => from,
+            PillCfg::Source(s) if s == SMART_PILL => &mut [],
+            PillCfg::Source(s) | PillCfg::Full { source: s, .. } => std::slice::from_mut(s),
         }
     }
 
@@ -1034,13 +1067,9 @@ fn migrate(cfg: &mut Config) {
     if let Some(new) = cfg.label.tray.as_deref().and_then(map) {
         cfg.label.tray = Some(new);
     }
-    for pill in &mut cfg.label.pills {
-        match pill {
-            PillCfg::Source(s) | PillCfg::Full { source: s, .. } => {
-                if let Some(new) = map(s) {
-                    *s = new;
-                }
-            }
+    for s in cfg.label.pills.iter_mut().flat_map(PillCfg::sources_mut) {
+        if let Some(new) = map(s) {
+            *s = new;
         }
     }
 }
@@ -1071,6 +1100,9 @@ pub fn validate(cfg: &Config) -> Result<(), String> {
     }
     if !MOTIONS.contains(&cfg.theme.motion.as_str()) {
         return Err(format!("theme.motion must be full, reduced or off (got \"{}\")", cfg.theme.motion));
+    }
+    if !SPEEDS.contains(&cfg.theme.speed.as_str()) {
+        return Err(format!("theme.speed must be relaxed, normal or snappy (got \"{}\")", cfg.theme.speed));
     }
     if !["normal", "top", "widget", "tray"].contains(&cfg.window.mode.as_str()) {
         return Err(format!("window.mode must be normal, top, widget or tray (got \"{}\")", cfg.window.mode));
@@ -1225,6 +1257,7 @@ fn defaults_for_unknown(cfg: &mut Config) -> Vec<(String, String)> {
     fix("theme.preset", &mut cfg.theme.preset, &|v| presets.contains(&v), &defaults.theme.preset, &mut warn);
     fix("theme.skin", &mut cfg.theme.skin, &is_skin_id, DEFAULT_SKIN, &mut warn);
     fix("theme.motion", &mut cfg.theme.motion, &|v| MOTIONS.contains(&v), "full", &mut warn);
+    fix("theme.speed", &mut cfg.theme.speed, &|v| SPEEDS.contains(&v), "normal", &mut warn);
     // A color as Settings writes one, or a name: the shell puts it into its own styles, and a
     // template's accent is taken with its look (import).
     let color = |a: &String| a.strip_prefix('#').map_or(a.len() <= 32 && !a.is_empty() && a.chars().all(|c| c.is_ascii_alphabetic()), |hex| matches!(hex.len(), 3 | 4 | 6 | 8) && hex.chars().all(|c| c.is_ascii_hexdigit()));
@@ -1487,6 +1520,8 @@ mod tests {
         assert!(warned("theme: { skin: blue }", "theme.skin"));
         assert!(parse("theme: { motion: off }").is_ok());
         assert!(warned("theme: { motion: slow }", "theme.motion"));
+        assert!(parse("theme: { speed: snappy }").is_ok());
+        assert!(warned("theme: { speed: warp }", "theme.speed"));
         assert!(parse("window: { frames: keep }").is_ok());
         assert!(warned("window: { frames: bold }", "window.frames"));
         assert!(parse("window: { desktop: window }").is_ok());

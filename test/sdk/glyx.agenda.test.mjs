@@ -551,9 +551,10 @@ test("Page: the glance: next meeting, soon in amber, nothing ahead, nothing to s
   const page = load({ now: NOW });
   const data = await loadAll(page, CFG, feeds);
   const g = page.def.glance({ data, config: CFG, now: new Date(NOW) });
-  assert.deepEqual({ ...g }, { emoji: "📅", text: "1h", sub: "Standup\n9:30–9:45 · in 1 h 30 min", level: "ok", tooltip: "Standup\n9:30–9:45 · in 1 h 30 min" });
+  assert.deepEqual({ ...g }, { emoji: "📅", text: "1h", sub: "Standup\n9:30–9:45 · in 1 h 30 min", level: "ok", stage: "idle", tooltip: "Standup\n9:30–9:45 · in 1 h 30 min" });
   const soon = page.def.glance({ data, config: CFG, now: new Date(Z("2026-11-09T02:26:00Z")) });
   assert.equal(soon.level, "warn");
+  assert.equal(soon.stage, "alert");
   assert.equal(soon.text, "4m");
   // Saturday: nothing with a time in one day.
   const sat = page.def.glance({ data, config: { ...CFG, days: 1 }, now: new Date(Z("2026-11-14T03:00:00Z")) });
@@ -561,9 +562,9 @@ test("Page: the glance: next meeting, soon in amber, nothing ahead, nothing to s
   assert.equal(sat.sub, "No more meetings today");
   assert.equal(page.def.glance({ data: null, config: CFG, now: new Date(NOW) }), null);
   // Small sizes show what to set, or why nothing loaded, instead of the notice.
-  assert.deepEqual({ ...page.def.glance({ data: null, config: {}, now: new Date(NOW) }) }, { emoji: "📅", text: "⚙", sub: "Add a calendar link in settings", level: "warn" });
+  assert.deepEqual({ ...page.def.glance({ data: null, config: {}, now: new Date(NOW) }) }, { emoji: "📅", text: "⚙", sub: "Add a calendar link in settings", level: "warn", stage: "idle" });
   const failed = page.def.glance({ data: {}, config: CFG, now: new Date(NOW), status: { error: { code: "HTTP_ERROR", message: "HTTP 500" } } });
-  assert.deepEqual([failed.text, failed.sub, failed.level], ["!", "HTTP 500", "error"]);
+  assert.deepEqual([failed.text, failed.sub, failed.level, failed.stage], ["!", "HTTP 500", "error", "idle"]);
 });
 
 test("Page: no calendars: a notice says what to set; failed calendars are named", async () => {

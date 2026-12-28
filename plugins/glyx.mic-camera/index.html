@@ -1,0 +1,24 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<link rel="stylesheet" href="/_sdk/glyx-sdk.css">
+<style>
+  /* Two lines: the microphone and the camera, a dot lit while one is in use, and by whom. */
+  .rows{display:flex;flex-direction:column;gap:8px}
+  .row{display:flex;align-items:baseline;gap:9px;font-size:13px;min-width:0}
+  .dot{align-self:center;flex:none;width:8px;height:8px;border-radius:50%;background:var(--faint)}
+  .row[data-on] .dot{background:var(--warn)}
+  .row b{flex:none;font-weight:600}
+  .row span{min-width:0;color:var(--dim);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .row[data-on] span{color:var(--text)}
+  /* No room for words in the smallest card: the dot says it. */
+  html[data-w="mini"] .row:not([data-on]) span{display:none}
+</style>
+</head>
+<body>
+<div class="rows"><div class="row" id="microphone"><i class="dot"></i><b></b><span></span></div><div class="row" id="camera"><i class="dot"></i><b></b><span></span></div></div>
+<script src="/_sdk/glyx-sdk.js"></script>
+<script src="main.js"></script>
+</body>
+</html>

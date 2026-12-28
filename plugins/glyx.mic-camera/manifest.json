@@ -1,0 +1,34 @@
+{
+  "id": "glyx.mic-camera",
+  "name": { "en": "Mic & camera", "vi": "Mic và camera" },
+  "version": "0.1.0",
+  "apiVersion": 2,
+  "description": { "en": "Which programs use the microphone or the camera right now, as Windows notes it for its own privacy settings", "vi": "Chương trình nào đang dùng micro hay camera, theo ghi nhận của chính Windows trong phần cài đặt quyền riêng tư" },
+  "summary": { "en": "Shows which program uses the microphone or the camera", "vi": "Cho biết chương trình nào đang dùng micro hay camera" },
+  "icon": "lock",
+  "category": "system",
+  "permissions": {
+    "system": true,
+    "label": true,
+    "notify": true
+  },
+  "refresh": { "default": "3s", "min": "2s" },
+  "size": {
+    "priority": 1,
+    "defaultHeight": 120,
+    "shapes": ["3x2", "6x2", "6x4"],
+    "layouts": { "standard": "6x4", "medium": "6x2", "minimal": "3x2" },
+    "default": "6x2",
+    "adaptive": true
+  },
+  "config": {
+    "notify": {
+      "type": "boolean",
+      "default": false,
+      "label": { "en": "Notify when a program starts to use one", "vi": "Báo khi có chương trình bắt đầu dùng" }
+    }
+  },
+  "labels": {
+    "": { "en": "Mic & camera", "vi": "Mic và camera" }
+  }
+}

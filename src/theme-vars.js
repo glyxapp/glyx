@@ -9,7 +9,7 @@ const THEME_VARS = [
   "--accent", "--accent-soft", "--on-accent", "--ok", "--warn", "--err", "--err-soft", "--text-shadow",
   "--series-1", "--series-2", "--series-3", "--series-4", "--series-5", "--series-6", "--up", "--down", "--grid-line",
   "--r", "--display", "--display-weight", "--display-track", "--hero-color", "--glow",
-  "--bar-h", "--bar-r", "--bar-fill", "--bar-fill-warn", "--check-r",
+  "--bar-h", "--bar-r", "--bar-fill", "--bar-fill-warn", "--check-r", "--mo",
 ];
 
 /** The shared variables as a computed style has them. */

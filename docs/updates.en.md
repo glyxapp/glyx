@@ -84,3 +84,17 @@ Work goes to the `dev` branch (the default branch; pull requests and Dependabot'
 - Two editions: only Advanced is released at present (the default feature in `Cargo.toml`). When Minimal is released too, each edition needs its own `latest.json` (different endpoints, chosen by feature at build time). Otherwise a Minimal install would be updated to Advanced, or the other way round.
 - The release repo must be public. With a private repo, the app cannot download release files without a token.
 - Cost: the plugin, GitHub Releases and Actions (public repo) are all free. The only thing that may cost money is an Authenticode certificate, and it is optional.
+
+## 6. Going back
+
+`rollback.rs` covers a new version that installs and then does not start.
+
+- Just before installing, Glyx writes `update.json` (from which version, to which) and keeps the installer it downloaded, its signature already checked, in `%LOCALAPPDATA%\app.glyx.desktop\updates\`. Only the installers of the running version and of the one about to be installed are kept.
+- The new version counts each of its starts. Once its dashboard has been up for 10 seconds it counts as working, and the counting stops.
+- At the third start in a row after two that never got that far, a Windows message box comes before anything else and asks whether to go back to the version before. Yes runs the kept installer (only if its SHA-256 still matches); with none kept, it opens that version's download page. No tries again, and it asks again after two more failures.
+- The automatic check does not offer the abandoned version again. *Check now* still finds it.
+
+Limits:
+- The first update made with this has no installer of the running version yet, so the box can only open the download page.
+- An exe Windows cannot load at all counts nothing.
+- Data does not go back: the old version reads `glyx.yml` and `data/` as the new one left them.

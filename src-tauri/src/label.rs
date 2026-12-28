@@ -84,6 +84,21 @@ impl Level {
     }
 }
 
+/// How much a label matters now, as its widget says it: what the smart pill (config.rs
+/// `SMART_PILL`) chooses by. Not said, it follows from `level`.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Deserialize, Serialize)]
+#[serde(rename_all = "lowercase")]
+pub enum Stage {
+    /// Nothing going on: a paused song, the next meeting tomorrow.
+    Idle,
+    /// Coming up: a meeting in the next hour, a quota at its warning.
+    Soon,
+    /// Under way: a timer running, a song playing.
+    Now,
+    /// Wants the user: a question, something that failed.
+    Alert,
+}
+
 #[derive(Debug, Clone, PartialEq, Default, Deserialize, Serialize)]
 #[serde(default, deny_unknown_fields)]
 pub struct Label {
@@ -103,6 +118,19 @@ pub struct Label {
     /// The emoji a glance's icon was drawn from (the SDK's glance), which the shell may draw again
     /// in the skin's material (src/facet.js). Accepted and not used here.
     pub emoji: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub stage: Option<Stage>,
+}
+
+/// The label the pill of `labels`, its sources in their order, shows: the one that matters most,
+/// the earlier of two that matter as much. A pill of one source shows that one.
+fn foremost<'a>(labels: impl Iterator<Item = Option<&'a Label>>) -> Option<&'a Label> {
+    let stage = |l: &Label| l.stage.unwrap_or(match l.level {
+        Level::Error => Stage::Alert,
+        Level::Warn => Stage::Soon,
+        Level::Ok => Stage::Idle,
+    });
+    labels.flatten().reduce(|best, l| if stage(l) > stage(best) { l } else { best })
 }
 
 #[derive(Debug, Clone, PartialEq, Default, Deserialize, Serialize)]
@@ -219,6 +247,12 @@ const MAX_CHANNEL: usize = 64;
 const MAX_UNSHOWN: usize = 16;
 
 impl Inner {
+    /// What `pill` shows now, of the sources `routes` give it.
+    fn on_pill(&self, routes: &[Route], pill: &str) -> Option<Label> {
+        let its = routes.iter().filter(|r| r.pill.as_deref() == Some(pill));
+        foremost(its.map(|r| self.shown.get(&(r.instance.clone(), r.channel.clone())))).cloned()
+    }
+
     /// Whether the label of a channel nothing shows can be kept: its name is short, and its
     /// widget has few others.
     fn has_room(&self, key: &Key) -> bool {
@@ -229,11 +263,8 @@ impl Inner {
 impl LabelHost {
     /// `None` clears this channel: the plain Glyx tray icon, or the pill hidden.
     pub fn update<R: Runtime>(&self, app: &AppHandle<R>, instance: &str, channel: &str, label: Option<Label>) -> CallResult<()> {
-        let routes: Vec<Route> = {
-            let state = app.state::<AppState>();
-            let rt = state.runtime.read().unwrap();
-            rt.label_routes.iter().filter(|r| r.instance == instance && r.channel == channel).cloned().collect()
-        };
+        let all = app.state::<AppState>().runtime.read().unwrap().label_routes.clone();
+        let routes: Vec<&Route> = all.iter().filter(|r| r.instance == instance && r.channel == channel).collect();
         let key = (instance.to_string(), channel.to_string());
         let mut inner = self.inner.lock().unwrap();
         if inner.shown.get(&key) == label.as_ref() {
@@ -256,18 +287,19 @@ impl LabelHost {
         } else {
             inner.at.insert(key, now);
         }
+        let pills: Vec<(&str, Option<Label>)> = routes.iter().filter_map(|r| r.pill.as_deref()).map(|p| (p, inner.on_pill(&all, p))).collect();
         // Drawn with the lock let go: the tray's calls wait for the UI thread, which may itself
         // be waiting for this lock in `reconfigure` (the tray's Reload config, a label's
         // preview), and then neither would move again.
         drop(inner);
-        if routes.iter().any(|r| r.pill.is_some()) {
+        if !pills.is_empty() {
             sync_overlay(app);
         }
-        for r in &routes {
-            match &r.pill {
-                None => Self::tray_later(app),
-                Some(pill) => crate::overlay::set_pill(pill, label.clone()),
-            }
+        for (pill, label) in pills {
+            crate::overlay::set_pill(pill, label);
+        }
+        if routes.iter().any(|r| r.pill.is_none()) {
+            Self::tray_later(app);
         }
         Ok(())
     }
@@ -291,7 +323,7 @@ impl LabelHost {
         let inner = self.inner.lock().unwrap();
         let of = |r: &Route| inner.shown.get(&(r.instance.clone(), r.channel.clone())).cloned();
         let tray = routes.iter().find(|r| r.pill.is_none()).and_then(of);
-        let pills = routes.iter().filter_map(|r| r.pill.clone().map(|p| (p, of(r)))).collect();
+        let pills = routes.iter().filter_map(|r| r.pill.as_deref()).map(|p| (p.to_string(), inner.on_pill(routes, p))).collect();
         (tray, pills)
     }
 
@@ -314,7 +346,11 @@ impl LabelHost {
         inner.at.retain(|k, _| routed(k));
         let shown = |r: &Route| inner.shown.get(&(r.instance.clone(), r.channel.clone())).cloned();
         let tray = routes.iter().find(|r| r.pill.is_none()).and_then(shown);
-        let pills: Vec<(&str, Option<Label>)> = routes.iter().filter_map(|r| r.pill.as_deref().map(|pill| (pill, shown(r)))).collect();
+        let mut pills: Vec<(&str, Option<Label>)> = routes.iter().filter_map(|r| r.pill.as_deref()).map(|p| (p, inner.on_pill(&routes, p))).collect();
+        // The smart pill with no source left has nothing to say.
+        if !pills.iter().any(|(p, _)| *p == crate::config::SMART_PILL) {
+            pills.push((crate::config::SMART_PILL, None));
+        }
         // As in `update`: nothing is drawn while the lock is held.
         drop(inner);
         apply_tray(app, tray.as_ref());
@@ -529,6 +565,31 @@ mod tests {
         assert!(inner.has_room(&key("c0")));
         assert!(inner.has_room(&("w2".to_string(), String::new())));
         assert!(!inner.has_room(&("w2".to_string(), "x".repeat(MAX_CHANNEL + 1))));
+    }
+
+    #[test]
+    fn the_smart_pill_shows_what_matters_most() {
+        let label = |v: Value| Label::parse(&v).unwrap();
+        let timer = label(json!({ "text": "24m", "stage": "now" }));
+        let song = label(json!({ "text": "▶", "stage": "now" }));
+        let paused = label(json!({ "text": "❚❚", "stage": "idle" }));
+        let quota = label(json!({ "text": "82%", "level": "warn" }));
+        let failed = label(json!({ "text": "!", "level": "error" }));
+        let top = |ls: &[Option<&Label>]| foremost(ls.iter().copied()).and_then(|l| l.text.clone());
+        assert_eq!(top(&[Some(&timer), Some(&song)]).as_deref(), Some("24m"), "the earlier of two alike");
+        assert_eq!(top(&[Some(&paused), None, Some(&quota), Some(&song)]).as_deref(), Some("▶"));
+        assert_eq!(top(&[Some(&paused), Some(&quota)]).as_deref(), Some("82%"), "a level says it when the widget does not");
+        assert_eq!(top(&[Some(&timer), Some(&failed)]).as_deref(), Some("!"));
+        assert_eq!(top(&[None, None]), None);
+        assert!(Label::parse(&json!({ "text": "1", "stage": "later" })).is_err());
+        // Its sources are the pill's, each source of another pill on its own.
+        let mut inner = Inner::default();
+        let route = |i: &str, pill: &str| Route { instance: i.into(), channel: String::new(), pill: Some(pill.into()) };
+        let routes = [route("song", "@smart"), route("quota", "@smart"), route("quota", "quota")];
+        inner.shown.insert(("song".into(), String::new()), paused);
+        inner.shown.insert(("quota".into(), String::new()), quota.clone());
+        assert_eq!(inner.on_pill(&routes, "@smart"), Some(quota.clone()));
+        assert_eq!(inner.on_pill(&routes, "quota"), Some(quota));
     }
 
     #[test]

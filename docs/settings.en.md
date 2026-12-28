@@ -84,6 +84,7 @@ The keys the host reads (`config.rs` `Config`):
 theme:
   skin: glyx                  # glyx | paper | ocean | nasa | aurora | neon | liquid | lofi | mecha | project | hextech | mochi | nature | tet | phosphor (docs/themes.md), or <package>/<id>; glyx is not written
   motion: full                # full | reduced | off: the scene behind the dashboard moves, stays still, or is absent; full is not written
+  speed: normal               # relaxed | normal | snappy: how fast Glyx's own panels, menus and buttons move; normal is not written
   preset: dark                # dark | light | system | time (light from sunrise to late afternoon, dark from sunset); ignored for a skin with only one scheme
   accent: "#7aa2f7"
 
@@ -99,6 +100,7 @@ label:                        # DESIGN §13.1
   pills:
     - glyx.system#cpu                          # source only
     - { source: glyx.weather, detail: minimal } # or a source with this pill's own detail level
+    - { source: "@smart", from: [glyx.claude-code, glyx.timer] } # the smart pill: the source that matters most now (DESIGN §13.1)
   overlay:
     corner: bottom-right      # top-left | top-right | bottom-left | bottom-right
     detail: full              # minimal | compact | full | hover (old files wrote `notes: show | hover | hide`, still read)
@@ -504,7 +506,7 @@ The initial design (the sketch above and the table below); what was actually bui
 | Section | Content | Written to |
 |---|---|---|
 | General | Window mode (Window / Always on top / Desktop widget / Tray popup); Start with Windows; Reopen mini app windows | `/window`; autostart through `app_autostart`, applied at once, not in the file |
-| Appearance | Colors: skin ([themes.md](themes.en.md)), *Light or dark* (`theme.preset`: Dark / Light / Same as Windows / By time of day), motion (Full / Still / Off), accent (default per theme, 6 suggested colours, a custom colour), wallpaper (this computer's, not in the file) and an accent taken from the wallpaper. Transparency: background effect (Clear / Blur / Mica / Acrylic), window opacity | `/theme`, `/window` |
+| Appearance | Colors: skin ([themes.md](themes.en.md)), *Light or dark* (`theme.preset`: Dark / Light / Same as Windows / By time of day), motion (Full / Still / Off), speed (Relaxed / Normal / Snappy), accent (default per theme, 6 suggested colours, a custom colour), wallpaper (this computer's, not in the file) and an accent taken from the wallpaper. Transparency: background effect (Clear / Blur / Mica / Acrylic), window opacity | `/theme`, `/window` |
 | Moments | The moments of the day, one card per moment: time, name, days, the profile and page opened ([profiles.en.md](profiles.en.md) §5), the theme it brings ([moments.md](moments.en.md) §6, `src/moments-settings.js`); saved with the panel's *Save* | `/moments` |
 | Tray & pills | One page of two parts (`src/tray-settings.js` `labelPage`), each under its name: *Tray icon*, then *Pills*. A link to the old `pills` page opens this one at Pills (`app-settings.js` `MOVED`). **Tray icon:** at the top, an enlarged end of the taskbar: the Glyx icon as Windows receives it (text, `%` dropped beyond 2 characters, a bar coloured by level) and its tooltip, with real values from `label_shown`; *None* gives the plain Glyx icon. Below that is *Value in the tray*. A change shows at once on the real tray, before the file is written. **Pills:** at the top, a scaled-down screen: pills stacked from the starting corner, each with the real value it shows (`label_shown`: large text and a sub-line, or rows of name/bar/value/note) by detail level and opacity, as blocks when there is no value yet; click a corner to change the starting corner. The pill list (number, source + detail level, up/down, delete; *+ Add a pill…* picks the source directly); *Style* (default detail level, starting corner, opacity, hideFullscreen, hideFromCapture) shows only when there are pills. The image is refreshed every 2 seconds while the page is open | `/label` |
 | Pet | Which pet lives on the dashboard, picked from an album of cards (*None*, each installed pet with its preview, *More in the Gallery*), and its options ([extension-kinds.md](extension-kinds.en.md) §4, `src/pet-settings.js` `petPage`). Saved with Save | `/pet` |

@@ -750,6 +750,14 @@ Tuỳ chọn nội dung nằm trong `config` của widget, khai báo ở manifes
 
 **Cách tính % CPU.** `sysinfo` đọc bộ đếm PDH `\Processor(_Total)\% Idle Time` và lấy 100 − idle, trung bình giữa hai lần gọi (khoảng 5 s theo nhịp refresh của `glyx.system`). Xung nhịp chỉ đọc một lần lúc khởi động: gọi `refresh_cpu_frequency()` ở mỗi lần đo làm hỏng số đo usage. Khi đó Glyx báo 100% trong lúc bộ đếm của Windows chỉ khoảng 5% (đo đối chiếu bằng `Get-Counter` ngày 2026-10-28). Con số này tương ứng `% Processor Time`. Task Manager trên Windows 10/11 dùng `% Processor Utility`, có tính cả xung boost, nên khi máy tải nặng Task Manager thường hiện cao hơn và cập nhật mỗi giây. Glyx thì là trung bình 5 s, nên đều hơn.
 
+**Pill thông minh.** Nguồn đặc biệt `@smart` là một pill hiện từng lúc một nguồn trong danh sách `from` của nó:
+
+```yaml
+    - { source: "@smart", from: [glyx.claude-code, glyx.timer, glyx.media] }
+```
+
+Nhãn nào cũng có thể kèm `stage`: `alert` (đang chờ người dùng), `now` (đang diễn ra), `soon` (sắp tới hay vừa xong), `idle` (lúc nào cũng có, không gấp). Không ghi thì suy từ `level`: `error` là `alert`, `warn` là `soon`, còn lại là `idle`. Pill hiện nhãn có `stage` cao nhất; hai nhãn ngang nhau thì nguồn đứng trước trong `from` thắng. Khi một widget trong `from` bị xoá, chỉ tên nó rời danh sách. `label.rs` (`foremost`) chọn.
+
 **Icon.** Plugin gửi `icon` dạng `data:image/png;base64,...`. Host kiểm tra chữ ký PNG và giới hạn 16 KB, rồi giải mã bằng WIC (có sẵn trong Windows, không thêm thư viện), scale về 22 px theo DPI và cache. Plugin không cần tự làm PNG: SDK có `host.label.emoji("⛅")` và `host.label.svg(markup)`, vẽ lên canvas ngay trong iframe rồi trả về PNG. Vì việc vẽ do Chromium làm, emoji màu vẫn hiện được dù phần vẽ của host là GDI. Built-in: weather dùng emoji theo mã WMO, system dùng icon chip/thanh RAM bằng SVG, claude-usage và chatgpt-usage dùng dấu hiệu chung (không phải logo hãng).
 
 **Quyền.** Plugin phải khai quyền `label`, và chỉ widget có tên trong `label.tray` / `label.pills` mới gọi được `host.label.set/clear`; widget khác nhận `PERMISSION_DENIED`. Host bỏ qua cập nhật trùng và giới hạn 2 lần/giây cho mỗi (widget, kênh). Khi config đổi, nhãn của widget không còn được dùng sẽ bị xoá và các pill thừa bị đóng.

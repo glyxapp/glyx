@@ -4,6 +4,25 @@ All notable changes to Glyx. The release workflow publishes the section of a ver
 
 ## [Unreleased]
 
+### Widgets and apps
+
+- *Claude Code*, a new widget: your sessions, those that wait for you first, with a notification when one asks for a permission, has a question, fails or is done. Press *Connect* on the card to let Claude Code tell Glyx; it asks before changing anything, and never answers for you.
+- *Mic & camera*, a new widget: which programs use the microphone or the camera right now. Its pill shows only while one is in use.
+- *Claude usage* falls back on what the Claude desktop app last noted when that is newer than what it could read itself.
+
+### Tray and pills
+
+- The smart pill: one pill that shows the thing that matters now, out of the ones you pick. What waits for you comes first, then what is under way, then what comes up. Add it in *Settings › Pills*.
+
+### Dashboard
+
+- *Speed* in *Settings › Appearance*: panels, menus and buttons move relaxed, normal or snappy, and now all at the same pace.
+
+### Updates
+
+- If a new version does not start twice in a row, Glyx offers to go back to the one before it. Your settings and data stay.
+- Each release comes with its checksums and a build attestation signed by GitHub, to check that a download is the one built from the public code.
+
 ## [1.9.6] - 2026-12-28
 
 ### Widgets and apps

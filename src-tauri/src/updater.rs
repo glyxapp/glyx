@@ -103,7 +103,8 @@ fn begin<R: Runtime>(app: &AppHandle<R>, f: impl FnOnce(&mut Status)) -> bool {
     true
 }
 
-async fn check<R: Runtime>(app: &AppHandle<R>) -> Status {
+/// `auto`: not asked for by the user, so a version they went back from is not offered again.
+async fn check<R: Runtime>(app: &AppHandle<R>, auto: bool) -> Status {
     let started = begin(app, |s| {
         s.state = "checking";
         s.error = None;
@@ -116,6 +117,7 @@ async fn check<R: Runtime>(app: &AppHandle<R>) -> Status {
         Err(e) => Err(e),
     };
     let found = found.map_err(|e| e.to_string());
+    let found = found.map(|u| u.filter(|u| !(auto && crate::rollback::went_back_from(&u.version))));
     let next = found.as_ref().ok().cloned().flatten();
     *PENDING.lock().unwrap() = next;
     set(app, |s| {
@@ -146,7 +148,7 @@ pub fn update_status<R: Runtime>(app: AppHandle<R>) -> Status {
 
 #[tauri::command]
 pub async fn update_check<R: Runtime>(app: AppHandle<R>) -> Status {
-    check(&app).await
+    check(&app, false).await
 }
 
 /// Downloads the update, checks its signature and runs the installer. On Windows the
@@ -160,7 +162,7 @@ pub async fn update_install<R: Runtime>(app: AppHandle<R>) -> CallResult<()> {
     let update = match pending {
         Some(u) => u,
         None => {
-            check(&app).await;
+            check(&app, false).await;
             PENDING.lock().unwrap().clone().ok_or_else(|| CallError::new(Code::NoUpdate, "Glyx is up to date"))?
         }
     };
@@ -199,6 +201,8 @@ pub async fn update_install<R: Runtime>(app: AppHandle<R>) -> CallResult<()> {
         .await;
     let result = match downloaded {
         Ok(bytes) => {
+            // Before the pages are told: from there to the installer nothing else is to wait for.
+            crate::rollback::updating(&update.current_version, &update.version, &bytes);
             // The pages first (settle.rs): what they hand over is in storage when it is saved.
             crate::settle::pages(&app).await;
             save_before_exit(&app);
@@ -206,6 +210,7 @@ pub async fn update_install<R: Runtime>(app: AppHandle<R>) -> CallResult<()> {
             // Glyx stays: the pages, told nobody sees them, hear their context again.
             if installed.is_err() {
                 crate::settle::back(&app);
+                crate::rollback::not_updated();
             }
             installed
         }
@@ -257,7 +262,7 @@ pub fn check_from_tray<R: Runtime>(app: &AppHandle<R>) {
     crate::window::show(app);
     let app = app.clone();
     tauri::async_runtime::spawn(async move {
-        let s = check(&app).await;
+        let s = check(&app, false).await;
         let _ = app.emit("glyx:update-checked", &s);
     });
 }
@@ -269,7 +274,7 @@ pub fn start<R: Runtime>(app: AppHandle<R>) {
             let last = STATUS.lock().unwrap().last_check;
             let due = |last: Option<u64>| last.is_none_or(|t| now().saturating_sub(t) >= EVERY.as_secs());
             if auto_check(&app) && due(last) {
-                check(&app).await;
+                check(&app, true).await;
             }
             // The widgets and mini apps installed, on a clock of their own: a Check now of
             // Glyx's must not put theirs off (plugin_updates.rs).

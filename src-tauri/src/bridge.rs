@@ -39,6 +39,9 @@ mod permissions;
 // and a command on the main thread would hold every window with it.
 #[tauri::command(async)]
 pub fn layout_get(state: State<'_, AppState>) -> Value {
+    if !cfg!(debug_assertions) {
+        crate::rollback::page_up();
+    }
     let rt = state.runtime.read().unwrap();
     let base = if cfg!(windows) { "http://plugin.localhost" } else { "plugin://localhost" };
     let pages: Vec<Value> = rt
@@ -448,6 +451,35 @@ fn setup_statusline(app: &AppHandle, enable: bool, backup_dir: &std::path::Path)
     };
     result.or_internal()?;
     Ok(json!({ "state": statusline::state(&settings), "changed": true }))
+}
+
+/// Asks, then puts Glyx's hooks into Claude Code's settings or takes them out (claude_hooks.rs).
+fn setup_claude_hooks(app: &AppHandle, enable: bool) -> CallResult<Value> {
+    use crate::svc::ai_usage::claude_hooks;
+    let settings = statusline::settings_path().ok_or_else(|| CallError::internal("cannot locate the Claude Code settings folder"))?;
+    let message = if enable {
+        format!(
+            "Claude Code will tell Glyx when a session starts working, asks for you, finishes or fails. Your own hooks stay as they are.\n\n\
+             File: {}\n\nOnly the project folder, what happened and when are stored, never prompts, answers or commands. Sessions already open may need a restart.",
+            settings.display()
+        )
+    } else {
+        format!("Remove Glyx's hooks from {}?", settings.display())
+    };
+    let confirmed = app
+        .dialog()
+        .message(message)
+        .title("Glyx: Claude Code sessions")
+        .kind(MessageDialogKind::Info)
+        .buttons(MessageDialogButtons::OkCancelCustom(if enable { "Turn on" } else { "Remove" }.into(), "Cancel".into()))
+        .blocking_show();
+    if confirmed && enable {
+        let exe = std::env::current_exe().or_internal()?;
+        claude_hooks::enable(&settings, &claude_hooks::command_for(&exe)).or_internal()?;
+    } else if confirmed {
+        claude_hooks::disable(&settings).or_internal()?;
+    }
+    Ok(json!({ "on": claude_hooks::command(&settings).is_some(), "changed": confirmed }))
 }
 
 /// The AI usage of `providers` (those the plugin may read) with the page's options in `args`

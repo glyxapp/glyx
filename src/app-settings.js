@@ -522,6 +522,9 @@ function panel(s, env, at = null) {
           ["reduced", t("Still"), t("The skin's scene behind the dashboard stays, without moving.")],
           ["off", t("Off"), t("No scene behind the dashboard; only the skin's colors and card frames.")],
         ], draft.theme.motion || "full", (v) => { if (v === "full") delete draft.theme.motion; else draft.theme.motion = v; preview(); })),
+        item(t("Speed"), t("How fast panels, menus and buttons move. Nothing moves while Windows' animation effects are off."), ...seg([
+          ["relaxed", t("Relaxed")], ["normal", t("Normal")], ["snappy", t("Snappy")],
+        ], draft.theme.speed || "normal", (v) => { if (v === "normal") delete draft.theme.speed; else draft.theme.speed = v; preview(); })),
         item(t("Accent color"), t("Buttons, highlights and charts. Each widget can still set its own."), accents),
         item(t("Wallpaper"), h("div", {}, h("div", { class: "as-desc" }, t("A picture behind the dashboard while the window is solid. It belongs to this computer, so it is not stored in glyx.yml.")), see.wallNote), wallBox, { now: true }),
         ...(wall && wallColors.url === wall.url && wallColors.list.length ? [item(t("Accent from wallpaper"), t("Colors of the picture, made bright enough for buttons and charts."), fromWall)] : [])),
@@ -781,7 +784,7 @@ function panel(s, env, at = null) {
     if (label.tray === undefined) delete label.tray;
     if (!same(draft.label, base.label)) put("/label", Object.keys(label).length ? label : undefined, Object.keys(orig.label).length ? orig.label : undefined);
     // Label sources name widgets by id; widgets without an id in the file get theirs written down.
-    const named = [label.tray, ...(label.pills || []).map((p) => (typeof p === "string" ? p : p.source))].filter(Boolean);
+    const named = [label.tray, ...(label.pills || []).flatMap((p) => (typeof p === "string" ? p : [p.source, ...(p.from ?? [])]))].filter(Boolean);
     for (const src of named) {
       const x = sources.find((y) => y.key === src.split("#")[0] || y.key === src);
       if (x && !x.explicit && !src.startsWith(x.plugin)) out.push({ op: "set", path: `${x.path}/id`, value: x.id });

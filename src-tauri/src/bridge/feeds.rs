@@ -153,3 +153,31 @@ pub async fn ai_setup(c: &Call<'_>, args: &Value) -> CallResult<Value> {
     let (app, backup_dir) = (c.app.clone(), c.state.paths.config_dir.join("backup"));
     tauri::async_runtime::spawn_blocking(move || setup_statusline(&app, enable, &backup_dir)).await.or_internal()?
 }
+
+/// `claudeSessions.status`: whether Glyx's hooks are in Claude Code's settings, and what its
+/// sessions last said (svc/ai_usage/claude_hooks.rs). Glyx's own Claude Code widget only.
+pub async fn claude_sessions(c: &Call<'_>) -> CallResult<Value> {
+    use crate::svc::ai_usage::{claude_hooks, statusline};
+    perm::check_ai_usage_privileged(c.plugin, &c.state.paths.builtin_plugins)?;
+    let data = c.state.paths.data_root.clone();
+    let read = move || json!({ "on": statusline::settings_path().and_then(|p| claude_hooks::command(&p)).is_some(), "sessions": claude_hooks::sessions(&data) });
+    tauri::async_runtime::spawn_blocking(read).await.or_internal()
+}
+
+/// `claudeSessions.setup`: those hooks in or out, after the user confirms.
+pub async fn claude_sessions_setup(c: &Call<'_>, args: &Value) -> CallResult<Value> {
+    perm::check_ai_usage_privileged(c.plugin, &c.state.paths.builtin_plugins)?;
+    let enable = args.get("on").and_then(Value::as_bool).ok_or_else(|| CallError::bad_args("on must be true or false"))?;
+    let app = c.app.clone();
+    tauri::async_runtime::spawn_blocking(move || setup_claude_hooks(&app, enable)).await.or_internal()?
+}
+
+/// `capture.status`: the programs using the microphone or the camera (svc/capture.rs). Only for a
+/// widget that comes with Glyx: `system`, which others may have, does not say what programs do.
+pub async fn capture(c: &Call<'_>) -> CallResult<Value> {
+    perm::check_system(c.plugin)?;
+    if !c.plugin.manifest.builtin_id() || !c.plugin.dir.starts_with(&c.state.paths.builtin_plugins) {
+        return Err(CallError::denied("only the widget that comes with Glyx can read this"));
+    }
+    tauri::async_runtime::spawn_blocking(crate::svc::capture::in_use).await.or_internal()
+}

@@ -542,12 +542,30 @@ fn restorable(storage: &Storage, plugin: &str, id: &str, as_id: &str) -> CallRes
 fn labels_back(label: &config::LabelCfg, kept: &[Value], id: &str, as_id: &str) -> Vec<Patch> {
     let mut pills = label.pills.len();
     let mut out = Vec::new();
-    for k in kept {
+    let rename = |source: &str| match config::split_source(source) {
+        (name, "") if name == id => as_id.to_string(),
+        (name, channel) if name == id => format!("{as_id}#{channel}"),
+        _ => source.to_string(),
+    };
+    // Back among what the smart pill chooses from, before a pill put back moves it.
+    if let Some(i) = label.pills.iter().position(|p| p.source() == config::SMART_PILL) {
+        let was = label.pills[i].sources();
+        let mut from = was.to_vec();
+        for e in kept.iter().filter_map(|k| k.get("entry")).filter(|e| label_source(e) == Some(config::SMART_PILL)) {
+            let (Some(source), at) = (e["from"][0].as_str().map(rename), e["at"].as_u64().unwrap_or(u64::MAX) as usize) else { continue };
+            if !from.contains(&source) {
+                from.insert(at.min(from.len()), source);
+            }
+        }
+        if from != was {
+            out.push(Patch::Set { path: format!("/label/pills/{i}/from"), value: json!(from) });
+        }
+    }
+    for k in kept.iter().filter(|k| k.get("entry").and_then(label_source) != Some(config::SMART_PILL)) {
         let Some(mut entry) = k.get("entry").cloned() else { continue };
         let Some(source) = label_source(&entry).map(str::to_string) else { continue };
-        let (name, channel) = config::split_source(&source);
-        if name == id && id != as_id {
-            let renamed = if channel.is_empty() { as_id.to_string() } else { format!("{as_id}#{channel}") };
+        let renamed = rename(&source);
+        if renamed != source {
             match entry.as_object_mut() {
                 Some(o) => drop(o.insert("source".into(), json!(renamed))),
                 None => entry = json!(renamed),

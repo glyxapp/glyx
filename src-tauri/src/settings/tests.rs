@@ -115,6 +115,25 @@ fn a_removed_widget_takes_its_pills() {
     let _ = std::fs::remove_dir_all(&dir);
 }
 
+/// The smart pill loses only the source whose widget went, and Undo puts it back in its place.
+#[test]
+fn a_removed_widget_leaves_the_smart_pill() {
+    let dir = temp_dir("lost-smart");
+    let path = dir.join("glyx.yml");
+    let text = "label:\n  pills:\n  - { source: '@smart', from: [timer-1, media-1, system-1#cpu] }\npages:\n- name: Home\n  widgets:\n  - plugin: glyx.system\n  - plugin: glyx.media\n    id: media-1\n  - plugin: glyx.timer\n";
+    std::fs::write(&path, text).unwrap();
+    let set = ops(json!([{ "op": "remove", "path": "/pages/0/widgets/1" }]));
+    let (_, lost) = write_patched(&path, Backup::to(&dir.join("backup")), &rev(text), &set, true, &|_| false).unwrap();
+    let entry = json!({ "source": "@smart", "from": ["media-1"], "at": 1 });
+    assert_eq!(lost, vec![LostLabel { id: "media-1".into(), slot: Some(0), entry: entry.clone() }]);
+    let cfg = config::from_value(&parse_value(&std::fs::read_to_string(&path).unwrap(), false).unwrap()).unwrap();
+    assert_eq!(cfg.label.pills[0].sources(), ["timer-1", "system-1#cpu"]);
+    let back = labels_back(&cfg.label, &[json!({ "slot": 0, "entry": entry })], "media-1", "media-2");
+    let [Patch::Set { path: at, value }] = back.as_slice() else { panic!("{back:?}") };
+    assert_eq!((at.as_str(), value), ("/label/pills/0/from", &json!(["timer-1", "media-2", "system-1#cpu"])));
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
 /// A file still naming glyx.ai-usage is saved migrated, so its widgets and pills get the same names.
 #[test]
 fn retired_plugins_are_written_with_their_pills() {

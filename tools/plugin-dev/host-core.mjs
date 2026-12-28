@@ -298,6 +298,10 @@ export function devHost(manifest, o = {}) {
       return claudeAuth();
     },
     "claudeAuth.forgetKey": () => ((store.claude = { ...(store.claude || {}), saved: null }), claudeAuth()),
+    // Glyx's own Claude Code and Mic & camera widgets (svc/ai_usage/claude_hooks.rs, svc/capture.rs): made up.
+    "claudeSessions.status": () => ({ on: store.hooks !== false, sessions: [["shop", "permission", 40], ["glyx", "working", 260], ["notes", "done", 900]].map(([project, state, ago]) => ({ id: project, project, state, at: Math.floor(Date.now() / 1000) - ago })) }),
+    "claudeSessions.setup": (a) => ((store.hooks = a?.on === true), { on: store.hooks, changed: true }),
+    "capture.status": () => store.capture ?? { microphone: ["Zoom"], camera: [] },
     // Glyx's own Network app (src-tauri/src/svc/netwatch): a made-up week here, the same each
     // run, with an evening slowdown abroad and three outages; netinfo.setup turns it on and off.
     // The system as a snapshot (src-tauri/src/svc/system.rs): a few made-up figures, the network moving a little.

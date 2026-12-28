@@ -36,6 +36,7 @@ mod plugin_updates;
 mod plugins;
 mod prefs;
 mod protocol;
+mod rollback;
 mod scheduler;
 mod screen;
 mod schema;
@@ -111,6 +112,15 @@ fn main() {
     // Claude Code runs `glyx --claude-statusline` for its status line; no window needed.
     if std::env::args().any(|a| a == svc::ai_usage::statusline::FLAG) {
         svc::ai_usage::statusline::run_statusline();
+        return;
+    }
+    // And `glyx --claude-hook` when one of its sessions starts, asks or ends (claude_hooks.rs).
+    if std::env::args().nth(1).is_some_and(|a| a == svc::ai_usage::claude_hooks::FLAG) {
+        svc::ai_usage::claude_hooks::run();
+        return;
+    }
+    // A new version that did not start twice offers the one before it (rollback.rs).
+    if !cfg!(debug_assertions) && rollback::starting(env!("CARGO_PKG_VERSION")) {
         return;
     }
     // Windows' Animation effects as WebView2 reads them on its start (motion.rs).

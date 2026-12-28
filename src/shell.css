@@ -1,3 +1,10 @@
+/* Motion (docs/themes.md §7): every short movement of the shell takes one of these times, all
+   scaled by --mo, the speed chosen in Settings › Appearance: fast for what answers a click or the
+   pointer, base for a control changing, slow for a panel or a block coming in. Things come in on
+   --ease-in-view, quick then settling, without a bounce; with reduced motion nothing moves. */
+:root{--mo:1; --mo-fast:calc(.12s*var(--mo)); --mo-base:calc(.15s*var(--mo)); --mo-slow:calc(.2s*var(--mo)); --ease-in-view:cubic-bezier(.2,.8,.2,1)}
+:root[data-speed="relaxed"]{--mo:1.4}
+:root[data-speed="snappy"]{--mo:.65}
 /* Theme tokens (docs/themes.md §3). A skin sets the colour tokens per scheme (data-theme); the
    rules after them build the window, glass and display tokens from those, so they hold for every skin.
    On [data-skin] too: an element with its own skin (the Widget lab's probe and cards) starts from
@@ -162,7 +169,7 @@ body.fullscreen :is(#btnMin,#btnClose){display:none}
 :is(body.fullmax,body.title-auto:not(.mode-tray,.fullscreen)) .fs-edge{display:block;position:absolute;top:0;left:0;right:0;height:4px;z-index:9}
 body.title-auto:not(.fullscreen) .fs-edge{height:10px}
 :is(body.fullmax,body.title-auto:not(.mode-tray,.fullscreen)) .titlebar{position:absolute;top:0;left:0;right:0;z-index:9;opacity:0;transform:translateY(calc(-100% - 12px));
-  transition:transform .18s ease .25s,opacity .18s ease .25s}
+  transition:transform var(--mo-slow) ease .25s,opacity var(--mo-slow) ease .25s}
 :where(body.fullmax,body.title-auto:not(.mode-widget,.fullscreen)) .titlebar{background:var(--bg-solid);box-shadow:0 6px 18px rgb(0 0 0 / .18)}
 :is(body.fullmax,body.title-auto:not(.mode-tray,.fullscreen)) :is(.fs-edge:hover + .titlebar,.titlebar:hover,.titlebar:has(:focus-visible,[aria-expanded="true"]),.titlebar:has(+.winctl.bar-held)){opacity:1;transform:none;transition-delay:0s}
 @media (prefers-reduced-motion:reduce){:is(body.fullmax,body.title-auto:not(.mode-tray,.fullscreen)) .titlebar{transition:opacity .1s linear .25s}}
@@ -173,7 +180,7 @@ body.title-auto:not(.fullscreen) .fs-edge{height:10px}
 body.title-auto:not(.mode-tray,.fullscreen,.focus-mode){--ctl-strip:24px;--ctl-tuck:12px;--ctl-w:30px;--ctl-n:3;--ctl-room:calc(var(--ctl-n)*var(--ctl-w))}
 body.title-auto:not(.mode-tray,.fullscreen,.focus-mode) .window{padding-top:var(--ctl-strip)}
 .window>.winctl{position:absolute;top:0;right:var(--bar-x,0px);z-index:10;height:var(--ctl-strip);margin:0;padding:0;border:0;border-radius:0 0 0 8px;overflow:hidden;background:var(--bg-solid);
-  transition:height .18s ease .25s,top .18s ease .25s,background-color .18s ease .25s}
+  transition:height var(--mo-slow) ease .25s,top var(--mo-slow) ease .25s,background-color var(--mo-slow) ease .25s}
 .window>.winctl .ibtn{width:var(--ctl-w);height:100%;border-radius:0}
 /* The bar down, they are its last buttons: it runs on under them, and they grow to its height on its
    ground. Each stays in its column, so none slides under a pointer about to press another. .bar-held
@@ -245,15 +252,15 @@ body.editing #gridNote,.window:is(.screen-open,.apps-open) #gridNote{display:non
 .w-head .t{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 /* What shows on hover comes at once and goes a moment later (the hover's grace, as coyote time):
    the pointer that slips off the card on its way to a button still finds it there. */
-.w-head .ibtn{width:26px;height:26px;opacity:0;transition:opacity .15s .15s}
+.w-head .ibtn{width:26px;height:26px;opacity:0;transition:opacity var(--mo-base) .15s}
 .widget:hover .w-head .ibtn,.w-head .ibtn:focus-visible{opacity:1;transition-delay:0s}
-.dot{width:7px;height:7px;border-radius:50%;background:var(--faint);flex:none;transition:background .2s}
+.dot{width:7px;height:7px;border-radius:50%;background:var(--faint);flex:none;transition:background var(--mo-slow)}
 /* Well: a quiet dot, as every card is well most of the time; colour is kept for what needs a look. */
 .widget[data-status="ok"] .dot{background:color-mix(in srgb,var(--dim) 45%,transparent)}
 /* Data that is not new (from the cache, not loaded again yet): a hollow dot, "As of" in its tooltip. */
 .widget[data-status="ok"][data-stale] .dot{background:transparent;box-shadow:inset 0 0 0 1.5px color-mix(in srgb,var(--dim) 70%,transparent)}
 /* Loading shows only once it takes a moment: a quick refresh does not make the dot blink. */
-.widget[data-status="loading"] .dot{background:var(--accent);transition:background .2s .4s;animation:pulse 1s ease-in-out .4s infinite}
+.widget[data-status="loading"] .dot{background:var(--accent);transition:background var(--mo-slow) .4s;animation:pulse 1s ease-in-out .4s infinite}
 .widget:is([data-status="error"],[data-status="invalid"]){border-color:color-mix(in srgb,var(--err) 45%,var(--border))}
 .widget:is([data-status="error"],[data-status="invalid"]) .dot{background:var(--err)}
 .widget[data-status="setup"] .dot{background:var(--warn)}
@@ -265,7 +272,7 @@ body.editing #gridNote,.window:is(.screen-open,.apps-open) #gridNote{display:non
    the card's own background, plain, tinted or glass, stays as it is. */
 .w-skel{display:none;position:absolute;left:0;right:0;top:40px;bottom:0;z-index:1;flex-direction:column;gap:10px;padding:6px 14px 14px;overflow:hidden;pointer-events:none;
   -webkit-mask-image:linear-gradient(#000 calc(100% - 44px),transparent calc(100% - 10px));mask-image:linear-gradient(#000 calc(100% - 44px),transparent calc(100% - 10px))}
-.widget[data-skel]>.w-skel{display:flex;animation:skel-in .25s ease-out}
+.widget[data-skel]>.w-skel{display:flex;animation:skel-in var(--mo-slow) var(--ease-in-view)}
 .widget[data-skel]>iframe{visibility:hidden}
 .widget:is(.no-head,.head-hover)>.w-skel{top:0;padding-top:14px}
 .w-skel i{flex:none;height:9px;border-radius:5px;width:var(--w,80%);
@@ -342,7 +349,7 @@ body.mode-tray .tab-add,body.mode-tray #btnFull{display:none}
 .w-fix{display:block;margin-top:6px;padding:0;color:inherit;font-weight:600;text-decoration:underline}
 .scrim{position:absolute;inset:0;background:rgb(0 0 0 / .18);z-index:10}
 .drawer{position:absolute;top:0;right:0;bottom:0;width:min(440px,100%);z-index:11;display:flex;flex-direction:column;
-  background:var(--surface);border-left:1px solid var(--border);box-shadow:-12px 0 32px rgb(0 0 0 / .25);user-select:text;animation:slide .16s ease-out}
+  background:var(--surface);border-left:1px solid var(--border);box-shadow:-12px 0 32px rgb(0 0 0 / .25);user-select:text;animation:slide var(--mo-slow) var(--ease-in-view)}
 @keyframes slide{from{transform:translateX(24px);opacity:0}}
 .d-head{display:flex;align-items:flex-start;gap:8px;padding:14px 10px 10px 18px;border-bottom:1px solid var(--border)}
 .d-head>div{flex:1;min-width:0}
@@ -397,7 +404,7 @@ body.mode-tray .tab-add,body.mode-tray #btnFull{display:none}
 .d-ask small{font-size:12px;color:var(--dim)}
 /* The drawer's More menu: copy, move to a page, turn off, remove. It opens above its button. */
 .d-more{display:inline-flex;align-items:center;gap:6px;padding:0 10px 0 12px}
-.d-more .i{width:14px;height:14px;color:var(--dim);transition:transform .15s}
+.d-more .i{width:14px;height:14px;color:var(--dim);transition:transform var(--mo-base)}
 .d-more[aria-expanded="true"] .i{transform:rotate(180deg)}
 .d-remove{display:inline-flex;align-items:center;gap:6px;padding:0 12px 0 10px}
 .d-remove .i{width:14px;height:14px}
@@ -457,8 +464,8 @@ select.f-input:disabled{opacity:.5;cursor:default}
 .f-secret .f-input{flex:1}
 .f-dots{flex:1;letter-spacing:2px;color:var(--dim)}
 .f-color{width:36px;height:32px;padding:2px;border-radius:var(--ui-r,7px);border:1px solid var(--border);background:var(--surface-2)}
-.f-switch{appearance:none;width:34px;height:20px;border-radius:99px;background:var(--border);position:relative;cursor:pointer;transition:background .15s;margin:0}
-.f-switch::after{content:"";position:absolute;top:3px;left:3px;width:14px;height:14px;border-radius:50%;background:#fff;transition:transform .15s}
+.f-switch{appearance:none;width:34px;height:20px;border-radius:99px;background:var(--border);position:relative;cursor:pointer;transition:background var(--mo-base);margin:0}
+.f-switch::after{content:"";position:absolute;top:3px;left:3px;width:14px;height:14px;border-radius:50%;background:#fff;transition:transform var(--mo-base)}
 .f-switch:checked{background:var(--accent)}
 .f-switch:checked::after{transform:translateX(14px)}
 /* The accent on the accent was no ring. A primary button's goes outside it; a switch's stays
@@ -536,7 +543,7 @@ body.pointer-dragging .f-grip{cursor:grabbing}
 .f-sum-text{flex:1;min-width:0;display:flex;gap:8px;overflow:hidden;white-space:nowrap;font-size:13px}
 .f-sum-text b{font-weight:500;overflow:hidden;text-overflow:ellipsis}
 .f-sum-text span{color:var(--dim);overflow:hidden;text-overflow:ellipsis}
-.f-chev{width:14px;height:14px;flex:none;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;color:var(--dim);transition:transform .15s}
+.f-chev{width:14px;height:14px;flex:none;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;color:var(--dim);transition:transform var(--mo-base)}
 .f-sum[aria-expanded="true"] .f-chev{transform:rotate(180deg)}
 .f-obj .f-cells{gap:8px;padding:4px 10px 10px 26px}
 .f-cell{display:flex;flex-direction:column;gap:3px}
@@ -581,7 +588,7 @@ body.pointer-dragging .f-grip{cursor:grabbing}
 .widget[data-bg="plain"]{background:transparent;border-color:transparent}
 .widget[data-bg="tinted"]{background:color-mix(in srgb,var(--accent) 9%,var(--card));border-color:color-mix(in srgb,var(--accent) 35%,var(--border))}
 body.desk-bare .widget[data-bg="plain"]{background:transparent}
-.widget.no-head .w-head,.widget.head-hover .w-head{position:absolute;top:0;left:0;right:0;z-index:2;opacity:0;transition:opacity .15s .15s;
+.widget.no-head .w-head,.widget.head-hover .w-head{position:absolute;top:0;left:0;right:0;z-index:2;opacity:0;transition:opacity var(--mo-base) .15s;
   background:linear-gradient(var(--card) 60%,transparent);padding-bottom:10px}
 .widget.no-head:hover .w-head,.widget.no-head .w-head:focus-within,
 .widget.head-hover:hover .w-head,.widget.head-hover .w-head:focus-within{opacity:1;transition-delay:0s}
@@ -598,7 +605,7 @@ body.desk-bare .widget[data-bg="plain"]{background:transparent}
 /* The player is taller than the screen by --crop at both ends: the video fits its width, so it
    loses nothing, and YouTube's title bar (top) and logo (bottom) fall outside the screen. */
 .w-video{--crop:clamp(56px,18%,96px)}
-.w-video iframe{position:absolute;left:0;top:calc(-1 * var(--crop));width:100%;height:calc(100% + 2 * var(--crop));border:0;opacity:0;transition:opacity .25s}
+.w-video iframe{position:absolute;left:0;top:calc(-1 * var(--crop));width:100%;height:calc(100% + 2 * var(--crop));border:0;opacity:0;transition:opacity var(--mo-slow)}
 /* Paused: the video's still, dimmed, with a VCR's PAUSE, over YouTube's own paused screen. */
 .w-video-cover{position:absolute;inset:0;z-index:1;display:none;align-items:flex-start;justify-content:flex-end;padding:7% 7% 0;
   background:#000 center/cover no-repeat;box-shadow:inset 0 0 0 100vmax rgb(0 0 0/.35)}
@@ -632,7 +639,7 @@ body.desk-bare .widget[data-bg="plain"]{background:transparent}
   radial-gradient(ellipse at center,transparent 58%,rgb(0 0 0/.55) 100%),
   repeating-linear-gradient(to bottom,rgb(0 0 0/.22) 0 1px,transparent 1px 3px);
   box-shadow:inset 0 0 18px rgb(0 0 0/.6)}
-.w-grip::after{content:"";position:absolute;left:50%;bottom:3px;width:36px;height:3px;margin-left:-18px;border-radius:99px;background:var(--faint);opacity:0;transition:opacity .15s}
+.w-grip::after{content:"";position:absolute;left:50%;bottom:3px;width:36px;height:3px;margin-left:-18px;border-radius:99px;background:var(--faint);opacity:0;transition:opacity var(--mo-base)}
 .widget:hover .w-grip::after,.widget.resizing .w-grip::after{opacity:.8}
 /* Dragged down to the content height: letting go goes back to "fit content". */
 .widget.at-fit .w-grip::after,.ghost.at-fit .g-h::after,.ghost.at-fill .g-w::after{background:var(--ok);opacity:1}
@@ -657,7 +664,7 @@ body.moving-widget iframe{pointer-events:none}
 /* Held still while an edge is pulled (hold-free.js): a quiet hint over the size, and a line that
    runs around the dashed outline; it closes as the pull becomes free, and the outline is whole. */
 .hold-hint{position:absolute;right:8px;bottom:34px;width:max-content;max-width:calc(100% - 16px);box-sizing:border-box;padding:2px 7px;border-radius:5px;
-  background:var(--surface);color:var(--muted);border:1px solid var(--border);font-size:11px;line-height:1.35;animation:hold-in .2s ease-out}
+  background:var(--surface);color:var(--muted);border:1px solid var(--border);font-size:11px;line-height:1.35;animation:hold-in var(--mo-slow) var(--ease-in-view)}
 .hold-ring{position:absolute;inset:-2px;filter:drop-shadow(0 0 4px var(--accent))}
 .hold-ring svg{display:block;width:100%;height:100%;overflow:visible}
 .hold-ring rect{x:1px;y:1px;width:calc(100% - 2px);height:calc(100% - 2px);rx:var(--r);fill:none;stroke:var(--accent);stroke-width:4px;
@@ -689,7 +696,7 @@ body.focus-bare :is(.window,.widget.focused)::before,body.focus-bare :is(.window
 body.focus-bare .widget.focused{display:flex;flex-direction:column}
 /* Square: the card's rounded corners would clip the widget's page round. */
 body.focus-bare :is(.window,.widget.focused,.widget.focused>iframe){border-radius:0!important}
-body.focus-bare .widget.focused>.w-head{position:absolute;top:0;left:0;right:0;z-index:2;opacity:0;transition:opacity .15s .15s;background:var(--card);border-radius:var(--r) var(--r) 0 0}
+body.focus-bare .widget.focused>.w-head{position:absolute;top:0;left:0;right:0;z-index:2;opacity:0;transition:opacity var(--mo-base) .15s;background:var(--card);border-radius:var(--r) var(--r) 0 0}
 body.focus-bare .widget.focused:hover>.w-head{opacity:1;transition-delay:0s}
 body.focus-bare .widget.focused>iframe{flex:1;height:auto!important;min-height:0}
 .dash.focusing{display:block!important;padding:14px!important;overflow:hidden}
@@ -699,7 +706,7 @@ body.focus-full .widget.focused{position:fixed;inset:0;z-index:20;display:flex;f
   border:0!important;border-radius:0!important;transform:none!important}
 body.focus-full .widget.focused>iframe{flex:1;height:auto!important;min-height:0;margin:0!important;border-radius:0!important}
 body.focus-full .widget.focused>.w-head{display:flex!important;position:absolute;top:0;left:0;right:0;z-index:2;opacity:0;pointer-events:auto;
-  transition:opacity .15s;background:var(--card);animation:full-head 3.2s ease-in}
+  transition:opacity var(--mo-base);background:var(--card);animation:full-head 3.2s ease-in}
 body.focus-full .widget.focused>.w-head:is(:hover,:focus-within){opacity:1}
 @keyframes full-head{0%,80%{opacity:1}to{opacity:0}}
 .dash.focusing>.widget:not(.focused),.dash.focusing>.w-slot,.widget.focused>.w-grip{display:none}
@@ -726,7 +733,7 @@ body.focus-full .widget.focused .w-ontop{display:none}
    for a new page. A dashed outline is kept for drop places (.col-add, Edit layout). */
 #btnAdd{background:color-mix(in srgb,var(--accent) 14%,transparent);color:var(--accent)}
 #btnAdd:hover{background:color-mix(in srgb,var(--accent) 24%,transparent);color:var(--accent)}
-.col-add{height:34px;border:1px dashed var(--border);border-radius:var(--r);color:var(--faint);font-size:12.5px;opacity:0;transition:opacity .15s .15s}
+.col-add{height:34px;border:1px dashed var(--border);border-radius:var(--r);color:var(--faint);font-size:12.5px;opacity:0;transition:opacity var(--mo-base) .15s}
 .dash:hover .col-add,.col-add:focus-visible{opacity:1;transition-delay:0s}
 .col-add:hover{color:var(--accent);border-color:var(--accent)}
 
@@ -739,7 +746,7 @@ body.focus-full .widget.focused .w-ontop{display:none}
 .tpl-toggle:focus-visible{outline:2px solid var(--accent);outline-offset:-2px;border-radius:9px}
 .tpl-toggle>.i{color:var(--dim)}
 .tpl-box.on .tpl-toggle>.i:first-child{color:var(--accent)}
-.tpl-toggle>.i:last-child{transition:transform .15s}
+.tpl-toggle>.i:last-child{transition:transform var(--mo-base)}
 .tpl-toggle[aria-expanded="true"]>.i:last-child{transform:rotate(180deg)}
 .tpl-t{flex:1;min-width:0;display:flex;flex-direction:column;gap:1px}
 .tpl-t b{font-size:13px;font-weight:600}
@@ -883,7 +890,7 @@ button.link{padding:0;color:var(--accent);font-size:inherit;text-decoration:unde
 .imp-perms .new{color:var(--warn)}
 .imp-perms .new b{font-weight:600}
 .imp-look{display:flex;align-items:center;gap:8px;margin-top:14px;font-size:13px;cursor:pointer}
-.imp-look-diff{margin:4px 0 0 24px;opacity:.6;transition:opacity .15s}
+.imp-look-diff{margin:4px 0 0 24px;opacity:.6;transition:opacity var(--mo-base)}
 .imp-look:has(input:checked)+.imp-look-diff{opacity:1}
 .imp-page{display:flex;align-items:center;gap:8px;margin-top:14px;font-size:13px}
 .imp-page .f-input{width:auto;min-width:140px}
@@ -949,7 +956,7 @@ body.editing :is(#btnSearch,#btnAssistant,#btnApps,#appTabs,#btnAdd,#btnRefresh,
 .ghost.stack-target::after{content:"Stack here";position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);padding:5px 12px;border-radius:99px;background:var(--accent);color:var(--on-accent);font-size:12px;font-weight:600;pointer-events:none;z-index:3}
 .g-h{position:absolute;left:0;right:0;bottom:-4px;height:10px;cursor:ns-resize}
 .g-w{position:absolute;top:0;bottom:0;right:-4px;width:10px;cursor:ew-resize}
-.g-h::after,.g-w::after{content:"";position:absolute;border-radius:99px;background:var(--accent);opacity:0;transition:opacity .12s}
+.g-h::after,.g-w::after{content:"";position:absolute;border-radius:99px;background:var(--accent);opacity:0;transition:opacity var(--mo-fast)}
 .g-h::after{left:50%;bottom:4px;width:40px;height:3px;margin-left:-20px}
 .g-w::after{top:50%;right:4px;width:3px;height:40px;margin-top:-20px}
 .ghost:hover .g-h::after,.ghost:hover .g-w::after{opacity:.6}
@@ -960,7 +967,7 @@ body.editing :is(#btnSearch,#btnAssistant,#btnApps,#appTabs,#btnAdd,#btnRefresh,
 .etab{cursor:grab;touch-action:none}
 .etab.lifted{opacity:.5}
 .etab.drop{outline:2px solid var(--accent);outline-offset:-2px;background:var(--accent-soft)}
-.etab-x{width:22px;height:22px;margin-left:-8px;border-radius:50%;color:var(--faint);font-size:13px;line-height:1;opacity:0;transition:opacity .12s .15s}
+.etab-x{width:22px;height:22px;margin-left:-8px;border-radius:50%;color:var(--faint);font-size:13px;line-height:1;opacity:0;transition:opacity var(--mo-fast) .15s}
 .etab-wrap:hover .etab-x,.etab-x:focus-visible{opacity:1;transition-delay:0s}
 /* Where each screen of 16 rows ends (docs/widget-sizes.md): widgets that end on it fill the window.
    Its label sits in the lane of Add column, clear of the cards. */
@@ -1140,6 +1147,15 @@ body.pointer-dragging iframe{pointer-events:none}
 .as-pill.as-head{padding-top:6px;padding-bottom:0;font-size:11.5px;color:var(--faint);padding-left:calc(20px + 6px);padding-right:calc(3 * (28px + 6px))}
 .as-head span{flex:2 1 0;padding-left:2px}.as-head span+span{flex:1 1 0}
 .as-head+.as-row{border-top:0}
+.as-pill-smart{flex:2 1 0;min-width:0;padding-left:9px;font-size:13px}
+.as-smart{flex-direction:column;align-items:flex-start;gap:7px;min-height:0;padding:0 0 10px 26px}
+.as-pill+.as-row.as-smart{border-top:0}
+.as-pill .as-pill-smart+select.f-input{flex:1 1 0}
+.as-smart .as-hint{margin:0}
+.as-smart-chips{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.as-smart-chip{display:inline-flex;align-items:center;gap:2px;height:26px;padding:0 5px 0 9px;border-radius:var(--ui-r);background:var(--surface-2);border:1px solid var(--border);font-size:12px}
+.as-smart-chip button{border:0;background:none;color:var(--dim);font:inherit;line-height:1;padding:4px;border-radius:4px;cursor:pointer}
+.as-smart-chip button:hover{background:var(--hover);color:var(--text)}
 /* A pill's place in the stack, 1 in the start corner. */
 .as-pill-n{flex:none;width:20px;height:20px;display:grid;place-items:center;border-radius:50%;background:var(--surface-2);border:1px solid var(--border);font-size:11px;font-weight:600;color:var(--dim);font-variant-numeric:tabular-nums}
 .as-add{min-height:0;padding:8px 0}
@@ -1345,9 +1361,9 @@ select.f-input.as-add-pick option{color:var(--text);background:var(--surface)}
    with the same chevron as a folded group (.as-chev), not the browser's triangle. */
 :is(.d-only,.f-more-sizes)>summary{list-style:none;display:inline-flex;align-items:center;gap:8px;min-height:24px}
 :is(.d-only,.f-more-sizes)>summary::-webkit-details-marker{display:none}
-:is(.d-only,.f-more-sizes)>summary::before{content:"";flex:none;width:6px;height:6px;margin:0 1px;border:solid currentColor;border-width:0 1.5px 1.5px 0;transform:rotate(-45deg);transition:transform .15s}
+:is(.d-only,.f-more-sizes)>summary::before{content:"";flex:none;width:6px;height:6px;margin:0 1px;border:solid currentColor;border-width:0 1.5px 1.5px 0;transform:rotate(-45deg);transition:transform var(--mo-base)}
 :is(.d-only,.f-more-sizes)[open]>summary::before{transform:rotate(45deg)}
-.as-chev{width:7px;height:7px;border:solid currentColor;border-width:0 1.5px 1.5px 0;transform:rotate(-45deg);transition:transform .15s}
+.as-chev{width:7px;height:7px;border:solid currentColor;border-width:0 1.5px 1.5px 0;transform:rotate(-45deg);transition:transform var(--mo-base)}
 [aria-expanded="true"]>.as-chev{transform:rotate(45deg)}
 /* A group folded under its name (Sealed data). */
 .as-fold{min-height:24px;padding:0;border:0;background:none;font:inherit;color:inherit}

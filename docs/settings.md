@@ -84,6 +84,7 @@ Các khoá host đọc (`config.rs` `Config`):
 theme:
   skin: glyx                  # glyx | paper | ocean | nasa | aurora | neon | liquid | lofi | mecha | project | hextech | mochi | nature | tet | phosphor (docs/themes.md), hay <gói>/<id>; glyx thì không ghi
   motion: full                # full | reduced | off: cảnh sau dashboard chuyển động, đứng yên, hay không có; full thì không ghi
+  speed: normal               # relaxed | normal | snappy: bảng, menu và nút của Glyx chuyển động nhanh hay chậm; normal thì không ghi
   preset: dark                # dark | light | system | time (sáng từ bình minh tới hết chiều, tối từ hoàng hôn); skin chỉ có một scheme thì bỏ qua
   accent: "#7aa2f7"
 
@@ -99,6 +100,7 @@ label:                        # DESIGN §13.1
   pills:
     - glyx.system#cpu                          # chỉ nguồn
     - { source: glyx.weather, detail: minimal } # hay nguồn kèm mức chi tiết riêng của pill này
+    - { source: "@smart", from: [glyx.claude-code, glyx.timer] } # pill thông minh: mỗi lúc hiện nguồn đáng xem nhất (DESIGN §13.1)
   overlay:
     corner: bottom-right      # top-left | top-right | bottom-left | bottom-right
     detail: full              # minimal | compact | full | hover (file cũ ghi `notes: show | hover | hide`, vẫn đọc được)
@@ -504,7 +506,7 @@ Thiết kế ban đầu (phác thảo trên và bảng dưới); những gì đ�
 | Mục | Nội dung | Ghi vào |
 |---|---|---|
 | General | Window mode (Window / Always on top / Desktop widget / Tray popup); Start with Windows; Reopen mini app windows | `/window`; autostart qua `app_autostart`, áp ngay, không vào file |
-| Appearance | Colors: skin ([themes.md](themes.md)), *Light or dark* (`theme.preset`: Dark / Light / Same as Windows / By time of day), motion (Full / Still / Off), accent (mặc định theo theme, 6 màu gợi ý, màu tuỳ chọn), wallpaper (của máy này, không vào file) và accent lấy từ wallpaper. Transparency: background effect (Clear / Blur / Mica / Acrylic), window opacity | `/theme`, `/window` |
+| Appearance | Colors: skin ([themes.md](themes.md)), *Light or dark* (`theme.preset`: Dark / Light / Same as Windows / By time of day), motion (Full / Still / Off), speed (Relaxed / Normal / Snappy), accent (mặc định theo theme, 6 màu gợi ý, màu tuỳ chọn), wallpaper (của máy này, không vào file) và accent lấy từ wallpaper. Transparency: background effect (Clear / Blur / Mica / Acrylic), window opacity | `/theme`, `/window` |
 | Moments | Các moment trong ngày, mỗi moment một thẻ: giờ, tên, ngày, profile và trang mở ([profiles.md](profiles.md) §5), theme mang theo ([moments.md](moments.md) §6, `src/moments-settings.js`); lưu bằng *Save* của panel | `/moments` |
 | Tray & pills | Một trang hai phần (`src/tray-settings.js` `labelPage`), mỗi phần một tên: *Tray icon* rồi *Pills*. Link tới trang cũ `pills` mở trang này ở phần Pills (`app-settings.js` `MOVED`). **Tray icon:** trên cùng là đoạn cuối taskbar phóng to: icon Glyx như Windows nhận (chữ, bỏ `%` khi quá 2 ký tự, thanh theo màu level) và tooltip của nó, lấy giá trị thật từ `label_shown`; *None* thì là icon Glyx thường. Dưới đó là *Value in the tray*. Đổi là hiện ngay trên tray thật, chưa ghi file. **Pills:** trên cùng là màn hình thu nhỏ: pill xếp từ góc bắt đầu, mỗi cái với giá trị thật nó đang hiện (`label_shown`: chữ lớn và dòng phụ, hoặc các hàng tên/thanh/giá trị/ghi chú) theo mức chi tiết và opacity, hình khối khi chưa có giá trị; bấm một góc để đổi góc bắt đầu. Danh sách pill (số thứ tự, nguồn + mức chi tiết, lên/xuống, xoá; *+ Add a pill…* chọn luôn nguồn); *Style* (mức chi tiết mặc định, góc bắt đầu, opacity, hideFullscreen, hideFromCapture) chỉ hiện khi có pill. Hình được hỏi lại mỗi 2 giây khi trang đang mở | `/label` |
 | Pet | Pet nào sống trên dashboard, chọn trong một album thẻ (*None*, mỗi pet đã cài với ảnh xem trước, *More in the Gallery*), và option của nó ([extension-kinds.md](extension-kinds.md) §4, `src/pet-settings.js` `petPage`). Lưu bằng Save | `/pet` |

@@ -1020,7 +1020,7 @@ function editor(s, env) {
     const names = ws.map((w) => `"${w.title || s.plugins[w.plugin]?.name || w.plugin}"`).join(", ");
     // Saving takes their tray value and pills out with them, and Undo puts them back (settings/mod.rs).
     const label = s.config.label || {};
-    const named = [label.tray, ...(label.pills || []).map((p) => (typeof p === "string" ? p : p?.source))].filter(Boolean).map((x) => x.split("#")[0]);
+    const named = [label.tray, ...(label.pills || []).flatMap((p) => (typeof p === "string" ? p : [p?.source, ...(p?.from ?? [])]))].filter(Boolean).map((x) => x.split("#")[0]);
     const alone = (w) => widgetsOf(pages).filter((x) => x.plugin === w.plugin).length === 1;
     // One placed again leaves only this page: the widget stays, pills and all (ownPlaces).
     const again = (w) => w.use || widgetsOf(pages).some((x) => x.use === w.__id);

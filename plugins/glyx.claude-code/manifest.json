@@ -1,0 +1,50 @@
+{
+  "id": "glyx.claude-code",
+  "name": { "en": "Claude Code", "vi": "Claude Code" },
+  "version": "0.1.0",
+  "apiVersion": 2,
+  "description": { "en": "Your Claude Code sessions: which one is working, which one waits for you and which one is done, with a notice when it is your turn", "vi": "Các phiên Claude Code của bạn: phiên nào đang làm, phiên nào đang chờ bạn, phiên nào đã xong, có thông báo khi tới lượt bạn" },
+  "summary": { "en": "Tells you when a Claude Code session needs you or is done", "vi": "Báo khi một phiên Claude Code cần bạn hoặc đã xong" },
+  "icon": "sparkle",
+  "category": "productivity",
+  "permissions": {
+    "ai.usage": ["claude"],
+    "label": true,
+    "notify": true
+  },
+  "refresh": { "default": "3s", "min": "2s" },
+  "size": {
+    "priority": 2,
+    "defaultHeight": 160,
+    "shapes": ["3x2", "6x2", "6x4", "6x8", "12x4"],
+    "layouts": { "standard": "6x4", "medium": "6x4", "minimal": "3x2" },
+    "default": "6x4",
+    "adaptive": true
+  },
+  "actions": {
+    "on": { "kind": "button", "menu": true, "label": { "en": "Connect to Claude Code…", "vi": "Kết nối với Claude Code…" }, "hidden": true },
+    "off": { "kind": "button", "menu": true, "label": { "en": "Disconnect from Claude Code", "vi": "Ngắt kết nối với Claude Code" }, "hidden": true }
+  },
+  "config": {
+    "notifyAsk": {
+      "type": "boolean",
+      "default": true,
+      "label": { "en": "Notify when a session waits for me", "vi": "Báo khi một phiên chờ tôi" },
+      "description": { "en": "A permission to give, a question to answer, or a request that failed.", "vi": "Có quyền cần cấp, câu hỏi cần trả lời, hay một yêu cầu bị lỗi." }
+    },
+    "notifyDone": {
+      "type": "enum",
+      "values": ["always", "long", "never"],
+      "default": "long",
+      "label": { "en": "Notify when a session is done", "vi": "Báo khi một phiên làm xong" },
+      "labels": {
+        "always": { "en": "Always", "vi": "Luôn báo" },
+        "long": { "en": "After a minute or more of work", "vi": "Khi đã làm từ một phút trở lên" },
+        "never": { "en": "Never", "vi": "Không báo" }
+      }
+    }
+  },
+  "labels": {
+    "": { "en": "Claude Code", "vi": "Claude Code" }
+  }
+}

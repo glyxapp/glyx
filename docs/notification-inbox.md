@@ -14,7 +14,7 @@ Mọi lời gọi `notify` (và alarm có tiêu đề, `fire_alarms`) đã qua �
 
 Không phải một plugin: hộp chứa thông báo của *mọi* widget, nên để plugin đọc được là phá sandbox. Không widget nào đọc được hộp, kể cả built-in.
 
-Chỉ chứa thông báo Glyx tự phát. Không đọc thông báo của app khác (cần package identity, xem mục 8).
+Chỉ chứa thông báo Glyx tự phát. Không đọc thông báo của app khác (xem mục 8).
 
 ## 3. Mô hình dữ liệu
 
@@ -104,7 +104,7 @@ widgets:
 - Nội dung chỉ nằm trong `inbox.json` trên máy; không gửi đi đâu. Backup (`backup.rs`) không cần chứa nó.
 - Plugin không đọc được hộp, không biết thông báo của widget khác. Không thêm quyền mới.
 - Tiêu đề vẫn mang tên widget như toast, nên trong hộp một plugin cũng không giả làm widget khác.
-- Không đọc thông báo của app Windows khác: `UserNotificationListener` cần package identity (MSIX hoặc sparse package), Glyx đóng gói bằng NSIS. Chỉ xem lại nếu sau này chuyển sang MSIX vì lý do khác, và khi đó cũng chỉ là tính năng của host, có công tắc riêng, không phải quyền cho plugin.
+- Không đọc thông báo của app Windows khác: đây là lựa chọn về riêng tư, không phải giới hạn kỹ thuật. Bản trước của tài liệu này nói `UserNotificationListener` cần package identity; thử ngày 2026-12-28 từ một process không đóng gói, `GetAccessStatus()` trả về `Allowed`, và chỉ sự kiện báo thay đổi mới cần app có đóng gói (chưa thử đọc danh sách thông báo). Thông báo của app khác chứa tin nhắn, mã đăng nhập và tên người của những app không hề chọn Glyx. Nếu sau này xem lại thì cũng chỉ là tính năng của host, có công tắc riêng và mặc định tắt, không phải quyền cho plugin.
 - PRIVACY.md thêm một dòng: Glyx giữ 7 ngày thông báo do chính widget của nó phát, trên máy.
 
 ## 9. Câu hỏi mở

@@ -1394,7 +1394,7 @@ function drawer(id, s, env, opts = {}) {
 
   function confirmRemove() {
     // The host takes its tray value and pills out with it, and Undo puts them back (settings/mod.rs).
-    const named = [origLabel.tray, ...origLabel.pills.map((p) => (typeof p === "string" ? p : p?.source))].filter(Boolean).map((x) => x.split("#")[0]);
+    const named = [origLabel.tray, ...origLabel.pills.flatMap((p) => (typeof p === "string" ? p : [p?.source, ...(p?.from ?? [])]))].filter(Boolean).map((x) => x.split("#")[0]);
     const shown = named.includes(id) || (ofPlugin.length === 1 && named.includes(orig.plugin));
     const name = draft.title || defaultTitle;
     // Shown on another page too, it leaves this one only: what it stored, its secrets and its

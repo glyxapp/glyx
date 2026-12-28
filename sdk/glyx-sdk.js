@@ -169,7 +169,7 @@
   // need; any other gets no reply in 2 minutes only when the shell lost it (a frame reloaded under
   // it), and then fails with TIMEOUT rather than hanging the page's await for good.
   // A toast is gone in seconds, so it waits as any call does.
-  const UNTIMED = new Set(["lan.wait", "lan.pickAndSend", "lan.pair", "lan.askReceive", "permissions.request", "lan.send", "lan.share", "lan.sendStaged", "confirm", "config.patch", "aiUsage.signIn", "aiUsage.setup", "aiUsage.renew", "claudeAuth.set", "claudeAuth.saveKey", "packs.read", "commands.run", "card.add", "otp.add", "otp.scan", "lock.unlock", "lock.reveal", "lock.guard", "lock.setup", "git.addRepo", "git.commit", "git.sync", "git.act", "git.branch"]);
+  const UNTIMED = new Set(["lan.wait", "lan.pickAndSend", "lan.pair", "lan.askReceive", "permissions.request", "lan.send", "lan.share", "lan.sendStaged", "confirm", "config.patch", "aiUsage.signIn", "aiUsage.setup", "aiUsage.renew", "claudeAuth.set", "claudeAuth.saveKey", "claudeSessions.setup", "packs.read", "commands.run", "card.add", "otp.add", "otp.scan", "lock.unlock", "lock.reveal", "lock.guard", "lock.setup", "git.addRepo", "git.commit", "git.sync", "git.act", "git.branch"]);
   const CALL_TIMEOUT = 120000;
   /** `{ name: (args) => call("<group>.<name>", args) }` for each name. */
   const hostCalls = (group, names) => Object.freeze(Object.fromEntries(names.map((n) => [n, (args) => call(`${group}.${n}`, args ?? null)])));
@@ -3279,7 +3279,7 @@
     aiUsageSignIn: () => call("aiUsage.signIn", null), aiUsageRenew: (opts) => call("aiUsage.renew", opts || null),
     // Internal, for Glyx's own apps (the host refuses them to other packages; not in glyx-sdk.d.ts): Claude mode's subscription or API key, a key in and never out (svc/ai_usage/claude_auth.rs), the Authenticator's
     // accounts and codes, never a key back (svc/otp.rs), and an app's lock with Windows Hello (svc/lock, docs/app-lock.md).
-    claudeAuth: hostCalls("claudeAuth", ["status", "set", "saveKey", "forgetKey"]),
+    claudeAuth: hostCalls("claudeAuth", ["status", "set", "saveKey", "forgetKey"]), claudeSessions: /* what Claude Code's sessions say through its hooks */ hostCalls("claudeSessions", ["status", "setup"]), capture: /* who uses the microphone and camera */ hostCalls("capture", ["status"]),
     otp: hostCalls("otp", ["codes", "add", "rename", "remove", "reorder", "scan"]),
     lock: hostCalls("lock", ["status", "unlock", "reveal", "lock", "guard", "setup"]),
     netinfo: /* the Network app's: when the line broke, how each hour went (svc/netwatch) */ hostCalls("netinfo", ["status", "history", "setup", "ports", "kill", "devices", "speedtest", "tool"]),

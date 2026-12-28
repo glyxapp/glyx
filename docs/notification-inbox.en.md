@@ -14,7 +14,7 @@ Every `notify` call (and alarms with a title, `fire_alarms`) that has passed the
 
 It is not a plugin: the inbox holds the notifications of *every* widget, so letting a plugin read it would break the sandbox. No widget can read the inbox, built-in ones included.
 
-It holds only notifications Glyx itself raises. It does not read other apps' notifications (that needs package identity, see section 8).
+It holds only notifications Glyx itself raises. It does not read other apps' notifications (see section 8).
 
 ## 3. Data model
 
@@ -104,7 +104,7 @@ widgets:
 - The content lives only in `inbox.json` on the computer; it is sent nowhere. Backups (`backup.rs`) do not need to include it.
 - Plugins cannot read the inbox and do not learn other widgets' notifications. No new permission is added.
 - Titles still carry the widget name as toasts do, so in the inbox a plugin cannot pose as another widget either.
-- Other Windows apps' notifications are not read: `UserNotificationListener` needs package identity (MSIX or a sparse package), and Glyx is packaged with NSIS. Revisit only if Glyx later moves to MSIX for other reasons, and even then only as a host feature with its own switch, not a permission for plugins.
+- Other Windows apps' notifications are not read: a choice about privacy, not a technical limit. An earlier version of this document said `UserNotificationListener` needs package identity; tried on 2026-12-28 from an unpackaged process, `GetAccessStatus()` returned `Allowed`, and only the change event needs a packaged app (reading the list of notifications was not tried). Other apps' notifications hold messages, sign-in codes and names from apps that never chose Glyx. If this is looked at again, it is only as a host feature with its own switch, off by default, not a permission for plugins.
 - PRIVACY.md gets one line: Glyx keeps 7 days of the notifications its own widgets raise, on the computer.
 
 ## 9. Open questions
