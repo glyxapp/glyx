@@ -273,7 +273,6 @@ test("a static is for what the process has one of, and each is named here", () =
     "plugin_updates.rs": { FOUND: "what the catalogs listed at the last check, one list for the app" },
     "prefs.rs": { UNREADABLE: "prefs files that could not be read, by path", WRITING: "one write of a prefs file at a time" },
     "pet_window.rs": { GEN: "a counter of the one pet window's openings" },
-    "overlay/bar.rs": { HOOK: "that thread's one hook on the front window" },
     "rollback.rs": { ONCE: "the one main window's page being up, said once a run" },
     "screen.rs": { PLACES: "windows by label", BOUND: "windows by label", GEN: "a counter", OPENING: "windows by label", CLOSING: "windows by label", CANCELLED: "windows by label", COUNT: "a counter for names" },
     "settings/backups.rs": { RUN_LEFT: "what a widget's last small edit left in a config file, by path" },

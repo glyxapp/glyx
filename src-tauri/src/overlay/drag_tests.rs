@@ -106,19 +106,28 @@ fn a_dragged_pill_follows_the_pointer_and_goes_back_when_dropped() {
             render(hwnd, "t", 0);
             let on = (work.left + 300, bar::top(&screen, &work, work.bottom, h).unwrap());
             assert_eq!(at(hwnd), on, "on the taskbar");
-            assert_eq!(on_taskbar(), [hwnd]);
+            assert_eq!(bar::pills(), [hwnd]);
             say("3");
             render(hwnd, "t", 0);
             assert_eq!(at(hwnd), on, "and with a new label");
-            // The taskbar comes to the front, as when it is clicked: the pill goes back over it.
+            // The taskbar comes to the front, as when it is clicked: never over the pill.
             if let Ok(tray) = FindWindowW(w!("Shell_TrayWnd"), None) {
-                if SetWindowPos(tray, Some(HWND_TOPMOST), 0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE).is_ok() {
-                    keep_over_taskbar();
+                assert_eq!(GetWindow(hwnd, GW_OWNER).ok(), Some(tray), "the taskbar's own");
+                for _ in 0..20 {
+                    let _ = SetWindowPos(tray, Some(HWND_TOPMOST), 0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE);
                     assert!(before(hwnd, tray), "in front of the taskbar");
                 }
             }
+            // Dragged off it, it is its own again.
+            SetWindowPos(hwnd, None, work.left + 300, work.top + 200, 0, 0, SWP_NOSIZE | SWP_NOZORDER | SWP_NOACTIVATE).unwrap();
+            snap_and_save(hwnd, "t", global());
+            render(hwnd, "t", 0);
+            assert!(bar::pills().is_empty() && GetWindow(hwnd, GW_OWNER).is_err(), "nobody's");
         }
+        // A window ended with its owner (Explorer's end takes the taskbar) is off the list, so
+        // the next refresh makes the pill again.
         let _ = DestroyWindow(hwnd);
+        assert!(LOCAL.with_borrow(|l| l.windows.is_empty() && l.halos.is_empty() && l.drawn.is_empty()));
     }
     let _ = std::fs::remove_dir_all(dir);
 }

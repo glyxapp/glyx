@@ -1,24 +1,11 @@
 //! A pill dropped on the taskbar: where it sits there, and staying in front of it. Both are
-//! always-on-top windows and Windows brings the taskbar to the front when it is clicked, so while
-//! a pill is on it the overlay looks when the front window changes, and a few times a second for
-//! what that misses.
+//! always-on-top windows, and Windows brings the taskbar to the front each time it is clicked. So
+//! a pill there is owned by the taskbar: Windows keeps an owned window in front of its owner, with
+//! no moment between when the taskbar covers it (put back in front after the fact, it blinked).
+//! A window goes with its owner: when Explorer ends, the overlay makes the pill again (mod.rs
+//! WM_NCDESTROY) and it is given to the new taskbar here.
 
-use std::cell::Cell;
-
-use windows::Win32::Foundation::{HWND, RECT};
-use windows::Win32::UI::Accessibility::{SetWinEventHook, UnhookWinEvent, HWINEVENTHOOK};
-use windows::Win32::UI::WindowsAndMessaging::{
-    GetClassNameW, GetWindow, IsWindowVisible, KillTimer, SetTimer, SetWindowPos, EVENT_SYSTEM_FOREGROUND, GW_HWNDPREV, HWND_TOPMOST, SWP_NOACTIVATE,
-    SWP_NOMOVE, SWP_NOSIZE, WINEVENT_OUTOFCONTEXT,
-};
-
-/// The host window's timer id for this (the overlay's others are 1 to 3).
-pub const TIMER: usize = 4;
-const EVERY_MS: u32 = 200;
-
-thread_local! {
-    static HOOK: Cell<HWINEVENTHOOK> = const { Cell::new(HWINEVENTHOOK(std::ptr::null_mut())) };
-}
+use super::*;
 
 /// Whether a pill whose middle is at `middle` (y) is over the taskbar: past the work area, on a
 /// side the taskbar takes.
@@ -40,49 +27,46 @@ pub fn top(screen: &RECT, work: &RECT, middle: i32, h: i32) -> Option<i32> {
     }
 }
 
-/// Starts looking while a pill is on the taskbar, and stops when none is.
-pub unsafe fn run(host: HWND, on: bool) {
-    let hook = HOOK.get();
-    // SAFETY: a timer of the host window and a hook of this thread, whose message loop calls
-    // `front_changed`, a function that lives as long as the process.
+/// The taskbar of the screen `pill` is on: the main one, or another screen's.
+unsafe fn taskbar_of(pill: HWND) -> Option<HWND> {
+    // SAFETY: only looks for windows by their class and asks which screen they are on.
     unsafe {
-        if on && hook.is_invalid() {
-            let _ = SetTimer(Some(host), TIMER, EVERY_MS, None);
-            HOOK.set(SetWinEventHook(EVENT_SYSTEM_FOREGROUND, EVENT_SYSTEM_FOREGROUND, None, Some(front_changed), 0, 0, WINEVENT_OUTOFCONTEXT));
-        } else if !on {
-            let _ = KillTimer(Some(host), TIMER);
-            if !hook.is_invalid() {
-                let _ = UnhookWinEvent(hook);
-                HOOK.set(HWINEVENTHOOK::default());
+        let screen = MonitorFromWindow(pill, MONITOR_DEFAULTTONEAREST);
+        let here = |h: &HWND| MonitorFromWindow(*h, MONITOR_DEFAULTTONEAREST) == screen;
+        if let Some(main) = FindWindowW(w!("Shell_TrayWnd"), None).ok().filter(here) {
+            return Some(main);
+        }
+        let mut last = None;
+        while let Ok(next) = FindWindowExW(None, last, w!("Shell_SecondaryTrayWnd"), None) {
+            if here(&next) {
+                return Some(next);
             }
+            last = Some(next);
+        }
+        None
+    }
+}
+
+/// Gives `pill` to the taskbar it is on, or takes it back when it is `on` none. Nothing while it
+/// is dragged: the drop settles it.
+pub unsafe fn own(pill: HWND, on: bool) {
+    if dragged_to(pill).is_some() {
+        return;
+    }
+    // SAFETY: a pill window of this thread, given an owner that is a window or none.
+    unsafe {
+        let owner = if on { taskbar_of(pill) } else { None };
+        if owner != GetWindow(pill, GW_OWNER).ok() {
+            SetWindowLongPtrW(pill, GWLP_HWNDPARENT, owner.map_or(0, |h| h.0 as isize));
+            // A new owner does not order them by itself.
+            let _ = SetWindowPos(pill, Some(HWND_TOPMOST), 0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE);
         }
     }
 }
 
-unsafe extern "system" fn front_changed(_: HWINEVENTHOOK, _: u32, _: HWND, _: i32, _: i32, _: u32, _: u32) {
-    // SAFETY: called on the overlay's thread, by its message loop.
-    unsafe { super::keep_over_taskbar() };
-}
-
-/// Puts `pill` back in front when the taskbar is over it (its halo, owned, goes with it).
-pub unsafe fn keep(pill: HWND) {
-    // SAFETY: a pill window of this thread; the others are only asked for their class.
-    unsafe {
-        if !IsWindowVisible(pill).as_bool() {
-            return;
-        }
-        let mut at = pill;
-        // Only always-on-top windows are in front of it: a few. Bounded, as the order may change
-        // meanwhile.
-        for _ in 0..200 {
-            let Ok(next) = GetWindow(at, GW_HWNDPREV) else { return };
-            at = next;
-            let mut name = [0u16; 32];
-            let n = GetClassNameW(at, &mut name).max(0) as usize;
-            if matches!(String::from_utf16_lossy(&name[..n]).as_str(), "Shell_TrayWnd" | "Shell_SecondaryTrayWnd") && IsWindowVisible(at).as_bool() {
-                let _ = SetWindowPos(pill, Some(HWND_TOPMOST), 0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE);
-                return;
-            }
-        }
-    }
+/// The pills whose place is on the taskbar.
+pub fn pills() -> Vec<HWND> {
+    let all = LOCAL.with_borrow(|l| l.windows.clone());
+    let s = global().shared.lock().unwrap();
+    all.into_iter().filter(|(n, _)| s.prefs.pills.get(n).is_some_and(|p| p.bar)).map(|(_, h)| h).collect()
 }

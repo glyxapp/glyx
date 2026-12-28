@@ -13,6 +13,7 @@ All notable changes to Glyx. The release workflow publishes the section of a ver
 ### Tray and pills
 
 - The smart pill: one pill that shows the thing that matters now, out of the ones you pick. What waits for you comes first, then what is under way, then what comes up. Add it in *Settings › Pills*.
+- A pill on the taskbar no longer blinks when the taskbar is clicked.
 
 ### Dashboard
 

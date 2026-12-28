@@ -735,21 +735,6 @@ mod imp {
         let host = HWND(global().host.load(Ordering::Acquire) as *mut _);
         let any = { let s = global().shared.lock().unwrap(); s.prefs.click_through || !s.prefs.through.is_empty() };
         fade::run(host, any, |h| halo_of(h).map(|(halo, _)| halo));
-        bar::run(host, !on_taskbar().is_empty());
-    }
-
-    /// The pills whose place is on the taskbar.
-    fn on_taskbar() -> Vec<HWND> {
-        let all = LOCAL.with_borrow(|l| l.windows.clone());
-        let s = global().shared.lock().unwrap();
-        all.into_iter().filter(|(n, _)| s.prefs.pills.get(n).is_some_and(|p| p.bar)).map(|(_, h)| h).collect()
-    }
-
-    /// Puts the pills on the taskbar back in front of it (bar.rs).
-    unsafe fn keep_over_taskbar() {
-        for hwnd in on_taskbar() {
-            bar::keep(hwnd);
-        }
     }
 
     unsafe fn create_pill() -> Option<HWND> {
@@ -830,10 +815,6 @@ mod imp {
                 fade::tick(&pills, |h| halo_of(h).map(|(halo, _)| halo));
                 LRESULT(0)
             }
-            WM_TIMER if wp.0 == bar::TIMER => {
-                keep_over_taskbar();
-                LRESULT(0)
-            }
             WM_TIMER if wp.0 == FULLSCREEN_TIMER => {
                 let enabled = global().shared.lock().unwrap().cfg.hide_fullscreen;
                 let busy = enabled
@@ -846,6 +827,10 @@ mod imp {
                 }
                 if fullscreen_changed || left {
                     sync();
+                }
+                // Explorer started again: its new taskbar takes the pills on it.
+                for pill in bar::pills() {
+                    bar::own(pill, true);
                 }
                 LRESULT(0)
             }
@@ -929,6 +914,19 @@ mod imp {
                     post_refresh(g);
                 }
                 LRESULT(0)
+            }
+            // Gone with the taskbar that owned it (bar.rs), not closed by sync, which takes it off
+            // the list first: made again.
+            WM_NCDESTROY if pill_name(hwnd).is_some() => {
+                LOCAL.with_borrow_mut(|l| {
+                    l.windows.retain(|(_, h)| *h != hwnd);
+                    l.halos.remove(&(hwnd.0 as isize));
+                    l.drawn.remove(&(hwnd.0 as isize));
+                    l.hover = l.hover.filter(|h| *h != hwnd);
+                    l.drag = l.drag.filter(|d| d.hwnd != hwnd);
+                });
+                post_refresh(g);
+                DefWindowProcW(hwnd, msg, wp, lp)
             }
             WM_RBUTTONUP => {
                 show_menu(hwnd, g);
@@ -1205,6 +1203,7 @@ mod imp {
         if let Some((w, h, stacked)) = same {
             let pos = dragged_to(hwnd).unwrap_or_else(|| place(hwnd, &snap, w, h));
             let _ = SetWindowPos(hwnd, Some(HWND_TOPMOST), pos.x, pos.y, 0, 0, SWP_NOSIZE | SWP_NOACTIVATE);
+            bar::own(hwnd, snap.spot.is_some_and(|s| s.bar));
             if let Some((halo, m)) = halo_of(hwnd) {
                 let _ = SetWindowPos(halo, None, pos.x - m, pos.y - m, 0, 0, SWP_NOSIZE | SWP_NOZORDER | SWP_NOACTIVATE);
             }
@@ -1675,6 +1674,7 @@ mod imp {
         let _ = SetWindowDisplayAffinity(hwnd, affinity);
 
         present(hwnd, screen, pos, w, h, &body_px);
+        bar::own(hwnd, snap.spot.is_some_and(|s| s.bar));
         let _ = SetWindowPos(hwnd, Some(HWND_TOPMOST), 0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE);
         let _ = ShowWindow(hwnd, SW_SHOWNOACTIVATE);
         // The halo: made the first time a skin draws outside the pill, hidden when none does.
