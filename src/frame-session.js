@@ -20,7 +20,7 @@
 // What a kind draws around its frame, and the messages only it understands, stay with the kind.
 // Pure of the DOM: test/shell/frame-session.test.mjs, test/shell/settle.test.mjs.
 
-import { newFrame, bootFrame, frameClosed, writesQueued, written } from "./frames.js";
+import { newFrame, bootFrame, frameClosed, writesStirred, written } from "./frames.js";
 import { addFrame, common, heardBack } from "./frame-registry.js";
 import { watchdog as shellWatchdog } from "./watchdog.js";
 import { LOCALE, TIME_ZONE } from "./host.js";
@@ -264,7 +264,8 @@ export function frameSession(o) {
  * Before Glyx goes (settle.rs: Quit, an update, a restart): every page of this window, whatever
  * its kind, is told nobody sees it, as when the window hides, so each sends what it held back.
  * Then the writes they sent are waited for (frames.js written), until `quiet` ms passed with no
- * new one: a reply can set off the write the SDK held back behind it. Resolves after `limit` ms
+ * new one and no answer: a reply can set off the write the SDK held back behind it, or the one a
+ * page makes over what it just read (Notes). Resolves after `limit` ms
  * whatever is still under way: an exit never waits on a page that hangs.
  */
 export async function settleFrames({ quiet = LEAVE_MS, limit = SETTLE_MS, heardIn = HEARD_MS } = {}) {
@@ -278,10 +279,10 @@ export async function settleFrames({ quiet = LEAVE_MS, limit = SETTLE_MS, heardI
   const calm = async () => {
     let before;
     do {
-      before = writesQueued();
+      before = writesStirred();
       await new Promise((r) => setTimeout(r, quiet));
       await written();
-    } while (writesQueued() !== before);
+    } while (writesStirred() !== before);
   };
   let timer;
   await Promise.race([calm(), new Promise((r) => (timer = setTimeout(r, Math.max(0, limit - (Date.now() - t0)))))]);

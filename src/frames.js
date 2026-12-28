@@ -11,11 +11,12 @@ let count = 0;
 export const newFrame = (kind) => `${kind}:${++count}`;
 
 /**
- * What a frame writes: its states, and what it keeps in storage and in the cache. The host runs
+ * What a frame writes: its states (several in one go too, `state.write`), the rows of its tables,
+ * and what it keeps in storage and in the cache. The host runs
  * storage and cache writes on threads of their own, so two `storage.set` of one key sent together
  * could land the second first, as two state writes could.
  */
-const WRITES = new Set(["state.set", "state.patch", "state.ops", "state.cas", "state.delete", "storage.set", "storage.delete", "cache.set"]);
+const WRITES = new Set(["state.set", "state.patch", "state.ops", "state.cas", "state.delete", "state.write", "state.merge", "db.put", "db.remove", "storage.set", "storage.delete", "cache.set"]);
 /** Whether `method` is a write that waits its turn (inOrder). */
 export const isWrite = (method) => WRITES.has(method);
 /**
@@ -50,8 +51,13 @@ export function bootFrame(kind, instance, invoke) {
 
 /** Per key (a frame, or what inTurn was given), the last write sent, which the next one waits for. */
 const queues = new Map();
-/** How many writes were ever queued: one more says a page wrote since it was last read. */
-let queuedSoFar = 0;
+/** The states being read again (`state.get`): a page that saves over what is stored reads it first. */
+const reads = new Set();
+/**
+ * Counts each write queued, and each write and state read answered: one more says a page wrote
+ * since it was last read, or may be about to, on the answer it just had.
+ */
+let stirs = 0;
 
 /**
  * Runs `send` once what was run under `key` before it has been answered, whichever way; resolves
@@ -59,11 +65,11 @@ let queuedSoFar = 0;
  * widget's own options under a key of that widget (frame-calls.js).
  */
 export function inTurn(key, send) {
-  queuedSoFar++;
+  stirs++;
   const result = (queues.get(key) || Promise.resolve()).then(send);
   const tail = result.catch(() => {});
   queues.set(key, tail);
-  tail.then(() => queues.get(key) === tail && queues.delete(key));
+  tail.then(() => (stirs++, queues.get(key) === tail && queues.delete(key)));
   return result;
 }
 
@@ -78,19 +84,26 @@ export function inOrder(frame, method, send) {
     boots.delete(frame);
     if (boot?.gen === gen) return boot.answer;
   }
-  return WRITES.has(method) && frame ? inTurn(frame, send) : send();
+  if (WRITES.has(method) && frame) return inTurn(frame, send);
+  const answer = send();
+  if (method === "state.get") {
+    const read = Promise.resolve(answer).catch(() => {}).then(() => (stirs++, reads.delete(read)));
+    reads.add(read);
+  }
+  return answer;
 }
 
-/** How many writes were queued so far (settleFrames looks for one more). */
-export const writesQueued = () => queuedSoFar;
+/** How far the pages' writing has come (`stirs`): settleFrames waits until it stays the same. */
+export const writesStirred = () => stirs;
 
 /**
- * Resolves once every write queued so far, and those queued while it waits, has been answered:
+ * Resolves once every write queued so far, and those queued while it waits, has been answered,
+ * and every state read that may come before one:
  * before the window's pages go (frame-session.js settleFrames), one still waiting behind another
  * would never be sent.
  */
 export async function written() {
-  while (queues.size) await Promise.all([...queues.values()]);
+  while (queues.size || reads.size) await Promise.all([...queues.values(), ...reads]);
 }
 
 /**

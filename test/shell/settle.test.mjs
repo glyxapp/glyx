@@ -155,6 +155,26 @@ test("the settle waits for what the pages write on hearing so: one queued behind
   await later(LEAVE_MS + 30);
 });
 
+test("a save that reads first, then writes several states in one go (Notes), is waited for however slow each is", async () => {
+  invoked.length = emitted.length = 0;
+  // Each answer takes several quiet moments, and the write leaves the page only on the read's.
+  hold = () => later(120).then(() => null);
+  const f = frame("card", { id: "notes-write", onTold: (msg, call) => {
+    if (unseen(msg)) call("state.get", { n: 1 });
+    if (msg.id === 1 && msg.ok) setTimeout(() => call("state.write", { n: 2 }), 10);
+    if (msg.id === 2 && msg.ok) invoked.push(["plugin_call", { method: "answered" }]);
+  } });
+  await hostSettle({ token: "tok-write" }, emitTo, { quiet: 30 });
+  assert.deepEqual(reached(), ["state.get 1", "state.write 2", "answered"], "Glyx goes after the write was answered");
+  // A read that fails holds nothing up.
+  hold = () => Promise.reject({ code: "IO", message: "no" });
+  await assert.rejects(inOrder("card:y", "state.get", () => invoke("plugin_call", {})));
+  await settleFrames({ quiet: 20, limit: 5000 });
+  hold = null;
+  f.session.close();
+  await later(LEAVE_MS + 30);
+});
+
 test("a slow page is heard before the writes are counted: a save it starts late still goes, one that never answers is not waited for", async () => {
   invoked.length = emitted.length = 0;
   // A page ten times slower than usual: it starts saving 300 ms after it hears it is unseen, and
@@ -232,7 +252,14 @@ test("every exit Glyx starts itself goes through the settle, and the main window
 
 test("two storage.set of one key reach the host in the order sent, as do storage.delete and cache.set", async () => {
   invoked.length = 0;
-  for (const m of ["state.set", "state.patch", "state.ops", "state.cas", "state.delete", "storage.set", "storage.delete", "cache.set"]) assert.equal(isWrite(m), true, m);
+  for (const m of ["state.set", "state.patch", "state.ops", "state.cas", "state.delete", "state.write", "state.merge", "db.put", "db.remove", "storage.set", "storage.delete", "cache.set"]) assert.equal(isWrite(m), true, m);
+  // None the SDK sends is left out: a write is what it shows at once (stateWrite), and each call
+  // of the host named as one.
+  const sent = [...read("sdk/glyx-sdk.js").matchAll(/stateWrite\(rec, "([\w.]+)"/g)].map((x) => x[1]);
+  assert.ok(sent.length >= 6, `${sent}`);
+  const named = [...read("src-tauri/src/bridge/call.rs").matchAll(/= "((?:state|db|storage|cache)\.(?:set|patch|ops|cas|delete|write|merge|put|remove))"/g)].map((x) => x[1]);
+  assert.ok(named.length >= 12, `${named}`);
+  for (const m of [...sent, ...named]) assert.equal(isWrite(m), true, m);
   for (const m of ["storage.get", "cache.get", "state.get", "config.patch", "fetch", "source.put"]) assert.equal(isWrite(m), false, m);
   const order = [];
   const waiting = [];

@@ -4,6 +4,10 @@ All notable changes to Glyx. The release workflow publishes the section of a ver
 
 ## [Unreleased]
 
+### Widgets and apps
+
+- *Notes*: what you typed in its card just before Glyx quits, restarts or updates is saved on a slow or busy computer too. Glyx went without waiting for that save, and the last words could be lost. The same goes for the last change in *Portfolio*.
+
 ## [1.9.5] - 2026-12-28
 
 ### Widgets and apps

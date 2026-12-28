@@ -694,6 +694,10 @@ else {
   await notesPage.run(`(() => { const p = document.getElementById("pad"); p.focus(); p.value = ${JSON.stringify(typed)}; p.dispatchEvent(new InputEvent("input", { bubbles: true })); })()`);
   notesPage.ws.close();
 }
+// On a busy computer: the read a save starts with and its write each take longer than the quiet
+// moment the shell waits for (it went without them, and the text was lost).
+const slowed = await shell.run(`(() => { const T = window.__TAURI__, was = T.core.invoke; const slow = (c, a, ...r) => (c === "plugin_call" && ["state.get", "state.write"].includes(a?.method) ? new Promise((k) => setTimeout(k, 600)).then(() => was(c, a, ...r)) : was(c, a, ...r)); Object.defineProperty(window, "__TAURI__", { value: { ...T, core: { ...T.core, invoke: slow } }, configurable: true, writable: true }); return window.__TAURI__.core.invoke === slow; })()`).catch((e) => String(e));
+check(slowed === true, "saves are slowed, as on a busy computer", String(slowed));
 // Not awaited to its answer: Glyx goes before one comes.
 void invoke("window_action", { action: "quit" });
 check(await until(() => exited, 8000), "Glyx goes within a few seconds of Quit");
