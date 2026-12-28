@@ -1,5 +1,6 @@
 //! A pill's place while it is dragged and once it is dropped, on a real pill window.
 
+use super::place::{monitor, work_area};
 use super::*;
 
 fn at(hwnd: HWND) -> (i32, i32) {
