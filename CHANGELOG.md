@@ -4,6 +4,8 @@ All notable changes to Glyx. The release workflow publishes the section of a ver
 
 ## [Unreleased]
 
+## [1.9.5] - 2026-12-28
+
 ### Widgets and apps
 
 - *Weather scene*: the clouds are painted anew, long and drawn out by the wind, and spread over the whole sky. The boats are painted too, a yacht, a junk and a tour boat, with their reflections in the lake, each at a pace of its own: the tour boat the fastest, the junk the slowest. The birds beat their wings, glide and wander up and down as they cross, with a while of empty sky between flocks, and white egrets fly among them.
