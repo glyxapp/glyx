@@ -533,7 +533,6 @@ mod imp {
         snap: Snap,
         w: i32,
         h: i32,
-        pos: POINT,
         stacked: Option<i32>,
     }
 
@@ -626,6 +625,10 @@ mod imp {
     mod pills;
     pub use pills::{click_through, on_change, reveal, set_click_through, state};
     use pills::{changed, through};
+
+    #[cfg(test)]
+    #[path = "../drag_tests.rs"]
+    mod drag_tests;
 
     fn post_refresh(g: &Global) {
         let raw = g.host.load(Ordering::Acquire);
@@ -894,7 +897,10 @@ mod imp {
                 LRESULT(0)
             }
             WM_CAPTURECHANGED => {
-                LOCAL.with_borrow_mut(|l| l.drag = None);
+                // A drag cut short (WM_LBUTTONUP takes its own first): back to its place.
+                if LOCAL.with_borrow_mut(|l| l.drag.take()).is_some_and(|d| d.moved) {
+                    post_refresh(g);
+                }
                 LRESULT(0)
             }
             WM_RBUTTONUP => {
@@ -996,6 +1002,16 @@ mod imp {
         let mut s = g.shared.lock().unwrap();
         s.prefs.pills.insert(name.to_string(), Spot { pos: (if right { x + w } else { x }, y), right });
         save_prefs(g, &s.prefs);
+    }
+
+    /// Where the pill is now while it is being dragged: a refresh meanwhile (a new label) leaves it
+    /// under the pointer.
+    fn dragged_to(hwnd: HWND) -> Option<POINT> {
+        LOCAL.with_borrow(|l| l.drag).filter(|d| d.hwnd == hwnd && d.moved)?;
+        let mut r = RECT::default();
+        // SAFETY: fills a rectangle on this stack; a handle that names no window fails.
+        unsafe { GetWindowRect(hwnd, &mut r) }.ok()?;
+        Some(POINT { x: r.left, y: r.top })
     }
 
     /// Top-left corner for a `w`×`h` pill: its saved spot, else `offset` px into the stack that
@@ -1221,15 +1237,17 @@ mod imp {
             }
             return None;
         };
-        // Drawn from the same as last time, and still in its place (the screens did not change):
-        // nothing to draw.
-        let same = LOCAL.with_borrow(|l| l.drawn.get(&key).filter(|d| d.snap == snap).map(|d| (d.w, d.h, d.pos, d.stacked)));
-        if let Some((w, h, pos, stacked)) = same {
-            if place(hwnd, &snap, w, h) == pos {
-                // Still put back on top, as each refresh did, over another always-on-top window.
-                let _ = SetWindowPos(hwnd, Some(HWND_TOPMOST), 0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE);
-                return stacked;
+        // Drawn from the same as last time: nothing to draw. It is still put in its place, which a
+        // drag may have taken it from (dropped on the taskbar, it goes back to the spot it had) or
+        // the screens changed, and on top, over another always-on-top window.
+        let same = LOCAL.with_borrow(|l| l.drawn.get(&key).filter(|d| d.snap == snap).map(|d| (d.w, d.h, d.stacked)));
+        if let Some((w, h, stacked)) = same {
+            let pos = dragged_to(hwnd).unwrap_or_else(|| place(hwnd, &snap, w, h));
+            let _ = SetWindowPos(hwnd, Some(HWND_TOPMOST), pos.x, pos.y, 0, 0, SWP_NOSIZE | SWP_NOACTIVATE);
+            if let Some((halo, m)) = halo_of(hwnd) {
+                let _ = SetWindowPos(halo, None, pos.x - m, pos.y - m, 0, 0, SWP_NOSIZE | SWP_NOZORDER | SWP_NOACTIVATE);
             }
+            return stacked;
         }
         let label = &snap.label;
         let detail = snap.detail.as_str();
@@ -1682,7 +1700,7 @@ mod imp {
             }
         }
 
-        let pos = place(hwnd, &snap, w, h);
+        let pos = dragged_to(hwnd).unwrap_or_else(|| place(hwnd, &snap, w, h));
         // A vine hangs below its pill; the next one in the stack leaves room for it.
         let hangs = if matches!(deco.marks, Marks::Vine) { px(10) } else { 0 };
         let stacked = snap.spot.is_none().then_some(h + px(STACK_GAP) + hangs);
@@ -1719,7 +1737,7 @@ mod imp {
         let _ = DeleteObject(bold.into());
         let _ = DeleteDC(dc);
         ReleaseDC(None, screen);
-        LOCAL.with_borrow_mut(|l| l.drawn.insert(key, Drawn { snap, w, h, pos, stacked }));
+        LOCAL.with_borrow_mut(|l| l.drawn.insert(key, Drawn { snap, w, h, stacked }));
         stacked
     }
 }

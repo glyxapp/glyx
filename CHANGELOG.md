@@ -18,6 +18,11 @@ All notable changes to Glyx. The release workflow publishes the section of a ver
 - *Weather* has details: click the card, or *Details* in its title bar, for ten days ahead. Each day has a chart by the hour of temperature, rain, wind or UV, and its figures, with visibility, pressure and dew point. Clicking a day on the card opens the details at that day.
 - *Weather* has two more sizes, 6×6 and 12×6.
 
+### Tray and pills
+
+- A pill dropped on the taskbar goes back above it. Dragged there from just above, it stayed on the taskbar, where the two could cover each other in turn.
+- A pill whose text changes while you drag it stays under the pointer. It jumped to its old place and back.
+
 ## [1.9.3] - 2026-12-24
 
 ### Dashboard

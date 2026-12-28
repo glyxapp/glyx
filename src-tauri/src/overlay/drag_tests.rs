@@ -1,0 +1,66 @@
+//! A pill's place while it is dragged and once it is dropped, on a real pill window.
+
+use super::*;
+
+fn at(hwnd: HWND) -> (i32, i32) {
+    let mut r = RECT::default();
+    // SAFETY: a window of this test, a rectangle on this stack.
+    unsafe { GetWindowRect(hwnd, &mut r) }.unwrap();
+    (r.left, r.top)
+}
+
+fn say(text: &str) {
+    global().shared.lock().unwrap().pills[0].label = Some(Label { text: Some(text.into()), ..Default::default() });
+}
+
+#[test]
+fn a_dragged_pill_follows_the_pointer_and_goes_back_when_dropped() {
+    let dir = std::env::temp_dir().join(format!("glyx-pill-drag-{}", std::process::id()));
+    init(dir.join("overlay.json"), || {});
+    {
+        let mut s = global().shared.lock().unwrap();
+        s.pills.push(Pill { name: "t".into(), detail: "full".into(), label: None, flash: None });
+        s.cfg.opacity = 0.3;
+        // A skin with a halo: it moves with its pill.
+        s.look = look("neon", true, None);
+    }
+    say("1");
+    // SAFETY: the pill's window is made, moved, drawn and destroyed on this thread.
+    unsafe {
+        let module = GetModuleHandleW(None).unwrap();
+        RegisterClassW(&WNDCLASSW { lpfnWndProc: Some(pill_proc), hInstance: module.into(), lpszClassName: PILL_CLASS, ..Default::default() });
+        let hwnd = create_pill().unwrap();
+        LOCAL.with_borrow_mut(|l| l.windows.push(("t".into(), hwnd)));
+        let (w, h) = { render(hwnd, "t", 0); LOCAL.with_borrow(|l| { let d = &l.drawn[&(hwnd.0 as isize)]; (d.w, d.h) }) };
+        // Just above the taskbar, where a drop near it snaps to.
+        let work = work_area(POINT::default(), MONITOR_DEFAULTTOPRIMARY);
+        let margin = scale(hwnd, 12);
+        let home = (work.left + margin, work.bottom - margin - h);
+        global().shared.lock().unwrap().prefs.pills.insert("t".into(), Spot { pos: home, right: false });
+        render(hwnd, "t", 0);
+        assert_eq!(at(hwnd), home);
+        let (halo, m) = halo_of(hwnd).expect("neon has a halo");
+
+        // Dragged onto the taskbar.
+        let away = (work.left + 2, work.bottom + 7);
+        let drag = Drag { hwnd, cursor: POINT::default(), window: POINT { x: home.0, y: home.1 }, moved: true };
+        LOCAL.with_borrow_mut(|l| l.drag = Some(drag));
+        SetWindowPos(hwnd, None, away.0, away.1, 0, 0, SWP_NOSIZE | SWP_NOZORDER | SWP_NOACTIVATE).unwrap();
+        render(hwnd, "t", 0);
+        assert_eq!(at(hwnd), away, "a refresh with nothing new");
+        say("2");
+        render(hwnd, "t", 0);
+        assert_eq!(at(hwnd), away, "a new label");
+        assert_eq!(at(halo), (away.0 - m, away.1 - m));
+
+        // Dropped: it snaps to the spot it had, so what it is drawn from has not changed.
+        LOCAL.with_borrow_mut(|l| l.drag = None);
+        snap_and_save(hwnd, "t", global());
+        assert_eq!(global().shared.lock().unwrap().prefs.pills["t"].pos, home, "{w}x{h}");
+        render(hwnd, "t", 0);
+        assert_eq!(at(hwnd), home, "dropped");
+        assert_eq!(at(halo), (home.0 - m, home.1 - m));
+        let _ = DestroyWindow(hwnd);
+    }
+    let _ = std::fs::remove_dir_all(dir);
+}
