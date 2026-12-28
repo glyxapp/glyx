@@ -4,6 +4,8 @@ All notable changes to Glyx. The release workflow publishes the section of a ver
 
 ## [Unreleased]
 
+## [1.9.4] - 2026-12-28
+
 ### Dashboard
 
 - Dragging a card's edge can give it any size: hold the mouse still for 2 seconds during the drag. A line runs around the outline meanwhile, and once it closes the edge no longer snaps to the widget's own sizes. Holding Alt still does the same at once.
