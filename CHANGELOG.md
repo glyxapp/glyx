@@ -4,6 +4,8 @@ All notable changes to Glyx. The release workflow publishes the section of a ver
 
 ## [Unreleased]
 
+## [1.9.8] - 2026-12-28
+
 ### Widgets and apps
 
 - *Claude Code* shows how long ago each session changed on a card of the usual width too.
