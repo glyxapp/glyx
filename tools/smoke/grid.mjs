@@ -170,7 +170,7 @@ const edit = async () => {
   await shell.run(`document.querySelector("#btnMore")?.click(), document.querySelector('.act-menu [data-more="layout"]')?.click()`);
   return until(editing, 8000);
 };
-const grids = () => shell.run(`[...document.querySelectorAll(".grid-menu .am-item")].map((b) => ({ text: b.textContent, on: b.getAttribute("aria-checked"), off: b.disabled }))`);
+const grids = () => shell.run(`[...document.querySelectorAll(".grid-menu .am-item[aria-checked]")].map((b) => ({ text: b.textContent, on: b.getAttribute("aria-checked"), off: b.disabled }))`);
 
 console.log("A page of 48 cells at 2560 × 1440");
 await screen(2560, 1440);
