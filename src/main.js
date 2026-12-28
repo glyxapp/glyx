@@ -35,7 +35,7 @@ import { formSuggest } from "./site-suggest.js";
 import { watchErrors } from "./error-report.js";
 import { invoke, listen, notify, appWindow, LOCALE, TIME_ZONE } from "./host.js";
 import { t } from "./i18n.js";
-import { toggleFocus, refocus, toggleFocusOnTop, enterFocus, leaveFocus, inFocus, watchFocusDrag } from "./focus.js";
+import { toggleFocus, refocus, toggleFocusOnTop, enterFocus, leaveFocus, inFocus, watchFocusDrag, fillScreen, fills } from "./focus.js";
 import { placeButtons, toggleFullscreen, watchTitleBar } from "./title-bar.js";
 import { renderTabs, setPageSkin, renamePage, tabOf } from "./tabs.js";
 import { dragToResize, dragToMove, savePlaces } from "./card-drag.js";
@@ -952,7 +952,7 @@ function cardContext(w) {
   const box = w.el.getBoundingClientRect();
   return {
     variant: look.variant ?? null,
-    fixed: !!look.fixed || !!w.squeezed || !!w.grown,
+    fixed: !!look.fixed || !!w.squeezed || !!w.grown || fills(w),
     cols: area ? Number(area[1]) : null,
     rows: tall ? Number(tall[1]) : null,
     // While its edge is dragged, the height its rows will have, not the edge's.
@@ -1186,6 +1186,7 @@ window.addEventListener("message", async (e) => {
     case "openPanel": // over the dashboard: from a click or key in a card someone sees, as openUrl's (frame-calls.js)
       if (f.seen() && m.gesture !== false) openPanel(w, String(m.route || "all"), m.params ?? null, panelEnv);
       return;
+    case "leaveFocus": return void (dash.focusId === w.id && leaveFocus()); // Esc in a focused card's page
     case "emit": // host.emit: something happened, for the pet (pet.js EVENTS)
       petEvent(String(m.name || ""), w.cfg.plugin);
       return;
@@ -1231,7 +1232,7 @@ window.addEventListener("message", async (e) => {
       w.el.querySelector(".w-refresh").hidden = m.refresh === false;
       w.el.classList.toggle("head-inline", m.inline === true);
       w.el.classList.toggle("focus-bare", m.focus === "bare");
-      if (dash.focusId === w.id && document.body.classList.contains("focus-bare") !== (m.focus === "bare")) {
+      if (dash.focusId === w.id && !fills(w) && document.body.classList.contains("focus-bare") !== (m.focus === "bare")) {
         // Focused already: the window follows (no backdrop nor shadow when bare, enterFocus).
         document.body.classList.toggle("focus-bare", m.focus === "bare");
         appWindow().setShadow(m.focus !== "bare").catch(() => {});
@@ -1521,7 +1522,9 @@ function actionEnv(w) {
     refresh: () => manualRefresh(w.id),
     settings: () => openWidgetSettings(w.id, settingsEnv),
     openPanel: (route) => openPanel(w, route, null, panelEnv),
-    focus: () => (dash.focusId ? [t("Back to the dashboard"), leaveFocus] : [t("Focus on this widget"), () => enterFocus(w.id)]), // its right-click menu's
+    fullscreen: () => (dash.focusId ? leaveFocus() : fillScreen(w.id)),
+    focus: () => (dash.focusId ? [[t("Back to the dashboard"), leaveFocus]] // its right-click menu's
+      : [[t("Focus on this widget"), () => enterFocus(w.id)], [t("Full screen"), () => fillScreen(w.id)]]),
     copy: (text) => itemEnv(w).copy(text),
   };
 }

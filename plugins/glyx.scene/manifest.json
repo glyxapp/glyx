@@ -57,7 +57,17 @@
         "celsius": { "en": "Celsius (°C, km/h)", "vi": "Độ C (°C, km/h)" },
         "fahrenheit": { "en": "Fahrenheit (°F, mph)", "vi": "Độ F (°F, mph)" }
       }
+    },
+    "weather": {
+      "type": "boolean",
+      "default": true,
+      "label": { "en": "Show the temperature and forecast", "vi": "Hiện nhiệt độ và dự báo" },
+      "description": { "en": "Off, the picture stands alone. It still follows the weather", "vi": "Tắt thì chỉ còn bức tranh. Tranh vẫn đổi theo thời tiết" }
     }
+  },
+  "actions": {
+    "full": { "kind": "button", "label": { "en": "Full screen", "vi": "Toàn màn hình" }, "icon": "⛶", "fullscreen": true },
+    "weather": { "kind": "toggle", "menu": true, "label": { "en": "Temperature and forecast", "vi": "Nhiệt độ và dự báo" }, "config": "weather" }
   },
   "presets": [
     {

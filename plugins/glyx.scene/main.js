@@ -291,7 +291,11 @@ host.widget({
   // The sun moves on and the sky turns with the minute; at an hour old the reading gives way to
   // the forecast for now.
   tick: "minute",
-  render({ data, changed, now }) {
+  render({ data, changed, now, config }) {
+    // The picture alone (scene.css): the credit that is now's tooltip is then the picture's.
+    const bare = config.weather === false;
+    document.documentElement.toggleAttribute("data-bare", bare);
+    document.body.title = bare ? T("credit") : "";
     if (!data || !covers(data.w, now.getTime())) return;
     const ms = now.getTime();
     drawScene(data, ms);

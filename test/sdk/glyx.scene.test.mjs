@@ -144,7 +144,7 @@ test("every painting the picture can name is in the package", () => {
   // The land in its five distances: the lake, and what stands behind and before it.
   for (const name of paintings) for (const far of ["", "mtn-", "hill-", "isle-", "near-"]) there(`land/${far}${name}`);
   for (const name of ["day", "dawn", "golden", "night", "overcast"]) there(`sky/${name}`);
-  for (const name of ["sun", "sun-low", "moon", "cloud-1", "cloud-6", "swan-1", "swan-2"]) there(name);
+  for (const name of ["sun", "sun-low", "moon", "cloud-1", "cloud-2", "cloud-3", "cloud-4", "cloud-5", "cloud-6", "swan-1", "swan-2", "boat-1", "boat-2", "boat-3", "boat-3-lit", "bird"]) there(name);
 });
 
 test("the sun rises and sets a little larger and warm; high up it is small and pale", () => {
@@ -261,6 +261,10 @@ test("the manifest: a widget of its own, in sizes the page lays out, asking only
   assert.ok(manifest.size.shapes.includes(manifest.size.default));
   assert.deepEqual(manifest.permissions.net, ["geocoding-api.open-meteo.com", "api.open-meteo.com"]);
   for (const field of Object.values(manifest.config)) assert.ok(field.label.vi, JSON.stringify(field.label));
+  // The picture alone, by an option its ⋯ menu has too; and the whole screen for it.
+  assert.equal(manifest.config[manifest.actions.weather.config].default, true);
+  assert.equal(manifest.actions.full.fullscreen, true);
+  assert.match(read(`${DIR}scene.css`), /html\[data-bare\] :is\(\.now,\.hours,\.line/);
   // The page loads the picture before the widget that drives it.
   const page = read(`${DIR}index.html`);
   assert.ok(page.indexOf('src="scene.js"') < page.indexOf('src="main.js"') && page.includes('href="scene.css"'));

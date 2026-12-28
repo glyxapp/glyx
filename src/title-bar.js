@@ -43,7 +43,12 @@ function watchButtons() {
 
 /** The whole window over the screen with its title bar ("full"), or back from "full" or "max"; the button shows which way it goes. */
 export async function toggleFullscreen() {
-  if (dash.focusId) await leaveFocus();
+  if (dash.focusId) {
+    // A widget over the whole screen: this takes it back, and the window with it.
+    const full = document.body.classList.contains("focus-full");
+    await leaveFocus();
+    if (full) return;
+  }
   const on = (await invoke("window_action", { action: "fullscreen" })) === "on";
   document.body.classList.toggle("fullscreen", on);
   document.body.classList.remove("fullmax");
@@ -60,6 +65,7 @@ export async function toggleFullscreen() {
 /** F11: from the window to "full", to "max" (the title bar hidden too), and back to the window. */
 function nextFullscreen() {
   const is = document.body.classList;
+  if (is.contains("focus-full")) return void leaveFocus();
   if (!is.contains("fullscreen") || is.contains("fullmax")) return void toggleFullscreen();
   is.add("fullmax");
   roomChanged();

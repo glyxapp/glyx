@@ -215,6 +215,7 @@ Liên kết giá trị:
 - `config: "<khoá>"`: lựa chọn ghi thẳng vào `config.<khoá>` của widget trong `glyx.yml` (cùng kiểm tra schema như Settings). Toolbar và Settings luôn khớp nhau.
 - `variant: true`: lựa chọn là variant của widget (List / Grid của RSS, List / Cards của Markets).
 - `panel: "<route>"`: bấm thì mở panel ở route đó (mục 6).
+- `fullscreen: true`: bấm thì widget phủ toàn màn hình, bấm lần nữa thì về (settings.md, *Toàn màn hình*).
 - `menu: true`: luôn nằm trong menu ⋯, không vẽ trên thanh tiêu đề, cho một lựa chọn mà trang cũng có nút riêng trong thân (Typing: khoảng thời gian và Keys/Words/Both có nút trên biểu đồ; menu ⋯ là chỗ của chúng khi thẻ quá thấp để có các nút đó).
 - Không có cái nào: **trạng thái phiên** (mục 7), plugin tự giữ.
 

@@ -2895,6 +2895,9 @@
     if (!queued) requestAnimationFrame(() => (post({ type: "pointer", x: pointerAt[0], y: pointerAt[1] }), (pointerAt = null)));
   }, true);
 
+  // Esc in a focused card's page, which the shell cannot hear, leaves the focus as it does there.
+  addEventListener("keydown", (e) => e.key === "Escape" && context.focused && !e.defaultPrevented && !e.target?.matches?.("input,textarea,select,[contenteditable]") && post({ type: "leaveFocus" }));
+
   // host.ui (docs/sdk-kit.md §2): what a screen needs so a keyboard and a screen reader can use it.
   /** Runs draw() (which may rebuild root) and gives the focus back to the element that had it, found again by id or data-key, else by its place. */
   function keepFocus(root, draw) {
@@ -3000,7 +3003,7 @@
       /** Picks a value of a choice or toggle: the variant as the user would; an option only if it is "quick" (as config.patch). */
       choose: (id, value) => post({ type: "actionChoose", id, value }),
     }),
-    /** Whether the window is shrunk to this widget (focus); also html[data-focused]. */
+    /** Whether the window is this widget's alone (focus, full screen); also html[data-focused]. */
     get focused() {
       return !!context.focused;
     },

@@ -44,6 +44,7 @@ export default {
   "Hide": "Ẩn",
   "Back to the dashboard": "Về dashboard",
   "Focus on this widget": "Tập trung vào widget này",
+  "Full screen": "Toàn màn hình",
   "Copied": "Đã sao chép",
   "Error": "Lỗi",
   "This widget": "Widget này",

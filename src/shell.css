@@ -692,6 +692,15 @@ body.focus-bare .widget.focused>.w-head{position:absolute;top:0;left:0;right:0;z
 body.focus-bare .widget.focused:hover>.w-head{opacity:1;transition-delay:0s}
 body.focus-bare .widget.focused>iframe{flex:1;height:auto!important;min-height:0}
 .dash.focusing{display:block!important;padding:14px!important;overflow:hidden}
+/* A widget over the whole screen (focus.js fillScreen): edge to edge, its title over it, shown a
+   moment when it starts, then at the top edge. !important: over every skin's card. */
+body.focus-full .widget.focused{position:fixed;inset:0;z-index:20;display:flex;flex-direction:column;width:auto!important;height:auto!important;margin:0!important;
+  border:0!important;border-radius:0!important;transform:none!important}
+body.focus-full .widget.focused>iframe{flex:1;height:auto!important;min-height:0;margin:0!important;border-radius:0!important}
+body.focus-full .widget.focused>.w-head{display:flex!important;position:absolute;top:0;left:0;right:0;z-index:2;opacity:0;pointer-events:auto;
+  transition:opacity .15s;background:var(--card);animation:full-head 3.2s ease-in}
+body.focus-full .widget.focused>.w-head:is(:hover,:focus-within){opacity:1}
+@keyframes full-head{0%,80%{opacity:1}to{opacity:0}}
 .dash.focusing>.widget:not(.focused),.dash.focusing>.w-slot,.widget.focused>.w-grip{display:none}
 /* The band around the card and its title move the window (main.js), an inline title too. */
 .dash.focusing,.widget.focused .w-head .t{cursor:move}
@@ -700,6 +709,7 @@ body.focus-bare .widget.focused>iframe{flex:1;height:auto!important;min-height:0
 /* On top of other apps while focused: its pin shows in the focused card's title only. */
 .w-ontop{display:none}
 .widget.focused .w-ontop{display:inline-grid}
+body.focus-full .widget.focused .w-ontop{display:none}
 /* Its state at a glance: on, a tint of the accent behind it; off, faint and struck through. */
 .w-ontop{position:relative}
 .w-ontop.on,.w-ontop.on:hover{color:var(--accent);background:var(--accent-soft,color-mix(in srgb,var(--accent) 16%,transparent))}

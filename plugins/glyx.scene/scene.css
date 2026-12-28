@@ -13,7 +13,7 @@
      hours (or past the card); its right edge is --pr from the card's, past it in a narrow card
      so that the cabin stays in view. --hz is where the sun rises and sets: on the skyline,
      half behind it. */
-  --lift:0px;--x0:23%;--x1:74%;--arc:-13%;--ytop:22%;--orb-d:clamp(12px,12cqh,40px);
+  --lift:0px;--x0:23%;--x1:74%;--arc:-13%;--ytop:22%;--orb-d:clamp(12px,12cqh,calc(40px * var(--k,1)));
   --orb-x:calc(var(--x0) + var(--orb-f) * (var(--x1) - var(--x0)) + var(--arc) * var(--orb-h));
   --ph:clamp(120cqh,100cqw / 3,150cqh);--pw:calc(var(--ph) * 3);--pr:min(0px,38cqw - var(--pw) * .17);--hz:calc(100cqh - var(--ph) * .455)}
 /* Not clipped: the last of the painting lies under the hours (the card clips the picture). */
@@ -69,16 +69,25 @@
   /* The painted white cloud, multiplied by the light it is lit by (--c-ctop to --c-cbase), cut to its shape. */
   background:linear-gradient(var(--c-ctop),var(--c-cbase)) 0 0/100% 100%,var(--img) 0 0/100% 100%;background-blend-mode:multiply;
   -webkit-mask:var(--img) 0 0/100% 100% no-repeat;mask:var(--img) 0 0/100% 100% no-repeat}
-/* A few birds crossing by day, beating their wings; bats flitting about from dusk. */
-.sc-birds{top:20%;left:0;width:clamp(22px,14cqh,46px);aspect-ratio:2;display:none;animation:sc-birds 46s linear infinite}
+/* Birds crossing by day, each flock then leaving the sky empty a while; bats flitting about from
+   dusk. Two flocks are drawn in a stroke, far off, one each way; the third are egrets, painted. A
+   flock is as wide as one bird, its leader, the others behind it (scene.js FLOCKS). It goes across
+   by `transform` and wanders up and down by `translate`. */
+.sc-birds{--bird:clamp(9px,4.6cqh,calc(8px + 9px * var(--k,1)));top:20%;left:0;width:var(--bird);aspect-ratio:1;display:none;
+  animation:sc-birds calc(34s * var(--span,1)) calc(-6s * var(--span,1)) linear infinite,sc-roam 7s ease-in-out infinite alternate}
 [data-birds] .sc-birds{display:block}
-/* A second flock, higher and the other way, a while after the first. */
-.sc-birds+.sc-birds{top:9%;width:clamp(18px,11cqh,38px);animation:sc-birds-back 58s linear infinite;animation-delay:-21s}
-.sc-birds svg{position:absolute;overflow:visible;fill:none;stroke:rgb(20 30 50/.6);stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round}
-.sc-birds path{d:path("M-8 -3Q-4 -5 0 0Q4 -5 8 -3");animation:sc-wing .62s ease-in-out infinite alternate}
+.sc-birds.sc-far-flock{--bird:clamp(7px,3.4cqh,calc(6px + 6px * var(--k,1)));top:10%;opacity:.8;animation-name:sc-birds-back,sc-roam;animation-duration:calc(47s * var(--span,1)),9s;animation-delay:calc(-26s * var(--span,1)),-4s}
+.sc-birds.sc-egrets{--bird:clamp(10px,5.2cqh,calc(8px + 10px * var(--k,1)));top:34%;animation-duration:calc(71s * var(--span,1)),11s;animation-delay:calc(-45s * var(--span,1)),-2s}
+/* Each bird beats its wings three times and a bit, climbing, then glides on spread wings, sinking a little. */
+.sc-bird{position:absolute;animation:sc-soar var(--beat) var(--from) ease-in-out infinite}
+.sc-far-flock .sc-bird{scale:-1 1}
+.sc-bird i{display:block;overflow:hidden;aspect-ratio:3/2}
+.sc-egrets i{aspect-ratio:72/88;filter:var(--land-f) brightness(1.1)}
+/* The beat: eight frames in a row, and the first again. */
+.sc-bird u{display:block;width:900%;height:100%;background:0 0/100% 100% no-repeat;animation:sc-beat var(--beat) var(--from) infinite}
 .sc-bats{inset:0;display:none}
 [data-bats] .sc-bats{display:block}
-.sc-bats i{position:absolute;left:0;top:0;width:clamp(9px,6cqh,20px);animation:sc-bat 13s linear infinite}
+.sc-bats i{position:absolute;left:0;top:0;width:clamp(9px,6cqh,calc(20px * var(--k,1)));animation:sc-bat 13s linear infinite}
 .sc-bats i:nth-child(2){animation-name:sc-bat2}
 .sc-bats svg{display:block;width:100%;overflow:visible;fill:rgb(8 10 24/.85)}
 .sc-bats path{d:path("M0 3Q-3 -1 -6 -2Q-9 -6 -13 -3Q-9 -2 -7 2Q-3 1 0 5Q3 1 7 2Q9 -2 13 -3Q9 -6 6 -2Q3 -1 0 3Z");animation:sc-batwing .17s ease-in-out infinite alternate}
@@ -241,20 +250,21 @@
 .sc-lane{display:none;width:calc(var(--ph) * var(--w));transform-origin:50% 100%;animation:sc-voyage 70s infinite backwards}
 .sc-lane i{display:flow-root;position:relative}
 .sc-back i{scale:-1 1}
-.sc-lane svg,.sc-plane svg,.sc-float svg{display:block;width:100%;height:auto;overflow:visible;filter:var(--land-f)}
-.sc-lane svg{position:relative;margin-bottom:-9%}
+.sc-plane svg,.sc-float svg{display:block;width:100%;height:auto;overflow:visible;filter:var(--land-f)}
+/* The boats are painted, cut at the waterline; the lake mirrors them, fainter with depth, and a low sun warms them. */
+.sc-lane img{display:block;position:relative;width:100%;height:auto;filter:var(--land-f) sepia(calc(var(--low) * .35)) brightness(calc(1 - var(--low) * .16));
+  -webkit-box-reflect:below -1px linear-gradient(transparent 45%,rgb(0 0 0/.42))}
 [data-boat] .sc-sail,[data-tour] .sc-tour{display:block}
 /* At night the sailboats are in: a second tour boat, half a turn after the first. */
 .scene:not([data-night]) .sc-late{display:none}
-.sc-sail svg{transform-origin:50% 92%;animation:sc-rock 4.5s ease-in-out infinite alternate}
-.sc-lane i::before{content:"";position:absolute;right:84%;bottom:-4%;width:110%;height:max(2.5px,9%);background:linear-gradient(to left,#ffffffc4,#ffffff4d 40%,transparent);border-radius:50% 0 0 50%;clip-path:polygon(100% 35%,0 0,0 100%,100% 75%)}
-.sc-lane i::after{content:"";position:absolute;left:0;right:0;top:99%;height:max(3px,16%);background:radial-gradient(50% 100% at 50% 0,#06284a99,transparent)}
-.sc-panes{fill:#4d86b4}
-[data-lights] .sc-panes{fill:#ffdf8a}
-[data-lights] .sc-tour svg>g:first-child{filter:brightness(.5) saturate(.8)}
+.sc-sail img{transform-origin:50% 100%;animation:sc-rock var(--rock,4.5s) ease-in-out infinite alternate}
+.sc-lane i::before{content:"";position:absolute;right:84%;bottom:calc(var(--ph) * var(--w) * -.03);width:110%;height:max(2.5px,calc(var(--ph) * var(--w) * .05));background:linear-gradient(to left,#ffffffc4,#ffffff4d 40%,transparent);border-radius:50% 0 0 50%;clip-path:polygon(100% 35%,0 0,0 100%,100% 75%)}
+.sc-lane i::after{content:"";position:absolute;left:0;right:0;top:calc(100% - 1px);height:max(3px,calc(var(--ph) * var(--w) * .06));background:radial-gradient(50% 100% at 50% 0,#06284a99,transparent)}
+/* The tour boat has a painting of its own for the night, its windows lit. */
+.scene:not([data-lights]) .sc-lit,[data-lights] .sc-lit~img{display:none}
 [data-lights] .sc-tour i::before,[data-lights] .sc-sail i::before{opacity:.35}
 [data-lights] .sc-tour i::after{left:6%;right:14%;top:103%;height:70%;opacity:.8;background:repeating-linear-gradient(to right,transparent 0 2%,#ffb648 5%,transparent 8% 13%);mask-image:linear-gradient(#000,transparent)}
-.sc-flight{display:none;left:0;top:calc(var(--hz) * .66);width:clamp(24px,11cqh,46px);animation:sc-flight calc(38s * var(--span,1)) calc(-5s * var(--span,1)) linear infinite}
+.sc-flight{display:none;left:0;top:calc(var(--hz) * .66);width:clamp(24px,11cqh,calc(46px * var(--k,1)));animation:sc-flight calc(38s * var(--span,1)) calc(-5s * var(--span,1)) linear infinite}
 [data-plane] .sc-flight{display:block}
 .sc-plane{position:relative;rotate:-7deg}
 .sc-plane::before{content:"";position:absolute;right:88%;top:46%;width:min(480%,60cqw);height:14%;background:linear-gradient(to left,#fffffff0,#ffffff8c 35%,transparent);border-radius:50% 0 0 50%;filter:blur(.6px)}
@@ -262,7 +272,7 @@
 [data-night] .sc-navlights{display:block;animation:sc-nav 1.3s steps(1) infinite}
 [data-night] .sc-plane svg>:not(.sc-navlights){opacity:.22}
 [data-night] .sc-plane::before{opacity:.16}
-.sc-float{display:none;left:0;top:calc(var(--hz) * .5);width:clamp(17px,8.5cqh,34px);animation:sc-cross calc(150s * var(--span,1)) calc(-112s * var(--span,1)) linear infinite}
+.sc-float{display:none;left:0;top:calc(var(--hz) * .5);width:clamp(17px,8.5cqh,calc(34px * var(--k,1)));animation:sc-cross calc(150s * var(--span,1)) calc(-112s * var(--span,1)) linear infinite}
 [data-balloon] .sc-float{display:block}
 .sc-float i{display:block;animation:sc-hover 9s ease-in-out infinite alternate}
 .sc-flies{inset:0;display:none}
@@ -338,9 +348,18 @@
 }
 @keyframes sc-breathe{from{opacity:.77}to{opacity:.96}}
 @keyframes sc-drift{from{transform:translateX(-110%)}to{transform:translateX(calc(100cqw + 10%))}}
-@keyframes sc-birds{from{transform:translate(-14cqw,0)}to{transform:translate(114cqw,-9cqh)}}
-@keyframes sc-birds-back{from{transform:translate(112cqw,4cqh)}to{transform:translate(-16cqw,-3cqh)}}
-@keyframes sc-wing{to{transform:scaleY(-.78)}}
+@keyframes sc-birds{from{transform:translate(-120%,0)}32%,to{transform:translate(calc(100cqw + 420%),-7cqh)}}
+@keyframes sc-birds-back{from{transform:translate(calc(100cqw + 20%),3cqh)}40%,to{transform:translate(-420%,-2cqh)}}
+@keyframes sc-roam{from{translate:0 -2cqh}to{translate:0 2.6cqh}}
+@keyframes sc-soar{0%,100%{transform:translateY(0) rotate(-2deg)}46%{transform:translateY(-20%) rotate(-4deg)}62%{transform:translateY(-17%) rotate(2deg)}90%{transform:translateY(1%) rotate(1deg)}}
+@keyframes sc-beat{
+  0%,15.41%,30.81%{transform:none;animation-timing-function:steps(8)}
+  15.4%,30.8%,46.2%{transform:translateX(-88.889%)}
+  46.21%{transform:none;animation-timing-function:steps(2)}
+  50%{transform:translateX(-22.222%)}
+  88.4%{transform:translateX(-22.222%);animation-timing-function:steps(6)}
+  100%{transform:translateX(-88.889%)}
+}
 @keyframes sc-batwing{to{transform:scaleY(-.65)}}
 @keyframes sc-bat{0%{transform:translate(-8cqw,30cqh)}14%{transform:translate(16cqw,14cqh)}27%{transform:translate(31cqw,27cqh)}41%{transform:translate(48cqw,9cqh)}55%{transform:translate(62cqw,24cqh)}70%{transform:translate(79cqw,12cqh)}84%{transform:translate(93cqw,26cqh)}100%{transform:translate(108cqw,8cqh)}}
 @keyframes sc-bat2{0%{transform:translate(108cqw,16cqh)}16%{transform:translate(88cqw,33cqh)}30%{transform:translate(71cqw,18cqh)}46%{transform:translate(55cqw,36cqh)}61%{transform:translate(38cqw,20cqh)}77%{transform:translate(22cqw,34cqh)}100%{transform:translate(-8cqw,12cqh)}}
@@ -382,7 +401,7 @@
 @keyframes sc-flight{from{transform:translate(-120%,0)}62%,to{transform:translate(calc(100cqw + 560%),-17cqh)}}
 @keyframes sc-nav{0%{opacity:1}22%{opacity:0}40%{opacity:1}50%{opacity:0}}
 @keyframes sc-hover{to{transform:translateY(-9%)}}
-@keyframes sc-rock{from{transform:rotate(-1.5deg) translateY(0)}to{transform:rotate(1.5deg) translateY(-3%)}}
+@keyframes sc-rock{from{transform:rotate(-1.5deg) translateY(0)}to{transform:rotate(1.5deg) translateY(-1%)}}
 @keyframes sc-flash{0%,29%{opacity:0}30%{opacity:.45}30.7%{opacity:.25}31.3%{opacity:1}32.6%{opacity:.65}36%,100%{opacity:0}}
 /* Still while the card is not seen (main.js) and for those who asked for less motion: paused,
    not removed, so the clouds stay spread over the sky. */
@@ -404,6 +423,24 @@ html .h{background:none}
 html[data-h="short"] .hours{display:none}
 /* With the hours, the ground rises to them: the lake and the cabin stay in view above. */
 html:is([data-h="tall"],[data-h="screen"]) body:has(.hours:not([data-off],[data-dropped])) .scene{--lift:88px}
+/* Without the weather (the option `weather`): the picture alone, down to the card's foot. */
+html[data-bare] :is(.now,.hours,.line,.sc-shade){display:none!important}
+html[data-bare] body .scene{--lift:0px!important}
+/* As large as a screen (Full screen): what is held to a card's size grows with the picture (--k),
+   and so does the text. */
+@media (min-width:1100px) and (min-height:640px){
+  .scene{--k:2.4}
+  html .now{gap:22px;padding:14px 18px}
+  html .temp{font-size:92px}
+  html .now .txt{font-size:21px;padding-top:8px}
+  html #place{font-size:25px}
+  html #range{font-size:20px}
+  html .hours{padding:10px 12px;margin-inline:18px;margin-bottom:8px;border-radius:16px}
+  html .h small{font-size:16px}
+  html .h .ic{font-size:32px}
+  html .h b{font-size:21px}
+  html:is([data-h="tall"],[data-h="screen"]) body:has(.hours:not([data-off],[data-dropped])) .scene{--lift:150px}
+}
 /* Let the light cross the open water. Where there is less sky above it, pass to
    the right of the forecast instead of underneath. */
 html[data-h="short"] .scene{--ytop:20%}

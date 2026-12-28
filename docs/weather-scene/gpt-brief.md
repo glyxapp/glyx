@@ -417,6 +417,41 @@ Bộ đang dùng: vẽ lại toàn cảnh bằng Codex (model `gpt-6.3-astra`, c
 - Mọi tệp rộng 2304 px và đã làm nét sẵn, vì trình duyệt thu nhỏ về cỡ thẻ sẽ làm mềm đi. Riêng mặt hồ được khử hạt.
 - Cây là chín cây vẽ rời, chọn ba (thông đỏ, phong tán tròn, anh đào), đổi màu theo cảnh rồi đặt vào. Sáu ánh sáng lấy màu theo bảng đo từ sáu bức toàn cảnh.
 - Mặt đất đứng yên: đã thử cho các lớp trượt lệch nhau (thị sai) và đong đưa, nhìn chóng mặt nên bỏ. Chỉ những gì tự nó đi mới chuyển động, và chỉ bằng `transform` và `opacity`.
-- Thuyền, tàu, máy bay, khinh khí cầu, tia chớp là SVG viết trong `scene.js`. Các chuyến thuyền chung một chu kỳ và bắt đầu lệch nhau, để hồ không lúc nào trống. Đổi một chuyến thì xem lại các chuyến kia.
+- Mây, thuyền, tàu và chim là tranh, xem [Mây, thuyền, chim](#mây-thuyền-chim). Máy bay, khinh khí cầu, tia chớp là SVG viết trong `scene.js`. Mỗi loại thuyền có tốc độ riêng: tàu khách nhanh nhất, thuyền buồm nâu chậm nhất.
 
 Prompt, ảnh gốc và script cắt lớp (`paint_scene.py`, `lights.py`, `blend_big.py`, `depth.py`, `detail.py`) cũng **không có trong git**, chỉ giữ trên máy người vẽ, trong `src-layers/`. `depth.py` dựng lại toàn bộ năm lớp trong khoảng 40 giây.
+
+## Mây, thuyền, chim
+
+Bộ đang dùng, thay mây ở các mục trên và thuyền, chim SVG. Mỗi prompt đính kèm một ảnh ghép năm lớp đất ban ngày trên nền trời ngày, vẽ ra ba tấm 1536 × 1024 nền trong suốt. `python tools/weather/movers.py <thư mục chứa ba tấm>` cắt chúng vào `scene/` và in tỉ lệ để chép vào `CLOUDS`. Ảnh gốc cũng không có trong git.
+
+- Chim: hai đàn nét cách điệu viết trong `scene.js` (`BEAT`) và một đàn cò trắng là tranh. Đều là tám khung của một nhịp đập cánh, chạy bằng `steps()` (`scene.css` `sc-beat`): hơn ba nhịp rồi lượn. Chim phải giống hệt nhau ở mọi khung, chỉ cánh đổi.
+- Thuyền cắt ngang mặt nước; bóng dưới hồ do CSS làm. Bản đêm của tàu khách (`boat-3-lit`) do script làm từ bản ngày.
+
+### `clouds.png`
+
+```
+Paint a sprite sheet of 6 separate daytime clouds for this sky, in a bright, polished, painterly mobile-game / anime-background manner. They must NOT look like round lumps, eggs, balls or cauliflower piles. Each one is a REAL spread-out cloud: long, stretched by the wind along the horizontal, several puffs of very different sizes strung out sideways, a broken airy silhouette with gaps of sky, a flat soft base, thin feathered wisps trailing off at both ends, small loose tufts drifting beside it. Luminous white tops lit from the upper left, soft pale lavender-blue undersides, soft edges, NO outline.
+ROW 1: two large NEAR clouds, each about 3 times as wide as tall.
+ROW 2: one large NEAR cloud about 4 times as wide as tall, and one FAR low bank about 5 times as wide as tall.
+ROW 3: two FAR thin banks and stretched wisps, 6 to 8 times as wide as tall, paler, bluer, softer.
+Every one a clearly different silhouette. Wide empty space between them (at least 60 px, both across and between rows); none touching another or an edge. Fully TRANSPARENT background (real PNG alpha), soft edges fading into real transparency; if you cannot, a flat pure green #00FF00 background. No sky colour, sun, ground or text. 1536 x 1024.
+```
+
+### `boats.png`
+
+```
+A sprite sheet of 3 separate boats for the lake in the picture, painterly, polished, detailed mobile-game / anime-background style, warm sun from the upper left, soft shading, no thick black outlines. Each is seen from the side, very slightly from above and turned a little (three-quarter view), bow pointing RIGHT, floating level.
+1. A graceful classic wooden sailing yacht: varnished mahogany hull with a cream stripe, tall mast, a full, billowing cream-white mainsail with fine seams and a curved white-and-coral jib, rigging lines, small pennant.
+2. A traditional Vietnamese / Ha Long style sailing junk, smaller: dark wooden hull, small cabin, two or three ribbed fan-shaped sails in warm ochre-red.
+3. A charming wooden lake tour boat: long low white-and-teal hull, varnished cabin with a row of large windows, curved canopy roof, little flag at the stern, a few potted flowers, railings.
+Paint each only ABOVE its waterline, the bottom of the hull ending in a clean, nearly straight horizontal line. NO water, NO reflection, NO wake, NO shadow, no people, no text. Large in the frame, side by side in one row, wide empty space (at least 60 px) between them and to the edges. Fully TRANSPARENT background (real PNG alpha), sails opaque; if you cannot, a flat pure green #00FF00 background. 1536 x 1024.
+```
+
+### `birds.png`
+
+```
+An animation sprite sheet of ONE white egret in flight, side view, flying to the RIGHT: 8 frames of one full wing beat, in a grid of 4 columns by 2 rows, equal cells, read left to right then the second row. Neck folded back, long yellow bill forward, long dark legs trailing straight behind. The body, head, bill and legs are IDENTICAL in every frame: same size, same angle (level), same place in its cell. Only the wings change, anatomically right, long and broad, with bent wrists and spread flight feathers:
+frame 1 wings raised high, fully open; frame 2 coming down, 45 degrees above the body; frame 3 level, stretched out; frame 4 45 degrees below; frame 5 at the lowest, tips under the body; frame 6 rising, the wrists leading and the tips hanging down, wings partly folded; frame 7 level, half folded, tips still low; frame 8 raised above, tips opening upwards.
+Clean, simple, graceful shapes that read when the bird is only 30 pixels wide; white with soft blue-grey shading underneath, no outline. Keep each frame well inside its cell with clear space around. Fully TRANSPARENT background (real PNG alpha); if you cannot, a flat pure green #00FF00 background. No text, numbers, grid lines. 1536 x 1024.
+```

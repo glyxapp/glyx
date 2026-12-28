@@ -20,8 +20,9 @@ globalThis.__TAURI__?.event.listen("glyx:developer", (e) => (developerMode = !!e
 /**
  * Draws the actions of widget `w` (w.cfg.actions, w.cfg.actionValues) in its title row.
  * `env`: { send(id, value), saveConfig(key, value), saveVariant(value), patchOption(key, value),
- * refresh(), settings(), openPanel(route), focus?() → [label, run] | null, copy?(text) }. A button with
- * `panel: "<route>"` opens the widget's panel there. Returns { update(id, patch), choose(id, value),
+ * refresh(), settings(), openPanel(route), fullscreen?(), focus?() → rows [label, run], copy?(text) }.
+ * A button with `panel: "<route>"` opens the widget's panel there; one with `fullscreen: true` gives
+ * the widget the whole screen, or takes it back. Returns { update(id, patch), choose(id, value),
  * sync(cfg), touch(), openMenu(all, at) }.
  */
 /** A value of an action as the shell keeps it: null, a boolean, a finite number, or text of 200 characters at most. */
@@ -68,6 +69,7 @@ export function mountActions(w, env) {
 
   function press(id, spec) {
     if (spec.panel) env.openPanel(spec.panel);
+    else if (spec.fullscreen === true) env.fullscreen?.();
     else env.send(id);
   }
 
@@ -179,8 +181,7 @@ export function mountActions(w, env) {
     }
     if (items.length && !items.at(-1).classList.contains("am-sep")) items.push(h("div", { class: "am-sep" }));
     if (!head.querySelector(".w-refresh")?.hidden) items.push(item(t("Refresh"), env.refresh, { icon: "refresh" }));
-    const focus = at && env.focus?.();
-    if (focus) items.push(item(focus[0], focus[1]));
+    if (at) for (const [label, run] of env.focus?.() ?? []) items.push(item(label, run));
     items.push(item(t("Widget settings"), env.settings, { icon: "sliders" }));
     if (developerMode) items.push(item(t("Open in Widget lab"), () => dispatchEvent(new CustomEvent("glyx:lab", { detail: { plugin: w.cfg.plugin } }))));
     // At the right-click's point, else under the ⋯ button (the card when it is hidden), its

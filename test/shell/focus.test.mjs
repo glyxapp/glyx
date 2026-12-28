@@ -30,7 +30,7 @@ const invoked = [];
 globalThis.window = { __TAURI__: { window: { getCurrentWindow: () => win }, dpi: { LogicalSize, PhysicalPosition }, core: { invoke: async (cmd, args) => void invoked.push([cmd, args]) } } };
 
 const { dash, board } = await import("../../src/dash-state.js");
-const { toggleFocus, enterFocus, leaveFocus, refocus, watchFocusDrag } = await import("../../src/focus.js");
+const { toggleFocus, enterFocus, leaveFocus, refocus, watchFocusDrag, fillScreen, fills } = await import("../../src/focus.js");
 
 const told = [];
 Object.assign(board, { tellContext: (w) => told.push([w.id, dash.focusId]), applyTheme: () => told.push("theme"), relayout: () => told.push("relayout"), toggleFullscreen: async () => told.push("fullscreen") });
@@ -177,4 +177,39 @@ test("left while it is being entered (a slow window, Esc at once): the focus sto
   assert.ok(!document.body.classList.contains("focus-mode"));
   // The leave put the size back, and the shrink that was on its way never came after it.
   assert.deepEqual(calls.filter(([n]) => n === "setSize" || n === "setPosition"), [["setSize", { width: 1000, height: 700 }], ["setPosition", { x: 100, y: 50 }]]);
+});
+
+test("a widget over the whole screen: the window goes full screen, the card fills it, and both come back", async () => {
+  const w = card("scene-1", { left: 0, top: 40, width: 300, height: 200 });
+  const was = board.toggleFullscreen;
+  board.toggleFullscreen = async () => (told.push("fullscreen"), document.body.classList.toggle("fullscreen"));
+  reset();
+  await fillScreen("scene-1");
+  assert.equal(dash.focusId, "scene-1");
+  assert.ok(fills(w) && document.body.classList.contains("focus-full") && w.el.classList.contains("focused"));
+  assert.deepEqual(told, ["fullscreen", ["scene-1", "scene-1"]]);
+  // Laid out again meanwhile: it still fills the screen, at no size of its own.
+  refocus("scene-1");
+  assert.ok(!w.el.style.width);
+  assert.deepEqual(calls, [], "the window is not shrunk, moved or put on top");
+  reset();
+  await leaveFocus();
+  assert.deepEqual(told, ["fullscreen", ["scene-1", null], "relayout"]);
+  assert.ok(!document.body.classList.contains("focus-full") && !document.body.classList.contains("focus-mode") && !w.el.classList.contains("focused") && !fills(w));
+  assert.deepEqual([calls, invoked], [[], []]);
+  // In full screen already: the window stays so afterwards.
+  document.body.classList.add("fullscreen");
+  reset();
+  await fillScreen("scene-1");
+  await leaveFocus();
+  assert.ok(!told.includes("fullscreen") && document.body.classList.contains("fullscreen"));
+  document.body.classList.remove("fullscreen");
+  // Left before the window was there: nothing of it stays.
+  reset();
+  const going = fillScreen("scene-1");
+  await leaveFocus();
+  await going;
+  assert.equal(dash.focusId, null);
+  assert.deepEqual(told, ["fullscreen", "fullscreen"]);
+  board.toggleFullscreen = was;
 });

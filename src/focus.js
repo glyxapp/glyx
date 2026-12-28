@@ -1,3 +1,6 @@
+// Full screen for one widget (fillScreen): the same, but the window takes the screen and the card
+// takes the window.
+//
 // Focus (docs/widget-architecture.md §13): the window shrinks around one widget, which keeps its
 // size; the other cards and the title bar hide until it is left (its button again, Esc). Nothing
 // of it is saved. Out of main.js: the dashboard's state it shares is dash-state.js (`dash.focusId`
@@ -32,6 +35,54 @@ export function toggleFocus(id) {
   return inFocus() ? leaveFocus() : enterFocus(id);
 }
 
+/** Whether widget `w` has the whole screen (fillScreen). */
+export const fills = (w) => !!focusWas?.full && dash.focusId === w.id;
+
+/**
+ * Widget `id` over the whole screen: the window goes full screen, unless it is, and the card fills
+ * it, the same page in more room. Its title comes down at the screen's top edge (shell.css). The
+ * tray popup cannot go full screen: the card fills it. Left as a focus is (leaveFocus).
+ */
+export async function fillScreen(id) {
+  if (!dash.byId.get(id) || inFocus()) return;
+  const me = (entering = { id });
+  const is = document.body.classList;
+  const back = !is.contains("fullscreen") && !is.contains("mode-tray");
+  try {
+    if (back) await board.toggleFullscreen();
+    const w = dash.byId.get(id);
+    // Left meanwhile, or the card went: the window goes back.
+    if (entering !== me || !w) return void (back && (await board.toggleFullscreen()));
+    focusWas = { full: true, back };
+    dash.focusId = id;
+    is.add("focus-mode", "focus-full");
+    $("#dash").classList.add("focusing");
+    fill(w);
+  } finally {
+    if (entering === me) entering = null;
+  }
+}
+
+/** Card `w` as the one that fills the screen. */
+function fill(w) {
+  w.el.classList.add("focused");
+  w.el.querySelector(".w-focus").title = t("Back to the dashboard (Esc)");
+  board.tellContext(w);
+}
+
+/** Back from fillScreen `was`: the page as it was, in its window unless it had the screen before. */
+async function leaveFull(was, w) {
+  document.body.classList.remove("focus-mode", "focus-full");
+  $("#dash").classList.remove("focusing");
+  for (const el of document.querySelectorAll(".widget.focused")) {
+    el.classList.remove("focused");
+    el.querySelector(".w-focus").title = t("Focus: shrink the window to this widget");
+  }
+  if (was.back && document.body.classList.contains("fullscreen")) await board.toggleFullscreen();
+  if (w) board.tellContext(w);
+  board.relayout();
+}
+
 /**
  * After the page was laid out again while widget `id` was focused: its card (the same one, or a
  * new one when its page starts over) stays focused at the size it had; gone from the page, the
@@ -40,6 +91,7 @@ export function toggleFocus(id) {
 export function refocus(id) {
   const w = dash.byId.get(id);
   if (!w || !focusWas) return void leaveFocus();
+  if (focusWas.full) return fill(w);
   if (!w.el.classList.contains("focused")) {
     w.el.style.width = `${focusWas.card[0]}px`;
     w.el.style.height = `${focusWas.card[1]}px`;
@@ -158,7 +210,7 @@ async function enterSteps(w, id, left) {
  */
 export function watchFocusDrag() {
   $("#dash").addEventListener("pointerdown", (e) => {
-    if (!dash.focusId || e.button !== 0) return;
+    if (!dash.focusId || focusWas?.full || e.button !== 0) return;
     const head = e.target.closest(".w-head");
     if (e.target === e.currentTarget || (head && !e.target.closest("button, a, input, select"))) appWindow().startDragging();
   });
@@ -173,6 +225,7 @@ export async function leaveFocus() {
   const left = dash.byId.get(dash.focusId);
   const win = appWindow();
   dash.focusId = focusWas = null;
+  if (was?.full) return leaveFull(was, left);
   document.body.classList.remove("focus-bare");
   if (left) board.tellContext(left);
   // The window's own mode (normal, on top, pinned to the desktop), backdrop and frame come back.

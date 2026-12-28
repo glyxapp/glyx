@@ -4,6 +4,13 @@ All notable changes to Glyx. The release workflow publishes the section of a ver
 
 ## [Unreleased]
 
+### Widgets and apps
+
+- *Weather scene*: the clouds are painted anew, long and drawn out by the wind, and spread over the whole sky. The boats are painted too, a yacht, a junk and a tour boat, with their reflections in the lake, each at a pace of its own: the tour boat the fastest, the junk the slowest. The birds beat their wings, glide and wander up and down as they cross, with a while of empty sky between flocks, and white egrets fly among them.
+- *Weather scene* can show the picture alone: *Temperature and forecast* in its ⋯ menu, or in its settings. The picture still follows the weather.
+- Any widget can take the whole screen: *Full screen* in its right-click menu, and a button in the title bar of *Weather scene*. Its title comes down when the mouse reaches the top of the screen; Esc, F11 or the button goes back.
+- Esc leaves a widget's *Focus* also after a click in the widget.
+
 ## [1.9.4] - 2026-12-28
 
 ### Dashboard

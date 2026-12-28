@@ -1396,7 +1396,7 @@ export interface GlyxHost {
    * (host.focused tells it).
    */
   setHeader(opts: { refresh?: boolean; inline?: boolean; focus?: "bare" }): void;
-  /** Whether the window is shrunk to this widget (focus); also `html[data-focused]`. */
+  /** Whether the window is this widget's alone (focus, or full screen); also `html[data-focused]`. */
   readonly focused: boolean;
   log(level: "debug" | "info" | "warn" | "error", ...args: unknown[]): void;
 }

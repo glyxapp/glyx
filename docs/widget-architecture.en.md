@@ -215,6 +215,7 @@ Value bindings:
 - `config: "<key>"`: the choice is written straight to the widget's `config.<key>` in `glyx.yml` (with the same schema check as Settings). The toolbar and Settings always agree.
 - `variant: true`: the choice is the widget's variant (List / Grid of RSS, List / Cards of Markets).
 - `panel: "<route>"`: a click opens the panel at that route (section 6).
+- `fullscreen: true`: a click gives the widget the whole screen, another takes it back (settings.en.md, *Full screen*).
 - `menu: true`: always in the ⋯ menu, not drawn on the title bar, for a choice for which the page also has its own button in the body (Typing: the time range and Keys/Words/Both have buttons on the chart; the ⋯ menu is their place when the card is too short to have those buttons).
 - None of these: **session state** (section 7), kept by the plugin itself.
 

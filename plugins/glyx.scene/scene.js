@@ -60,10 +60,11 @@
   // The paintings of the land, each with the colour of its ground where the picture ends. Each is
   // five pictures, one a distance: scene/land/<name>.webp the lake, mtn-, hill-, isle- and near-
   // the rest. Then the painted clouds (scene/cloud-<n>.webp) by their width over their height
-  // (docs/weather-scene/gpt-brief.md says how they are all made). The first three are near clouds, full and
-  // overhead; the last three far ones, flat banks low over the far shore (src/clouds.png's rows).
+  // (docs/weather-scene/gpt-brief.md says how they are all made). All are
+  // drawn out by the wind. The first three are near clouds, overhead; the last three far ones,
+  // thin banks low over the far shore.
   const GROUND = { day: "2f6e2f", dawn: "0f4658", golden: "6d481f", night: "011225", "snow-day": "97adf2", "snow-night": "1d3486" };
-  const CLOUDS = [1.5, 1.19, 1.82, 3.53, 4.99, 8.82];
+  const CLOUDS = [3.44, 3.54, 4.12, 8.48, 8.24, 11.67];
   const NEAR = 3;
 
   function palette(h) {
@@ -268,19 +269,46 @@
   // Small drawings in the pictures' manner: dark outline, clean colour.
   const SVG = (box, body) => `<svg viewBox="${box}" aria-hidden="true">${body}</svg>`;
   const leaf = SVG("0 0 20 12", `<path d="M1 10Q3 -2 19 2Q12 14 1 10" fill="currentColor" stroke="#356d37"/><path d="M1 10Q6 5 15 3Q6 7 5 10Z" fill="#ffef93"/>`);
-  // What travels: sailboats, the tour boat, an airliner, a balloon; all drawn heading right.
-  const SAIL = SVG("-14 -28 28 33", `<g stroke="#2b3350" stroke-width=".7" stroke-linejoin="round"><path d="M-1 -26V-3.2H-11.5Q-5 -12 -1 -26Z" fill="#fffdf3"/><path d="M-1 -26V-3.2H-5Q-2 -12 -1 -26Z" fill="#dfe6f2" stroke="none"/><path d="M1 -23.5Q8.6 -13 10.5 -3.6H1Z" fill="var(--sail)"/><path d="M0 -27.5V-1" stroke="#6b4426" stroke-width="1.1"/><path d="M0 -27.4L5 -26L0 -24.8Z" fill="#e8483b" stroke="none"/><path d="M-12.5 -1.8Q0 -.4 13.5 -2.4Q11.5 4 7.5 4H-8.5Q-12 3 -12.5 -1.8Z" fill="var(--hull)"/><path d="M-12.2 -.2Q0 1 12.8 -.7" fill="none" stroke="#fff" stroke-width=".9"/></g>`);
-  const TOUR = SVG("-32 -20 64 25", `<g stroke="#26304e" stroke-width=".7" stroke-linejoin="round"><path d="M14 -18V-11" stroke-width=".8"/><path d="M14 -18L8.5 -16.6L14 -15.2Z" fill="#e8483b" stroke="none"/><rect x="-9" y="-18.4" width="5" height="4.4" fill="#e8583f"/><path d="M-9 -16.6H-4" stroke="#fff" stroke-width="1"/>
-    <path d="M-20 -14.4H15L17.5 -12.6H-22Z" fill="#2f78b8"/><path d="M-18 -12.6H13.5V-8.2H-18Z" fill="#f4f1e6"/><path d="M-25 -8.2H18.5L23 -3H-25Z" fill="#fffdf6"/><path d="M-29.5 -3.4L30.5 -4.6Q28 4 22 4H-25Q-29 3 -29.5 -3.4Z" fill="#fff"/><path d="M-28.6 .4L28.3 -.2Q26 4 22 4H-25Q-28 3.4 -28.6 .4Z" fill="#24518c" stroke="none"/><path d="M-29.4 -1.6L29.8 -2.6" stroke="#e8583f" stroke-width="1"/></g>
-    <g class="sc-panes">${[-16, -11.6, -7.2, -2.8, 1.6, 6, 10].map((x) => `<rect x="${x}" y="-11.6" width="2.9" height="2.4" rx=".4"/>`).join("")}${[-23, -18.4, -13.8, -9.2, -4.6, 0, 4.6, 9.2, 13.8].map((x) => `<rect x="${x}" y="-7.1" width="3.3" height="2.7" rx=".4"/>`).join("")}</g>`);
+  // What travels: the boats, painted (tools/weather/movers.py), an airliner, a balloon; all heading right.
+  const boat = (name, cls = "") => `<img src="scene/boat-${name}.webp" class="${cls}" alt="" draggable="false">`;
+  const YACHT = boat(1);
+  const JUNK = boat(2);
+  const TOUR = boat("3-lit", "sc-lit") + boat(3);
+  // A bird in a stroke, seen from ahead: its wing beat in eight frames, and the first again. The
+  // arm leads and the hand follows, so the tips trail the beat; the third frame is the one it
+  // glides on (scene.css sc-beat), its wrists up and its tips a little down.
+  const BEAT = Array.from({ length: 9 }, (_, f) => {
+    const at = (f % 8) * Math.PI / 4;
+    const [arm, hand] = f === 2 ? [0.42, -0.2] : [0.1 + 0.62 * Math.cos(at), 0.05 + 0.85 * Math.cos(at - 0.95)];
+    const y = 6.4 + 0.7 * Math.cos(at);
+    const wrist = [4 * Math.cos(arm), -4 * Math.sin(arm)];
+    const tip = [wrist[0] + 4.4 * Math.cos(hand), wrist[1] - 4.4 * Math.sin(hand)];
+    const n = (v) => v.toFixed(2);
+    const wing = (side) => `M${n(9 + f * 18)} ${n(y)}q${n(side * wrist[0] * 0.55)} ${n(wrist[1] * 0.95)} ${n(side * wrist[0])} ${n(wrist[1])}t${n(side * (tip[0] - wrist[0]))} ${n(tip[1] - wrist[1])}`;
+    return wing(-1) + wing(1);
+  }).join("");
+  const STROKE = `url("data:image/svg+xml,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 162 12" width="1296" height="96" fill="none" stroke="#14203a" stroke-opacity=".68" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="${BEAT}"/></svg>`)}")`;
+  const EGRET = "url(scene/bird.webp)";
+  // The flocks: where each bird flies from its leader, in its own widths, and its size. Loose,
+  // uneven lines, no two birds beating together.
+  const FLOCKS = [
+    ["", STROKE, [[0, 0, 1], [-1.2, -0.55, 0.9], [-1.35, 0.7, 0.95], [-2.6, -0.95, 0.82], [-2.9, 1.15, 0.86], [-4.1, 0.75, 0.78]]],
+    ["sc-far-flock", STROKE, [[0, 0, 1], [1.4, 0.5, 0.9], [2.5, -0.35, 0.86], [3.6, 0.6, 0.8]]],
+    ["sc-egrets", EGRET, [[0, 0, 1], [-1.5, 0.55, 0.92], [-2.6, -0.3, 0.88]]],
+  ];
+  const flock = ([cls, picture, birds]) => `<div class="sc-birds ${cls}">${birds.map(([x, y, k], i) => {
+    // The large egrets beat more slowly.
+    const beat = (cls === "sc-egrets" ? 5.2 : 3.4) + (i * 0.37) % 0.9;
+    return `<b class="sc-bird" style="left:${(x * 100).toFixed(0)}%;top:${(y * 100).toFixed(0)}%;width:${k * 100}%;--beat:${beat.toFixed(2)}s;--from:-${((i * 1.43 + 0.5) % beat).toFixed(2)}s"><i><u style='background-image:${picture}'></u></i></b>`;
+  }).join("")}</div>`;
   const PLANE = SVG("-22 -11 44 20", `<g stroke="#4a5a7c" stroke-width=".5" stroke-linejoin="round"><path d="M4 -2.4L-3 -7H-.4L8.5 -2.4Z" fill="#b9c6da"/><path d="M-15 -2.2L-20.6 -9.6H-16.8L-9.5 -2.6Z" fill="#2f78c8"/><path d="M-19 -1.4Q-17 -2.8 -12 -2.9L10 -2.9Q17.5 -2.4 19.5 .4Q17.5 2.4 9.5 2.5L-9 2.3Q-16 1.4 -19 -1.4Z" fill="#fff"/><path d="M-17.6 -.4Q-14 1.7 -9 2.3L9.5 2.5Q16.5 2.4 19 .9Q8 1.2 -8 .8Q-14 .5 -17.6 -.4Z" fill="#cfd9e8" stroke="none"/><path d="M-13.5 -.6L-20.5 1.6H-17.8L-9 -.1Z" fill="#dfe6f1"/><rect x="-2.6" y="3" width="5.4" height="2.3" rx="1.1" fill="#8fa2bf"/><path d="M4.6 .3L-8.5 7.6H-5L10 .9Z" fill="#e8eef7"/></g><path d="M-9 -1H10" stroke="#3d5f8f" stroke-width=".9" stroke-dasharray=".9 1.1"/><path d="M14.4 -1.7L17 -1.2L16 -.6H14Z" fill="#35527c"/>
     <g class="sc-navlights"><circle cx="-18.6" cy="-8.8" r="1.7" fill="#fff"/><circle cx="-6.6" cy="7" r="1.9" fill="#ff5a4e"/></g>`);
   const BALLOON = SVG("-13 -17 26 38", `<g stroke="#7a3a2c" stroke-width=".6" stroke-linejoin="round"><path d="M-5.4 9L-2.6 14.6M5.4 9L2.6 14.6M0 10V14.6" fill="none"/><path d="M0 -16C-8 -16 -12 -10.4 -12 -4.4C-12 2 -7.4 5.6 -5 9.6H5C7.4 5.6 12 2 12 -4.4C12 -10.4 8 -16 0 -16Z" fill="#f2553d"/><path d="M0 -16C-5 -16 -7.6 -10.4 -7.6 -4.4C-7.6 2 -4.2 6 -3 9.6H3C4.2 6 7.6 2 7.6 -4.4C7.6 -10.4 5 -16 0 -16Z" fill="#ffd257" stroke="none"/><path d="M0 -16C-1.9 -16 -2.8 -10.4 -2.8 -4.4C-2.8 2 -1.5 6 -1.1 9.6H1.1C1.5 6 2.8 2 2.8 -4.4C2.8 -10.4 1.9 -16 0 -16Z" fill="#f2553d" stroke="none"/><path d="M-11.7 -1.8Q0 2.6 11.7 -1.8L11 .6Q0 5 -11 .6Z" fill="#fff" fill-opacity=".85" stroke="none"/><path d="M-10 -9Q-7 -14.6 -1.5 -15.4Q-7.4 -11 -8.4 -4.4Q-10.4 -5 -10 -9Z" fill="#fff" fill-opacity=".35" stroke="none"/><path d="M-3.2 14.6H3.2L2.6 19.2H-2.6Z" fill="#a8703c"/><path d="M-3 16.6H3" stroke="#6d4320"/></g>`);
   // A boat putting out: from (x, y) of the cabin's half, near the shore and hidden by what stands
   // there, away to (x1, y1) on the far waterline, smaller and smaller (to `end` of its size `w`), and
-  // gone; then another. The boats share one time and are spread over it, so that one is always on
-  // the way: the lake never empties, and shows no beginning or end. `t`: the seconds from one to the next; `at`: how far on it starts.
-  const voyage = (cls, art, [x, y], [x1, y1], w, end, t, at, style = "") => `<div class="sc-lane sc-${cls}${x1 < x ? " sc-back" : ""}${x < -.1 ? " sc-west" : ""}" style="right:calc(var(--pr) + var(--pw) * ${((1 - x) / 2).toFixed(4)} - var(--ph) * ${w / 2});bottom:calc(var(--ph) * ${(.92 - y).toFixed(3)});--w:${w};--dx:calc(var(--ph) * ${((x1 - x) * 1.5).toFixed(3)});--dy:calc(var(--ph) * ${(y1 - y).toFixed(3)});--end:${end};animation-duration:${t}s;animation-delay:${(-t * at).toFixed(1)}s;${style}"><i>${art}</i></div>`;
+  // gone; then another. Each kind has a pace of its own: the tour boat's motor, the yacht under sail,
+  // the heavy junk slowest of all. `t`: the seconds from one to the next; `at`: how far on it starts.
+  const voyage = (cls, art, [x, y], [x1, y1], w, end, t, at) => `<div class="sc-lane sc-${cls}${x1 < x ? " sc-back" : ""}${x < -.1 ? " sc-west" : ""}" style="right:calc(var(--pr) + var(--pw) * ${((1 - x) / 2).toFixed(4)} - var(--ph) * ${w / 2});bottom:calc(var(--ph) * ${(.92 - y).toFixed(3)});--w:${w};--dx:calc(var(--ph) * ${((x1 - x) * 1.5).toFixed(3)});--dy:calc(var(--ph) * ${(y1 - y).toFixed(3)});--end:${end};animation-duration:${t}s;animation-delay:${(-t * at).toFixed(1)}s;--rock:${(3 + t / 40).toFixed(1)}s"><i>${art}</i></div>`;
   const BUTTERFLY = SVG("-10 -8 20 16", `<g class="sc-wl"><path d="M0 -1C-3 -8 -10 -8 -9 -2C-8 1 -4 1 0 0Z"/><path d="M0 0C-3 1 -8 3 -6 6C-4 8 -1 4 0 1Z"/></g><g class="sc-wr"><path d="M0 -1C3 -8 10 -8 9 -2C8 1 4 1 0 0Z"/><path d="M0 0C3 1 8 3 6 6C4 8 1 4 0 1Z"/></g><path d="M0 -4V5" stroke="#3a2a1a" stroke-width="1.3" stroke-linecap="round"/>`);
   const FISH = SVG("-8 -4 16 8", `<path d="M-6 0Q-2 -4 3 -1L7 -4L6 0L7 4L3 1Q-2 4 -6 0Z" fill="#ffb347" stroke="#3a2a1a" stroke-width=".9" stroke-linejoin="round"/><circle cx="-3.4" cy="-.6" r=".7" fill="#1a1a2a"/>`);
   // Which distance of the land each thing belongs to: the first it fits (layer(), below).
@@ -356,17 +384,17 @@
 <div class="sc-flight"><div class="sc-plane"><i>${PLANE}</i></div></div>
 <div class="sc-clouds"></div>
 <div class="sc-float"><i>${BALLOON}</i></div>
-${[[[0, 0, 1], [58, -32, 0.8], [66, 46, 0.7]], [[0, 0, 0.9], [-50, -30, 0.75], [-62, 40, 0.8], [-110, 8, 0.7]]].map((flock) => `<div class="sc-birds">${flock.map(([x, y, k], i) => `<svg viewBox="-9 -6 18 12" style="left:${x}%;top:${y}%;width:${k * 42}%" aria-hidden="true"><path style="animation-delay:-${i * 0.23}s"/></svg>`).join("")}</div>`).join("")}
+${FLOCKS.map(flock).join("")}
 <div class="sc-bats">${[0, 1].map((i) => `<i style="animation-duration:${11 + i * 4}s;animation-delay:-${i * 5.3}s"><svg viewBox="-13 -8 26 16" aria-hidden="true"><path style="animation-delay:-${i * 0.11}s"/></svg></i>`).join("")}</div>
 ${layer("mtn", `<div class="sc-details"></div>`)}
 ${layer("lake", `<div class="sc-water sc-swell"><div class="sc-waves"><i></i><i></i></div></div><div class="sc-details"></div><div class="sc-rings">${rings()}</div>`)}
 <div class="sc-refl"><div class="sc-clouds sc-rclouds"></div>
 <div class="sc-water"><div class="sc-path">${glitter}${glitter}</div></div></div>
-${layer("hill", `<div class="sc-details"></div>${voyage("tour", TOUR, [.1, .716], [.375, .65], .17, .2, 60, .66)}${voyage("tour sc-late", TOUR, [.1, .716], [.375, .65], .17, .2, 60, .16)}`)}
+${layer("hill", `<div class="sc-details"></div>${voyage("tour", TOUR, [.1, .716], [.375, .65], .17, .2, 52, .66)}${voyage("tour sc-late", TOUR, [.1, .716], [.375, .65], .17, .2, 52, .16)}`)}
 <div class="sc-shadows"><i></i><i></i></div>
 <div class="sc-sunwash"></div>
 <div class="sc-haze"></div>
-${layer("isle", `${voyage("sail", SAIL, [.6, .76], [.13, .642], .125, .13, 60, .16, "--sail:#ff8f6b;--hull:#c9443a")}${voyage("sail", SAIL, [-.17, .752], [-.68, .642], .115, .13, 60, .36, "--sail:#ffd27a;--hull:#8a4b2d")}<div class="sc-details"></div>`)}
+${layer("isle", `${voyage("sail", YACHT, [.6, .76], [.13, .642], .11, .16, 96, .12)}${voyage("sail", JUNK, [-.17, .752], [-.68, .642], .11, .16, 150, .2)}<div class="sc-details"></div>`)}
 ${layer("near", `<div class="sc-plates sc-branches">${branches}</div><div class="sc-details"></div>`)}
 <div class="sc-leaves">${leaf.repeat(4)}</div>
 <div class="sc-flies">${FLIES.map(([x, y], i) => `<i style="left:${x}%;bottom:calc(var(--ph) * ${y});animation-delay:-${i * 1.7}s,-${i * 0.9}s"></i>`).join("")}</div>
@@ -450,7 +478,7 @@ ${layer("near", `<div class="sc-plates sc-branches">${branches}</div><div class=
     function clouds(s) {
       const span = wide();
       el.style.setProperty("--span", span.toFixed(2));
-      const count = !CLOUDS.length || s.cover <= 0 && s.night ? 0 : s.cover <= 0 ? Math.round(1.4 * span) : Math.round((1.5 + s.cover * 5) * span);
+      const count = !CLOUDS.length || s.cover <= 0 && s.night ? 0 : s.cover <= 0 ? Math.round(2.3 * span) : Math.round((1.5 + s.cover * 5) * span);
       const key = `${count}/${Math.round(s.drift)}/${s.cover}/${s.kind === "fog"}`;
       if (key === cloudKey) return;
       cloudKey = key;
@@ -458,9 +486,9 @@ ${layer("near", `<div class="sc-plates sc-branches">${branches}</div><div class=
       const overcast = s.cover >= 0.85;
       // Each cloud has a distance, and everything follows from it, as in a real sky: the far
       // ones are flat banks low over the far shore (behind the mountains), small, pale and slow;
-      // the near ones full and high overhead, large and quicker. Drawn far to near.
+      // the near ones full and high overhead, large and quicker. Drawn far to near, some of each in every sky.
       let previous = -1;
-      const html = Array.from({ length: count }, () => rnd()).sort((a, b) => a - b).map((d, index) => {
+      const html = Array.from({ length: count }, (_, i) => (i + rnd()) / count).map((d, index) => {
         const far = d < (overcast ? 0.25 : 0.45);
         // How near, 0 to 1, within its group.
         const k = far ? d / (overcast ? 0.25 : 0.45) : (d - (overcast ? 0.25 : 0.45)) / (overcast ? 0.75 : 0.55);
@@ -472,10 +500,11 @@ ${layer("near", `<div class="sc-plates sc-branches">${branches}</div><div class=
         previous = n;
         const height = far ? 4 + k * 4 + rnd() * 2 : (overcast ? 17 : 13) + k * 13 + rnd() * 3;
         // Under a grey sky they run together in banks. In fog they are only shapes in the haze.
-        const aspect = CLOUDS[n] * (overcast ? 1.65 : far ? 1 : 1.06 + index % 3 * 0.16);
-        const size = `height:clamp(${far ? 6 : 16}px,${height.toFixed(1)}cqh,${far ? 34 : 84}px);aspect-ratio:${aspect.toFixed(2)};--img:url(scene/cloud-${n + 1}.webp)`;
+        const aspect = CLOUDS[n] * (overcast ? 1.15 : 1);
+        const size = `height:clamp(${far ? 6 : 16}px,${height.toFixed(1)}cqh,calc(${far ? 34 : 104}px * var(--k,1)));aspect-ratio:${aspect.toFixed(2)};--img:url(scene/cloud-${n + 1}.webp)`;
         const opacity = (far ? 0.62 + k * 0.22 : 0.9 + k * 0.1) * (s.kind === "fog" ? 0.3 : overcast ? 0.48 : 1);
-        const phase = (rnd() + (s.cover === 0.5 && !far ? 0.60 : 0)) % 1;
+        // Spread along the way: each a golden section on from the last, so none bunch up.
+        const phase = (0.36 + index * 0.618 + rnd() * 0.12) % 1;
         return `<i style="top:calc(var(--hz) * ${top.toFixed(3)});${size};opacity:${opacity.toFixed(2)};animation-duration:${dur.toFixed(0)}s;animation-delay:-${(phase * dur).toFixed(0)}s"></i>`;
       }).join("");
       // The lake reflects them: the same clouds, upside down (scene.css .sc-rclouds).
