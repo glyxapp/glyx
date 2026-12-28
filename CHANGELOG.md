@@ -4,6 +4,8 @@ All notable changes to Glyx. The release workflow publishes the section of a ver
 
 ## [Unreleased]
 
+## [1.9.7] - 2026-12-28
+
 ### Widgets and apps
 
 - *Claude Code*, a new widget: your sessions, those that wait for you first, with a notification when one asks for a permission, has a question, fails or is done. Press *Connect* on the card to let Claude Code tell Glyx; it asks before changing anything, and never answers for you.
