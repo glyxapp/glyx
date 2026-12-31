@@ -3,7 +3,7 @@
 //! their own, so each costs about as much as a tray icon instead of a second WebView.
 //!
 //! Click toggles the dashboard, drag moves a pill (snapping to screen edges), right-click
-//! opens a menu. Positions and click-through are remembered in `data/overlay.json`.
+//! opens a menu. Positions, click-through and hidden pills are remembered in `data/overlay.json`.
 
 use std::path::PathBuf;
 
@@ -455,6 +455,8 @@ mod imp {
         click_through: bool,
         /// The pills that let clicks through on their own (a pill's menu), by name.
         through: std::collections::BTreeSet<String>,
+        /// The pills hidden from their own menu, by name; until "Show pills" in the tray menu.
+        hidden: std::collections::BTreeSet<String>,
     }
 
     #[derive(Debug, Clone, Copy, PartialEq, Serialize, Deserialize)]
@@ -482,8 +484,6 @@ mod imp {
         cfg: OverlayCfg,
         look: Look,
         prefs: Prefs,
-        /// The pills hidden from their own menu, by name; until "Show pills" in the tray menu.
-        hidden: std::collections::BTreeSet<String>,
     }
 
     struct Global {
@@ -558,7 +558,7 @@ mod imp {
     pub fn init(prefs_path: PathBuf, on_click: impl Fn() + Send + Sync + 'static) {
         let prefs = std::fs::read(&prefs_path).ok().and_then(|b| serde_json::from_slice(&b).ok()).unwrap_or_default();
         let _ = GLOBAL.set(Global {
-            shared: Mutex::new(Shared { pills: Vec::new(), cfg: OverlayCfg::default(), look: look("glyx", true, None), prefs, hidden: Default::default() }),
+            shared: Mutex::new(Shared { pills: Vec::new(), cfg: OverlayCfg::default(), look: look("glyx", true, None), prefs }),
             host: AtomicIsize::new(0),
             started: Mutex::new(false),
             prefs_path,
@@ -586,6 +586,8 @@ mod imp {
             s.cfg = cfg;
             s.look = look;
         }
+        // The tray's menu is built before the pills are known: it counts the ones out of reach now.
+        changed(false);
         post_refresh(g);
     }
 
@@ -968,23 +970,12 @@ mod imp {
         let _ = DestroyMenu(menu);
         crate::menu_icons::free(icons);
         match picked {
-            MENU_OPEN => return (g.on_click)(),
+            MENU_OPEN => (g.on_click)(),
             // This pill only; the tray's Pills menu brings it back.
-            MENU_CLICK_THROUGH => {
-                {
-                    let mut s = g.shared.lock().unwrap();
-                    s.prefs.through.insert(name);
-                    save_prefs(g, &s.prefs);
-                }
-                changed(true);
-            }
-            MENU_HIDE => {
-                g.shared.lock().unwrap().hidden.insert(name);
-                changed(false);
-            }
-            _ => return,
+            MENU_CLICK_THROUGH => pills::let_through(g, name),
+            MENU_HIDE => pills::hide(g, name),
+            _ => {}
         }
-        post_refresh(g);
     }
 
     fn scale(hwnd: HWND, v: i32) -> i32 {
@@ -1175,7 +1166,7 @@ mod imp {
                 "hover" => "compact",
                 d => d,
             };
-            pill.and_then(|p| p.label.clone()).filter(|_| !s.hidden.contains(name) && !fullscreen).map(|label| Snap {
+            pill.and_then(|p| p.label.clone()).filter(|_| !s.prefs.hidden.contains(name) && !fullscreen).map(|label| Snap {
                 label,
                 detail: detail.to_string(),
                 flash: pill.and_then(|p| p.flash).filter(|f| f.0 > Instant::now()).map(|f| f.1),

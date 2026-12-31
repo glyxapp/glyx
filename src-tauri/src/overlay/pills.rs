@@ -1,11 +1,11 @@
-//! Which pills are out of reach of the mouse: hidden from their own menu (until the tray's Show
-//! pills), letting clicks through on their own (remembered), or all of them letting clicks through
-//! (the tray's switch); and the tray, told of each change (PillsState). Part of the overlay thread's
+//! Which pills are out of reach of the mouse: hidden from their own menu, letting clicks through on
+//! their own, or all of them letting clicks through (the tray's switch), each remembered until the
+//! tray's Show pills; and the tray, told of each change (PillsState). Part of the overlay thread's
 //! module (mod.rs `imp`), whose state it reads.
 
 use std::sync::OnceLock;
 
-use super::{post_refresh, save_prefs, Shared, GLOBAL};
+use super::{post_refresh, save_prefs, Global, Shared, GLOBAL};
 use crate::overlay::PillsState;
 
 /// Tray "Show overlay": undoes "Hide overlay" and click-through, the two states that
@@ -14,7 +14,7 @@ pub fn reveal() {
     let Some(g) = GLOBAL.get() else { return };
     {
         let mut s = g.shared.lock().unwrap();
-        s.hidden.clear();
+        s.prefs.hidden.clear();
         s.prefs.click_through = false;
         s.prefs.through.clear();
         save_prefs(g, &s.prefs);
@@ -35,7 +35,7 @@ pub fn on_change(cb: impl Fn(PillsState) + Send + Sync + 'static) {
 pub fn state() -> PillsState {
     let Some(g) = GLOBAL.get() else { return PillsState::default() };
     let s = g.shared.lock().unwrap();
-    let away = s.pills.iter().filter(|p| s.hidden.contains(&p.name) || s.prefs.through.contains(&p.name)).count();
+    let away = s.pills.iter().filter(|p| s.prefs.hidden.contains(&p.name) || s.prefs.through.contains(&p.name)).count();
     PillsState { all_through: s.prefs.click_through, away, just_through: false }
 }
 
@@ -43,6 +43,28 @@ pub(super) fn changed(just_through: bool) {
     if let Some(cb) = ON_CHANGE.get() {
         cb(PillsState { just_through, ..state() });
     }
+}
+
+/// A pill's menu › Let clicks through this pill: remembered.
+pub(super) fn let_through(g: &Global, name: String) {
+    {
+        let mut s = g.shared.lock().unwrap();
+        s.prefs.through.insert(name);
+        save_prefs(g, &s.prefs);
+    }
+    changed(true);
+    post_refresh(g);
+}
+
+/// A pill's menu › Hide this pill: remembered.
+pub(super) fn hide(g: &Global, name: String) {
+    {
+        let mut s = g.shared.lock().unwrap();
+        s.prefs.hidden.insert(name);
+        save_prefs(g, &s.prefs);
+    }
+    changed(false);
+    post_refresh(g);
 }
 
 /// Whether pill `name` lets clicks through: all of them do, or it does on its own.

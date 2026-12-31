@@ -51,6 +51,15 @@ fn a_spot_saved_before_the_taskbar_was_one_still_reads() {
 }
 
 #[test]
+fn a_hidden_pill_is_remembered() {
+    let mut prefs: Prefs = serde_json::from_str(r#"{ "clickThrough": false, "through": ["a"] }"#).unwrap();
+    assert!(prefs.hidden.is_empty(), "a file from before they were");
+    prefs.hidden.insert("b".into());
+    let again: Prefs = serde_json::from_slice(&serde_json::to_vec(&prefs).unwrap()).unwrap();
+    assert!(again.hidden.contains("b") && again.through.contains("a"));
+}
+
+#[test]
 fn a_dragged_pill_follows_the_pointer_and_goes_back_when_dropped() {
     let dir = std::env::temp_dir().join(format!("glyx-pill-drag-{}", std::process::id()));
     init(dir.join("overlay.json"), || {});
@@ -124,6 +133,14 @@ fn a_dragged_pill_follows_the_pointer_and_goes_back_when_dropped() {
             render(hwnd, "t", 0);
             assert!(bar::pills().is_empty() && GetWindow(hwnd, GW_OWNER).is_err(), "nobody's");
         }
+        // Hidden from its menu, it is so in the file the next start reads; Show pills undoes both.
+        let saved = || serde_json::from_slice::<Prefs>(&std::fs::read(dir.join("overlay.json")).unwrap()).unwrap().hidden;
+        pills::hide(global(), "t".into());
+        render(hwnd, "t", 0);
+        assert!(saved().contains("t") && state().away == 1 && !IsWindowVisible(hwnd).as_bool(), "hidden");
+        reveal();
+        render(hwnd, "t", 0);
+        assert!(saved().is_empty() && state().away == 0 && IsWindowVisible(hwnd).as_bool(), "back");
         // A window ended with its owner (Explorer's end takes the taskbar) is off the list, so
         // the next refresh makes the pill again.
         let _ = DestroyWindow(hwnd);

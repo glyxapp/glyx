@@ -4,6 +4,10 @@ All notable changes to Glyx. The release workflow publishes the section of a ver
 
 ## [Unreleased]
 
+### Tray and pills
+
+- A pill you hid stays hidden after Glyx restarts, until *Pills › Show hidden pills* in the tray menu. That item is also ready from the start for a pill that lets clicks through.
+
 ## [1.9.8] - 2026-12-28
 
 ### Widgets and apps
